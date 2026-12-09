@@ -82,14 +82,17 @@ export class CustomModelManager {
     box.getCenter(center);
 
     // Center X/Z and snap lowest point (min.y) cleanly to y = 0 (ground plane)
-    sceneRoot.position.set(-center.x, -box.min.y, -center.z);
+    if (![size.x, size.y, size.z, center.x, center.z, box.min.y].every(Number.isFinite) || size.lengthSq() < 1e-8) {
+      throw new Error('Landmark model has empty or invalid bounds');
+    }
+    sceneRoot.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
 
     // Scale proportionally to real-world campus meters
     let scale = cfg.scale ?? 1.0;
     const targetH = cfg.targetHeight ?? defaultTarget.targetHeight;
     const targetW = cfg.targetWidth ?? defaultTarget.targetWidth;
     if (cfg.scale == null) {
-      if (targetW && size.x > 0.001) scale = targetW / Math.max(size.x, size.z);
+      if (targetW && Math.max(size.x, size.z) > 0.001) scale = targetW / Math.max(size.x, size.z);
       else if (targetH && size.y > 0.001) scale = targetH / size.y;
     }
 
@@ -148,11 +151,11 @@ export class CustomModelManager {
   }
 
   _mountIntoSlot(slot, sceneRoot, cfg) {
+    const mounted = this._normalizeAndCalibrate(sceneRoot, cfg, slot.defaultTarget);
     if (slot.customGroup) {
       slot.anchor.remove(slot.customGroup);
       slot.customGroup = null;
     }
-    const mounted = this._normalizeAndCalibrate(sceneRoot, cfg, slot.defaultTarget);
     slot.customGroup = mounted;
     slot.anchor.add(mounted);
     if (slot.fallbackGroup) slot.fallbackGroup.visible = false;
