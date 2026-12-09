@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - realism-v17-stage1
   workflow_dispatch:
 
 jobs:
@@ -46,10 +47,10 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'a741f0ec4d2dd12f174703f84974c57c' }}
-          command: pages deploy dist --project-name=ncu-qianhu --branch=main
+          command: pages deploy dist --project-name=ncu-qianhu --branch=${{ github.ref_name }}
 
       - name: Verify live production site
-        if: steps.cf_check.outputs.enabled == 'true'
+        if: steps.cf_check.outputs.enabled == 'true' && github.ref_name == 'main'
         run: |
           BUNDLE=$(grep -oE 'index-[A-Za-z0-9_-]+\.js' dist/index.html | head -n 1)
           echo "Expected bundle: $BUNDLE"
