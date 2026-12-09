@@ -30,13 +30,15 @@ export function batchStaticContainer(container) {
 
   const collect = (node) => {
     if (!node.visible || node.userData?.noBatch) return;
-    if (node !== container && node.userData?.batchBoundary) {
-      subBoundaries.push(node);
+    if (node !== container && (node.userData?.batchBoundary || node.userData?.cullDist)) {
+      if (!node.isMesh) subBoundaries.push(node);
       return;
     }
     if (node.isMesh && !node.isInstancedMesh && !node.isSkinnedMesh && node.geometry && node.material && !Array.isArray(node.material)) {
       const geo = node.geometry;
-      if (geo.attributes?.position && !geo.morphAttributes?.position) {
+      // Do not merge transparent surfaces, special render ordering, or unsupported UV/tangent layouts.
+      const standardAttrs = Object.keys(geo.attributes).every(a => ['position', 'normal', 'uv', 'color'].includes(a));
+      if (geo.attributes?.position && !Object.keys(geo.morphAttributes || {}).length && standardAttrs && !node.material.transparent && node.renderOrder === 0) {
         const hasNorm = Boolean(geo.attributes.normal);
         const hasUv = Boolean(geo.attributes.uv);
         const hasCol = Boolean(geo.attributes.color);
@@ -128,7 +130,7 @@ export class DistanceCuller {
         obj.getWorldPosition(tmp);
         cx = tmp.x; cz = tmp.z;
       }
-      this.entries.push({ obj, x: cx, z: cz, r2: maxDist * maxDist });
+      this.entries.push({ obj, x: cx, z: cz, r2: maxDist * maxDist, outerR2: (maxDist + 18) ** 2 });
     });
   }
 
@@ -143,7 +145,7 @@ export class DistanceCuller {
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
       const dx = e.x - px, dz = e.z - pz;
-      const vis = dx * dx + dz * dz <= e.r2;
+      const vis = dx * dx + dz * dz <= (e.obj.visible ? e.outerR2 : e.r2);
       if (e.obj.visible !== vis) e.obj.visible = vis;
     }
   }
