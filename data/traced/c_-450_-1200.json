@@ -1,0 +1,52 @@
+{
+  "cell": "c_-450_-1200",
+  "buildings": [
+    {
+      "cx": -164,
+      "cz": -972,
+      "w": 32,
+      "d": 25,
+      "rot": -44,
+      "floors": 2,
+      "roof": "#3a3836",
+      "wall": "#c8c2b8",
+      "kind": "lab",
+      "note": "tall workshop hall"
+    },
+    {
+      "cx": -184.5,
+      "cz": -956.5,
+      "w": 20,
+      "d": 16,
+      "rot": -44,
+      "floors": 2,
+      "roof": "#3c3a38",
+      "wall": "#c8c2b8",
+      "kind": "lab"
+    },
+    {
+      "cx": -199,
+      "cz": -945,
+      "w": 18,
+      "d": 10,
+      "rot": -44,
+      "floors": 2,
+      "roof": "#3c3a38",
+      "wall": "#c8c2b8",
+      "kind": "lab"
+    },
+    {
+      "cx": -175.5,
+      "cz": -914.5,
+      "w": 33,
+      "d": 21,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#9e988e",
+      "wall": "#d6d0c4",
+      "kind": "lab"
+    }
+  ],
+  "fields": [],
+  "landmarks": []
+}

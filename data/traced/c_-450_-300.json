@@ -1,0 +1,261 @@
+{
+  "cell": "c_-450_-300",
+  "buildings": [
+    {
+      "cx": -336.5,
+      "cz": -270,
+      "w": 13,
+      "d": 74,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#4e4a46",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -326.5,
+      "cz": -248,
+      "w": 7,
+      "d": 18,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#b8b4ae",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -372.5,
+      "cz": -290.5,
+      "w": 59,
+      "d": 21,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#9e9a94",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -375,
+      "cz": -240,
+      "w": 64,
+      "d": 18,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#3a383a",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -417.5,
+      "cz": -250,
+      "w": 21,
+      "d": 24,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#7a7e84",
+      "wall": "#d0ccc4",
+      "kind": "lab"
+    },
+    {
+      "cx": -177,
+      "cz": -264.5,
+      "w": 32,
+      "d": 57,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#c8beaa",
+      "wall": "#dcd4c4",
+      "kind": "teaching"
+    },
+    {
+      "cx": -168,
+      "cz": -208.5,
+      "poly": [
+        [-160.0, -208.5],
+        [-161.1, -204.5],
+        [-164.0, -201.6],
+        [-168.0, -200.5],
+        [-172.0, -201.6],
+        [-174.9, -204.5],
+        [-176.0, -208.5],
+        [-174.9, -212.5],
+        [-172.0, -215.4],
+        [-168.0, -216.5],
+        [-164.0, -215.4],
+        [-161.1, -212.5]
+      ],
+      "floors": 2,
+      "roof": "#dfd8c8",
+      "wall": "#dcd4c4",
+      "kind": "hall",
+      "note": "circular rotunda"
+    },
+    {
+      "cx": -176,
+      "cz": -178,
+      "w": 32,
+      "d": 24,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#cdc4b0",
+      "wall": "#dcd4c4",
+      "kind": "teaching"
+    },
+    {
+      "cx": -167.5,
+      "cz": -146.5,
+      "w": 51,
+      "d": 17,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#454240",
+      "wall": "#dcd4c4",
+      "kind": "teaching"
+    },
+    {
+      "cx": -326.5,
+      "cz": -171.5,
+      "w": 51,
+      "d": 17,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#383536",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -325.5,
+      "cz": -136.5,
+      "w": 51,
+      "d": 17,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#383536",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -339,
+      "cz": -154,
+      "w": 8,
+      "d": 18,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#454242",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -305,
+      "cz": -154,
+      "w": 8,
+      "d": 18,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#454242",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -346,
+      "cz": -110.5,
+      "w": 70,
+      "d": 15,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#363435",
+      "wall": "#d8d4cc",
+      "kind": "dorm"
+    },
+    {
+      "cx": -358.5,
+      "cz": -87.5,
+      "w": 69,
+      "d": 15,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#3a3638",
+      "wall": "#d8d4cc",
+      "kind": "dorm"
+    },
+    {
+      "cx": -400,
+      "cz": -102.5,
+      "w": 8,
+      "d": 19,
+      "rot": 0,
+      "floors": 1,
+      "roof": "#a4a8ac",
+      "wall": "#cccccc",
+      "kind": "service"
+    },
+    {
+      "cx": -387,
+      "cz": -60,
+      "w": 46,
+      "d": 7,
+      "rot": 0,
+      "floors": 2,
+      "roof": "#2d56c4",
+      "wall": "#e4e4e0",
+      "kind": "service",
+      "note": "temporary site office"
+    },
+    {
+      "cx": -285,
+      "cz": -27,
+      "w": 50,
+      "d": 11,
+      "rot": 26,
+      "floors": 2,
+      "roof": "#7898c8",
+      "wall": "#e4e4e0",
+      "kind": "service",
+      "note": "temporary site barrack"
+    },
+    {
+      "cx": -403,
+      "cz": -28.5,
+      "w": 74,
+      "d": 21,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#363434",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    }
+  ],
+  "fields": [
+    {
+      "kind": "plaza",
+      "cx": -216,
+      "cz": -260,
+      "w": 28,
+      "d": 30,
+      "rot": 0
+    },
+    {
+      "kind": "parking",
+      "cx": -287,
+      "cz": -158.5,
+      "w": 16,
+      "d": 47,
+      "rot": 0
+    },
+    {
+      "kind": "parking",
+      "cx": -371,
+      "cz": -9,
+      "w": 26,
+      "d": 18,
+      "rot": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "x": -168,
+      "z": -208.5,
+      "note": "circular rotunda courtyard pavilion"
+    }
+  ]
+}

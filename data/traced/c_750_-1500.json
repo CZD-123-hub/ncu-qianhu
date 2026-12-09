@@ -1,0 +1,32 @@
+{
+  "cell": "c_750_-1500",
+  "buildings": [
+    {"cx": 772.5, "cz": -1437, "w": 107, "d": 14, "rot": -18.5, "floors": 6, "roof": "#7c7b74", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 751, "cz": -1375, "w": 60, "d": 13, "rot": 0, "floors": 6, "roof": "#7c7b74", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 802, "cz": -1381, "w": 52, "d": 13, "rot": 0, "floors": 6, "roof": "#7c7b74", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 800.5, "cz": -1329, "w": 55, "d": 13, "rot": 0, "floors": 6, "roof": "#7c7b74", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 761, "cz": -1274, "w": 126, "d": 14, "rot": 0, "floors": 6, "roof": "#74736d", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 755.5, "cz": -1255, "w": 10, "d": 25, "rot": 0, "floors": 6, "roof": "#8a8982", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 760, "cz": -1235, "w": 128, "d": 14, "rot": 0, "floors": 6, "roof": "#74736d", "wall": "#ddd6c5", "kind": "dorm"}
+  ],
+  "fields": [
+    {"kind": "plaza", "cx": 904, "cz": -1431, "w": 110, "d": 88, "rot": 0},
+    {"kind": "track", "cx": 897, "cz": -1277.5, "w": 96, "d": 179, "rot": 0},
+    {"kind": "soccer", "cx": 897.5, "cz": -1277.5, "w": 69, "d": 105, "rot": 0},
+    {"kind": "basketball", "cx": 970.5, "cz": -1366, "w": 15, "d": 28, "rot": 0},
+    {"kind": "basketball", "cx": 986.5, "cz": -1366, "w": 15, "d": 28, "rot": 0},
+    {"kind": "basketball", "cx": 972.5, "cz": -1329, "w": 15, "d": 28, "rot": 0},
+    {"kind": "basketball", "cx": 992.5, "cz": -1329, "w": 15, "d": 28, "rot": 0},
+    {"kind": "basketball", "cx": 972.5, "cz": -1296, "w": 15, "d": 28, "rot": 0},
+    {"kind": "basketball", "cx": 992.5, "cz": -1296, "w": 15, "d": 28, "rot": 0},
+    {"kind": "basketball", "cx": 972.5, "cz": -1260, "w": 15, "d": 28, "rot": 0},
+    {"kind": "basketball", "cx": 992.5, "cz": -1260, "w": 15, "d": 28, "rot": 0},
+    {"kind": "basketball", "cx": 1012.5, "cz": -1260, "w": 15, "d": 28, "rot": 0},
+    {"kind": "basketball", "cx": 972.5, "cz": -1225, "w": 15, "d": 28, "rot": 0},
+    {"kind": "basketball", "cx": 992.5, "cz": -1225, "w": 15, "d": 28, "rot": 0},
+    {"kind": "basketball", "cx": 1012.5, "cz": -1225, "w": 15, "d": 28, "rot": 0}
+  ],
+  "landmarks": [
+    {"x": 897, "z": -1277.5, "note": "northern athletics stadium with 400m track, soccer field, and 12 adjacent basketball courts"}
+  ]
+}

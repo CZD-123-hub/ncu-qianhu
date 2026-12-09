@@ -1,0 +1,23 @@
+{
+  "cell": "c_1050_-1200",
+  "buildings": [
+    {"cx": 1062.5, "cz": -1141, "w": 6, "d": 57, "rot": -17, "floors": 1, "roof": "#e8e4d4", "wall": "#dcd8cc", "kind": "service", "note": "west bay of 3-bay shed"},
+    {"cx": 1069.5, "cz": -1143, "w": 6, "d": 57, "rot": -17, "floors": 1, "roof": "#e8e4d4", "wall": "#dcd8cc", "kind": "service", "note": "middle bay of 3-bay shed"},
+    {"cx": 1076.5, "cz": -1145, "w": 6, "d": 57, "rot": -17, "floors": 1, "roof": "#e8e4d4", "wall": "#dcd8cc", "kind": "service", "note": "east bay of 3-bay shed"},
+    {"cx": 1088, "cz": -1003, "w": 41, "d": 87, "rot": -18, "floors": 3, "roof": "#e6e3d8", "wall": "#dcd8cc", "kind": "gym", "note": "tall hall"},
+    {"cx": 1094.5, "cz": -1136, "w": 16, "d": 11, "rot": -18, "floors": 2, "roof": "#e6eae8", "wall": "#d8dcd8", "kind": "service"},
+    {"cx": 1121, "cz": -1120, "w": 23, "d": 27, "rot": -18, "floors": 2, "roof": "#e4e8ec", "wall": "#d8dcd8", "kind": "other"},
+    {"cx": 1107, "cz": -1080, "w": 7, "d": 38, "rot": -18, "floors": 1, "roof": "#f0f2f0", "wall": "#e0e2e0", "kind": "service"},
+    {"cx": 1135.5, "cz": -1085, "w": 33, "d": 29, "rot": -17, "floors": 2, "roof": "#a8aea8", "wall": "#d4d8d4", "kind": "service"},
+    {"cx": 1168, "cz": -1078, "w": 23, "d": 7, "rot": -18, "floors": 1, "roof": "#eef0ee", "wall": "#e0e2e0", "kind": "service"},
+    {"cx": 1135.5, "cz": -1044, "w": 23, "d": 37, "rot": -18, "floors": 4, "roof": "#8c8882", "wall": "#d4d0c8", "kind": "other"},
+    {"cx": 1175.5, "cz": -1053.5, "w": 25, "d": 35, "rot": -18, "floors": 4, "roof": "#a8a6a0", "wall": "#d4d0c8", "kind": "other"},
+    {"cx": 1141, "cz": -964.5, "w": 8.5, "d": 31, "rot": -17, "floors": 1, "roof": "#f2f4f2", "wall": "#e4e4e0", "kind": "service"},
+    {"cx": 1186, "cz": -991.5, "w": 65, "d": 23, "rot": -15.5, "floors": 15, "roof": "#a89f8e", "wall": "#7c6850", "kind": "other", "note": "tall off-campus hotel/office tower"},
+    {"cx": 1237, "cz": -1002, "w": 40, "d": 24, "rot": -16, "floors": 5, "roof": "#3e3632", "wall": "#7c6850", "kind": "other", "note": "east podium of tall tower"},
+    {"cx": 1201.5, "cz": -930.5, "w": 64, "d": 20, "rot": -17, "floors": 6, "roof": "#848078", "wall": "#c4beb4", "kind": "teaching", "note": "off-campus complex north wing"},
+    {"cx": 1214, "cz": -903.5, "w": 68, "d": 38, "rot": -17, "floors": 4, "roof": "#9a968e", "wall": "#c4beb4", "kind": "teaching", "note": "off-campus complex main block"}
+  ],
+  "fields": [],
+  "landmarks": []
+}

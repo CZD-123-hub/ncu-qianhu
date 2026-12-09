@@ -1,0 +1,128 @@
+{
+  "cell": "c_150_-1500",
+  "buildings": [
+    {
+      "cx": 395,
+      "cz": -1272.5,
+      "w": 143.5,
+      "d": 18,
+      "rot": 0,
+      "floors": 6,
+      "roof": "#b5b0a5",
+      "wall": "#dfd9ce",
+      "kind": "dorm",
+      "note": "north lakeside dormitory slab"
+    },
+    {
+      "cx": 395.5,
+      "cz": -1260.5,
+      "w": 9.5,
+      "d": 6,
+      "rot": 0,
+      "floors": 6,
+      "roof": "#7c8894",
+      "wall": "#dfd9ce",
+      "kind": "dorm",
+      "note": "central south entrance stair wing"
+    },
+    {
+      "cx": 441,
+      "cz": -1231.5,
+      "w": 46,
+      "d": 13,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#8f8a82",
+      "wall": "#dcd6cc",
+      "kind": "dorm"
+    },
+    {
+      "cx": 255.5,
+      "cz": -1301,
+      "w": 70,
+      "d": 8,
+      "rot": -18,
+      "floors": 2,
+      "roof": "#7e8ea3",
+      "wall": "#e0ded8",
+      "kind": "service",
+      "note": "roadside corrugated-roof service building"
+    },
+    {
+      "cx": 212,
+      "cz": -1282,
+      "w": 18,
+      "d": 7.5,
+      "rot": -19,
+      "floors": 1,
+      "roof": "#928d84",
+      "wall": "#d8d4cc",
+      "kind": "service"
+    },
+    {
+      "cx": 194,
+      "cz": -1270.5,
+      "w": 16.5,
+      "d": 7.5,
+      "rot": -31,
+      "floors": 1,
+      "roof": "#b8b4aa",
+      "wall": "#dcd8d0",
+      "kind": "service"
+    },
+    {
+      "cx": 177.5,
+      "cz": -1259,
+      "w": 14,
+      "d": 6.5,
+      "rot": -31,
+      "floors": 1,
+      "roof": "#bcb8b0",
+      "wall": "#dcd8d0",
+      "kind": "service"
+    }
+  ],
+  "fields": [
+    {
+      "kind": "plaza",
+      "cx": 449,
+      "cz": -1207,
+      "w": 30,
+      "d": 22,
+      "rot": 0
+    },
+    {
+      "kind": "plaza",
+      "cx": 385,
+      "cz": -1218,
+      "w": 33,
+      "d": 33,
+      "rot": 0,
+      "poly": [
+        [401.5, -1218],
+        [400.2, -1211.7],
+        [396.7, -1206.3],
+        [391.3, -1202.8],
+        [385, -1201.5],
+        [378.7, -1202.8],
+        [373.3, -1206.3],
+        [369.8, -1211.7],
+        [368.5, -1218],
+        [369.8, -1224.3],
+        [373.3, -1229.7],
+        [378.7, -1233.2],
+        [385, -1234.5],
+        [391.3, -1233.2],
+        [396.7, -1229.7],
+        [400.2, -1224.3]
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "x": 385,
+      "z": -1218,
+      "note": "circular lakeside peninsula plaza with central green planter"
+    }
+  ]
+}

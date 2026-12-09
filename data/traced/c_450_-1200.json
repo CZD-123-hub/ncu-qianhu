@@ -1,0 +1,14 @@
+{
+  "cell": "c_450_-1200",
+  "buildings": [
+    {"cx": 555, "cz": -1180.5, "w": 10, "d": 32, "rot": 0, "floors": 6, "roof": "#cbc6bc", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 534, "cz": -1158.5, "w": 54, "d": 13, "rot": 0, "floors": 6, "roof": "#787670", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 625, "cz": -1160.5, "w": 104, "d": 14, "rot": 0, "floors": 7, "roof": "#a6a298", "wall": "#e2ddd2", "kind": "dorm"},
+    {"cx": 746.5, "cz": -1088, "w": 15, "d": 8, "rot": 0, "floors": 1, "roof": "#664034", "wall": "#d6cec2", "kind": "service"},
+    {"cx": 490, "cz": -917.5, "w": 20, "d": 44, "rot": 0, "floors": 5, "roof": "#62605d", "wall": "#dcd7cc", "kind": "teaching"}
+  ],
+  "fields": [],
+  "landmarks": [
+    {"x": 484, "z": -1042, "note": "north-south road bridge across Qianhu Lake"}
+  ]
+}

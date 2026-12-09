@@ -1,0 +1,33 @@
+{
+  "cell": "c_450_-900",
+  "buildings": [
+    {"cx": 512.5, "cz": -898, "w": 25, "d": 14, "rot": 0, "floors": 5, "roof": "#75736e", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 528.5, "cz": -898.5, "w": 9, "d": 17, "rot": 0, "floors": 5, "roof": "#c4bfb4", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 486.5, "cz": -879, "w": 8, "d": 28, "rot": 0, "floors": 3, "roof": "#b8b3a8", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 495.5, "cz": -880, "w": 9, "d": 17, "rot": 0, "floors": 4, "roof": "#d2cdc2", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 479.5, "cz": -886.5, "w": 15, "d": 7, "rot": -50, "floors": 3, "roof": "#8e8980", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 487.5, "cz": -846.5, "w": 15, "d": 26, "rot": 0, "floors": 5, "roof": "#9a968e", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 509, "cz": -848.5, "w": 30, "d": 33, "rot": 0, "floors": 6, "roof": "#666460", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 528, "cz": -849.5, "w": 9, "d": 17, "rot": 0, "floors": 4, "roof": "#d0cbc0", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 643, "cz": -764, "w": 82, "d": 16, "rot": 0.5, "floors": 5, "roof": "#d4cfc4", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 702, "cz": -756.5, "w": 45, "d": 16, "rot": 16, "floors": 5, "roof": "#b8b3a8", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 632.5, "cz": -734, "w": 68, "d": 16, "rot": 23, "floors": 5, "roof": "#d0cbc0", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 676, "cz": -721.5, "w": 36, "d": 17, "rot": 0, "floors": 5, "roof": "#8c8982", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 676, "cz": -743, "w": 6, "d": 23, "rot": 0, "floors": 3, "roof": "#c4bfb4", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 630, "cz": -751, "poly": [[608, -756], [645, -756], [636, -740]], "floors": 2, "roof": "#5b6d7c", "wall": "#d0cbc0", "kind": "teaching"},
+    {"cx": 641, "cz": -708, "w": 26, "d": 18, "rot": 24, "floors": 3, "roof": "#cbc6bc", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 612, "cz": -696, "w": 64, "d": 14, "rot": -68, "floors": 4, "roof": "#4a4b49", "wall": "#d6d1c6", "kind": "teaching"},
+    {"cx": 628, "cz": -669, "w": 73, "d": 15, "rot": 0, "floors": 4, "roof": "#5a5b58", "wall": "#d6d1c6", "kind": "teaching"},
+    {"cx": 651.5, "cz": -684, "w": 84, "d": 15.5, "rot": 24.7, "floors": 5, "roof": "#cbc7bc", "wall": "#dcd7cc", "kind": "teaching"},
+    {"cx": 711, "cz": -685.5, "w": 30, "d": 18, "rot": 0, "floors": 4, "roof": "#d2ccc0", "wall": "#dcd7cc", "kind": "hall"},
+    {"cx": 706.5, "cz": -656, "w": 41, "d": 41, "rot": 0, "floors": 3, "roof": "#cec8bb", "wall": "#dcd7cc", "kind": "hall"}
+  ],
+  "fields": [
+    {"kind": "parking", "cx": 488.5, "cz": -805, "w": 25, "d": 40, "rot": 0},
+    {"kind": "parking", "cx": 599, "cz": -723, "w": 24, "d": 24, "rot": 20},
+    {"kind": "parking", "cx": 744, "cz": -663, "w": 16, "d": 48, "rot": 0}
+  ],
+  "landmarks": [
+    {"x": 655, "z": -715, "note": "large multi-wing angular teaching complex with triangular courtyards and attached auditorium"}
+  ]
+}

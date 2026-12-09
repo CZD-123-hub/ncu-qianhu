@@ -1,0 +1,8 @@
+{
+  "cell": "c_-750_-900",
+  "buildings": [
+    {"cx": -460, "cz": -782.5, "w": 18, "d": 10, "rot": -52, "floors": 2, "roof": "#3a3a3c", "wall": "#d4cfc4", "kind": "service"}
+  ],
+  "fields": [],
+  "landmarks": []
+}

@@ -1,0 +1,26 @@
+{
+  "cell": "c_450_-1500",
+  "buildings": [
+    {"cx": 560, "cz": -1367.5, "w": 107, "d": 14, "rot": -18.5, "floors": 6, "roof": "#7c7b74", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 662.5, "cz": -1403.5, "w": 107, "d": 14, "rot": -18.5, "floors": 6, "roof": "#7c7b74", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 535, "cz": -1309, "w": 55, "d": 13, "rot": -9.8, "floors": 6, "roof": "#777670", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 583.5, "cz": -1322.5, "w": 51, "d": 13, "rot": -9.8, "floors": 6, "roof": "#777670", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 634, "cz": -1339.5, "w": 23, "d": 37, "rot": -1, "floors": 3, "roof": "#d8d1c4", "wall": "#ddd6c8", "kind": "canteen"},
+    {"cx": 665.5, "cz": -1345.5, "w": 40, "d": 40, "rot": -1, "floors": 3, "roof": "#d8d1c4", "wall": "#ddd6c8", "kind": "canteen"},
+    {"cx": 749.5, "cz": -1334, "w": 60, "d": 13, "rot": 0, "floors": 6, "roof": "#7c7b74", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 720, "cz": -1307.5, "w": 14, "d": 5, "rot": 0, "floors": 1, "roof": "#eeeeee", "wall": "#e2e2e2", "kind": "service"},
+    {"cx": 720, "cz": -1301.5, "w": 14, "d": 5, "rot": 0, "floors": 1, "roof": "#eeeeee", "wall": "#e2e2e2", "kind": "service"},
+    {"cx": 531.5, "cz": -1240.5, "w": 51, "d": 13, "rot": 0, "floors": 6, "roof": "#72706a", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 581, "cz": -1244.5, "w": 48, "d": 13, "rot": 0, "floors": 6, "roof": "#72706a", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 555, "cz": -1202.5, "w": 98, "d": 13, "rot": 0, "floors": 6, "roof": "#72706a", "wall": "#ddd6c5", "kind": "dorm"},
+    {"cx": 646, "cz": -1216.5, "w": 44, "d": 55, "rot": 0, "floors": 4, "roof": "#8c8980", "wall": "#d4cec2", "kind": "canteen"},
+    {"cx": 467, "cz": -1220, "poly": [[473.5, -1220], [472.6, -1216.7], [470.3, -1214.4], [467, -1213.5], [463.7, -1214.4], [461.4, -1216.7], [460.5, -1220], [461.4, -1223.3], [463.7, -1225.6], [467, -1226.5], [470.3, -1225.6], [472.6, -1223.3]], "floors": 2, "roof": "#6e3b36", "wall": "#d8d0c4", "kind": "pavilion"},
+    {"cx": 500, "cz": -1252, "poly": [[507, -1252], [506.1, -1248.5], [503.5, -1245.9], [500, -1245], [496.5, -1245.9], [493.9, -1248.5], [493, -1252], [493.9, -1255.5], [496.5, -1258.1], [500, -1259], [503.5, -1258.1], [506.1, -1255.5]], "floors": 1, "roof": "#9e978b", "wall": "#d6d0c4", "kind": "pavilion"}
+  ],
+  "fields": [
+    {"kind": "plaza", "cx": 607, "cz": -1282, "w": 48, "d": 28, "rot": 0}
+  ],
+  "landmarks": [
+    {"x": 607, "z": -1282, "note": "oval paved plaza with central flagpole and two curved green pergolas"}
+  ]
+}

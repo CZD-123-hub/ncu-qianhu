@@ -1,0 +1,13 @@
+{
+  "cell": "c_1050_-600",
+  "buildings": [
+    {"cx": 1063, "cz": -544, "w": 40, "d": 70, "rot": 0, "floors": 3, "roof": "#d4d0c8", "wall": "#d8d4cc", "kind": "gym", "note": "tall hall, east skylight annex of sports arena"},
+    {"cx": 1219, "cz": -596, "w": 19, "d": 27, "rot": -14, "floors": 2, "roof": "#e4dcd0", "wall": "#dcd6cc", "kind": "service"},
+    {"cx": 1198.5, "cz": -563, "w": 25, "d": 10, "rot": -17, "floors": 1, "roof": "#4c4a4e", "wall": "#c8c4bc", "kind": "service"},
+    {"cx": 1222, "cz": -570.5, "w": 24, "d": 10, "rot": -17, "floors": 1, "roof": "#8ca0b8", "wall": "#d0d4d8", "kind": "service"},
+    {"cx": 1215, "cz": -557, "w": 41, "d": 12, "rot": -17, "floors": 2, "roof": "#dcdad4", "wall": "#d8d4cc", "kind": "service", "note": "chiller / cooling bays"},
+    {"cx": 1218, "cz": -537, "w": 42, "d": 22, "rot": -16.5, "floors": 3, "roof": "#786c60", "wall": "#e0dcd4", "kind": "service", "note": "utility / substation building"}
+  ],
+  "fields": [],
+  "landmarks": []
+}

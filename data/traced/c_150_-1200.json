@@ -1,0 +1,232 @@
+{
+  "cell": "c_150_-1200",
+  "buildings": [
+    {
+      "cx": 197.5,
+      "cz": -1183,
+      "w": 143,
+      "d": 18,
+      "rot": 0,
+      "floors": 6,
+      "roof": "#b5b0a5",
+      "wall": "#dfd9ce",
+      "kind": "dorm",
+      "note": "long 6-floor dorm slab"
+    },
+    {
+      "cx": 197.5,
+      "cz": -1171.5,
+      "w": 9.5,
+      "d": 5,
+      "rot": 0,
+      "floors": 6,
+      "roof": "#7c8894",
+      "wall": "#dfd9ce",
+      "kind": "dorm",
+      "note": "central south entrance stair wing"
+    },
+    {
+      "cx": 282,
+      "cz": -1134,
+      "poly": [
+        [238, -1154],
+        [328, -1154],
+        [328, -1134],
+        [303, -1124],
+        [300, -1126],
+        [261, -1110],
+        [255, -1112],
+        [238, -1103]
+      ],
+      "floors": 4,
+      "roof": "#3a3c40",
+      "wall": "#e2dfd8",
+      "kind": "hall",
+      "note": "large dark-roofed hall/canteen with central skylight"
+    },
+    {
+      "cx": 326,
+      "cz": -1041,
+      "w": 57,
+      "d": 22,
+      "rot": -6,
+      "floors": 5,
+      "roof": "#3c3c3e",
+      "wall": "#b0553e",
+      "kind": "teaching",
+      "note": "north dark-roofed wing of lakeside complex"
+    },
+    {
+      "cx": 369,
+      "cz": -1036,
+      "w": 28,
+      "d": 17,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#444446",
+      "wall": "#b0553e",
+      "kind": "teaching",
+      "note": "northeast wing of lakeside complex"
+    },
+    {
+      "cx": 288,
+      "cz": -1034,
+      "w": 23,
+      "d": 23,
+      "rot": -24,
+      "floors": 4,
+      "roof": "#8f9a94",
+      "wall": "#b0553e",
+      "kind": "teaching",
+      "note": "glass-roofed atrium connector"
+    },
+    {
+      "cx": 243,
+      "cz": -981,
+      "poly": [
+        [274, -1038],
+        [251, -1025],
+        [232, -1006],
+        [218, -982],
+        [210, -955],
+        [218, -936],
+        [234, -942],
+        [234, -956],
+        [242, -978],
+        [256, -999],
+        [270, -1013],
+        [284, -1018]
+      ],
+      "floors": 5,
+      "roof": "#cfccc4",
+      "wall": "#b0553e",
+      "kind": "teaching",
+      "note": "curved west wing of red-brick lakeside complex"
+    },
+    {
+      "cx": 286,
+      "cz": -949,
+      "poly": [
+        [218, -936],
+        [240, -929],
+        [270, -928],
+        [300, -934],
+        [328, -946],
+        [351, -966],
+        [335, -983],
+        [315, -965],
+        [292, -954],
+        [265, -950],
+        [236, -948],
+        [234, -942]
+      ],
+      "floors": 5,
+      "roof": "#cfccc4",
+      "wall": "#b0553e",
+      "kind": "teaching",
+      "note": "curved south-east wing of red-brick lakeside complex"
+    },
+    {
+      "cx": 376,
+      "cz": -982,
+      "w": 25,
+      "d": 34,
+      "rot": 38,
+      "floors": 4,
+      "roof": "#424448",
+      "wall": "#b0553e",
+      "kind": "teaching",
+      "note": "east auditorium wing of lakeside complex"
+    },
+    {
+      "cx": 352,
+      "cz": -996,
+      "w": 20,
+      "d": 18,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#b8b4ac",
+      "wall": "#b0553e",
+      "kind": "teaching",
+      "note": "east inner connector block"
+    },
+    {
+      "cx": 352,
+      "cz": -1019,
+      "w": 8,
+      "d": 22,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#a8523d",
+      "wall": "#b0553e",
+      "kind": "teaching",
+      "note": "northeast courtyard stair wing"
+    },
+    {
+      "cx": 302,
+      "cz": -993,
+      "w": 22,
+      "d": 12,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#a8523d",
+      "wall": "#b0553e",
+      "kind": "teaching",
+      "note": "central courtyard red-brick pavilion"
+    },
+    {
+      "cx": 301,
+      "cz": -994,
+      "w": 7,
+      "d": 48,
+      "rot": -4,
+      "floors": 3,
+      "roof": "#a8523d",
+      "wall": "#b0553e",
+      "kind": "teaching",
+      "note": "courtyard north-south corridor bridge"
+    },
+    {
+      "cx": 238,
+      "cz": -923,
+      "w": 38,
+      "d": 10,
+      "rot": 5,
+      "floors": 3,
+      "roof": "#9e503c",
+      "wall": "#b0553e",
+      "kind": "teaching",
+      "note": "southwest lower red-brick podium wing"
+    }
+  ],
+  "fields": [
+    {
+      "kind": "parking",
+      "cx": 215,
+      "cz": -1106,
+      "w": 20,
+      "d": 30,
+      "rot": 0
+    },
+    {
+      "kind": "plaza",
+      "cx": 275,
+      "cz": -1095,
+      "w": 68,
+      "d": 34,
+      "rot": -19
+    }
+  ],
+  "landmarks": [
+    {
+      "x": 395,
+      "z": -1105,
+      "note": "wide main campus bridge across Runxi Lake"
+    },
+    {
+      "x": 300,
+      "z": -990,
+      "note": "curved red-brick and white-roofed lakeside teaching complex with central courtyard"
+    }
+  ]
+}

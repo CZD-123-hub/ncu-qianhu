@@ -1,0 +1,65 @@
+name: Build & Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Check Cloudflare API Token secret
+        id: cf_check
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CF_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN secret is not set yet. Build succeeded; add CLOUDFLARE_API_TOKEN in GitHub Repository Settings -> Secrets -> Actions to enable automatic deployment to https://ncu-qianhu.pages.dev/."
+          fi
+
+      - name: Deploy dist/ to Cloudflare Pages (ncu-qianhu)
+        if: steps.cf_check.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'a741f0ec4d2dd12f174703f84974c57c' }}
+          command: pages deploy dist --project-name=ncu-qianhu --branch=main
+
+      - name: Verify live production site
+        if: steps.cf_check.outputs.enabled == 'true'
+        run: |
+          BUNDLE=$(grep -oE 'index-[A-Za-z0-9_-]+\.js' dist/index.html | head -n 1)
+          echo "Expected bundle: $BUNDLE"
+          for i in 1 2 3 4 5; do
+            CODE=$(curl -s -o /tmp/live.html -w "%{http_code}" https://ncu-qianhu.pages.dev/)
+            if [ "$CODE" = "200" ] && grep -q "$BUNDLE" /tmp/live.html; then
+              echo "Verified live HTTP 200 with $BUNDLE"
+              exit 0
+            fi
+            echo "Attempt $i: HTTP=$CODE, waiting for CDN propagation..."
+            sleep 4
+          done
+          echo "::warning::Live page responded HTTP $CODE; check Cloudflare Pages dashboard."

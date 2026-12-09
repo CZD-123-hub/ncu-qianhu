@@ -1,0 +1,38 @@
+{
+  "cell": "c_1050_-900",
+  "buildings": [
+    {
+      "cx": 1108, "cz": -831,
+      "poly": [
+        [1091, -898], [1101, -898], [1111, -880], [1116, -855], [1116, -830], [1116, -805], [1111, -780], [1103, -764],
+        [1093, -764], [1099, -780], [1103, -805], [1104, -830], [1103, -855], [1099, -880]
+      ],
+      "floors": 2, "roof": "#ddd6ca", "wall": "#d8d2c6", "kind": "gym", "note": "stadium east bleachers"
+    },
+    {"cx": 1122, "cz": -830.5, "w": 10, "d": 129, "rot": 0, "floors": 1, "roof": "#f4f4f2", "wall": "#e4e4e0", "kind": "service", "note": "long white roofed gallery behind east bleachers"},
+    {"cx": 1225, "cz": -872, "w": 25, "d": 25, "rot": -18, "floors": 4, "roof": "#848078", "wall": "#c4beb4", "kind": "teaching"},
+    {"cx": 1211, "cz": -855, "w": 19, "d": 20, "rot": -18, "floors": 4, "roof": "#848078", "wall": "#c4beb4", "kind": "teaching"},
+    {"cx": 1213, "cz": -833, "w": 20, "d": 22, "rot": -18, "floors": 4, "roof": "#686664", "wall": "#c4beb4", "kind": "teaching"},
+    {"cx": 1261, "cz": -764, "w": 66, "d": 41, "rot": -17, "floors": 7, "roof": "#686868", "wall": "#c8c4bc", "kind": "lab", "note": "off-campus solar-roofed north building"},
+    {"cx": 1259, "cz": -723, "w": 13, "d": 34, "rot": -17, "floors": 4, "roof": "#7c7872", "wall": "#c8c4bc", "kind": "lab", "note": "connector wing"},
+    {"cx": 1289, "cz": -697, "w": 66, "d": 41, "rot": -17, "floors": 7, "roof": "#686868", "wall": "#c8c4bc", "kind": "lab", "note": "off-campus solar-roofed middle building"},
+    {"cx": 1279, "cz": -656, "w": 13, "d": 32, "rot": -17, "floors": 4, "roof": "#848078", "wall": "#c8c4bc", "kind": "lab", "note": "connector wing"},
+    {"cx": 1307, "cz": -623, "w": 66, "d": 41, "rot": -17, "floors": 7, "roof": "#686868", "wall": "#c8c4bc", "kind": "lab", "note": "off-campus solar-roofed south building"}
+  ],
+  "fields": [
+    {"kind": "volleyball", "cx": 1147.5, "cz": -725, "w": 24, "d": 15, "rot": 90},
+    {"kind": "volleyball", "cx": 1162.5, "cz": -725, "w": 24, "d": 15, "rot": 90},
+    {"kind": "volleyball", "cx": 1178, "cz": -725, "w": 24, "d": 15, "rot": 90},
+    {"kind": "volleyball", "cx": 1147.5, "cz": -701, "w": 24, "d": 15, "rot": 90},
+    {"kind": "volleyball", "cx": 1162.5, "cz": -701, "w": 24, "d": 15, "rot": 90},
+    {"kind": "volleyball", "cx": 1178, "cz": -701, "w": 24, "d": 15, "rot": 90},
+    {"kind": "plaza", "cx": 1145.5, "cz": -682, "w": 81, "d": 14, "rot": 0},
+    {"kind": "basketball", "cx": 1076, "cz": -657.5, "w": 33, "d": 19.5, "rot": 90},
+    {"kind": "basketball", "cx": 1095.5, "cz": -657.5, "w": 33, "d": 19.5, "rot": 90},
+    {"kind": "basketball", "cx": 1076, "cz": -624.5, "w": 33, "d": 19.5, "rot": 90},
+    {"kind": "basketball", "cx": 1095.5, "cz": -624.5, "w": 33, "d": 19.5, "rot": 90},
+    {"kind": "soccer", "cx": 1125.5, "cz": -641, "w": 66, "d": 41, "rot": 90},
+    {"kind": "soccer", "cx": 1166.5, "cz": -641, "w": 66, "d": 41, "rot": 90}
+  ],
+  "landmarks": []
+}

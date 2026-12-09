@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <title>南昌大学 · 前湖校区 3D 漫游</title>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Loading Overlay -->
+    <div id="loading-screen">
+      <div class="loading-card">
+        <div class="loading-badge">NANCHANG UNIVERSITY</div>
+        <h1>南昌大学 · 前湖校区</h1>
+        <p class="loading-sub">4260 亩实景布局 3D 校园漫游</p>
+        <div class="progress-track"><div id="loading-bar" class="progress-fill"></div></div>
+        <div id="loading-text" class="loading-text">正在加载地形与校园数据…</div>
+        <div class="loading-tips">手机：摇杆行走 · 滑动看视角 · 右侧奔跑/跳跃 &nbsp;|&nbsp; 电脑：移动鼠标转视角 · WASD 行走 · Shift 奔跑 · Space 跳跃 · V 切换视角</div>
+      </div>
+    </div>
+
+    <!-- Transition Curtain (for entering/exiting interiors & teleport) -->
+    <div id="fade-curtain"></div>
+
+    <!-- GTA HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="radar-dock">
+        <button id="btn-minimap" class="minimap-wrap" title="点击展开全校地图 (M)">
+          <canvas id="minimap-canvas" width="220" height="140"></canvas>
+          <span class="minimap-label" id="zone-label">前湖校区 · 正校门</span>
+          <div class="radar-bars"><span class="bar-hp"></span><span class="bar-sp"></span></div>
+        </button>
+      </div>
+
+      <div class="top-right">
+        <button id="btn-view" class="hud-pill" title="切换第三人称/第一人称 (V)"><span>🎥</span><span class="lbl" id="view-lbl">第三人称</span></button>
+        <button id="btn-teleport" class="hud-pill" title="传送与地图"><span>🗺️</span><span class="lbl">导览</span></button>
+        <button id="btn-env" class="hud-pill" title="昼夜与天气"><span>☀️</span><span class="lbl">天气</span></button>
+        <button id="btn-photo" class="hud-pill" title="拍照模式 (P)"><span>📷</span><span class="lbl">拍照</span></button>
+        <button id="btn-audio" class="hud-pill icon-only" title="开关校园环境与脚步音效">🔇</button>
+        <button id="btn-settings" class="hud-pill icon-only" title="画质与帮助">⚙️</button>
+      </div>
+
+      <!-- GTA Cinematic Zone Entry Banner (auto-fades after 3.2s, zero screen clutter!) -->
+      <div id="gta-zone-banner" class="gta-zone-banner">
+        <div id="gta-zone-sub" class="gta-zone-sub">NANCHANG UNIVERSITY · QIANHU</div>
+        <div id="gta-zone-title" class="gta-zone-title">正校门</div>
+      </div>
+
+      <!-- Interior Banner -->
+      <div id="interior-banner" class="interior-banner hidden">
+        <span id="interior-name">室内场景</span>
+        <button id="btn-exit-interior" class="btn-accent">🚪 走出建筑</button>
+      </div>
+
+      <!-- Persistent Doorway Action Pill -->
+      <button id="door-prompt" class="door-prompt hidden">🚪 进入室内参观</button>
+
+      <!-- Proximity Landmark / Door Card -->
+      <div id="guide-card" class="guide-card hidden">
+        <div class="guide-head">
+          <span id="guide-tag" class="guide-tag">地标</span>
+          <h3 id="guide-title"></h3>
+        </div>
+        <p id="guide-desc"></p>
+        <div class="guide-actions">
+          <button id="btn-enter-interior" class="btn-accent hidden">🚪 进入室内参观</button>
+          <button id="btn-guide-close" class="btn-ghost">知道了</button>
+        </div>
+      </div>
+
+      <!-- Mobile Controls -->
+      <div id="mobile-controls" class="mobile-controls">
+        <div id="joy-zone" class="joy-zone">
+          <div id="joy-base" class="joy-base">
+            <div id="joy-knob" class="joy-knob"></div>
+          </div>
+        </div>
+        <div class="action-pad">
+          <button id="btn-sprint" class="act-btn" aria-label="奔跑">🏃</button>
+          <button id="btn-jump" class="act-btn" aria-label="跳跃">⬆️</button>
+        </div>
+      </div>
+
+      <!-- Subtle Center Crosshair (visible only while 360° Pointer Lock is active) -->
+      <div id="crosshair" class="crosshair hidden"></div>
+
+      <!-- Desktop Pointer Lock Hint -->
+      <div id="desktop-hint" class="desktop-hint hidden">
+        移动鼠标转视角 · WASD 行走 · Shift 奔跑 · Space 跳跃 · V 切换第一/第三人称 · P 拍照 · M 地图
+      </div>
+    </div>
+
+    <!-- Environment Popover (Time & Weather) -->
+    <div id="panel-env" class="modal-sheet hidden">
+      <div class="sheet-head">
+        <h3>昼夜与天气</h3>
+        <button class="sheet-close" data-close="panel-env">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="ctrl-row">
+          <label>时间 <span id="time-readout">10:12</span></label>
+          <input id="slider-time" type="range" min="0" max="24" step="0.1" value="10.2" />
+        </div>
+        <div class="chip-grid">
+          <button class="chip" data-time="6.5">🌅 清晨</button>
+          <button class="chip active" data-time="10.2">☀️ 晴昼顺光</button>
+          <button class="chip" data-time="16.0">🌇 黄金午后</button>
+          <button class="chip" data-time="17.75">🌆 落日余晖</button>
+          <button class="chip" data-time="18.6">🌌 蓝调暮色</button>
+          <button class="chip" data-time="21.0">🌙 夜晚</button>
+        </div>
+        <div class="ctrl-row" style="margin-top:12px"><label>天气</label></div>
+        <div class="chip-grid">
+          <button class="chip active" data-weather="clear">☀️ 晴朗</button>
+          <button class="chip" data-weather="overcast">☁️ 阴天</button>
+          <button class="chip" data-weather="rain">🌧️ 下雨</button>
+          <button class="chip" data-weather="fog">🌫️ 湖雾</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full Campus Map & Landmark Teleport Modal -->
+    <div id="panel-map" class="modal-full hidden">
+      <div class="sheet-head">
+        <h3>前湖校区导览与一键传送</h3>
+        <button class="sheet-close" data-close="panel-map">✕</button>
+      </div>
+      <div class="map-modal-body">
+        <div class="big-map-box">
+          <canvas id="bigmap-canvas" width="600" height="680"></canvas>
+          <div class="big-map-tip">点击地图任意位置或右侧地标即可直接传送</div>
+        </div>
+        <div class="landmark-list" id="landmark-list"></div>
+      </div>
+    </div>
+
+    <!-- Settings & Help Modal -->
+    <div id="panel-settings" class="modal-sheet hidden">
+      <div class="sheet-head">
+        <h3>画质与设置</h3>
+        <button class="sheet-close" data-close="panel-settings">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="ctrl-row"><label>画质档位（当前：<span id="quality-readout">自动</span>）</label></div>
+        <div class="chip-grid">
+          <button class="chip" data-quality="low">省电流畅</button>
+          <button class="chip" data-quality="medium">均衡</button>
+          <button class="chip" data-quality="high">高画质</button>
+        </div>
+        <div class="ctrl-row" style="margin-top:12px">
+          <label>视角灵敏度 <span id="sens-readout">1.0</span></label>
+          <input id="slider-sens" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+        </div>
+        <div class="ctrl-row">
+          <label>移动速度 <span id="speed-readout">正常步行</span></label>
+          <input id="slider-speed" type="range" min="1" max="3" step="0.5" value="1" />
+        </div>
+        <div class="glb-import-box">
+          <div class="glb-head">📦 导入 AI 真模型 (.glb) 实时预览</div>
+          <div class="glb-row">
+            <select id="sel-glb-slot" class="glb-select">
+              <option value="main_gate">正校门（亚洲第一大门）</option>
+              <option value="library">前湖校区图书馆</option>
+              <option value="peace_plaza">世界和平女神像</option>
+              <option value="zhengqi_plaza">中华正气龙雕塑</option>
+              <option value="wisdom_eye">主教学楼（红白巨轮）</option>
+              <option value="runxi_lake">润溪湖观景亭</option>
+              <option value="stadium">白帆体育场</option>
+              <option value="gym_arena">综合体育馆</option>
+              <option value="canteen">学生食堂</option>
+              <option value="dorm_zone">学生宿舍区</option>
+            </select>
+            <label class="btn-accent glb-file-btn">选择 .glb<input id="inp-glb-file" type="file" accept=".glb,.gltf" hidden /></label>
+          </div>
+          <div id="glb-status" class="glb-status">支持混元3D / Tripo3D / Meshy 导出的 .glb，选定后立即替换并传送查看</div>
+        </div>
+        <div class="help-box">
+          <strong>操作说明</strong><br/>
+          • 手机：左下角虚拟摇杆移动，右半屏滑动转向；点击左上角小地图可展开全校地图并任意传送。<br/>
+          • 电脑：移动鼠标随方向转视角，单击锁定 360° 视角（Esc 释放），WASD 移动/驾驶，<strong>F 上/下法拉利跑车</strong>，<strong>V 切换第三/第一人称</strong>，Shift 奔跑，Space 跳跃/手刹漂移，H 鸣笛，M 地图，P 拍照。<br/>
+          • 走到图书馆、教学楼、食堂、体育馆、宿舍楼门口时，可点击提示卡片进入室内参观。
+        </div>
+        <div class="fps-line">帧率：<span id="fps-readout">--</span> FPS · 坐标：<span id="pos-readout">0, 0</span></div>
+      </div>
+    </div>
+
+    <!-- Photo Mode Overlay -->
+    <div id="photo-ui" class="photo-ui hidden">
+      <div class="photo-top">
+        <button id="btn-photo-exit" class="hud-pill">✕ 退出拍照</button>
+        <div class="photo-filters">
+          <button class="chip active" data-filter="none">原色</button>
+          <button class="chip" data-filter="fresh">日系</button>
+          <button class="chip" data-filter="warm">胶片</button>
+          <button class="chip" data-filter="cyber">夜色</button>
+          <button class="chip" data-filter="bw">黑白</button>
+        </div>
+        <label class="wm-toggle"><input id="chk-watermark" type="checkbox" checked /> 水印</label>
+      </div>
+      <div class="photo-bottom">
+        <div class="photo-fov">
+          <span>焦距</span>
+          <input id="slider-fov" type="range" min="28" max="85" step="1" value="55" />
+        </div>
+        <button id="btn-shutter" class="shutter-btn" title="保存照片"><span></span></button>
+        <button id="btn-photo-hide" class="hud-pill">👁️ 隐藏栏</button>
+      </div>
+    </div>
+    <div id="photo-toast" class="toast hidden">照片已保存</div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

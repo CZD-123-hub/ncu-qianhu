@@ -1,0 +1,277 @@
+{
+  "cell": "c_-450_-600",
+  "buildings": [
+    {
+      "cx": -404,
+      "cz": -544,
+      "w": 78,
+      "d": 24,
+      "rot": 0,
+      "floors": 6,
+      "roof": "#54504c",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    },
+    {
+      "cx": -335.5,
+      "cz": -543,
+      "w": 60,
+      "d": 26,
+      "rot": 3,
+      "floors": 6,
+      "roof": "#bdb7ad",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    },
+    {
+      "cx": -278,
+      "cz": -544.5,
+      "w": 56,
+      "d": 27,
+      "rot": 0,
+      "floors": 6,
+      "roof": "#bdb7ad",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    },
+    {
+      "cx": -371,
+      "cz": -519.5,
+      "poly": [
+        [-356.0, -519.5],
+        [-357.1, -516.2],
+        [-360.4, -513.5],
+        [-365.3, -511.6],
+        [-371.0, -511.0],
+        [-376.7, -511.6],
+        [-381.6, -513.5],
+        [-384.9, -516.2],
+        [-386.0, -519.5],
+        [-384.9, -522.8],
+        [-381.6, -525.5],
+        [-376.7, -527.4],
+        [-371.0, -528.0],
+        [-365.3, -527.4],
+        [-360.4, -525.5],
+        [-357.1, -522.8]
+      ],
+      "floors": 3,
+      "roof": "#454240",
+      "wall": "#dcd8d0",
+      "kind": "hall",
+      "note": "oval lecture hall"
+    },
+    {
+      "cx": -304.5,
+      "cz": -521,
+      "w": 13,
+      "d": 26,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#d2ccc2",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    },
+    {
+      "cx": -401,
+      "cz": -488.5,
+      "w": 64,
+      "d": 25,
+      "rot": 0,
+      "floors": 6,
+      "roof": "#3e3c3a",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    },
+    {
+      "cx": -337.5,
+      "cz": -493,
+      "w": 64,
+      "d": 22,
+      "rot": -4,
+      "floors": 6,
+      "roof": "#4a4745",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    },
+    {
+      "cx": -276.5,
+      "cz": -493,
+      "w": 60,
+      "d": 22,
+      "rot": 3,
+      "floors": 6,
+      "roof": "#54504c",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    },
+    {
+      "cx": -336.5,
+      "cz": -378,
+      "w": 13,
+      "d": 142,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#55504a",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -373,
+      "cz": -432,
+      "w": 60,
+      "d": 18,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#3b3a3c",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -407,
+      "cz": -431,
+      "w": 8,
+      "d": 14,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#4a484a",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -319.5,
+      "cz": -432,
+      "w": 21,
+      "d": 18,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#3b3a3c",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -406.5,
+      "cz": -409,
+      "w": 21,
+      "d": 14,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#4a484a",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -372.5,
+      "cz": -383.5,
+      "w": 59,
+      "d": 19,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#3b3a3c",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -374,
+      "cz": -334.5,
+      "w": 62,
+      "d": 19,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#3b3a3c",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -408.5,
+      "cz": -333,
+      "w": 7,
+      "d": 14,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#4a484a",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -319.5,
+      "cz": -336.5,
+      "w": 21,
+      "d": 17,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#3b3a3c",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -406.5,
+      "cz": -314,
+      "w": 21,
+      "d": 14,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#4a484a",
+      "wall": "#d8d4cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -178.5,
+      "cz": -396,
+      "w": 31,
+      "d": 14,
+      "rot": 0,
+      "floors": 2,
+      "roof": "#3f3d3a",
+      "wall": "#d0cac0",
+      "kind": "service"
+    },
+    {
+      "cx": -179.5,
+      "cz": -368.5,
+      "w": 29,
+      "d": 35,
+      "rot": 0,
+      "floors": 2,
+      "roof": "#3a3836",
+      "wall": "#d0cac0",
+      "kind": "service"
+    },
+    {
+      "cx": -179,
+      "cz": -342,
+      "w": 28,
+      "d": 12,
+      "rot": 0,
+      "floors": 2,
+      "roof": "#54504a",
+      "wall": "#d0cac0",
+      "kind": "service"
+    }
+  ],
+  "fields": [
+    {
+      "kind": "plaza",
+      "cx": -334.5,
+      "cz": -596.5,
+      "w": 37,
+      "d": 41,
+      "rot": 0
+    },
+    {
+      "kind": "plaza",
+      "cx": -237,
+      "cz": -525,
+      "w": 22,
+      "d": 54,
+      "rot": 15
+    }
+  ],
+  "landmarks": [
+    {
+      "x": -371,
+      "z": -519.5,
+      "note": "oval lecture hall inside angled teaching complex"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "cell": "c_-150_-300",
+  "buildings": [
+    {"cx": -133, "cz": -264, "w": 40, "d": 28, "rot": 0, "floors": 11, "roof": "#d6ccb8", "wall": "#d8d4cc", "kind": "library", "note": "NCU Qianhu main library tower"},
+    {"cx": -109, "cz": -262, "w": 8, "d": 10, "rot": 0, "floors": 2, "roof": "#5c544e", "wall": "#c8c2b8", "kind": "library", "note": "library east entrance portico"},
+    {"cx": -133.5, "cz": -239, "w": 39, "d": 10, "rot": 0, "floors": 4, "roof": "#9aa4ae", "wall": "#d4d0c8", "kind": "library", "note": "library podium north skylight wing"},
+    {"cx": -119, "cz": -225, "w": 10, "d": 18, "rot": 0, "floors": 4, "roof": "#585654", "wall": "#d4d0c8", "kind": "library", "note": "library podium east courtyard wing"},
+    {"cx": -149, "cz": -225, "w": 8, "d": 18, "rot": 0, "floors": 4, "roof": "#585654", "wall": "#d4d0c8", "kind": "library", "note": "library podium west courtyard wing"},
+    {"cx": -133.5, "cz": -207, "w": 39, "d": 18, "rot": 0, "floors": 4, "roof": "#424040", "wall": "#d4d0c8", "kind": "library", "note": "library podium central cross wing"},
+    {"cx": -135, "cz": -182, "poly": [[-143, -196], [-127, -196], [-120, -189], [-120, -175], [-127, -168], [-143, -168], [-150, -175], [-150, -189]], "floors": 4, "roof": "#484646", "wall": "#d4d0c8", "kind": "library", "note": "library central octagonal hall"},
+    {"cx": -115.5, "cz": -186, "w": 9, "d": 16, "rot": 0, "floors": 3, "roof": "#9aa4ae", "wall": "#d4d0c8", "kind": "library", "note": "library east octagon annex"},
+    {"cx": -130.5, "cz": -152, "w": 39, "d": 32, "rot": 0, "floors": 4, "roof": "#54504c", "wall": "#d4d0c8", "kind": "library", "note": "library south podium wing"},
+    {"cx": -135.5, "cz": -132.5, "w": 11, "d": 7, "rot": 0, "floors": 3, "roof": "#5a504c", "wall": "#d4d0c8", "kind": "library", "note": "library south projecting bay"},
+    {"cx": -122.5, "cz": -85.5, "w": 15, "d": 9, "rot": 0, "floors": 2, "roof": "#c47474", "wall": "#dcdcdc", "kind": "service", "note": "temporary site barracks"},
+    {"cx": -122.5, "cz": -73.5, "w": 17, "d": 9, "rot": 0, "floors": 2, "roof": "#788aa4", "wall": "#dcdcdc", "kind": "service", "note": "temporary site barracks"},
+    {"cx": -119, "cz": -63.5, "w": 24, "d": 9, "rot": 0, "floors": 2, "roof": "#7c8ca4", "wall": "#dcdcdc", "kind": "service", "note": "temporary site barracks"},
+    {"cx": -118, "cz": -53.5, "w": 24, "d": 9, "rot": 0, "floors": 2, "roof": "#9ea4ac", "wall": "#dcdcdc", "kind": "service", "note": "temporary site barracks"},
+    {"cx": -118, "cz": -43.5, "w": 24, "d": 9, "rot": 0, "floors": 2, "roof": "#c48484", "wall": "#dcdcdc", "kind": "service", "note": "temporary site barracks"},
+    {"cx": 116, "cz": -52, "poly": [[161, -118], [145, -111], [123, -95], [106, -75], [94, -50], [89, -25], [90, 0], [98, 25], [106, 22], [98, 0], [97, -24], [102, -48], [113, -70], [128, -89], [149, -104], [164, -111]], "floors": 2, "roof": "#6e4e42", "wall": "#a87e6c", "kind": "gate", "note": "monumental curved front gate colonnade"}
+  ],
+  "fields": [
+    {"kind": "plaza", "cx": 12, "cz": -269, "w": 235, "d": 62, "rot": 0}
+  ],
+  "landmarks": [
+    {"x": -20, "z": -270, "note": "Century Plaza circular tiered feature and grand staircase in front of the main library"},
+    {"x": 115, "z": -55, "note": "curved front gate colonnade gallery and lakeside wooden viewing piers along Runxi Lake"}
+  ]
+}

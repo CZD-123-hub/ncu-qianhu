@@ -1,0 +1,18 @@
+{
+  "cell": "c_-150_-600",
+  "buildings": [
+    {"cx": -88, "cz": -577.5, "w": 52, "d": 19, "rot": 0, "floors": 9, "roof": "#d0cac0", "wall": "#d8d2c8", "kind": "teaching", "note": "tall 9-story academic building"},
+    {"cx": -22, "cz": -503, "w": 50, "d": 10, "rot": 0, "floors": 2, "roof": "#4a3e44", "wall": "#d0ccc4", "kind": "lab", "note": "botanical garden L-shaped building north wing"},
+    {"cx": -4, "cz": -492, "w": 14, "d": 12, "rot": 0, "floors": 2, "roof": "#4a3e44", "wall": "#d0ccc4", "kind": "lab", "note": "botanical garden L-shaped building east wing"},
+    {"cx": -99.5, "cz": -450, "poly": [[-91.5, -450], [-93.8, -444.3], [-99.5, -442], [-105.2, -444.3], [-107.5, -450], [-105.2, -455.7], [-99.5, -458], [-93.8, -455.7]], "floors": 2, "roof": "#d8dce0", "wall": "#d4d8dc", "kind": "pavilion", "note": "octagonal glass conservatory dome"},
+    {"cx": -107, "cz": -462, "w": 13, "d": 10, "rot": -27, "floors": 1, "roof": "#4a4846", "wall": "#c4c0b8", "kind": "pavilion", "note": "NW conservatory wing"},
+    {"cx": -107, "cz": -436, "w": 13, "d": 10, "rot": 27, "floors": 1, "roof": "#4a4846", "wall": "#c4c0b8", "kind": "pavilion", "note": "SW conservatory wing"},
+    {"cx": 3, "cz": -448, "w": 27, "d": 45, "rot": 20, "floors": 1, "roof": "#28282c", "wall": "#505054", "kind": "service", "note": "large dark shadehouse greenhouse"},
+    {"cx": -37, "cz": -418, "w": 7, "d": 18, "rot": 20, "floors": 1, "roof": "#c8d0d4", "wall": "#d4d8dc", "kind": "service", "note": "small glass greenhouse"},
+    {"cx": -8, "cz": -396, "w": 31, "d": 16, "rot": 20, "floors": 1, "roof": "#98a8c0", "wall": "#d0d4d8", "kind": "service", "note": "botanical greenhouse"}
+  ],
+  "fields": [],
+  "landmarks": [
+    {"x": -105, "z": -450, "note": "botanical garden octagonal glass conservatory and adjacent circular garden plaza"}
+  ]
+}

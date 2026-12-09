@@ -1,0 +1,71 @@
+{
+  "cell": "c_150_-600",
+  "buildings": [
+    {
+      "cx": 327.5,
+      "cz": -316.5,
+      "w": 15,
+      "d": 39,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#c8b498",
+      "wall": "#e4e0d8",
+      "kind": "other",
+      "note": "west vertical wing of lakeside conference/hotel complex"
+    },
+    {
+      "cx": 344.5,
+      "cz": -328,
+      "w": 19,
+      "d": 16,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#3a3c42",
+      "wall": "#e4e0d8",
+      "kind": "other",
+      "note": "north dark-roofed wing of lakeside conference/hotel complex"
+    },
+    {
+      "cx": 358.5,
+      "cz": -327,
+      "w": 9,
+      "d": 12,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#d8d4cc",
+      "wall": "#e4e0d8",
+      "kind": "other",
+      "note": "northeast annex wing"
+    },
+    {
+      "cx": 338,
+      "cz": -306,
+      "w": 18,
+      "d": 7,
+      "rot": -42,
+      "floors": 3,
+      "roof": "#d8d4cc",
+      "wall": "#e6e2da",
+      "kind": "other",
+      "note": "diagonal glass/white connector wing"
+    }
+  ],
+  "fields": [
+    {
+      "kind": "parking",
+      "cx": 288,
+      "cz": -316,
+      "w": 42,
+      "d": 28,
+      "rot": 0,
+      "poly": [
+        [282, -334],
+        [312, -334],
+        [312, -300],
+        [262, -300],
+        [262, -313]
+      ]
+    }
+  ],
+  "landmarks": []
+}

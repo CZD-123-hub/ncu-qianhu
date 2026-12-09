@@ -1,0 +1,48 @@
+{
+  "cell": "c_750_-1200",
+  "buildings": [
+    {"cx": 783, "cz": -1198.5, "w": 60, "d": 19, "rot": 0, "floors": 6, "roof": "#b8b4ac", "wall": "#dfd9ce", "kind": "dorm", "note": "east wing"},
+    {"cx": 757.5, "cz": -1180, "w": 9, "d": 19, "rot": 0, "floors": 3, "roof": "#c8c4bc", "wall": "#dfd9ce", "kind": "dorm", "note": "connector"},
+    {"cx": 781.5, "cz": -1158.5, "w": 63, "d": 21, "rot": 0, "floors": 6, "roof": "#969088", "wall": "#dfd9ce", "kind": "dorm", "note": "east wing"},
+    {"cx": 789, "cz": -1071, "w": 40, "d": 18, "rot": 0, "floors": 3, "roof": "#847468", "wall": "#d8d2c6", "kind": "admin", "note": "courtyard complex north wing"},
+    {"cx": 761, "cz": -1067.5, "w": 16, "d": 11, "rot": 0, "floors": 3, "roof": "#847468", "wall": "#d8d2c6", "kind": "admin", "note": "courtyard complex NW wing"},
+    {"cx": 753, "cz": -1042, "w": 14, "d": 40, "rot": 0, "floors": 3, "roof": "#8a7a6e", "wall": "#d8d2c6", "kind": "admin", "note": "courtyard complex west wing"},
+    {"cx": 791, "cz": -1056, "w": 18, "d": 12, "rot": 0, "floors": 2, "roof": "#c4b8ae", "wall": "#d8d2c6", "kind": "admin", "note": "courtyard inner link"},
+    {"cx": 797, "cz": -1044.5, "w": 12, "d": 11, "rot": 0, "floors": 2, "roof": "#b8aca2", "wall": "#d8d2c6", "kind": "admin", "note": "courtyard inner link"},
+    {"cx": 787, "cz": -1029.5, "w": 54, "d": 19, "rot": 0, "floors": 3, "roof": "#847468", "wall": "#d8d2c6", "kind": "admin", "note": "courtyard complex south wing"},
+    {"cx": 776.5, "cz": -970.5, "w": 13, "d": 25, "rot": 5, "floors": 2, "roof": "#3c3a3e", "wall": "#c8c4bc", "kind": "service"},
+    {"cx": 905, "cz": -1085.5, "w": 65, "d": 54, "rot": -18, "floors": 3, "roof": "#484644", "wall": "#e2e0da", "kind": "gym", "note": "tall hall with circular dome roof"},
+    {"cx": 982, "cz": -1110.5, "w": 97, "d": 53, "rot": -18, "floors": 3, "roof": "#585046", "wall": "#e2e0da", "kind": "gym", "note": "tall hall, solar roof"},
+    {"cx": 1042, "cz": -1130, "w": 28, "d": 52, "rot": -18, "floors": 3, "roof": "#b8b4aa", "wall": "#e2e0da", "kind": "gym", "note": "tall hall"},
+    {"cx": 966.8, "cz": -996.5, "w": 7.5, "d": 51, "rot": -1, "floors": 1, "roof": "#f0f0ec", "wall": "#e0e0dc", "kind": "pavilion", "note": "tennis viewing gallery"},
+    {
+      "cx": 1042, "cz": -921,
+      "poly": [
+        [994, -912], [1005, -923], [1020, -932], [1040, -936], [1060, -932], [1076, -923], [1089, -910], [1097, -898],
+        [1087, -898], [1080, -906], [1069, -916], [1056, -922], [1040, -925], [1024, -922], [1012, -916], [1002, -905]
+      ],
+      "floors": 2, "roof": "#ced6dc", "wall": "#d8dce0", "kind": "gym", "note": "stadium north curved bleachers"
+    }
+  ],
+  "fields": [
+    {"kind": "tennis", "cx": 916, "cz": -1000.5, "w": 37, "d": 18.8, "rot": 89},
+    {"kind": "tennis", "cx": 935, "cz": -1001, "w": 37, "d": 18.8, "rot": 89},
+    {"kind": "tennis", "cx": 954, "cz": -1001.5, "w": 37, "d": 18.8, "rot": 89},
+    {"kind": "tennis", "cx": 916.5, "cz": -963.5, "w": 37, "d": 18.8, "rot": 89},
+    {"kind": "tennis", "cx": 935.5, "cz": -964, "w": 37, "d": 18.8, "rot": 89},
+    {"kind": "tennis", "cx": 954.5, "cz": -964.5, "w": 37, "d": 18.8, "rot": 89},
+    {"kind": "tennis", "cx": 980, "cz": -1020.5, "w": 37.5, "d": 19, "rot": 89},
+    {"kind": "tennis", "cx": 999, "cz": -1021, "w": 37.5, "d": 19, "rot": 89},
+    {"kind": "tennis", "cx": 1018, "cz": -1021.5, "w": 37.5, "d": 19, "rot": 89},
+    {"kind": "tennis", "cx": 980.5, "cz": -983, "w": 37.5, "d": 19, "rot": 89},
+    {"kind": "tennis", "cx": 999.5, "cz": -983.5, "w": 37.5, "d": 19, "rot": 89},
+    {"kind": "tennis", "cx": 1018.5, "cz": -984, "w": 37.5, "d": 19, "rot": 89},
+    {"kind": "parking", "cx": 783, "cz": -1090, "w": 54, "d": 19, "rot": -4},
+    {"kind": "plaza", "cx": 863, "cz": -1077, "w": 18, "d": 52, "rot": -18},
+    {"kind": "plaza", "cx": 906, "cz": -1048, "w": 72, "d": 20, "rot": -18},
+    {"kind": "parking", "cx": 986, "cz": -1077, "w": 84, "d": 16, "rot": -18}
+  ],
+  "landmarks": [
+    {"x": 900, "z": -1088, "note": "large square gymnasium hall with giant circular dome roof"}
+  ]
+}

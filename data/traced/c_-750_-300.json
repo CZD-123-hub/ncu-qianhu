@@ -1,0 +1,27 @@
+{
+  "cell": "c_-750_-300",
+  "buildings": [
+    {"cx": -707, "cz": -262, "w": 15, "d": 6, "rot": 21, "floors": 1, "roof": "#eae8e2", "wall": "#d8d4cc", "kind": "service"},
+    {"cx": -710, "cz": -214, "w": 36, "d": 25, "rot": 21, "floors": 1, "roof": "#ebe6dc", "wall": "#d8d4cc", "kind": "service", "note": "gas station canopy"},
+    {"cx": -718, "cz": -157, "w": 11, "d": 46, "rot": 21, "floors": 2, "roof": "#c8c4bc", "wall": "#d8d4cc", "kind": "service"},
+    {"cx": -740, "cz": -148, "w": 23, "d": 12, "rot": 21, "floors": 2, "roof": "#c8c4bc", "wall": "#d8d4cc", "kind": "service"},
+    {"cx": -560, "cz": -289, "w": 63, "d": 14, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -581, "cz": -235, "w": 62, "d": 14, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -483, "cz": -286.5, "w": 46, "d": 23, "rot": 0, "floors": 3, "roof": "#585654", "wall": "#d8d2c6", "kind": "canteen"},
+    {"cx": -487, "cz": -250, "w": 56, "d": 50, "rot": 0, "floors": 3, "roof": "#625e5a", "wall": "#d8d2c6", "kind": "canteen"},
+    {"cx": -602, "cz": -170, "w": 59, "d": 16, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -524, "cz": -170, "w": 59, "d": 16, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -462, "cz": -169, "w": 9, "d": 13, "rot": 0, "floors": 1, "roof": "#9aa4ae", "wall": "#d4d0c8", "kind": "service"},
+    {"cx": -463, "cz": -140, "w": 9, "d": 37, "rot": 0, "floors": 1, "roof": "#c4302b", "wall": "#d4d0c8", "kind": "service"},
+    {"cx": -640.5, "cz": -95.5, "w": 45, "d": 15, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -595.5, "cz": -103.5, "w": 46, "d": 15, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -524, "cz": -102.5, "w": 59, "d": 15, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -629.5, "cz": -30.5, "w": 18, "d": 6, "rot": 0, "floors": 1, "roof": "#eaeae6", "wall": "#dcdcd6", "kind": "service"}
+  ],
+  "fields": [
+    {"kind": "volleyball", "cx": -667, "cz": -37.5, "w": 25, "d": 17, "rot": 90},
+    {"kind": "volleyball", "cx": -685, "cz": -12, "w": 24, "d": 17, "rot": 90},
+    {"kind": "volleyball", "cx": -667, "cz": -12, "w": 24, "d": 17, "rot": 90}
+  ],
+  "landmarks": []
+}

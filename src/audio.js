@@ -1,0 +1,217 @@
+/**
+ * Zero-asset procedural Web Audio campus soundscape:
+ * - Soft lakeside breeze & subtle birdsong in daytime clear weather
+ * - Gentle rain ambience when weather === 'rain' (muffled softly indoors)
+ * - Spatial fountain rush near Zhengqi Plaza
+ * - Soft rhythmic footsteps synced with walking phase
+ */
+export class CampusAudio {
+  constructor() {
+    this.ctx = null;
+    this.enabled = false;
+    this.master = null;
+    this.windGain = null;
+    this.rainGain = null;
+    this.fountainGain = null;
+    this.screechGain = null;
+    this.engineGain = null;
+    this.engineOsc1 = null;
+    this.engineOsc2 = null;
+    this.engineFilter = null;
+    this.birdTimer = 2.5;
+    this.lastStepSign = 1;
+  }
+
+  _initContext() {
+    if (this.ctx) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    this.ctx = new AudioCtx();
+
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.0;
+    this.master.connect(this.ctx.destination);
+
+    // Generate 3s looping pink-ish noise buffer shared by wind, rain & fountain
+    const sr = this.ctx.sampleRate;
+    const buf = this.ctx.createBuffer(1, sr * 3, sr);
+    const data = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < data.length; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + w * 0.029;
+      b1 = 0.985 * b1 + w * 0.032;
+      b2 = 0.950 * b2 + w * 0.048;
+      data[i] = (b0 + b1 + b2 + w * 0.12) * 0.35;
+    }
+
+    const makeLoop = (filterType, freq, q) => {
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = filterType;
+      flt.frequency.value = freq;
+      flt.Q.value = q;
+      const g = this.ctx.createGain();
+      g.gain.value = 0;
+      src.connect(flt).connect(g).connect(this.master);
+      src.start();
+      return g;
+    };
+
+    this.windGain = makeLoop('bandpass', 420, 0.7);
+    this.rainGain = makeLoop('highpass', 1100, 0.5);
+    this.fountainGain = makeLoop('bandpass', 1450, 0.9);
+    this.noiseBuf = buf;
+  }
+
+  playJumpPush() {
+    if (!this.ctx || !this.enabled || !this.noiseBuf) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const flt = this.ctx.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.frequency.value = 820;
+    flt.Q.value = 1.6;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.055, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    src.connect(flt).connect(g).connect(this.master);
+    src.start(now, Math.random() * 1.5, 0.10);
+  }
+
+  playLandImpact(surface = 'stone', impactStrength = 1.0) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const amp = Math.min(1.4, Math.max(0.45, impactStrength));
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    const baseF = surface === 'wood' ? 115 : surface === 'grass' ? 78 : 102;
+    osc.frequency.setValueAtTime(baseF + Math.random() * 14, now);
+    osc.frequency.exponentialRampToValueAtTime(34, now + 0.11);
+    g.gain.setValueAtTime(0.085 * amp, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+    osc.connect(g).connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.14);
+    if (this.noiseBuf) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.value = surface === 'grass' ? 1600 : surface === 'wood' ? 520 : 980;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.065 * amp, now);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      src.connect(flt).connect(ng).connect(this.master);
+      src.start(now, Math.random() * 1.8, 0.10);
+    }
+  }
+
+  toggle() {
+    if (!this.ctx) this._initContext();
+    if (!this.ctx) return false;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    this.enabled = !this.enabled;
+    const now = this.ctx.currentTime;
+    this.master.gain.cancelScheduledValues(now);
+    this.master.gain.linearRampToValueAtTime(this.enabled ? 0.55 : 0.0, now + 0.25);
+    return this.enabled;
+  }
+
+  _playBirdChirp() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const notes = 2 + Math.floor(Math.random() * 2);
+    const baseFreq = 2600 + Math.random() * 1400;
+    for (let i = 0; i < notes; i++) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      const t0 = now + i * 0.14;
+      osc.frequency.setValueAtTime(baseFreq, t0);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * (1.18 + Math.random() * 0.14), t0 + 0.06);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.92, t0 + 0.11);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.032, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+      osc.connect(g).connect(this.master);
+      osc.start(t0);
+      osc.stop(t0 + 0.13);
+    }
+  }
+
+  _playFootstep(surface = 'stone', sprinting = false) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const vol = sprinting ? 1.32 : 0.92;
+    if (surface === 'grass' && this.noiseBuf) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.value = 1850 + Math.random() * 450;
+      flt.Q.value = 0.9;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.055 * vol, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+      src.connect(flt).connect(g).connect(this.master);
+      src.start(now, Math.random() * 2.0, 0.095);
+      return;
+    }
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = surface === 'wood' ? 'sine' : 'triangle';
+    const f = surface === 'wood' ? 148 : surface === 'interior' ? 185 : 132;
+    osc.frequency.setValueAtTime(f + Math.random() * 28, now);
+    osc.frequency.exponentialRampToValueAtTime(surface === 'wood' ? 62 : 46, now + 0.058);
+    g.gain.setValueAtTime(0.048 * vol, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.068);
+    osc.connect(g).connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.072);
+  }
+
+  update(dt, { playerPos, walkPhase, moving, sprinting = false, surface = 'stone', grounded, weather, nightFactor, isInterior, fountainPos }) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+
+    // Gentle wind ambience (softer indoors)
+    const targetWind = isInterior ? 0.03 : (weather === 'rain' ? 0.16 : 0.11);
+    this.windGain.gain.setTargetAtTime(targetWind, now, 0.35);
+
+    // Rain patter
+    const targetRain = weather === 'rain' ? (isInterior ? 0.045 : 0.2) : 0.0;
+    this.rainGain.gain.setTargetAtTime(targetRain, now, 0.35);
+
+    // Spatial fountain rush near Zhengqi Plaza
+    let targetFountain = 0;
+    if (!isInterior && fountainPos) {
+      const d = Math.hypot(playerPos.x - fountainPos.x, playerPos.z - fountainPos.z);
+      if (d < 85) targetFountain = Math.max(0, 1 - d / 85) * 0.18;
+    }
+    this.fountainGain.gain.setTargetAtTime(targetFountain, now, 0.25);
+
+    // Occasional natural birdsong during daytime clear/overcast weather outdoors
+    if (!isInterior && nightFactor < 0.35 && weather !== 'rain') {
+      this.birdTimer -= dt;
+      if (this.birdTimer <= 0) {
+        this._playBirdChirp();
+        this.birdTimer = 4.5 + Math.random() * 6.5;
+      }
+    }
+
+    // Surface-aware footstep sound synced to walk/run stride zero-crossing
+    if (moving && grounded) {
+      const s = Math.sin(walkPhase) >= 0 ? 1 : -1;
+      if (s !== this.lastStepSign) {
+        this.lastStepSign = s;
+        this._playFootstep(isInterior ? 'interior' : surface, sprinting);
+      }
+    }
+  }
+}

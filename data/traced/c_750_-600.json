@@ -1,0 +1,16 @@
+{
+  "cell": "c_750_-600",
+  "buildings": [
+    {"cx": 998, "cz": -544, "w": 90, "d": 74, "rot": 0, "floors": 3, "roof": "#c6c0b4", "wall": "#dad6cc", "kind": "gym", "note": "tall hall, large indoor sports arena with arched south facade"},
+    {"cx": 880, "cz": -437, "w": 6, "d": 6, "rot": 0, "floors": 1, "roof": "#c8c4bc", "wall": "#d8d4cc", "kind": "gate", "note": "west gate pillar/guardhouse"},
+    {"cx": 905, "cz": -437.5, "w": 8, "d": 7, "rot": 0, "floors": 1, "roof": "#c8c4bc", "wall": "#d8d4cc", "kind": "gate", "note": "east gate pillar/guardhouse"}
+  ],
+  "fields": [
+    {"kind": "plaza", "cx": 936.5, "cz": -537, "w": 31, "d": 98, "rot": 0},
+    {"kind": "plaza", "cx": 911, "cz": -543, "w": 20, "d": 22, "rot": 0},
+    {"kind": "plaza", "cx": 998, "cz": -498, "w": 92, "d": 17, "rot": 0}
+  ],
+  "landmarks": [
+    {"x": 892, "z": -435, "note": "campus south-east entrance gate with fan-shaped paved plaza"}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "cell": "c_-750_600",
+  "buildings": [
+    {"cx": -501, "cz": 697, "w": 50, "d": 10, "rot": 3, "floors": 2, "roof": "#d8dce0", "wall": "#e4e4e0", "kind": "gate", "note": "monumental south campus gate"},
+    {"cx": -745, "cz": 737, "w": 82, "d": 22, "rot": 12, "floors": 5, "roof": "#585a58", "wall": "#d8d2c6", "kind": "teaching"},
+    {"cx": -639, "cz": 761, "w": 81, "d": 22, "rot": 12, "floors": 5, "roof": "#b2b0a8", "wall": "#d8d2c6", "kind": "teaching"},
+    {"cx": -650, "cz": 806, "w": 82, "d": 22, "rot": 12, "floors": 5, "roof": "#646664", "wall": "#d8d2c6", "kind": "teaching"},
+    {"cx": -532, "cz": 785, "w": 83, "d": 22, "rot": 12.5, "floors": 5, "roof": "#565856", "wall": "#d8d2c6", "kind": "lab"},
+    {"cx": -544, "cz": 841, "w": 84, "d": 22, "rot": 12.4, "floors": 5, "roof": "#646664", "wall": "#d8d2c6", "kind": "lab"},
+    {"cx": -510, "cz": 818, "w": 23, "d": 23, "rot": 12, "floors": 3, "roof": "#5a5c5a", "wall": "#d8d2c6", "kind": "lab"},
+    {"cx": -727, "cz": 766, "w": 8, "d": 32, "rot": 12, "floors": 2, "roof": "#5a5c5a", "wall": "#d0cac0", "kind": "teaching", "note": "connecting corridor"},
+    {"cx": -699, "cz": 771, "w": 46, "d": 6, "rot": 12, "floors": 2, "roof": "#5a5c5a", "wall": "#d0cac0", "kind": "teaching", "note": "elevated skybridge"},
+    {"cx": -614, "cz": 784, "w": 8, "d": 24, "rot": 12, "floors": 2, "roof": "#5a5c5a", "wall": "#d0cac0", "kind": "teaching", "note": "connecting corridor"},
+    {"cx": -591, "cz": 796, "w": 48, "d": 6, "rot": 12, "floors": 2, "roof": "#5a5c5a", "wall": "#d0cac0", "kind": "teaching", "note": "elevated skybridge"},
+    {"cx": -568, "cz": 813, "w": 8, "d": 36, "rot": 12, "floors": 2, "roof": "#5a5c5a", "wall": "#d0cac0", "kind": "lab", "note": "connecting corridor"}
+  ],
+  "fields": [
+    {"kind": "plaza", "cx": -656, "cz": 826, "w": 58, "d": 25, "rot": 12}
+  ],
+  "landmarks": [
+    {"x": -497, "z": 655, "note": "wide road bridge over canal/river"},
+    {"x": -501, "z": 697, "note": "monumental campus gate spanning main road"}
+  ]
+}

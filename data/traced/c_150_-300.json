@@ -1,0 +1,177 @@
+{
+  "cell": "c_150_-300",
+  "buildings": [
+    {
+      "cx": 313,
+      "cz": -289,
+      "w": 26,
+      "d": 16,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#c8b498",
+      "wall": "#e4e0d8",
+      "kind": "other",
+      "note": "west-middle wing of lakeside conference/hotel complex"
+    },
+    {
+      "cx": 332.5,
+      "cz": -285.5,
+      "w": 13,
+      "d": 15,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#d0ccc4",
+      "wall": "#e4e0d8",
+      "kind": "other",
+      "note": "central lobby connector"
+    },
+    {
+      "cx": 353,
+      "cz": -284,
+      "poly": [
+        [339, -295],
+        [368, -295],
+        [368, -280],
+        [360, -273],
+        [339, -273]
+      ],
+      "floors": 3,
+      "roof": "#34363c",
+      "wall": "#e4e0d8",
+      "kind": "hall",
+      "note": "tall hall / ballroom with beveled lakefront corner"
+    },
+    {
+      "cx": 315,
+      "cz": -266,
+      "w": 26,
+      "d": 30,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#54606e",
+      "wall": "#e4e0d8",
+      "kind": "hall",
+      "note": "central glass-skylight atrium"
+    },
+    {
+      "cx": 334,
+      "cz": -264.5,
+      "w": 12,
+      "d": 27,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#3c3e44",
+      "wall": "#e4e0d8",
+      "kind": "other",
+      "note": "east lakefront vertical wing"
+    },
+    {
+      "cx": 319,
+      "cz": -242.5,
+      "w": 38,
+      "d": 17,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#5e5c58",
+      "wall": "#e2dfd8",
+      "kind": "other",
+      "note": "south lakeside wing"
+    },
+    {
+      "cx": 166.5,
+      "cz": -176.5,
+      "w": 8,
+      "d": 7,
+      "rot": 0,
+      "floors": 1,
+      "roof": "#d8d4cc",
+      "wall": "#e0dcd4",
+      "kind": "gate",
+      "note": "west bridge gatehouse"
+    },
+    {
+      "cx": 214,
+      "cz": -176.5,
+      "w": 8,
+      "d": 7,
+      "rot": 0,
+      "floors": 1,
+      "roof": "#d8d4cc",
+      "wall": "#e0dcd4",
+      "kind": "gate",
+      "note": "east bridge gatehouse"
+    },
+    {
+      "cx": 190,
+      "cz": -101.5,
+      "poly": [
+        [152, -96.5],
+        [165, -101.5],
+        [178, -104.5],
+        [190, -105.5],
+        [202, -104.5],
+        [215, -101.5],
+        [228, -95.5],
+        [226, -91.5],
+        [214, -96.5],
+        [202, -99.5],
+        [190, -100.5],
+        [178, -99.5],
+        [166, -96.5],
+        [154, -92.5]
+      ],
+      "floors": 2,
+      "roof": "#dcd8d0",
+      "wall": "#e6e2da",
+      "kind": "gate",
+      "note": "grand curved main campus gate colonnade"
+    }
+  ],
+  "fields": [
+    {
+      "kind": "parking",
+      "cx": 275,
+      "cz": -272.5,
+      "w": 46,
+      "d": 55,
+      "rot": 0
+    },
+    {
+      "kind": "plaza",
+      "cx": 185,
+      "cz": -70,
+      "w": 120,
+      "d": 100,
+      "rot": 0,
+      "poly": [
+        [150, -118],
+        [220, -118],
+        [244, -102],
+        [257, -86],
+        [232, -55],
+        [204, -22],
+        [170, 0],
+        [135, 0],
+        [128, -45],
+        [130, -90]
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "x": 190,
+      "z": -266,
+      "note": "ceremonial square plaza with giant red sculpture in central reflecting pool"
+    },
+    {
+      "x": 190,
+      "z": -175,
+      "note": "main campus ceremonial entrance bridge across lake with twin gatehouses"
+    },
+    {
+      "x": 190,
+      "z": -102,
+      "note": "grand curved main south gate and semicircular entrance plaza"
+    }
+  ]
+}

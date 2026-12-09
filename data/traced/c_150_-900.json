@@ -1,0 +1,186 @@
+{
+  "cell": "c_150_-900",
+  "buildings": [
+    {
+      "cx": 312.5,
+      "cz": -736,
+      "w": 147,
+      "d": 18,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#5a5652",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "north main wing of courtyard complex"
+    },
+    {
+      "cx": 244.5,
+      "cz": -709.5,
+      "w": 11,
+      "d": 35,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#5a5652",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "west vertical wing"
+    },
+    {
+      "cx": 252.5,
+      "cz": -710,
+      "w": 7,
+      "d": 12,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#4c4a48",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "west courtyard stair projection"
+    },
+    {
+      "cx": 264,
+      "cz": -683,
+      "w": 50,
+      "d": 18,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#5a5652",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "southwest horizontal wing"
+    },
+    {
+      "cx": 381,
+      "cz": -710,
+      "w": 10,
+      "d": 34,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#5a5652",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "east vertical wing"
+    },
+    {
+      "cx": 372.5,
+      "cz": -708.5,
+      "w": 7,
+      "d": 14,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#4c4a48",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "east courtyard stair projection"
+    },
+    {
+      "cx": 362,
+      "cz": -686,
+      "w": 50,
+      "d": 14,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#504e4c",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "southeast horizontal wing"
+    },
+    {
+      "cx": 284.5,
+      "cz": -659,
+      "w": 11,
+      "d": 30,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#5a5652",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "south U-wing west leg"
+    },
+    {
+      "cx": 342,
+      "cz": -661.5,
+      "w": 10,
+      "d": 35,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#5a5652",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "south U-wing east leg"
+    },
+    {
+      "cx": 313,
+      "cz": -636.5,
+      "w": 68,
+      "d": 15,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#5a5652",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "south U-wing bottom bar"
+    },
+    {
+      "cx": 313.5,
+      "cz": -691.5,
+      "w": 47,
+      "d": 71,
+      "rot": 0,
+      "floors": 2,
+      "roof": "#8c8475",
+      "wall": "#dfd9ce",
+      "kind": "teaching",
+      "note": "central lower podium hall with roof garden"
+    },
+    {
+      "cx": 285,
+      "cz": -724,
+      "w": 10,
+      "d": 8,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#4a4846",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "northwest inner stair core"
+    },
+    {
+      "cx": 340,
+      "cz": -722,
+      "w": 10,
+      "d": 10,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#4a4846",
+      "wall": "#e2dfd8",
+      "kind": "teaching",
+      "note": "northeast inner stair core"
+    }
+  ],
+  "fields": [
+    {
+      "kind": "plaza",
+      "cx": 373,
+      "cz": -663.5,
+      "w": 34,
+      "d": 23,
+      "rot": 0
+    },
+    {
+      "kind": "parking",
+      "cx": 262,
+      "cz": -644,
+      "w": 18,
+      "d": 40,
+      "rot": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "x": 313,
+      "z": -695,
+      "note": "large multi-courtyard teaching/lab complex with central roof-garden podium"
+    }
+  ]
+}

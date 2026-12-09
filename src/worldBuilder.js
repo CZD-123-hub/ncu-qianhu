@@ -1,0 +1,1371 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildRealisticTrees } from './foliage.js';
+import { makeSignTexture } from './textures.js';
+import { applyGroundMacroShader, applyArchitectureWeatheringShader, applyArchitecturalGIShader, getSoftContactAoTexture } from './photoRealShader.js';
+
+/**
+ * Builds the architectural exterior campus over real photographic CC0 PBR terrain:
+ * - Photographic asphalt avenues & campus lanes with real asphalt normal/roughness & granite curbs
+ * - 3D elevated lakeside bridges with real granite parapets & masonry piers
+ * - 445 photo-composited PBR campus buildings catching real HDRI sky reflections
+ * - Volumetric sunlit Camphor & Weeping Willow avenues
+ * - Sleek campus streetlights, parked shared bikes, and wooden plaza benches
+ */
+export function buildCampusWorld({ world, terrain, textures, env, physics, quality, landmarks, propLib }) {
+  const root = new THREE.Group();
+  root.name = 'campus-world';
+
+  const exclusions = (landmarks || [])
+    .filter((l) => l.excludeRadius > 0)
+    .map((l) => ({ x: l.x, z: l.z, r: l.excludeRadius }));
+
+  const inExclusion = (x, z) => exclusions.some((e) => Math.hypot(x - e.x, z - e.z) < e.r);
+
+  _buildPavedRoads(root, world.roads || [], terrain, textures, landmarks);
+  _buildLakeBridges(root, world.roads || [], terrain, textures);
+  _buildBuildings(root, world.buildings || [], terrain, textures, env, physics, inExclusion);
+
+  // Outer 4260-mu forest + curated core photo-scanned CC0 3D hero broadleaf trees, conifers, shrubs & lakeside boulders!
+  const trees = buildRealisticTrees(world, terrain, quality.treeCount, exclusions, textures, env);
+  root.add(trees.group);
+  if (propLib) {
+    _buildReal3DCoreNature(root, world, terrain, propLib, physics);
+  }
+
+  _buildStreetlights(root, world.roads || [], terrain, textures, env, propLib);
+  _buildCampusProps(root, terrain, textures, propLib, physics);
+  _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, physics);
+
+  return {
+    root,
+    leafTexture: trees.leafTexture,
+    update(elapsed, envRef) {
+      trees.update(elapsed, envRef);
+    },
+  };
+}
+
+function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
+  const aveGeos = [];
+  const laneGeos = [];
+  const sidewalkGeos = [];
+  const zq = (landmarks || []).find((l) => l.id === 'zhengqi_plaza');
+  const st = (landmarks || []).find((l) => l.id === 'stadium');
+
+  for (const r of roads) {
+    if (!r.pts || r.pts.length < 2 || r.kind === 'waterway' || r.kind === 'trackline') continue;
+    const isMain = ['primary', 'secondary', 'tertiary', 'unclassified', 'residential'].includes(r.kind);
+    const hw = isMain ? Math.max(4.8, (r.w || 9.2) * 0.54) : Math.max(2.6, (r.w || 5.2) * 0.5);
+
+    const dense = [];
+    for (let i = 0; i < r.pts.length - 1; i++) {
+      const [x0, z0] = r.pts[i], [x1, z1] = r.pts[i + 1];
+      const dist = Math.hypot(x1 - x0, z1 - z0);
+      const steps = Math.max(1, Math.ceil(dist / 8));
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        dense.push([x0 + (x1 - x0) * t, z0 + (z1 - z0) * t]);
+      }
+    }
+    dense.push(r.pts[r.pts.length - 1]);
+
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    const swPosL = [], swUvL = [], swIdxL = [];
+    const swPosR = [], swUvR = [], swIdxR = [];
+    let accLen = 0;
+    let prevValid = false;
+
+    for (let i = 0; i < dense.length; i++) {
+      const [x, z] = dense[i];
+      const prev = dense[Math.max(0, i - 1)];
+      const next = dense[Math.min(dense.length - 1, i + 1)];
+      let tx = next[0] - prev[0], tz = next[1] - prev[1];
+      const len = Math.hypot(tx, tz) || 1;
+      tx /= len; tz /= len;
+      const nx = -tz, nz = tx;
+
+      if (i > 0) accLen += Math.hypot(x - dense[i - 1][0], z - dense[i - 1][1]);
+      const h = terrain.getHeight(x, z);
+      const inSkip =
+        h < 0.5 ||
+        r.bridge ||
+        (zq && Math.hypot(x - zq.x, z - zq.z) < 92) ||
+        (st && Math.hypot(x - st.x, z - st.z) < 104);
+
+      const y = h + (isMain ? 0.14 : 0.11);
+      const baseIdx = positions.length / 3;
+      positions.push(x - nx * hw, y, z - nz * hw);
+      positions.push(x + nx * hw, y, z + nz * hw);
+      const v = accLen / (isMain ? 15 : 10);
+      uvs.push(0, v, 1, v);
+
+      if (i > 0 && !inSkip && prevValid) {
+        indices.push(baseIdx - 2, baseIdx - 1, baseIdx, baseIdx - 1, baseIdx + 1, baseIdx);
+      }
+
+      // 3D Raised concrete sidewalk + curb apron flanking every main campus boulevard (adds crisp road-to-grass edge!)
+      if (isMain) {
+        const swY = y + 0.13;
+        const swW = 2.15;
+        const bL = swPosL.length / 3;
+        swPosL.push(x - nx * (hw + swW), swY, z - nz * (hw + swW));
+        swPosL.push(x - nx * hw, swY, z - nz * hw);
+        swUvL.push(0, accLen / 2.2, 1, accLen / 2.2);
+        if (i > 0 && !inSkip && prevValid) {
+          swIdxL.push(bL - 2, bL - 1, bL, bL - 1, bL + 1, bL);
+        }
+        const bR = swPosR.length / 3;
+        swPosR.push(x + nx * hw, swY, z + nz * hw);
+        swPosR.push(x + nx * (hw + swW), swY, z + nz * (hw + swW));
+        swUvR.push(0, accLen / 2.2, 1, accLen / 2.2);
+        if (i > 0 && !inSkip && prevValid) {
+          swIdxR.push(bR - 2, bR - 1, bR, bR - 1, bR + 1, bR);
+        }
+      }
+      prevValid = !inSkip;
+    }
+
+    if (!indices.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const ni = geo.toNonIndexed();
+    if (isMain) aveGeos.push(ni);
+    else laneGeos.push(ni);
+
+    if (isMain && swIdxL.length) {
+      for (const [sp, su, si] of [[swPosL, swUvL, swIdxL], [swPosR, swUvR, swIdxR]]) {
+        const sg = new THREE.BufferGeometry();
+        sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+        sg.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2));
+        sg.setIndex(si);
+        sg.computeVertexNormals();
+        sidewalkGeos.push(sg.toNonIndexed());
+      }
+    }
+  }
+
+  const asphaltNorm = textures.asphaltPbr.normalMap;
+  const asphaltRough = textures.asphaltPbr.roughnessMap;
+
+  if (aveGeos.length) {
+    const aveMat = applyGroundMacroShader(
+      new THREE.MeshStandardMaterial({
+        map: textures.roadAvenue,
+        normalMap: asphaltNorm,
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        roughnessMap: textures.roadAvenueRough || asphaltRough,
+        roughness: 0.68,
+        metalness: 0.12,
+        envMapIntensity: 1.95,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }),
+      { macroScale: 0.036, colorStrength: 0.18, roughMin: 0.28, roughMax: 0.80, puddleStrength: 0.88, puddleScale: 0.055 },
+    );
+    const m = new THREE.Mesh(mergeGeometries(aveGeos, false), aveMat);
+    m.receiveShadow = true;
+    root.add(m);
+  }
+  if (laneGeos.length) {
+    const m = new THREE.Mesh(
+      mergeGeometries(laneGeos, false),
+      new THREE.MeshStandardMaterial({
+        map: textures.roadCampus,
+        normalMap: asphaltNorm,
+        normalScale: new THREE.Vector2(0.7, 0.7),
+        roughnessMap: asphaltRough,
+        roughness: 0.94,
+        metalness: 0.02,
+        envMapIntensity: 0.72,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      }),
+    );
+    m.receiveShadow = true;
+    root.add(m);
+  }
+  if (sidewalkGeos.length) {
+    const m = new THREE.Mesh(
+      mergeGeometries(sidewalkGeos, false),
+      new THREE.MeshStandardMaterial({
+        map: textures.sidewalkPbr.map,
+        normalMap: textures.sidewalkPbr.normalMap,
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        roughnessMap: textures.sidewalkPbr.roughnessMap,
+        color: '#d4d2cb',
+        roughness: 0.86,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+      }),
+    );
+    m.receiveShadow = true;
+    root.add(m);
+  }
+
+  // Crisp painted white crosswalk zebra stripes (斑马线) at major campus intersections (1 Draw Call!)
+  const crosswalkSpots = [
+    [172, -148, 0], [172, -206, 0], [190, -214, 0], [-42, -264, Math.PI / 2],
+    [118, -264, Math.PI / 2], [385, -482, 0.65], [295, -942, 0], [-456, -216, Math.PI / 2],
+  ];
+  const stripeGeos = [];
+  for (let s = -4; s <= 4; s++) {
+    const g = new THREE.PlaneGeometry(0.46, 3.6);
+    g.rotateX(-Math.PI / 2);
+    g.translate(s * 0.92, 0, 0);
+    stripeGeos.push(g.toNonIndexed());
+  }
+  const cwGeo = mergeGeometries(stripeGeos, false);
+  const cwMat = new THREE.MeshStandardMaterial({
+    color: '#eceef0', roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
+  });
+  const cwInst = new THREE.InstancedMesh(cwGeo, cwMat, crosswalkSpots.length);
+  cwInst.receiveShadow = true;
+  const cwDum = new THREE.Object3D();
+  for (let i = 0; i < crosswalkSpots.length; i++) {
+    const [cx, cz, rot] = crosswalkSpots[i];
+    cwDum.position.set(cx, terrain.getWalkHeight(cx, cz) + 0.16, cz);
+    cwDum.rotation.set(0, rot, 0);
+    cwDum.updateMatrix();
+    cwInst.setMatrixAt(i, cwDum.matrix);
+  }
+  cwInst.instanceMatrix.needsUpdate = true;
+  cwInst.computeBoundingBox(); cwInst.computeBoundingSphere();
+  root.add(cwInst);
+}
+
+function _buildLakeBridges(root, roads, terrain, textures) {
+  const deckGeos = [];
+  const railGeos = [];
+  const pierGeos = [];
+
+  for (const r of roads) {
+    if (!r.pts || r.pts.length < 2 || r.kind === 'waterway') continue;
+    const hw = Math.max(3.6, (r.w || 7.2) * 0.5);
+
+    const dense = [];
+    for (let i = 0; i < r.pts.length - 1; i++) {
+      const [x0, z0] = r.pts[i], [x1, z1] = r.pts[i + 1];
+      const dist = Math.hypot(x1 - x0, z1 - z0);
+      const steps = Math.max(1, Math.ceil(dist / 10));
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        dense.push([x0 + (x1 - x0) * t, z0 + (z1 - z0) * t]);
+      }
+    }
+    dense.push(r.pts[r.pts.length - 1]);
+
+    for (let i = 1; i < dense.length; i++) {
+      const [x0, z0] = dense[i - 1];
+      const [x1, z1] = dense[i];
+      const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+      const h0 = terrain.getHeight(x0, z0);
+      const h1 = terrain.getHeight(x1, z1);
+      const hm = terrain.getHeight(mx, mz);
+      const overWater = r.bridge || hm < 0.45 || h0 < 0.35 || h1 < 0.35;
+      if (!overWater) continue;
+
+      const segLen = Math.hypot(x1 - x0, z1 - z0);
+      if (segLen < 0.5) continue;
+      const rot = Math.atan2(x1 - x0, z1 - z0);
+      const deckY = Math.max(1.55, Math.max(h0, h1, hm) + 0.12);
+
+      terrain.addBridgeDeck(x0, z0, x1, z1, hw, deckY + 0.275);
+
+      const deck = new THREE.BoxGeometry(hw * 2, 0.55, segLen + 0.4);
+      deck.rotateY(rot);
+      deck.translate(mx, deckY, mz);
+      deckGeos.push(deck.toNonIndexed());
+
+      const nx = -(z1 - z0) / segLen, nz = (x1 - x0) / segLen;
+      for (const side of [-1, 1]) {
+        const rail = new THREE.BoxGeometry(0.36, 1.08, segLen + 0.2);
+        rail.rotateY(rot);
+        rail.translate(mx + nx * (hw - 0.18) * side, deckY + 0.74, mz + nz * (hw - 0.18) * side);
+        railGeos.push(rail.toNonIndexed());
+      }
+      if (i % 3 === 0) {
+        for (const side of [-0.65, 0.65]) {
+          const pier = new THREE.CylinderGeometry(0.55, 0.72, 4.6, 10);
+          pier.translate(mx + nx * hw * side, deckY - 2.2, mz + nz * hw * side);
+          pierGeos.push(pier.toNonIndexed());
+        }
+      }
+    }
+  }
+
+  if (deckGeos.length) {
+    const m = new THREE.Mesh(
+      mergeGeometries(deckGeos, false),
+      new THREE.MeshStandardMaterial({
+        map: textures.roadBridge,
+        normalMap: textures.asphaltPbr.normalMap,
+        roughnessMap: textures.asphaltPbr.roughnessMap,
+        roughness: 0.9,
+      }),
+    );
+    m.receiveShadow = true; m.castShadow = true;
+    root.add(m);
+  }
+  if (railGeos.length) {
+    const m = new THREE.Mesh(
+      mergeGeometries(railGeos, false),
+      new THREE.MeshStandardMaterial({
+        map: textures.graniteWall.map,
+        normalMap: textures.graniteWall.normalMap,
+        roughnessMap: textures.graniteWall.roughnessMap,
+        color: '#e5e3dd',
+        roughness: 0.8,
+      }),
+    );
+    m.castShadow = true; m.receiveShadow = true;
+    root.add(m);
+  }
+  if (pierGeos.length) {
+    const m = new THREE.Mesh(
+      mergeGeometries(pierGeos, false),
+      new THREE.MeshStandardMaterial({
+        map: textures.archStone.map,
+        normalMap: textures.archStone.normalMap,
+        color: '#9ca3af',
+        roughness: 0.88,
+      }),
+    );
+    root.add(m);
+  }
+}
+
+function _buildBuildings(root, buildings, terrain, textures, env, physics, inExclusion) {
+  // Spatially chunk 445 buildings into balanced 650m cells (minimal draw calls + clean far-campus culling!)
+  const CELL = 650;
+  const bCell = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+  const cellCenter = (ck) => {
+    const [ix, iz] = ck.split(',').map(Number);
+    return [(ix + 0.5) * CELL, (iz + 0.5) * CELL];
+  };
+  const wallBuckets = {};
+  const roofBuckets = {};
+  const trimBuckets = {};
+  const solarGeos = [];
+  const plinthBuckets = {};
+  const contactShadows = [];
+
+  const getKind = (k) => {
+    if (!k) return 'other';
+    if (textures.facades[k]) return k;
+    if (k === 'residential') return 'dorm';
+    if (k === 'hall') return 'gym';
+    if (k === 'yes') return 'teaching';
+    return 'other';
+  };
+
+  const tracedCenters = buildings.filter((b) => b.src !== 'osm').map((b) => ({ x: b.cx, z: b.cz }));
+
+  for (const b of buildings) {
+    let cx = b.cx, cz = b.cz, w = b.w, d = b.d, rot = b.rot || 0;
+    const poly = b.poly;
+
+    if (b.src === 'osm' && poly && poly.length >= 3) {
+      cx = 0; cz = 0;
+      for (const [x, z] of poly) { cx += x; cz += z; }
+      cx /= poly.length; cz /= poly.length;
+      if (tracedCenters.some((t) => Math.hypot(t.x - cx, t.z - cz) < 16)) continue;
+    }
+
+    if (cx == null || cz == null || inExclusion(cx, cz)) continue;
+
+    const kind = getKind(b.kind);
+    const floors = Math.max(1, Math.min(24, b.floors || b.levels || (kind === 'dorm' ? 6 : kind === 'canteen' ? 3 : 5)));
+    const floorH = kind === 'gym' ? 4.4 : kind === 'canteen' ? 3.9 : kind === 'dorm' ? 3.1 : 3.6;
+    const H = floors * floorH;
+    const baseY = terrain.getHeight(cx, cz) - 0.35;
+
+    if (poly && poly.length >= 3) {
+      try {
+        const sh = new THREE.Shape();
+        poly.forEach(([x, z], i) => (i ? sh.lineTo(x - cx, -(z - cz)) : sh.moveTo(x - cx, -(z - cz))));
+        const ext = new THREE.ExtrudeGeometry(sh, { depth: H, bevelEnabled: false });
+        ext.rotateX(-Math.PI / 2);
+        ext.translate(cx, baseY, cz);
+        const pos = ext.attributes.position;
+        const uv = ext.attributes.uv;
+        for (let i = 0; i < pos.count; i++) {
+          uv.setXY(i, (pos.getX(i) + pos.getZ(i)) / 18, (pos.getY(i) - baseY) / (floorH * 4));
+        }
+        const ck = bCell(cx, cz);
+        ((wallBuckets[kind] ||= {})[ck] ||= []).push(ext.index ? ext.toNonIndexed() : ext);
+
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const [x, z] of poly) {
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+        physics.addBox((minX + maxX) / 2, baseY + H / 2, (minZ + maxZ) / 2, (maxX - minX) / 2, H / 2, (maxZ - minZ) / 2, 0, 'exterior');
+      } catch {}
+    } else if (w > 2 && d > 2) {
+      const rotY = -(rot * Math.PI) / 180;
+
+      const wallGeo = new THREE.BoxGeometry(w, H, d);
+      const uv = wallGeo.attributes.uv;
+      const tileH = Math.max(0.5, floors / 4);
+      const tileW = Math.max(0.75, w / 16);
+      const tileD = Math.max(0.75, d / 16);
+      const scaleFace = (start, sx, sy) => {
+        for (let i = start; i < start + 4; i++) uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy);
+      };
+      scaleFace(0, tileD, tileH);
+      scaleFace(4, tileD, tileH);
+      scaleFace(16, tileW, tileH);
+      scaleFace(20, tileW, tileH);
+
+      const ck = bCell(cx, cz);
+      const trimCell = (trimBuckets[ck] ||= []);
+      wallGeo.rotateY(rotY);
+      wallGeo.translate(cx, baseY + H / 2, cz);
+      ((wallBuckets[kind] ||= {})[ck] ||= []).push(wallGeo.toNonIndexed());
+
+      const plinth = new THREE.BoxGeometry(w + 0.55, 3.8, d + 0.55);
+      plinth.rotateY(rotY);
+      plinth.translate(cx, baseY - 1.35, cz);
+      (plinthBuckets[ck] ||= []).push(plinth.toNonIndexed());
+
+      // Concrete building foundation sidewalk apron (eliminates "box stabbed into grass" look)
+      const apron = new THREE.BoxGeometry(w + 2.8, 0.55, d + 2.8);
+      apron.rotateY(rotY);
+      apron.translate(cx, baseY + 0.25, cz);
+      (plinthBuckets[ck] ||= []).push(apron.toNonIndexed());
+      contactShadows.push({ cx, cy: baseY + 0.42, cz, w: w + 7.5, d: d + 7.5, rotY });
+
+      // Crisp architectural overhanging cornice parapet + clean corner pilasters & entrance portico (leaves real photo PBR facade unobstructed!)
+      const cornice = new THREE.BoxGeometry(w + 1.25, 0.86, d + 1.25);
+      cornice.rotateY(rotY);
+      cornice.translate(cx, baseY + H + 0.36, cz);
+      trimCell.push(cornice.toNonIndexed());
+
+      // Crisp Qianhu modernist horizontal white floor-slab eyebrows & dorm balcony slabs (authentic 2003 Qianhu architecture!)
+      if (w >= 14 && d >= 9 && floors >= 3) {
+        const pilW = 0.82;
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+          const pil = new THREE.BoxGeometry(pilW, H + 0.4, pilW);
+          pil.translate(sx * (w / 2 - 0.1), baseY + H / 2, sz * (d / 2 - 0.1));
+          pil.rotateY(rotY);
+          pil.translate(cx, 0, cz);
+          trimCell.push(pil.toNonIndexed());
+        }
+        const bandStep = kind === 'dorm' ? 2 : floors >= 6 ? 2 : 3;
+        const proj = kind === 'dorm' ? 0.95 : 0.62;
+        for (let fl = 2; fl < floors; fl += bandStep) {
+          const band = new THREE.BoxGeometry(w + proj, 0.34, d + proj);
+          band.rotateY(rotY);
+          band.translate(cx, baseY + fl * floorH, cz);
+          trimCell.push(band.toNonIndexed());
+        }
+        // Entrance portico canopy + twin entry columns projecting from front facade
+        const cW = Math.min(10.5, w * 0.34);
+        const canopy = new THREE.BoxGeometry(cW, 0.44, 3.3);
+        canopy.translate(0, baseY + 4.1, d / 2 + 1.5);
+        canopy.rotateY(rotY);
+        canopy.translate(cx, 0, cz);
+        trimCell.push(canopy.toNonIndexed());
+        for (const px of [-cW * 0.42, cW * 0.42]) {
+          const col = new THREE.BoxGeometry(0.4, 4.0, 0.4);
+          col.translate(px, baseY + 2.0, d / 2 + 2.8);
+          col.rotateY(rotY); col.translate(cx, 0, cz);
+          trimCell.push(col.toNonIndexed());
+        }
+      }
+
+      // Authentic Nanchang University Qianhu Campus modern flat architectural roofs + rooftop mechanical penthouses (matching real campus photos!)
+      const roof = new THREE.BoxGeometry(w + 0.3, 0.36, d + 0.3);
+      roof.rotateY(rotY);
+      roof.translate(cx, baseY + H + 0.58, cz);
+      const roofNI = roof.toNonIndexed();
+      const rc = new THREE.Color(b.roof && /^#[0-9a-fA-F]{6}$/.test(b.roof) ? b.roof : '#cfd3d8');
+      rc.lerp(new THREE.Color('#dde1e6'), 0.45);
+      const rCols = new Float32Array(roofNI.attributes.position.count * 3);
+      for (let i = 0; i < roofNI.attributes.position.count; i++) {
+        rCols[i * 3] = rc.r; rCols[i * 3 + 1] = rc.g; rCols[i * 3 + 2] = rc.b;
+      }
+      roofNI.setAttribute('color', new THREE.BufferAttribute(rCols, 3));
+      (roofBuckets[ck] ||= []).push(roofNI);
+
+      if (w >= 14 && d >= 10 && floors >= 3) {
+        const mech = new THREE.BoxGeometry(Math.min(7.5, w * 0.2), 2.3, Math.min(5.2, d * 0.28));
+        mech.translate(w * 0.14, 0, -d * 0.12);
+        mech.rotateY(rotY);
+        mech.translate(cx, baseY + H + 1.65, cz);
+        trimCell.push(mech.toNonIndexed());
+
+        // Secondary rooftop HVAC chiller units & low parapet mechanical silhouettes (breaks flat cardboard box roofs at 0 extra DC!)
+        const hvacW = Math.min(3.2, w * 0.12);
+        const hvac = new THREE.BoxGeometry(hvacW, 1.15, Math.min(2.2, d * 0.14));
+        hvac.translate(-w * 0.22, 0, d * 0.14);
+        hvac.rotateY(rotY);
+        hvac.translate(cx, baseY + H + 1.05, cz);
+        trimCell.push(hvac.toNonIndexed());
+
+        if (floors >= 4 && w >= 22) {
+          const tank = new THREE.CylinderGeometry(0.95, 0.95, 1.85, 8);
+          tank.translate(-w * 0.12, 0, -d * 0.18);
+          tank.rotateY(rotY);
+          tank.translate(cx, baseY + H + 1.45, cz);
+          trimCell.push(tank.toNonIndexed());
+        }
+
+        if ((b.note && /solar/i.test(b.note)) || (kind === 'lab' && w > 28) || (kind === 'dorm' && w > 26)) {
+          const panel = new THREE.BoxGeometry(w * 0.62, 0.22, d * 0.42);
+          panel.rotateX(0.14);
+          panel.rotateY(rotY);
+          panel.translate(cx, baseY + H + 1.05, cz);
+          solarGeos.push(panel.toNonIndexed());
+        }
+      }
+
+      physics.addBox(cx, baseY + H / 2, cz, w / 2, H / 2, d / 2, rotY, 'exterior');
+    }
+  }
+
+  const kindPalette = {
+    library: { color: '#ffffff', metal: 0.62 },
+    teaching: { color: '#f8f7f3', metal: 0.58 },
+    admin: { color: '#ffffff', metal: 0.62 },
+    lab: { color: '#f4f6f9', metal: 0.68 },
+    dorm: { color: '#fff3ea', metal: 0.48 },
+    canteen: { color: '#fff8f0', metal: 0.58 },
+    gym: { color: '#e6eff8', metal: 0.80 },
+    other: { color: '#f7f5f0', metal: 0.55 },
+  };
+  for (const [kind, cellMap] of Object.entries(wallBuckets)) {
+    const f = textures.facades[kind] || textures.facades.other;
+    const pal = kindPalette[kind] || kindPalette.other;
+    // Bright NCU Qianhu modernist calibration + analytical Architectural GI/AO over DSLR CC0 photographic PBR facades!
+    const mat = applyArchitecturalGIShader(
+      new THREE.MeshStandardMaterial({
+        map: f.map,
+        normalMap: f.normalMap,
+        normalScale: new THREE.Vector2(1.35, 1.35),
+        roughnessMap: f.roughnessMap,
+        roughness: 0.94,
+        metalnessMap: f.metalnessMap,
+        metalness: pal.metal,
+        color: pal.color,
+        emissive: new THREE.Color('#ffdca2'),
+        emissiveMap: f.emissiveMap,
+        emissiveIntensity: 0,
+        envMapIntensity: 2.05,
+      }),
+      { baseY: 2.35, aoHeight: 3.0, aoDarken: 0.25, underDarken: 0.36, fresnelBoost: 0.06 },
+    );
+    env.registerBuildingMaterial(mat);
+    for (const [ck, geos] of Object.entries(cellMap)) {
+      if (!geos.length) continue;
+      const geo = mergeGeometries(geos, false);
+      geo.computeBoundingBox(); geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.name = 'buildings-' + kind;
+      mesh.userData.cullDist = 780;
+      mesh.userData.cullCenter = cellCenter(ck);
+      root.add(mesh);
+    }
+  }
+
+  const roofMat = new THREE.MeshStandardMaterial({
+    map: textures.archStone.map,
+    normalMap: textures.archStone.normalMap,
+    vertexColors: true,
+    roughness: 0.9,
+  });
+  for (const [ck, geos] of Object.entries(roofBuckets)) {
+    if (!geos.length) continue;
+    const geo = mergeGeometries(geos, false);
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, roofMat);
+    m.receiveShadow = true;
+    m.userData.cullDist = 760;
+    m.userData.cullCenter = cellCenter(ck);
+    root.add(m);
+  }
+  const trimMat = applyArchitecturalGIShader(
+    new THREE.MeshStandardMaterial({
+      map: textures.archStone.map,
+      normalMap: textures.archStone.normalMap,
+      roughnessMap: textures.archStone.roughnessMap,
+      color: '#f5f6f8',
+      roughness: 0.70,
+    }),
+    { baseY: 2.35, aoHeight: 2.4, aoDarken: 0.22, underDarken: 0.42, fresnelBoost: 0.05 },
+  );
+  for (const [ck, geos] of Object.entries(trimBuckets)) {
+    if (!geos.length) continue;
+    const geo = mergeGeometries(geos, false);
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, trimMat);
+    m.castShadow = true; m.receiveShadow = true;
+    m.userData.cullDist = 620;
+    m.userData.cullCenter = cellCenter(ck);
+    root.add(m);
+  }
+  const plinthMat = new THREE.MeshStandardMaterial({
+    map: textures.sidewalkPbr.map,
+    normalMap: textures.sidewalkPbr.normalMap,
+    roughnessMap: textures.sidewalkPbr.roughnessMap,
+    color: '#c4c2bc',
+    roughness: 0.88,
+  });
+  for (const [ck, geos] of Object.entries(plinthBuckets)) {
+    if (!geos.length) continue;
+    const geo = mergeGeometries(geos, false);
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, plinthMat);
+    m.receiveShadow = true;
+    m.userData.cullDist = 520;
+    m.userData.cullCenter = cellCenter(ck);
+    root.add(m);
+  }
+  if (solarGeos.length) {
+    const m = new THREE.Mesh(
+      mergeGeometries(solarGeos, false),
+      new THREE.MeshStandardMaterial({ map: textures.solarPanel, roughness: 0.16, metalness: 0.48, envMapIntensity: 1.6 }),
+    );
+    root.add(m);
+  }
+  // Single-Draw-Call soft baked ground-contact AO shadow skirt beneath ALL 445 campus buildings!
+  if (contactShadows.length) {
+    const aoPlane = new THREE.PlaneGeometry(1, 1);
+    aoPlane.rotateX(-Math.PI / 2);
+    const bAoMat = new THREE.MeshBasicMaterial({
+      map: getSoftContactAoTexture(),
+      transparent: true,
+      opacity: 0.56,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+    const bAoInst = new THREE.InstancedMesh(aoPlane, bAoMat, contactShadows.length);
+    const dAo = new THREE.Object3D();
+    for (let i = 0; i < contactShadows.length; i++) {
+      const s = contactShadows[i];
+      dAo.position.set(s.cx, s.cy, s.cz);
+      dAo.rotation.set(0, s.rotY, 0);
+      dAo.scale.set(s.w, 1, s.d);
+      dAo.updateMatrix();
+      bAoInst.setMatrixAt(i, dAo.matrix);
+    }
+    bAoInst.instanceMatrix.needsUpdate = true;
+    bAoInst.computeBoundingBox();
+    bAoInst.computeBoundingSphere();
+    root.add(bAoInst);
+  }
+}
+
+function _buildReal3DCoreNature(root, world, terrain, propLib, physics) {
+  let seed = 4192837;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+  // Keep sparse twiggy pine_sapling_small strictly in distant outer parks & lakeshores (never blocking lush foreground Camphor/Ginkgo sightlines!)
+  const heroTall = [];
+  const addHeroTree = (x, z, sBase = 1.0) => {
+    const y = terrain.getHeight(x, z);
+    if (y < 0.72 || !propLib.has('tree_tall')) return;
+    heroTall.push({ x, y: y - 0.12, z, rotY: rand() * Math.PI * 2, scale: sBase * (0.88 + rand() * 0.28) });
+    physics?.addBox(x, y + 2.0, z, 0.36, 2.0, 0.36, 0, 'exterior');
+  };
+
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    addHeroTree(481.5 + Math.cos(a) * 99, -539.5 + Math.sin(a) * 99, 1.12);
+  }
+  for (const [rx, rz] of [[334, -1208], [412, -1214], [344, -1194], [274, -954], [326, -954]]) {
+    addHeroTree(rx, rz, 1.05);
+  }
+  if (heroTall.length) root.add(propLib.createInstanced('tree_tall', heroTall, { castShadow: false, receiveShadow: true, chunkSize: 220, maxDist: 240 }));
+
+  // 2. Photo-scanned CC0 3D Garden Shrubs nestled along plaza borders, flowerbeds, lawns & lakeshores!
+  if (propLib.has('shrub')) {
+    const shrubs = [];
+    const addShrub = (x, z, s = 1.0) => {
+      const y = terrain.getHeight(x, z);
+      if (y < 0.65) return;
+      shrubs.push({ x, y: y - 0.05, z, rotY: rand() * Math.PI * 2, scale: s * (0.8 + rand() * 0.45) });
+    };
+    for (let x = -94; x <= 110; x += 9) {
+      addShrub(x, -239, 1.05);
+      if (x < 22 || x > 74) addShrub(x, -289, 1.05);
+    }
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 10) {
+      addShrub(190 + Math.cos(a) * 32, -266 + Math.sin(a) * 32, 0.95);
+      addShrub(481.5 + Math.cos(a) * 94, -539.5 + Math.sin(a) * 94, 1.15);
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const sx = 385 + Math.cos(a) * (20 + rand() * 22);
+      const sz = -1218 + Math.sin(a) * (16 + rand() * 20);
+      if (sx > 336 && sx < 400 && sz > -1227 && sz < -1209) continue;
+      addShrub(sx, sz, 1.05);
+    }
+    root.add(propLib.createInstanced('shrub', shrubs, { castShadow: false, receiveShadow: true, chunkSize: 200, maxDist: 145 }));
+  }
+
+  // 3. Photo-scanned CC0 3D Mossy Lakeside Boulders lining Runxi Lake, Front Lake & Longteng Lake shores!
+  if (propLib.has('lake_rock')) {
+    const rocks = [];
+    for (const w of world.water || []) {
+      const outer = w.outer;
+      if (!outer || outer.length < 4) continue;
+      for (let i = 0; i < outer.length; i += 2) {
+        const [rx, rz] = outer[i];
+        // Focus dense lakeside boulders within core sightseeing zone
+        if (rx < -320 || rx > 920 || rz < -1340 || rz > 80) continue;
+        if (rand() > 0.58) continue;
+        const ry = terrain.getHeight(rx, rz);
+        if (ry > 2.2) continue;
+        rocks.push({
+          x: rx + (rand() - 0.5) * 2.5,
+          y: Math.max(-0.25, ry - 0.35),
+          z: rz + (rand() - 0.5) * 2.5,
+          rotY: rand() * Math.PI * 2,
+          scale: 0.75 + rand() * 1.15,
+          scaleY: 0.55 + rand() * 0.65,
+        });
+      }
+    }
+    if (rocks.length) root.add(propLib.createInstanced('lake_rock', rocks.slice(0, 80), { castShadow: false, receiveShadow: true, chunkSize: 160, maxDist: 260 }));
+  }
+}
+
+function _buildStreetlights(root, roads, terrain, textures, env, propLib) {
+  const pts = [];
+  const plazaLamps = [
+    [-95, -242], [-95, -286], [-62, -242], [-62, -286], [-28, -242], [-28, -286], [12, -242], [12, -286], [56, -242], [56, -286], [105, -242], [105, -286],
+    [168, -220], [212, -220], [168, -264], [212, -264], [125, -45], [176, -75], [139, -18], [189, -48],
+    [481.5, -450], [481.5, -628], [392, -539.5], [571, -539.5], [418, -476], [545, -476], [418, -603], [545, -603],
+    [275, -955], [325, -955], [-442, -230], [-442, -270], [-472, -150], [-472, -190],
+  ];
+  for (const [x, z] of plazaLamps) {
+    const y = terrain.getWalkHeight(x, z);
+    if (y >= 0.35) pts.push([x, y, z, 0]);
+  }
+  for (const r of roads) {
+    if (!['secondary', 'residential', 'unclassified', 'service'].includes(r.kind) || !r.pts) continue;
+    const off = (r.w || 7) * 0.5 + 1.25;
+    const stepLen = r.kind === 'service' ? 115 : 72;
+    for (let i = 0; i < r.pts.length - 1; i++) {
+      const [x1, z1] = r.pts[i], [x2, z2] = r.pts[i + 1];
+      const d = Math.hypot(x2 - x1, z2 - z1);
+      const n = Math.floor(d / stepLen);
+      const nx = -(z2 - z1) / (d || 1), nz = (x2 - x1) / (d || 1);
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n;
+        const x = x1 + (x2 - x1) * t + nx * off;
+        const z = z1 + (z2 - z1) * t + nz * off;
+        const y = terrain.getHeight(x, z);
+        if (y >= 0.45) pts.push([x, y, z, Math.atan2(nx, nz)]);
+      }
+    }
+  }
+  if (!pts.length) return;
+  const N = Math.min(pts.length, 260);
+
+  const poolGeo = new THREE.PlaneGeometry(11, 11);
+  poolGeo.rotateX(-Math.PI / 2);
+
+  const poolMat = new THREE.MeshBasicMaterial({
+    map: textures.lampPool,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+  });
+  env.registerLampPoolMaterial(poolMat);
+
+  const pools = new THREE.InstancedMesh(poolGeo, poolMat, N);
+  const dummy = new THREE.Object3D();
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const surfNorm = new THREE.Vector3();
+  const qAlign = new THREE.Quaternion();
+
+  if (propLib?.has('street_lamp')) {
+    // Use real photo-scanned CC0 3D streetlamp .glb spatially chunked for fast frustum culling!
+    const lampItems = pts.slice(0, N).map(([px, py, pz, rot]) => ({ x: px, y: py, z: pz, rotY: rot, scale: 1.0 }));
+    root.add(propLib.createInstanced('street_lamp', lampItems, { castShadow: false, receiveShadow: true, chunkSize: 240, maxDist: 190 }));
+    const bulbGeo = new THREE.SphereGeometry(0.14, 8, 8);
+    const bulbMat = new THREE.MeshStandardMaterial({
+      color: '#aeb6c0', emissive: new THREE.Color('#ffca6b'), emissiveIntensity: 0, roughness: 0.35,
+    });
+    env.registerLampMaterial(bulbMat);
+    const bulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, N);
+    for (let i = 0; i < N; i++) {
+      const [px, py, pz] = pts[i];
+      dummy.position.set(px, py + 4.89, pz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      bulbs.setMatrixAt(i, dummy.matrix);
+
+      const hx = terrain.getHeight(px + 2, pz) - terrain.getHeight(px - 2, pz);
+      const hz = terrain.getHeight(px, pz + 2) - terrain.getHeight(px, pz - 2);
+      surfNorm.set(-hx, 4, -hz).normalize();
+      qAlign.setFromUnitVectors(upVec, surfNorm);
+      dummy.position.set(px, py + 0.26, pz);
+      dummy.quaternion.copy(qAlign);
+      dummy.updateMatrix();
+      pools.setMatrixAt(i, dummy.matrix);
+    }
+    bulbs.instanceMatrix.needsUpdate = true;
+    pools.instanceMatrix.needsUpdate = true;
+    root.add(bulbs, pools);
+    return;
+  }
+
+  const base = new THREE.CylinderGeometry(0.16, 0.24, 0.65, 10);
+  base.translate(0, 0.32, 0);
+  const post = new THREE.CylinderGeometry(0.075, 0.14, 7.1, 10);
+  post.translate(0, 3.65, 0);
+  const arm = new THREE.BoxGeometry(0.09, 0.09, 1.48);
+  arm.translate(0, 7.05, -0.65);
+  const poleGeo = mergeGeometries([base.toNonIndexed(), post.toNonIndexed(), arm.toNonIndexed()], false);
+
+  const bulbGeo = new THREE.BoxGeometry(0.38, 0.14, 0.72);
+  bulbGeo.translate(0, 6.96, -1.2);
+
+  const poleMat = new THREE.MeshStandardMaterial({ color: '#323a45', metalness: 0.72, roughness: 0.32, envMapIntensity: 1.3 });
+  const bulbMat = new THREE.MeshStandardMaterial({
+    color: '#fffbeb',
+    emissive: new THREE.Color('#ffca6b'),
+    emissiveIntensity: 0,
+    roughness: 0.2,
+  });
+  env.registerLampMaterial(bulbMat);
+
+  const poles = new THREE.InstancedMesh(poleGeo, poleMat, N);
+  poles.castShadow = true;
+  const bulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, N);
+  for (let i = 0; i < N; i++) {
+    const px = pts[i][0], py = pts[i][1], pz = pts[i][2];
+    dummy.position.set(px, py, pz);
+    dummy.rotation.set(0, pts[i][3], 0);
+    dummy.updateMatrix();
+    poles.setMatrixAt(i, dummy.matrix);
+    bulbs.setMatrixAt(i, dummy.matrix);
+
+    const hx = terrain.getHeight(px + 2, pz) - terrain.getHeight(px - 2, pz);
+    const hz = terrain.getHeight(px, pz + 2) - terrain.getHeight(px, pz - 2);
+    surfNorm.set(-hx, 4, -hz).normalize();
+    qAlign.setFromUnitVectors(upVec, surfNorm);
+    dummy.position.set(px, py + 0.26, pz);
+    dummy.quaternion.copy(qAlign);
+    dummy.updateMatrix();
+    pools.setMatrixAt(i, dummy.matrix);
+  }
+  poles.instanceMatrix.needsUpdate = true;
+  bulbs.instanceMatrix.needsUpdate = true;
+  pools.instanceMatrix.needsUpdate = true;
+  root.add(poles, bulbs, pools);
+}
+
+function _buildCampusProps(root, terrain, textures, propLib, physics) {
+  const dummy = new THREE.Object3D();
+  // Exact plaza surface height (idempotent fallback since worldBuilder runs before landmark deck registration)
+  const propY = (x, z) => {
+    const base = terrain.getWalkHeight(x, z);
+    if (Math.hypot(x - 172, z + 16) < 91) return Math.max(base, terrain.getHeight(x, z) + 0.15);
+    if (x > -122 && x < -12 && z > -301 && z < -227) return Math.max(base, terrain.getHeight(x, z) + 0.25);
+    return base;
+  };
+
+  // 1. REAL Photo-Scanned CC0 3D Stone Planters densely stuffed with 3D shrubs & Fire Hydrants (zero spindly wireframe tables!)
+  if (propLib?.has('planter_stone')) {
+    const gSinT = Math.sin(0.55), gCosT = Math.cos(0.55);
+    const gLocT = (lx, lz) => [172 + lx * gCosT + lz * gSinT, -16 - lx * gSinT + lz * gCosT];
+    const [sp1x, sp1z] = gLocT(-18, -32);
+    const [sp2x, sp2z] = gLocT(18, -32);
+    const planterPlants = [];
+    const planterFerns = [];
+    const stonePlanters = [
+      [sp1x, sp1z, 0.55], [sp2x, sp2z, 0.55],
+      [35.5, -288.5, 0], [60.5, -288.5, 0],
+      [-46, -252, Math.PI / 2], [-46, -276, Math.PI / 2],
+      [278, -966, 0], [322, -966, 0],
+    ].map(([x, z, rot]) => {
+      const y = propY(x, z);
+      physics?.addBox(x, y + 0.45, z, 0.78, 0.45, 0.36, rot, 'exterior');
+      const dx = Math.cos(rot) * 0.34, dz = -Math.sin(rot) * 0.34;
+      planterPlants.push({ x: x - dx, y: y + 0.32, z: z - dz, rotY: rot + 0.5, scale: 1.35 });
+      planterPlants.push({ x: x + dx, y: y + 0.32, z: z + dz, rotY: rot + 2.1, scale: 1.28 });
+      planterFerns.push({ x, y: y + 0.34, z, rotY: rot + 1.2, scale: 1.25 });
+      return { x, y, z, rotY: rot, scale: 1.18 };
+    });
+    root.add(propLib.createInstanced('planter_stone', stonePlanters, { castShadow: true, receiveShadow: true, chunkSize: 180, maxDist: 165 }));
+    if (propLib?.has('shrub_wide')) {
+      root.add(propLib.createInstanced('shrub_wide', planterPlants, { castShadow: true, receiveShadow: true, chunkSize: 180, maxDist: 165 }));
+    }
+    if (propLib?.has('fern')) {
+      root.add(propLib.createInstanced('fern', planterFerns, { castShadow: false, receiveShadow: true, chunkSize: 180, maxDist: 145 }));
+    }
+  }
+  if (propLib?.has('fire_hydrant')) {
+    const hydrants = [
+      [130, -52, 0.55], [22, -242, 0], [-20, -242, 0], [160, -242, 0], [268, -950, 0], [450, -476, 0],
+    ].map(([x, z, rot]) => {
+      const y = propY(x, z);
+      physics?.addBox(x, y + 0.45, z, 0.25, 0.45, 0.25, 0, 'exterior');
+      return { x, y, z, rotY: rot, scale: 1.0 };
+    });
+    root.add(propLib.createInstanced('fire_hydrant', hydrants, { castShadow: true, receiveShadow: true, chunkSize: 200, maxDist: 140 }));
+  }
+
+  // 2. Polished Granite Stone Sphere Bollards ("花岗岩石球路桩" — iconic at Chinese university plazas, 1 Draw Call!)
+  const bollardSpots = [];
+  for (let i = -3; i <= 3; i++) {
+    bollardSpots.push([-96, -264 + i * 3.8]); // Library plaza west edge
+    bollardSpots.push([190 + i * 3.8, -216]); // Peace Plaza south entrance
+    bollardSpots.push([300 + i * 3.6, -946]); // Wisdom Eye south plaza
+  }
+  const gSin = Math.sin(0.55), gCos = Math.cos(0.55);
+  for (let lx = -16; lx <= 16; lx += 4.0) {
+    bollardSpots.push([172 + lx * gCos + (-68) * gSin, -16 - lx * gSin + (-68) * gCos]);
+  }
+  const bBase = new THREE.CylinderGeometry(0.18, 0.22, 0.14, 10); bBase.translate(0, 0.07, 0);
+  const bSphere = new THREE.SphereGeometry(0.24, 12, 10); bSphere.translate(0, 0.34, 0);
+  const bollardGeo = mergeGeometries([bBase.toNonIndexed(), bSphere.toNonIndexed()], false);
+  const bollardMat = new THREE.MeshStandardMaterial({
+    map: textures.graniteWall.map, normalMap: textures.graniteWall.normalMap, color: '#d8d5ce', roughness: 0.34, metalness: 0.08, envMapIntensity: 1.3,
+  });
+  const bollardInst = new THREE.InstancedMesh(bollardGeo, bollardMat, bollardSpots.length);
+  bollardInst.castShadow = true;
+  bollardInst.receiveShadow = true;
+  const aoDiscGeo = new THREE.PlaneGeometry(1.15, 1.15);
+  aoDiscGeo.rotateX(-Math.PI / 2);
+  const aoDiscMat = new THREE.MeshBasicMaterial({
+    map: getSoftContactAoTexture(),
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+  });
+  const bollardAoInst = new THREE.InstancedMesh(aoDiscGeo, aoDiscMat, bollardSpots.length);
+  for (let i = 0; i < bollardSpots.length; i++) {
+    const [bx, bz] = bollardSpots[i];
+    const by = propY(bx, bz);
+    dummy.position.set(bx, by, bz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    bollardInst.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(bx, by + 0.025, bz);
+    dummy.updateMatrix();
+    bollardAoInst.setMatrixAt(i, dummy.matrix);
+  }
+  bollardInst.instanceMatrix.needsUpdate = true;
+  bollardAoInst.instanceMatrix.needsUpdate = true;
+  bollardInst.computeBoundingBox(); bollardInst.computeBoundingSphere();
+  bollardAoInst.computeBoundingBox(); bollardAoInst.computeBoundingSphere();
+  root.add(bollardInst, bollardAoInst);
+
+  // 3b. Subtle Golden-Amber Fallen Camphor Leaves along Core Plazas & Boulevards (1 Draw Call, lived-in campus atmosphere!)
+  const leafSpots = [];
+  let lSeed = 519231;
+  const lRnd = () => { lSeed = (lSeed * 1664525 + 1013904223) >>> 0; return lSeed / 4294967296; };
+  const leafZones = [
+    [154, -56, 22, 18, 45],   // Main Gate granite curb & lawn edge
+    [48, -280, 22, 16, 45],   // Motto Wall ceremonial courtyard
+    [190, -246, 24, 18, 40],  // Peace Plaza perimeter
+    [-58, -252, 26, 22, 45],  // Library Century Plaza
+    [300, -962, 22, 16, 35],  // Wisdom Eye plaza
+  ];
+  for (const [zx, zz, rx, rz, cnt] of leafZones) {
+    for (let i = 0; i < cnt; i++) {
+      const lx = zx + (lRnd() - 0.5) * 2 * rx;
+      const lz = zz + (lRnd() - 0.5) * 2 * rz;
+      const ly = propY(lx, lz);
+      if (ly > 0.5) leafSpots.push([lx, ly + 0.035, lz, lRnd() * Math.PI * 2, 0.7 + lRnd() * 0.75, i % 4]);
+    }
+  }
+  if (leafSpots.length) {
+    const leafGeo = new THREE.PlaneGeometry(0.18, 0.11);
+    leafGeo.rotateX(-Math.PI / 2);
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.78, metalness: 0.0 });
+    const leafInst = new THREE.InstancedMesh(leafGeo, leafMat, leafSpots.length);
+    const lPalette = ['#b87c2c', '#c99338', '#8f5d24', '#9e7c34'].map((c) => new THREE.Color(c));
+    for (let i = 0; i < leafSpots.length; i++) {
+      const [lx, ly, lz, rot, sc, ci] = leafSpots[i];
+      dummy.position.set(lx, ly, lz);
+      dummy.rotation.set(0, rot, 0);
+      dummy.scale.setScalar(sc);
+      dummy.updateMatrix();
+      leafInst.setMatrixAt(i, dummy.matrix);
+      leafInst.setColorAt(i, lPalette[ci]);
+    }
+    leafInst.instanceMatrix.needsUpdate = true;
+    if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
+    leafInst.computeBoundingBox(); leafInst.computeBoundingSphere();
+    root.add(leafInst);
+  }
+
+  // 4. Real Photo-Scanned CC0 3D Sorted Trash Stations (trash_can.glb) & Architectural Planter Boxes (planter_box.glb)!
+  const gLocP = (lx, lz) => [172 + lx * gCos + lz * gSin, -16 - lx * gSin + lz * gCos];
+  if (propLib?.has('trash_can')) {
+    const [gx1, gz1] = gLocP(-16, -56);
+    const [gx2, gz2] = gLocP(16, -56);
+    const bins = [
+      [gx1, gz1, 0.55 + Math.PI / 2], [gx2, gz2, 0.55 - Math.PI / 2],
+      [-64, -245, 0], [-42, -245, 0], [-64, -283, Math.PI], [172, -218, 0], [208, -218, 0],
+      [464, -478, 0.3], [498, -478, -0.3], [280, -954, 0], [320, -954, 0],
+      [394, -1210, Math.PI], [-450, -234, Math.PI / 2],
+    ].map(([x, z, rot]) => ({ x, y: propY(x, z), z, rotY: rot, scale: 1.0 }));
+    root.add(propLib.createInstanced('trash_can', bins, { castShadow: false, receiveShadow: true, chunkSize: 200, maxDist: 120 }));
+  }
+  if (propLib?.has('planter_box')) {
+    const [px1, pz1] = gLocP(-14, -46);
+    const [px2, pz2] = gLocP(14, -46);
+    const planters = [
+      [px1, pz1, 0.55], [px2, pz2, 0.55],
+      [-104, -252, Math.PI / 2], [-104, -276, Math.PI / 2],
+      [-58, -246, 0], [-58, -282, 0],
+      [286, -966, 0], [314, -966, 0],
+    ].map(([x, z, rot]) => ({ x, y: propY(x, z), z, rotY: rot, scale: 1.2 }));
+    root.add(propLib.createInstanced('planter_box', planters, { castShadow: false, receiveShadow: true, chunkSize: 200, maxDist: 130 }));
+  }
+
+  // 5. Real photo-scanned CC0 3D Plaza & Lakeside Benches!
+  const benches = [
+    [-82, -242, 0], [-66, -242, 0], [-50, -242, 0], [-34, -242, 0],
+    [-82, -286, Math.PI], [-66, -286, Math.PI], [-50, -286, Math.PI], [-34, -286, Math.PI],
+    [172, -238, Math.PI / 2], [208, -238, -Math.PI / 2],
+    [462, -482, 0.3], [500, -482, -0.3],
+  ];
+  if (propLib?.has('plaza_bench') || propLib?.has('park_bench')) {
+    const plazaItems = [];
+    const parkItems = [];
+    benches.forEach(([x, z, rot], i) => {
+      const y = terrain.getWalkHeight(x, z);
+      physics?.addBox(x, y + 0.45, z, 1.15, 0.45, 0.35, rot, 'exterior');
+      const it = { x, y, z, rotY: rot, scale: 1.0 };
+      if (i >= 10 && propLib.has('park_bench')) parkItems.push(it);
+      else if (propLib.has('plaza_bench')) plazaItems.push(it);
+      else parkItems.push(it);
+    });
+    if (plazaItems.length) root.add(propLib.createInstanced('plaza_bench', plazaItems, { chunkSize: 200, maxDist: 145 }));
+    if (parkItems.length) root.add(propLib.createInstanced('park_bench', parkItems, { chunkSize: 200, maxDist: 145 }));
+    return;
+  }
+
+  const seat = new THREE.BoxGeometry(2.2, 0.08, 0.52); seat.translate(0, 0.46, 0);
+  const back = new THREE.BoxGeometry(2.2, 0.42, 0.07); back.rotateX(-0.18); back.translate(0, 0.76, -0.23);
+  const woodGeo = mergeGeometries([seat.toNonIndexed(), back.toNonIndexed()], false);
+
+  const leg1 = new THREE.BoxGeometry(0.1, 0.46, 0.5); leg1.translate(-0.88, 0.23, 0);
+  const leg2 = new THREE.BoxGeometry(0.1, 0.46, 0.5); leg2.translate(0.88, 0.23, 0);
+  const legGeo = mergeGeometries([leg1.toNonIndexed(), leg2.toNonIndexed()], false);
+
+  const woodMat = new THREE.MeshStandardMaterial({
+    map: textures.woodDeck.map,
+    normalMap: textures.woodDeck.normalMap,
+    roughnessMap: textures.woodDeck.roughnessMap,
+    color: '#c29970',
+    roughness: 0.78,
+  });
+  const ironMat = new THREE.MeshStandardMaterial({ color: '#27303a', metalness: 0.72, roughness: 0.38 });
+  const benchWood = new THREE.InstancedMesh(woodGeo, woodMat, benches.length);
+  const benchLegs = new THREE.InstancedMesh(legGeo, ironMat, benches.length);
+  benchWood.castShadow = true; benchWood.receiveShadow = true;
+  benchLegs.castShadow = true;
+  for (let i = 0; i < benches.length; i++) {
+    const [x, z, rot] = benches[i];
+    dummy.position.set(x, terrain.getWalkHeight(x, z), z);
+    dummy.rotation.set(0, rot, 0);
+    dummy.updateMatrix();
+    benchWood.setMatrixAt(i, dummy.matrix);
+    benchLegs.setMatrixAt(i, dummy.matrix);
+  }
+  benchWood.instanceMatrix.needsUpdate = true;
+  benchLegs.instanceMatrix.needsUpdate = true;
+  root.add(benchWood, benchLegs);
+}
+
+/**
+ * High-density lived-in Chinese University Campus Mid-Ground Realism (~8 Draw Calls total):
+ * - Continuous curbed manicured boxwood hedges framing Century Plaza, Main Gate, Motto Wall flanks & Wisdom Eye
+ * - Authentic NCU dark-blue bilingual directional signposts (蓝底白字校园指路牌) & red-header notice boards (宣传栏)
+ * - Curved-canopy E-bike charging sheds (电动车停车棚) stocked with neatly parked multi-color e-bikes
+ * - Cast-iron road manhole covers (井盖) & black-yellow rubber speed bumps (减速带)
+ */
+function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, physics) {
+  const dummy = new THREE.Object3D();
+  const propY = (x, z) => Math.max(terrain.getHeight(x, z), terrain.getWalkHeight(x, z));
+  const gSin = Math.sin(0.55), gCos = Math.cos(0.55);
+  const gLoc = (lx, lz) => [172 + lx * gCos + lz * gSin, -16 - lx * gSin + lz * gCos];
+
+  // 1. REAL Photo-Scanned 3D Botanical Shrub & Fern Borders seated inside Granite Curbs (ZERO green BoxGeometry bricks!)
+  const hedgeRuns = [
+    // Century Plaza South border & North border (with grand open bay around Motto Wall x=22..74!)
+    { x: -34, z: -237.5, len: 108, rot: 0 },
+    { x: 78, z: -237.5, len: 86, rot: 0 },
+    { x: -34, z: -291.5, len: 102, rot: 0 },
+    { x: 106, z: -291.5, len: 56, rot: 0 },
+    // Flanking Motto Wall terrace outer sides cleanly
+    { x: 24.5, z: -282, len: 18, rot: Math.PI / 2 },
+    { x: 71.5, z: -282, len: 18, rot: Math.PI / 2 },
+    // Wisdom Eye approach wings
+    { x: 266, z: -956, len: 24, rot: 0 },
+    { x: 334, z: -956, len: 24, rot: 0 },
+    // Dorm Zone South courtyard edges
+    { x: -556, z: -158, len: 24, rot: Math.PI / 2 },
+    { x: -492, z: -158, len: 24, rot: Math.PI / 2 },
+  ];
+  for (const lx of [-34, 34]) {
+    const [gx, gz] = gLoc(lx, -34);
+    hedgeRuns.push({ x: gx, z: gz, len: 28, rot: 0.55 + Math.PI / 2 });
+  }
+
+  const hedgeBlocks = [];
+  const shrubWideItems = [];
+  const shrubTallItems = [];
+  const fernItems = [];
+  let hSeed = 91827;
+  const hRnd = () => { hSeed = (hSeed * 1664525 + 1013904223) >>> 0; return hSeed / 4294967296; };
+
+  for (const r of hedgeRuns) {
+    const segs = Math.max(1, Math.round(r.len / 6.5));
+    const step = r.len / segs;
+    const dx = Math.cos(r.rot), dz = -Math.sin(r.rot);
+    for (let i = 0; i < segs; i++) {
+      const off = (i + 0.5 - segs / 2) * step;
+      const hx = r.x + dx * off;
+      const hz = r.z + dz * off;
+      const hy = propY(hx, hz);
+      if (hy > 0.45) {
+        hedgeBlocks.push({ x: hx, y: hy, z: hz, rot: r.rot, len: step - 0.12 });
+        physics?.addBox(hx, hy + 0.55, hz, step * 0.48, 0.55, 0.68, r.rot, 'exterior');
+      }
+    }
+    // Populate lush organic photo-scanned 3D shrubs & ferns continuously along each granite curb!
+    const plantCount = Math.max(2, Math.round(r.len / 2.2));
+    const pStep = r.len / plantCount;
+    for (let i = 0; i < plantCount; i++) {
+      const off = (i + 0.5 - plantCount / 2) * pStep;
+      const px = r.x + dx * off + (hRnd() - 0.5) * 0.35;
+      const pz = r.z + dz * off + (hRnd() - 0.5) * 0.35;
+      const py = propY(px, pz) + 0.24;
+      if (py < 0.6) continue;
+      const item = { x: px, y: py, z: pz, rotY: hRnd() * Math.PI * 2, scale: 0.92 + hRnd() * 0.42 };
+      const pick = i % 3;
+      if (pick === 0) shrubWideItems.push(item);
+      else if (pick === 1) shrubTallItems.push(item);
+      else fernItems.push({ ...item, scale: 0.95 + hRnd() * 0.38 });
+    }
+  }
+  if (hedgeBlocks.length) {
+    const curbGeo = new THREE.BoxGeometry(1, 0.32, 1.38);
+    curbGeo.translate(0, 0.16, 0);
+    const curbMat = new THREE.MeshStandardMaterial({
+      map: textures.graniteWall.map, normalMap: textures.graniteWall.normalMap, color: '#d4d0c8', roughness: 0.84,
+    });
+    const curbInst = new THREE.InstancedMesh(curbGeo, curbMat, hedgeBlocks.length);
+    curbInst.receiveShadow = true; curbInst.castShadow = true;
+    for (let i = 0; i < hedgeBlocks.length; i++) {
+      const h = hedgeBlocks[i];
+      dummy.position.set(h.x, h.y, h.z);
+      dummy.rotation.set(0, h.rot, 0);
+      dummy.scale.set(h.len, 1, 1);
+      dummy.updateMatrix();
+      curbInst.setMatrixAt(i, dummy.matrix);
+    }
+    curbInst.instanceMatrix.needsUpdate = true;
+    curbInst.computeBoundingBox(); curbInst.computeBoundingSphere();
+    root.add(curbInst);
+  }
+  if (propLib?.has('shrub_wide') && shrubWideItems.length) {
+    root.add(propLib.createInstanced('shrub_wide', shrubWideItems, { castShadow: true, receiveShadow: true, chunkSize: 180, maxDist: 175 }));
+  }
+  if (propLib?.has('shrub_tall') && shrubTallItems.length) {
+    root.add(propLib.createInstanced('shrub_tall', shrubTallItems, { castShadow: true, receiveShadow: true, chunkSize: 180, maxDist: 175 }));
+  }
+  if (propLib?.has('fern') && fernItems.length) {
+    root.add(propLib.createInstanced('fern', fernItems, { castShadow: false, receiveShadow: true, chunkSize: 180, maxDist: 145 }));
+  }
+
+  // 2. Authentic NCU Dark-Blue Bilingual Directional Campus Signposts (蓝底白字校园指路牌) + Red-Header Notice Boards!
+  const steelPostMat = new THREE.MeshStandardMaterial({ color: '#2a333f', metalness: 0.72, roughness: 0.34 });
+  const signBackMat = new THREE.MeshStandardMaterial({ color: '#1b3556', metalness: 0.35, roughness: 0.42 });
+  const redCapMat = new THREE.MeshStandardMaterial({ color: '#8f2420', roughness: 0.45, metalness: 0.15 });
+  const [mgSignX, mgSignZ] = gLoc(15.5, -42);
+
+  const makeCampusSignpost = (x, z, rotY, lines) => {
+    const sy = propY(x, z);
+    const sg = new THREE.Group();
+    sg.position.set(x, sy, z);
+    sg.rotation.y = rotY;
+    for (const px of [-0.68, 0.68]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 2.95, 8), steelPostMat);
+      post.position.set(px, 1.47, 0); post.castShadow = true;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.18, 8), steelPostMat);
+      base.position.set(px, 0.09, 0);
+      sg.add(post, base);
+    }
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.14, 0.16), redCapMat);
+    cap.position.set(0, 2.98, 0);
+    const boardBox = new THREE.Mesh(new THREE.BoxGeometry(1.56, 1.48, 0.09), signBackMat);
+    boardBox.position.set(0, 2.15, 0); boardBox.castShadow = true;
+    sg.add(cap, boardBox);
+
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 480;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#153a6b';
+    ctx.fillRect(0, 0, 512, 480);
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(0, 0, 512, 74);
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = '700 32px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('南昌大学 · 前湖校区导视', 256, 38);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 2;
+    lines.forEach(([zh, en], idx) => {
+      const y = 128 + idx * 112;
+      if (idx > 0) {
+        ctx.beginPath(); ctx.moveTo(28, y - 54); ctx.lineTo(484, y - 54); ctx.stroke();
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 34px "Microsoft YaHei", sans-serif';
+      ctx.fillText(zh, 32, y - 10);
+      ctx.fillStyle = '#bfdbfe';
+      ctx.font = '500 21px sans-serif';
+      ctx.fillText(en, 34, y + 26);
+    });
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.36, metalness: 0.1 });
+    const f1 = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 1.42), faceMat);
+    f1.position.set(0, 2.15, 0.05);
+    const f2 = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 1.42), faceMat);
+    f2.position.set(0, 2.15, -0.05); f2.rotation.y = Math.PI;
+    sg.add(f1, f2);
+    sg.userData.cullDist = 175; sg.userData.cullCenter = [x, z];
+    physics?.addBox(x, sy + 1.4, z, 0.85, 1.4, 0.22, rotY, 'exterior');
+    root.add(sg);
+  };
+
+  makeCampusSignpost(mgSignX, mgSignZ, 0.55 - 0.35, [
+    ['↑ 世纪广场 · 前湖图书馆', 'Century Plaza / Qianhu Library'],
+    ['→ 和平广场 · 校训文化墙', 'Peace Plaza / Motto Wall'],
+    ['↗ 润溪湖 · 白帆体育馆', 'Runxi Lake / Baifan Gym'],
+  ]);
+  makeCampusSignpost(62.5, -286, -0.32, [
+    ['↑ 校训文化墙（格物致新）', 'NCU Motto Wall (1921)'],
+    ['← 前湖校区图书馆', 'Qianhu Library 120m'],
+    ['→ 和平广场 · 正校门', 'Peace Plaza / Main Gate'],
+  ]);
+  makeCampusSignpost(-25, -249, Math.PI / 2 - 0.35, [
+    ['← 前湖校区图书馆', 'Qianhu Library Entrance'],
+    ['→ 校训广场 · 和平广场', 'Motto Wall / Peace Plaza'],
+    ['↗ 主教学楼（智慧之眼）', 'Main Teaching Building'],
+  ]);
+  makeCampusSignpost(168, -246, 0.35, [
+    ['↑ 世界和平女神像', 'Peace Goddess Plaza'],
+    ['← 校训文化墙 · 图书馆', 'Motto Wall / Library'],
+    ['→ 正气广场 · 中华正气龙', 'Zhengqi Plaza'],
+  ]);
+  makeCampusSignpost(274, -952, 0.28, [
+    ['↑ 主教学楼（智慧之眼）', 'Wisdom Eye Teaching Hall'],
+    ['→ 润溪湖观景亭', 'Runxi Lake Pavilion 180m'],
+    ['↓ 正气广场 · 体育场', 'Zhengqi Plaza / Stadium'],
+  ]);
+
+  // Glass-Canopy Red-Header Campus Notice Boards (校园宣传栏)
+  const makeNoticeBoard = (x, z, rotY) => {
+    const ny = propY(x, z);
+    const ng = new THREE.Group();
+    ng.position.set(x, ny, z); ng.rotation.y = rotY;
+    for (const px of [-2.1, 2.1]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.85, 0.16), steelPostMat);
+      p.position.set(px, 1.42, 0); p.castShadow = true;
+      ng.add(p);
+    }
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(4.85, 0.16, 1.05), redCapMat);
+    roof.position.set(0, 2.88, 0); roof.castShadow = true;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(4.15, 1.55, 0.14), steelPostMat);
+    frame.position.set(0, 1.75, 0); frame.castShadow = true;
+    const poster = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.92, 1.34),
+      new THREE.MeshStandardMaterial({
+        map: makeSignTexture('格物致新 · 厚德泽人', { bg: '#f8fafc', fg: '#991b1b', border: '#1e3a8a', w: 720, h: 240, fontSize: 56, sub: '南昌大学前湖校区校园文化宣传栏 · 欢迎新同学' }),
+        roughness: 0.28,
+      }),
+    );
+    poster.position.set(0, 1.75, 0.08);
+    ng.add(roof, frame, poster);
+    ng.userData.cullDist = 165; ng.userData.cullCenter = [x, z];
+    physics?.addBox(x, ny + 1.4, z, 2.2, 1.4, 0.35, rotY, 'exterior');
+    root.add(ng);
+  };
+  makeNoticeBoard(32.5, -287, 0.28);
+  makeNoticeBoard(-498, -162, -0.2);
+
+  // 3. REAL Photo-Scanned CC0 3D Cast-Iron Manhole Covers (water_manhole_cover) & Speed Bumps (ZERO fake box scooters/cylinders!)
+  const manholes = [];
+  const bumps = [];
+  for (const r of world.roads || []) {
+    if (!['secondary', 'residential', 'unclassified'].includes(r.kind) || !r.pts) continue;
+    for (let i = 0; i < r.pts.length - 1; i++) {
+      const [x1, z1] = r.pts[i], [x2, z2] = r.pts[i + 1];
+      const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5;
+      if (mx < -560 || mx > 1060 || mz < -1260 || mz > 80) continue;
+      const dist = Math.hypot(x2 - x1, z2 - z1);
+      if (dist < 18) continue;
+      const my = terrain.getHeight(mx, mz);
+      if (my < 0.8) continue;
+      const ang = Math.atan2(x2 - x1, z2 - z1);
+      if (manholes.length < 65 && i % 2 === 0) {
+        manholes.push({ x: mx + Math.cos(ang) * 1.4, y: my + 0.06, z: mz - Math.sin(ang) * 1.4, rotY: ang, scale: 1.0 });
+      }
+      if (bumps.length < 18 && dist > 32 && i % 5 === 1) {
+        bumps.push([mx, my + 0.095, mz, ang, Math.min(8.2, (r.w || 8) * 0.84)]);
+      }
+    }
+  }
+  if (manholes.length && propLib?.has('manhole')) {
+    root.add(propLib.createInstanced('manhole', manholes, { castShadow: false, receiveShadow: true, chunkSize: 180, maxDist: 110 }));
+  }
+  if (bumps.length) {
+    const bc = document.createElement('canvas');
+    bc.width = 256; bc.height = 32;
+    const bctx = bc.getContext('2d');
+    for (let k = 0; k < 16; k++) {
+      bctx.fillStyle = k % 2 === 0 ? '#eab308' : '#1f2937';
+      bctx.fillRect(k * 16, 0, 16, 32);
+    }
+    const bumpTex = new THREE.CanvasTexture(bc);
+    bumpTex.colorSpace = THREE.SRGBColorSpace;
+    const bpGeo = new THREE.BoxGeometry(1, 0.055, 0.42);
+    const bpMat = new THREE.MeshStandardMaterial({ map: bumpTex, roughness: 0.72 });
+    const bpInst = new THREE.InstancedMesh(bpGeo, bpMat, bumps.length);
+    bpInst.receiveShadow = true;
+    for (let i = 0; i < bumps.length; i++) {
+      const [x, y, z, ang, w] = bumps[i];
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, ang, 0);
+      dummy.scale.set(w, 1, 1);
+      dummy.updateMatrix();
+      bpInst.setMatrixAt(i, dummy.matrix);
+    }
+    bpInst.instanceMatrix.needsUpdate = true;
+    bpInst.computeBoundingBox(); bpInst.computeBoundingSphere();
+    root.add(bpInst);
+  }
+}

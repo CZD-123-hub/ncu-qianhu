@@ -1,0 +1,40 @@
+{
+  "cell": "c_-750_0",
+  "buildings": [
+    {"cx": -727.5, "cz": 107, "w": 7, "d": 52, "rot": 0, "floors": 1, "roof": "#f0f0ec", "wall": "#dcdad4", "kind": "service", "note": "long sports/bike shed"},
+    {"cx": -679, "cz": 203, "w": 38, "d": 7, "rot": 15, "floors": 1, "roof": "#b8b4aa", "wall": "#ccc8be", "kind": "service"},
+    {"cx": -582, "cz": 168, "w": 46, "d": 15, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -529.5, "cz": 176.5, "w": 57, "d": 15, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -474.5, "cz": 183, "w": 11, "d": 21, "rot": 0, "floors": 2, "roof": "#45474a", "wall": "#d4cec2", "kind": "service"},
+    {"cx": -540.5, "cz": 236, "w": 79, "d": 16, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -528, "cz": 299.5, "w": 54, "d": 15, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"}
+  ],
+  "fields": [
+    {"kind": "volleyball", "cx": -685, "cz": 13.5, "w": 24, "d": 17, "rot": 90},
+    {"kind": "volleyball", "cx": -667, "cz": 13.5, "w": 24, "d": 17, "rot": 90},
+    {"kind": "basketball", "cx": -705, "cz": 45.5, "w": 31, "d": 17, "rot": 90},
+    {"kind": "basketball", "cx": -687, "cz": 45.5, "w": 31, "d": 17, "rot": 90},
+    {"kind": "basketball", "cx": -669, "cz": 45.5, "w": 31, "d": 17, "rot": 90},
+    {"kind": "basketball", "cx": -705, "cz": 79, "w": 31, "d": 17, "rot": 90},
+    {"kind": "basketball", "cx": -687, "cz": 79, "w": 31, "d": 17, "rot": 90},
+    {"kind": "basketball", "cx": -669, "cz": 79, "w": 31, "d": 17, "rot": 90},
+    {"kind": "basketball", "cx": -705, "cz": 113, "w": 31, "d": 17, "rot": 90},
+    {"kind": "basketball", "cx": -687, "cz": 113, "w": 31, "d": 17, "rot": 90},
+    {"kind": "basketball", "cx": -669, "cz": 113, "w": 31, "d": 17, "rot": 90},
+    {"kind": "tennis", "cx": -640, "cz": 1, "w": 35, "d": 18, "rot": 90},
+    {"kind": "tennis", "cx": -621, "cz": 1, "w": 35, "d": 18, "rot": 90},
+    {"kind": "tennis", "cx": -602, "cz": 1, "w": 35, "d": 18, "rot": 90},
+    {"kind": "tennis", "cx": -640, "cz": 37, "w": 35, "d": 18, "rot": 90},
+    {"kind": "tennis", "cx": -621, "cz": 37, "w": 35, "d": 18, "rot": 90},
+    {"kind": "tennis", "cx": -602, "cz": 37, "w": 35, "d": 18, "rot": 90},
+    {"kind": "tennis", "cx": -640, "cz": 74, "w": 35, "d": 18, "rot": 90},
+    {"kind": "tennis", "cx": -621, "cz": 74, "w": 35, "d": 18, "rot": 90},
+    {"kind": "tennis", "cx": -602, "cz": 74, "w": 35, "d": 18, "rot": 90},
+    {"kind": "tennis", "cx": -640, "cz": 111, "w": 35, "d": 18, "rot": 90},
+    {"kind": "tennis", "cx": -621, "cz": 111, "w": 35, "d": 18, "rot": 90},
+    {"kind": "tennis", "cx": -602, "cz": 111, "w": 35, "d": 18, "rot": 90},
+    {"kind": "track", "cx": -511.5, "cz": 46, "w": 180, "d": 100, "rot": 90},
+    {"kind": "soccer", "cx": -511.5, "cz": 46.5, "w": 104, "d": 68, "rot": 90}
+  ],
+  "landmarks": []
+}

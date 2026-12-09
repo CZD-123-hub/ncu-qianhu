@@ -1,0 +1,35 @@
+{
+  "cell": "c_750_-900",
+  "buildings": [
+    {
+      "cx": 970, "cz": -834,
+      "poly": [
+        [972, -918], [993, -918], [990, -895], [987, -865], [986, -832], [987, -798], [990, -770], [994, -751],
+        [971, -751], [962, -770], [952, -795], [945, -818], [943, -835], [945, -852], [951, -875], [960, -898]
+      ],
+      "floors": 3, "roof": "#f2f2ee", "wall": "#dcdad4", "kind": "gym", "note": "tall hall, stadium west roofed grandstand"
+    },
+    {
+      "cx": 1043, "cz": -740,
+      "poly": [
+        [992, -750], [1004, -739], [1020, -730], [1041, -726], [1062, -730], [1079, -739], [1092, -752], [1098, -764],
+        [1089, -764], [1082, -755], [1071, -745], [1057, -739], [1041, -736], [1024, -739], [1010, -745], [999, -756]
+      ],
+      "floors": 2, "roof": "#ced6dc", "wall": "#d8dce0", "kind": "gym", "note": "stadium south curved bleachers"
+    },
+    {"cx": 936.5, "cz": -602.5, "w": 17, "d": 7, "rot": 0, "floors": 1, "roof": "#d8d4cc", "wall": "#d0ccc4", "kind": "service"}
+  ],
+  "fields": [
+    {"kind": "track", "cx": 1040.5, "cz": -830.5, "w": 185, "d": 105, "rot": 90},
+    {"kind": "plaza", "cx": 923, "cz": -830, "w": 42, "d": 112, "rot": 0},
+    {"kind": "parking", "cx": 919, "cz": -685, "w": 22, "d": 100, "rot": 0},
+    {"kind": "parking", "cx": 957, "cz": -662, "w": 46, "d": 74, "rot": 0},
+    {"kind": "basketball", "cx": 995, "cz": -667, "w": 34, "d": 22, "rot": 90},
+    {"kind": "basketball", "cx": 1017, "cz": -667, "w": 34, "d": 22, "rot": 90},
+    {"kind": "basketball", "cx": 995, "cz": -633, "w": 34, "d": 22, "rot": 90},
+    {"kind": "basketball", "cx": 1017, "cz": -633, "w": 34, "d": 22, "rot": 90}
+  ],
+  "landmarks": [
+    {"x": 970, "z": -834, "note": "main stadium with scalloped white tensile grandstand canopy"}
+  ]
+}

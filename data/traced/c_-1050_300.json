@@ -1,0 +1,24 @@
+{
+  "cell": "c_-1050_300",
+  "buildings": [
+    {"cx": -984.8, "cz": 428, "w": 11.5, "d": 43, "rot": 18.5, "floors": 2, "roof": "#5b646e", "wall": "#d6d2c8", "kind": "other"},
+    {"cx": -972, "cz": 459.5, "w": 56, "d": 10.5, "rot": 18.5, "floors": 2, "roof": "#5b646e", "wall": "#d6d2c8", "kind": "other"},
+    {"cx": -942.3, "cz": 441.5, "w": 11.5, "d": 43, "rot": 18.5, "floors": 2, "roof": "#5b646e", "wall": "#d6d2c8", "kind": "other"},
+    {"cx": -969.6, "cz": 415.8, "w": 9.5, "d": 11, "rot": 18.5, "floors": 2, "roof": "#5b646e", "wall": "#d6d2c8", "kind": "other"},
+    {"cx": -950.5, "cz": 420, "w": 15, "d": 10.5, "rot": 18.5, "floors": 2, "roof": "#5b646e", "wall": "#d6d2c8", "kind": "other"},
+    {"cx": -945.5, "cz": 392, "w": 26, "d": 14.5, "rot": 19.5, "floors": 2, "roof": "#4e5660", "wall": "#d4d0c6", "kind": "hall"},
+    {"cx": -927.5, "cz": 404.5, "w": 9.5, "d": 26, "rot": 19, "floors": 2, "roof": "#4a5058", "wall": "#d4d0c6", "kind": "hall"},
+    {"cx": -917, "cz": 407.5, "w": 13.5, "d": 29, "rot": 19, "floors": 2, "roof": "#4a5058", "wall": "#d4d0c6", "kind": "hall"},
+    {"cx": -939, "cz": 491, "w": 7, "d": 6, "rot": 20, "floors": 1, "roof": "#d8d6d0", "wall": "#d0ccc4", "kind": "service"},
+    {"cx": -894, "cz": 505, "w": 23, "d": 74, "rot": 19, "floors": 5, "roof": "#98948e", "wall": "#e4e2dc", "kind": "lab"},
+    {"cx": -855, "cz": 507, "w": 56, "d": 18, "rot": 20, "floors": 3, "roof": "#4e4644", "wall": "#dcd8ce", "kind": "lab"},
+    {"cx": -881, "cz": 514, "poly": [[-886, 504], [-869.6, 510], [-872.2, 514.8], [-876.2, 518.5], [-881.2, 520.8], [-886.6, 521.5], [-892, 520.4]], "floors": 2, "roof": "#9a9894", "wall": "#dcd8ce", "kind": "lab", "note": "curved corner lobby"}
+  ],
+  "fields": [
+    {"kind": "basketball", "cx": -955.5, "cz": 442.5, "w": 15, "d": 28, "rot": 18.5},
+    {"kind": "parking", "cx": -853, "cz": 546, "w": 50, "d": 32, "rot": 20}
+  ],
+  "landmarks": [
+    {"x": -857, "z": 357, "note": "campus perimeter road bridge over river"}
+  ]
+}

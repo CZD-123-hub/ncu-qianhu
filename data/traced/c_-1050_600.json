@@ -1,0 +1,25 @@
+{
+  "cell": "c_-1050_600",
+  "buildings": [
+    {"cx": -852.5, "cz": 714, "w": 63, "d": 15, "rot": 20.5, "floors": 6, "roof": "#626668", "wall": "#d4cec2", "kind": "dorm"},
+    {"cx": -782, "cz": 753.5, "w": 18.5, "d": 20, "rot": 13, "floors": 2, "roof": "#585c5a", "wall": "#d0ccc2", "kind": "service"},
+    {"cx": -757, "cz": 791.5, "w": 84, "d": 16.5, "rot": 13, "floors": 5, "roof": "#585c5e", "wall": "#d4cec2", "kind": "teaching"}
+  ],
+  "fields": [
+    {"kind": "track", "cx": -958.5, "cz": 738, "w": 100, "d": 175, "rot": 20},
+    {"kind": "soccer", "cx": -959.5, "cz": 737.5, "w": 68, "d": 103, "rot": 20},
+    {"kind": "basketball", "cx": -1033, "cz": 832.5, "w": 15, "d": 28, "rot": 13},
+    {"kind": "basketball", "cx": -1016, "cz": 836.5, "w": 15, "d": 28, "rot": 13},
+    {"kind": "basketball", "cx": -999, "cz": 840.5, "w": 15, "d": 28, "rot": 13},
+    {"kind": "basketball", "cx": -982, "cz": 844.5, "w": 15, "d": 28, "rot": 13},
+    {"kind": "basketball", "cx": -965, "cz": 848.5, "w": 15, "d": 28, "rot": 13},
+    {"kind": "basketball", "cx": -948, "cz": 852.5, "w": 15, "d": 28, "rot": 13},
+    {"kind": "tennis", "cx": -908.5, "cz": 796.7, "w": 13, "d": 26, "rot": 16.6},
+    {"kind": "tennis", "cx": -888.5, "cz": 802.5, "w": 13, "d": 26, "rot": 16.6},
+    {"kind": "tennis", "cx": -868.5, "cz": 808.3, "w": 13, "d": 26, "rot": 16.6},
+    {"kind": "volleyball", "cx": -913, "cz": 838, "w": 10, "d": 19, "rot": 16.6},
+    {"kind": "volleyball", "cx": -897, "cz": 843, "w": 10, "d": 19, "rot": 16.6},
+    {"kind": "volleyball", "cx": -881, "cz": 848, "w": 10, "d": 19, "rot": 16.6}
+  ],
+  "landmarks": []
+}

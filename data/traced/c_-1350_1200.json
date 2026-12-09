@@ -1,0 +1,21 @@
+{
+  "cell": "c_-1350_1200",
+  "buildings": [
+    {"cx": -1120, "cz": 1271, "w": 11, "d": 8.5, "rot": 21, "floors": 1, "roof": "#8e9498", "wall": "#c8c6be", "kind": "service"},
+    {"cx": -1087, "cz": 1284, "w": 12.5, "d": 8.5, "rot": 21, "floors": 1, "roof": "#6a5444", "wall": "#c4beb4", "kind": "service"},
+    {"cx": -1226, "cz": 1353, "w": 56, "d": 14.5, "rot": 21, "floors": 11, "roof": "#9c9e9a", "wall": "#d4a882", "kind": "residential"},
+    {"cx": -1159.5, "cz": 1379.5, "w": 85, "d": 15, "rot": 21, "floors": 15, "roof": "#969a9c", "wall": "#d4a882", "kind": "residential"},
+    {"cx": -1093, "cz": 1392, "w": 14, "d": 26, "rot": 21, "floors": 1, "roof": "#e4e2dc", "wall": "#dcd8d0", "kind": "service"},
+    {"cx": -1222, "cz": 1402.5, "w": 66, "d": 15, "rot": 21, "floors": 13, "roof": "#a2a4a0", "wall": "#d4a882", "kind": "residential"},
+    {"cx": -1159, "cz": 1427, "w": 53, "d": 15, "rot": 21, "floors": 14, "roof": "#a0a29e", "wall": "#d4a882", "kind": "residential"},
+    {"cx": -1092.5, "cz": 1452.5, "w": 72, "d": 15, "rot": 21, "floors": 15, "roof": "#6c808c", "wall": "#c8b8a4", "kind": "residential"},
+    {"cx": -1215, "cz": 1475, "w": 48, "d": 14.5, "rot": 21, "floors": 12, "roof": "#8e8c86", "wall": "#c8baa8", "kind": "residential"},
+    {"cx": -1166, "cz": 1494.5, "w": 59, "d": 14.5, "rot": 21, "floors": 12, "roof": "#8e8c86", "wall": "#c8baa8", "kind": "residential"}
+  ],
+  "fields": [
+    {"kind": "parking", "cx": -1066, "cz": 1255, "w": 42, "d": 48, "rot": 21}
+  ],
+  "landmarks": [
+    {"x": -1270, "z": 1456, "note": "lakeside crescent plaza"}
+  ]
+}

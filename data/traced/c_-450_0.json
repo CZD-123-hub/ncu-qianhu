@@ -1,0 +1,186 @@
+{
+  "cell": "c_-450_0",
+  "buildings": [
+    {
+      "cx": -428,
+      "cz": 4.5,
+      "w": 20,
+      "d": 45,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#3a383a",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    },
+    {
+      "cx": -405.5,
+      "cz": 10,
+      "w": 25,
+      "d": 24,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#3a383a",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    },
+    {
+      "cx": -395,
+      "cz": 8,
+      "poly": [
+        [-395, -19],
+        [-386, -19],
+        [-384, -5],
+        [-386, 10],
+        [-390, 24],
+        [-401, 33],
+        [-418, 32],
+        [-418, 23],
+        [-402, 22],
+        [-394, 14],
+        [-393, 0]
+      ],
+      "floors": 3,
+      "roof": "#7ba6d4",
+      "wall": "#dcd8d0",
+      "kind": "hall",
+      "note": "curved blue-roofed wing"
+    },
+    {
+      "cx": -432,
+      "cz": 34,
+      "w": 16,
+      "d": 14,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#424042",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    },
+    {
+      "cx": -425,
+      "cz": 51,
+      "w": 30,
+      "d": 19,
+      "rot": 0,
+      "floors": 5,
+      "roof": "#424042",
+      "wall": "#dcd8d0",
+      "kind": "teaching"
+    },
+    {
+      "cx": -366,
+      "cz": 169.5,
+      "w": 8,
+      "d": 23,
+      "rot": 0,
+      "floors": 2,
+      "roof": "#2d52b8",
+      "wall": "#e4e4e0",
+      "kind": "service",
+      "note": "site office"
+    },
+    {
+      "cx": -383,
+      "cz": 177,
+      "w": 26,
+      "d": 8,
+      "rot": 0,
+      "floors": 2,
+      "roof": "#2d52b8",
+      "wall": "#e4e4e0",
+      "kind": "service",
+      "note": "site office"
+    },
+    {
+      "cx": -402.5,
+      "cz": 176.5,
+      "w": 7,
+      "d": 7,
+      "rot": 0,
+      "floors": 1,
+      "roof": "#2d52b8",
+      "wall": "#e4e4e0",
+      "kind": "service"
+    },
+    {
+      "cx": -421,
+      "cz": 255,
+      "w": 34,
+      "d": 16,
+      "rot": 0,
+      "floors": 4,
+      "roof": "#4a4644",
+      "wall": "#d8d2c8",
+      "kind": "teaching"
+    },
+    {
+      "cx": -435,
+      "cz": 276,
+      "w": 6,
+      "d": 26,
+      "rot": 0,
+      "floors": 2,
+      "roof": "#807a72",
+      "wall": "#d8d2c8",
+      "kind": "teaching"
+    },
+    {
+      "cx": -408,
+      "cz": 298,
+      "w": 76,
+      "d": 16,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#3e3c3a",
+      "wall": "#d8d2c8",
+      "kind": "teaching"
+    },
+    {
+      "cx": -342.5,
+      "cz": 299.5,
+      "w": 27,
+      "d": 15,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#4a4644",
+      "wall": "#d8d2c8",
+      "kind": "teaching"
+    },
+    {
+      "cx": -313.5,
+      "cz": 299.5,
+      "w": 25,
+      "d": 15,
+      "rot": 0,
+      "floors": 3,
+      "roof": "#b8b0a0",
+      "wall": "#d8d2c8",
+      "kind": "service"
+    }
+  ],
+  "fields": [
+    {
+      "kind": "basketball",
+      "cx": -375.5,
+      "cz": 274,
+      "w": 25,
+      "d": 16,
+      "rot": 0
+    },
+    {
+      "kind": "plaza",
+      "cx": -388,
+      "cz": 244.5,
+      "w": 28,
+      "d": 43,
+      "rot": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "x": -395,
+      "z": 8,
+      "note": "curved blue-roofed wing on west teaching building"
+    }
+  ]
+}

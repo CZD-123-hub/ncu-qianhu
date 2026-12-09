@@ -1,0 +1,17 @@
+{
+  "cell": "c_-450_900",
+  "buildings": [
+    {"cx": -404, "cz": 918.5, "w": 94, "d": 28, "rot": 14, "floors": 5, "roof": "#cfc9bc", "wall": "#dcd4c4", "kind": "teaching"},
+    {"cx": -375, "cz": 954.4, "w": 20, "d": 28, "rot": 14, "floors": 5, "roof": "#cfc9bc", "wall": "#dcd4c4", "kind": "teaching"},
+    {"cx": -419, "cz": 976.5, "w": 84, "d": 34, "rot": 14, "floors": 5, "roof": "#cfc9bc", "wall": "#dcd4c4", "kind": "teaching"},
+    {"cx": -392, "cz": 1047, "w": 11, "d": 16, "rot": 14, "floors": 1, "roof": "#a8a296", "wall": "#d4cec2", "kind": "gate"},
+    {"cx": -392, "cz": 1075, "w": 10, "d": 19, "rot": 14, "floors": 1, "roof": "#8c8478", "wall": "#d4cec2", "kind": "gate"}
+  ],
+  "fields": [
+    {"kind": "plaza", "cx": -418, "cz": 1042, "w": 68, "d": 32, "rot": 14},
+    {"kind": "plaza", "cx": -369, "cz": 1060, "w": 28, "d": 96, "rot": 14}
+  ],
+  "landmarks": [
+    {"x": -375, "z": 1065, "note": "campus east gate and entry plaza along main avenue"}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "cell": "c_-150_-900",
+  "buildings": [
+    {"cx": -101.5, "cz": -879, "w": 49, "d": 18, "rot": 0, "floors": 5, "roof": "#3e3c3c", "wall": "#c8c4bc", "kind": "lab", "note": "NW courtyard north wing"},
+    {"cx": -103, "cz": -831.5, "w": 66, "d": 19, "rot": 0, "floors": 5, "roof": "#424040", "wall": "#c8c4bc", "kind": "lab", "note": "NW courtyard south wing"},
+    {"cx": -131, "cz": -864.5, "w": 10, "d": 47, "rot": 0, "floors": 5, "roof": "#4a4848", "wall": "#c8c4bc", "kind": "lab", "note": "NW courtyard west wing"},
+    {"cx": -76.5, "cz": -852, "w": 15, "d": 22, "rot": 0, "floors": 4, "roof": "#c8c0b4", "wall": "#d4d0c8", "kind": "lab", "note": "NW courtyard east block"},
+    {"cx": -57, "cz": -876, "w": 40, "d": 22, "rot": 0, "floors": 4, "roof": "#383636", "wall": "#c8c4bc", "kind": "lab"},
+    {"cx": 26.5, "cz": -730, "w": 18, "d": 10, "rot": -59, "floors": 2, "roof": "#8c847c", "wall": "#c8c4bc", "kind": "service"},
+    {"cx": 48, "cz": -749, "w": 16, "d": 6, "rot": 31, "floors": 1, "roof": "#5c7498", "wall": "#c8c4bc", "kind": "service"},
+    {"cx": 34.5, "cz": -679.5, "w": 55, "d": 15, "rot": 0, "floors": 5, "roof": "#d4cec4", "wall": "#d8d2c8", "kind": "teaching", "note": "east courtyard north wing"},
+    {"cx": 34.5, "cz": -639.5, "w": 55, "d": 15, "rot": 0, "floors": 5, "roof": "#d4cec4", "wall": "#d8d2c8", "kind": "teaching", "note": "east courtyard south wing"},
+    {"cx": 13.5, "cz": -659.5, "w": 13, "d": 25, "rot": 0, "floors": 5, "roof": "#d4cec4", "wall": "#d8d2c8", "kind": "teaching", "note": "east courtyard west wing"},
+    {"cx": 55, "cz": -659.5, "w": 14, "d": 25, "rot": 0, "floors": 5, "roof": "#d4cec4", "wall": "#d8d2c8", "kind": "teaching", "note": "east courtyard east wing"},
+    {"cx": -27, "cz": -631.5, "w": 54, "d": 15, "rot": 0, "floors": 5, "roof": "#d4cec4", "wall": "#d8d2c8", "kind": "teaching", "note": "west courtyard north wing"},
+    {"cx": -27, "cz": -592.5, "w": 54, "d": 15, "rot": 0, "floors": 5, "roof": "#d4cec4", "wall": "#d8d2c8", "kind": "teaching", "note": "west courtyard south wing"},
+    {"cx": -47, "cz": -612, "w": 14, "d": 24, "rot": 0, "floors": 5, "roof": "#d4cec4", "wall": "#d8d2c8", "kind": "teaching", "note": "west courtyard west wing"},
+    {"cx": -6.5, "cz": -612, "w": 13, "d": 24, "rot": 0, "floors": 5, "roof": "#d4cec4", "wall": "#d8d2c8", "kind": "teaching", "note": "west courtyard east wing"},
+    {"cx": -114, "cz": -620.5, "poly": [[-101, -631], [-101, -610], [-118, -610], [-123.3, -611.4], [-127.1, -615.2], [-128.5, -620.5], [-127.1, -625.8], [-123.3, -629.6], [-118, -631]], "floors": 3, "roof": "#d8d2c8", "wall": "#d8d2c8", "kind": "hall", "note": "D-shaped lecture hall"},
+    {"cx": 140.5, "cz": -652, "w": 41, "d": 12, "rot": 0, "floors": 2, "roof": "#4f5562", "wall": "#c8c4bc", "kind": "service"}
+  ],
+  "fields": [
+    {"kind": "plaza", "cx": 20, "cz": -617, "w": 40, "d": 30, "rot": 0}
+  ],
+  "landmarks": [
+    {"x": -15, "z": -670, "note": "figure-8 spiral sculpture garden between teaching buildings"}
+  ]
+}

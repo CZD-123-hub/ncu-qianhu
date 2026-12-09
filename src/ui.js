@@ -1,0 +1,699 @@
+import { QUALITY_PRESETS, INTERIORS_META } from './config.js';
+
+/**
+ * Manages HUD, minimap, expandable full-campus map with click-to-teleport,
+ * proximity landmark guide cards, time/weather controls, quality settings, and Photo Mode.
+ */
+export class UIManager {
+  constructor({ world, landmarks, player, vehicles, audio, env, renderer, camera, renderFrame, modelManager, onEnterInterior, onExitInterior, onQualityChange }) {
+    this.world = world;
+    this.landmarks = landmarks;
+    this.player = player;
+    this.vehicles = vehicles;
+    this.audio = audio;
+    this.env = env;
+    this.renderer = renderer;
+    this.camera = camera;
+    this.renderFrame = renderFrame || (() => renderer.render(player.scene, camera));
+    this.modelManager = modelManager;
+    this.onEnterInterior = onEnterInterior;
+    this.onExitInterior = onExitInterior;
+    this.onQualityChange = onQualityChange;
+
+    this.activeLandmark = null;
+    this.dismissedId = null;
+    this.photoFilter = 'none';
+    this.isInterior = false;
+    this.fpsFrames = 0;
+    this.fpsTimer = 0;
+
+    // Pre-render static campus map backdrops once: clean pins for minimap, full labeled map for modal
+    this.mapBounds = { minX: -1350, maxX: 1350, minZ: -1550, maxZ: 1550 };
+    this.miniMapBase = this._bakeCampusMap(600, 680, false);
+    this.mapCanvasBase = this._bakeCampusMap(600, 680, true);
+
+    this._bindButtons();
+    this._populateLandmarkList();
+    this._bindBigMapTeleport();
+
+    // Show subtle desktop hint on non-touch screens
+    if (window.matchMedia('(pointer: fine)').matches) {
+      document.getElementById('desktop-hint')?.classList.remove('hidden');
+    }
+  }
+
+  _worldToMap(x, z, W, H) {
+    const { minX, maxX, minZ, maxZ } = this.mapBounds;
+    return [((x - minX) / (maxX - minX)) * W, ((z - minZ) / (maxZ - minZ)) * H];
+  }
+
+  _mapToWorld(px, py, W, H) {
+    const { minX, maxX, minZ, maxZ } = this.mapBounds;
+    return [minX + (px / W) * (maxX - minX), minZ + (py / H) * (maxZ - minZ)];
+  }
+
+  _bakeCampusMap(W, H, withLabels = true) {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#0e1929';
+    ctx.fillRect(0, 0, W, H);
+
+    // Campus boundary fill
+    if (this.world.boundary?.length) {
+      ctx.beginPath();
+      this.world.boundary.forEach(([x, z], i) => {
+        const [mx, my] = this._worldToMap(x, z, W, H);
+        if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
+      });
+      ctx.closePath();
+      ctx.fillStyle = '#1b3428';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Water bodies
+    ctx.fillStyle = '#0ea5e9';
+    for (const w of this.world.water || []) {
+      if (!w.outer?.length) continue;
+      ctx.beginPath();
+      w.outer.forEach(([x, z], i) => {
+        const [mx, my] = this._worldToMap(x, z, W, H);
+        if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
+      });
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Roads
+    ctx.lineCap = 'round';
+    for (const r of this.world.roads || []) {
+      if (!r.pts?.length || r.kind === 'waterway') continue;
+      const isMain = ['primary', 'secondary', 'tertiary', 'residential'].includes(r.kind);
+      ctx.strokeStyle = isMain ? 'rgba(226, 232, 240, 0.72)' : 'rgba(148, 163, 184, 0.36)';
+      ctx.lineWidth = isMain ? 2.4 : 1.1;
+      ctx.beginPath();
+      r.pts.forEach(([x, z], i) => {
+        const [mx, my] = this._worldToMap(x, z, W, H);
+        if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
+      });
+      ctx.stroke();
+    }
+
+    // Buildings
+    ctx.fillStyle = 'rgba(226, 180, 148, 0.78)';
+    for (const b of this.world.buildings || []) {
+      if (b.cx != null && b.w && b.d) {
+        const [mx, my] = this._worldToMap(b.cx, b.cz, W, H);
+        const rw = Math.max(2, (b.w / (this.mapBounds.maxX - this.mapBounds.minX)) * W);
+        const rd = Math.max(2, (b.d / (this.mapBounds.maxZ - this.mapBounds.minZ)) * H);
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(((b.rot || 0) * Math.PI) / 180);
+        ctx.fillRect(-rw / 2, -rd / 2, rw, rd);
+        ctx.restore();
+      }
+    }
+
+    // Landmark pins (& staggered labels only on the full interactive map, never clipped on minimap)
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    const labelOffsets = {
+      library: [-18, -14],
+      peace_plaza: [24, -14],
+      main_gate: [18, 22],
+      canteen: [-18, -14],
+      dorm_zone: [-20, 22],
+    };
+    for (const lm of this.landmarks) {
+      const [mx, my] = this._worldToMap(lm.x, lm.z, W, H);
+      ctx.fillStyle = lm.interiorId ? '#f59e0b' : '#ef4444';
+      ctx.beginPath(); ctx.arc(mx, my, withLabels ? 5 : 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
+      if (withLabels) {
+        const shortName = lm.name.split('（')[0].split(' &')[0];
+        const [ox, oy] = labelOffsets[lm.id] || [0, -14];
+        const lx = Math.max(42, Math.min(W - 42, mx + ox));
+        const ly = Math.max(16, Math.min(H - 8, my + oy));
+        ctx.fillStyle = 'rgba(15,23,42,0.86)';
+        const tw = ctx.measureText(shortName).width + 8;
+        ctx.fillRect(lx - tw / 2, ly - 11, tw, 15);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(shortName, lx, ly);
+      }
+    }
+    return c;
+  }
+
+  _bindButtons() {
+    const closeAllModals = () => {
+      ['panel-env', 'panel-map', 'panel-settings'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
+    };
+
+    const togglePanel = (id) => {
+      const el = document.getElementById(id);
+      const wasHidden = el.classList.contains('hidden');
+      closeAllModals();
+      if (wasHidden) {
+        el.classList.remove('hidden');
+        if (id === 'panel-map') this._drawBigMap();
+      }
+    };
+
+    document.getElementById('btn-minimap').onclick = () => togglePanel('panel-map');
+    document.getElementById('btn-teleport').onclick = () => togglePanel('panel-map');
+    document.getElementById('btn-env').onclick = () => togglePanel('panel-env');
+    document.getElementById('btn-settings').onclick = () => togglePanel('panel-settings');
+
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.onclick = () => document.getElementById(btn.dataset.close)?.classList.add('hidden');
+    });
+
+    // Camera view toggle (GTA 3rd-person over-the-shoulder <-> 1st-person)
+    const syncViewBtn = () => {
+      const lbl = document.getElementById('view-lbl');
+      if (lbl) lbl.textContent = this.player.mode === 'third' ? '第三人称' : '第一人称';
+    };
+    const btnView = document.getElementById('btn-view');
+    if (btnView) {
+      btnView.onclick = () => {
+        this.player.toggleMode();
+        syncViewBtn();
+      };
+    }
+    syncViewBtn();
+
+    // Sports car enter/exit buttons (desktop & mobile)
+    const toggleCar = () => {
+      if (this.vehicles) this.vehicles.tryToggleEnterExit(this.player, this.isInterior);
+    };
+    const carPrompt = document.getElementById('car-prompt');
+    if (carPrompt) carPrompt.onclick = toggleCar;
+    const btnCar = document.getElementById('btn-car');
+    if (btnCar) btnCar.onclick = toggleCar;
+
+    // Time slider & presets
+    const timeSlider = document.getElementById('slider-time');
+    const timeReadout = document.getElementById('time-readout');
+    const setTimeUI = (h) => {
+      this.env.setTime(h);
+      timeSlider.value = h;
+      const hh = String(Math.floor(h)).padStart(2, '0');
+      const mm = String(Math.round((h % 1) * 60) % 60).padStart(2, '0');
+      timeReadout.textContent = `${hh}:${mm}`;
+      document.querySelectorAll('[data-time]').forEach((c) => c.classList.toggle('active', Math.abs(+c.dataset.time - h) < 0.3));
+    };
+    timeSlider.oninput = () => setTimeUI(parseFloat(timeSlider.value));
+    document.querySelectorAll('[data-time]').forEach((btn) => {
+      btn.onclick = () => setTimeUI(parseFloat(btn.dataset.time));
+    });
+
+    // Weather presets
+    document.querySelectorAll('[data-weather]').forEach((btn) => {
+      btn.onclick = () => {
+        this.env.setWeather(btn.dataset.weather);
+        document.querySelectorAll('[data-weather]').forEach((b) => b.classList.toggle('active', b === btn));
+      };
+    });
+
+    // Quality tier
+    document.querySelectorAll('[data-quality]').forEach((btn) => {
+      btn.onclick = () => {
+        const preset = QUALITY_PRESETS[btn.dataset.quality];
+        if (!preset) return;
+        this.onQualityChange(preset);
+        this.syncQualityUI(preset);
+      };
+    });
+
+    // Sensitivity & walk speed
+    const sensSlider = document.getElementById('slider-sens');
+    sensSlider.oninput = () => {
+      this.player.sensitivity = parseFloat(sensSlider.value);
+      document.getElementById('sens-readout').textContent = this.player.sensitivity.toFixed(1);
+    };
+    const spdSlider = document.getElementById('slider-speed');
+    const spdNames = { 1: '正常步行', 1.5: '快走', 2: '慢跑观光', 2.5: '骑行速度', 3: '极速漫游' };
+    spdSlider.oninput = () => {
+      this.player.speedMult = parseFloat(spdSlider.value);
+      document.getElementById('speed-readout').textContent = spdNames[this.player.speedMult] || `${this.player.speedMult}x`;
+    };
+
+    // Live local AI .glb landmark preview loader inside Settings modal
+    const glbInput = document.getElementById('inp-glb-file');
+    const glbSelect = document.getElementById('sel-glb-slot');
+    const glbStatus = document.getElementById('glb-status');
+    if (glbInput && glbSelect && this.modelManager) {
+      glbInput.onchange = async () => {
+        const file = glbInput.files?.[0];
+        if (!file) return;
+        const slotId = glbSelect.value;
+        if (glbStatus) glbStatus.textContent = `正在加载 ${file.name}…`;
+        try {
+          await this.modelManager.loadLocalFileIntoSlot(slotId, file);
+          const lm = this.landmarks.find((l) => l.id === slotId);
+          if (lm) {
+            if (this.isInterior) this.onExitInterior();
+            this.player.teleport(lm.spawn.x, lm.spawn.z, lm.spawn.yaw, undefined, 0.06);
+          }
+          if (glbStatus) glbStatus.textContent = `✅ 已替换「${lm?.name || slotId}」为 ${file.name}！正式发布请拷入 public/models/`;
+          document.getElementById('panel-settings')?.classList.add('hidden');
+        } catch (err) {
+          if (glbStatus) glbStatus.textContent = `❌ 加载失败：${err.message}`;
+        }
+        glbInput.value = '';
+      };
+    }
+
+    // Guide card buttons
+    document.getElementById('btn-guide-close').onclick = () => {
+      if (this.activeLandmark) this.dismissedId = this.activeLandmark.id;
+      document.getElementById('guide-card').classList.add('hidden');
+    };
+    document.getElementById('btn-enter-interior').onclick = () => {
+      if (this.activeLandmark?.interiorId) {
+        this.onEnterInterior(this.activeLandmark.interiorId, this.activeLandmark);
+      }
+    };
+    const doorPrompt = document.getElementById('door-prompt');
+    if (doorPrompt) {
+      doorPrompt.onclick = () => {
+        if (this.activeLandmark?.interiorId && !this.isInterior) {
+          this.onEnterInterior(this.activeLandmark.interiorId, this.activeLandmark);
+        }
+      };
+    }
+    document.getElementById('btn-exit-interior').onclick = () => this.onExitInterior();
+
+    // Photo mode
+    const enterPhoto = () => {
+      closeAllModals();
+      this.player.photoMode = true;
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('photo-ui').classList.remove('hidden');
+      if (document.pointerLockElement) document.exitPointerLock();
+    };
+    const exitPhoto = () => {
+      this.player.photoMode = false;
+      this.camera.fov = 55;
+      this.camera.updateProjectionMatrix();
+      document.getElementById('slider-fov').value = 55;
+      document.getElementById('photo-ui').classList.add('hidden');
+      document.getElementById('photo-ui').classList.remove('chrome-hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      this._setFilter('none');
+    };
+    document.getElementById('btn-photo').onclick = enterPhoto;
+    document.getElementById('btn-photo-exit').onclick = exitPhoto;
+    document.getElementById('btn-photo-hide').onclick = () => {
+      document.getElementById('photo-ui').classList.toggle('chrome-hidden');
+    };
+    document.getElementById('slider-fov').oninput = (e) => {
+      this.camera.fov = parseFloat(e.target.value);
+      this.camera.updateProjectionMatrix();
+    };
+    document.querySelectorAll('[data-filter]').forEach((btn) => {
+      btn.onclick = () => this._setFilter(btn.dataset.filter);
+    });
+    document.getElementById('btn-shutter').onclick = () => this._takePhoto();
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.code === 'KeyM' && !this.player.photoMode) {
+        if (document.pointerLockElement) document.exitPointerLock();
+        togglePanel('panel-map');
+      }
+      else if (e.code === 'KeyP') { if (this.player.photoMode) exitPhoto(); else enterPhoto(); }
+      else if (e.code === 'Escape') { closeAllModals(); if (this.player.photoMode) exitPhoto(); }
+      else if (e.code === 'KeyE' && this.activeLandmark?.interiorId && !this.isInterior) {
+        this.onEnterInterior(this.activeLandmark.interiorId, this.activeLandmark);
+      }
+      else if (e.code === 'KeyF' && !this.player.photoMode && !this.isInterior) {
+        toggleCar();
+      }
+      else if (e.code === 'KeyV' && !this.player.photoMode && !this.isInterior) {
+        this.player.toggleMode();
+        syncViewBtn();
+      }
+      else if (e.code === 'KeyH' && this.vehicles?.isDriving) {
+        this.audio?.playHorn?.();
+      }
+    });
+  }
+
+  _setFilter(name) {
+    this.photoFilter = name;
+    const cv = document.getElementById('game-canvas');
+    cv.className = name === 'none' ? '' : `filter-${name}`;
+    document.querySelectorAll('[data-filter]').forEach((b) => b.classList.toggle('active', b.dataset.filter === name));
+  }
+
+  _takePhoto() {
+    // Render one clean frame synchronously through the active pipeline (including bloom/tone-mapping)
+    this.renderFrame();
+    const src = this.renderer.domElement;
+    const out = document.createElement('canvas');
+    out.width = src.width;
+    out.height = src.height;
+    const ctx = out.getContext('2d');
+
+    const filterCss = {
+      none: 'none',
+      fresh: 'brightness(1.06) contrast(0.95) saturate(1.18) hue-rotate(-6deg)',
+      warm: 'sepia(0.24) contrast(1.08) saturate(1.15) brightness(1.02)',
+      cyber: 'contrast(1.18) saturate(1.35) hue-rotate(14deg) brightness(0.94)',
+      bw: 'grayscale(1) contrast(1.18)',
+    }[this.photoFilter] || 'none';
+    ctx.filter = filterCss;
+    ctx.drawImage(src, 0, 0);
+    ctx.filter = 'none';
+
+    if (document.getElementById('chk-watermark')?.checked) {
+      const pad = Math.round(out.width * 0.025);
+      const fs = Math.max(18, Math.round(out.width * 0.022));
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.fillRect(0, out.height - fs * 2.4, out.width, fs * 2.4);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `600 ${fs}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+      ctx.fillText('南昌大学 · 前湖校区', pad, out.height - fs * 0.85);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fde68a';
+      ctx.font = `500 ${Math.round(fs * 0.72)}px sans-serif`;
+      const zone = document.getElementById('zone-label')?.textContent || '前湖漫游';
+      ctx.fillText(`${zone} · 3D 校园留念`, out.width - pad, out.height - fs * 0.9);
+    }
+
+    const link = document.createElement('a');
+    link.download = `NCU-Qianhu-${Date.now()}.png`;
+    link.href = out.toDataURL('image/png');
+    link.click();
+
+    const toast = document.getElementById('photo-toast');
+    toast.classList.remove('hidden');
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => toast.classList.add('hidden'), 1800);
+  }
+
+  _populateLandmarkList() {
+    const list = document.getElementById('landmark-list');
+    list.innerHTML = '';
+    for (const lm of this.landmarks) {
+      const btn = document.createElement('button');
+      btn.className = 'lm-item';
+      btn.innerHTML = `
+        <div>
+          <div class="lm-name">${lm.name}</div>
+          <div class="lm-sub">${lm.desc.slice(0, 26)}…</div>
+        </div>
+        <span class="lm-badge">${lm.tag}</span>
+      `;
+      btn.onclick = () => {
+        if (this.isInterior) this.onExitInterior();
+        this.vehicles?.forceExit(this.player);
+        const pitch = lm.id === 'library' ? 0.08 : lm.id === 'main_gate' ? -0.05 : -0.05;
+        this.player.teleport(lm.spawn.x, lm.spawn.z, lm.spawn.yaw, undefined, pitch);
+        this.dismissedId = null;
+        document.getElementById('panel-map').classList.add('hidden');
+      };
+      list.appendChild(btn);
+    }
+  }
+
+  _bindBigMapTeleport() {
+    const cv = document.getElementById('bigmap-canvas');
+    cv.addEventListener('click', (e) => {
+      const rect = cv.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * cv.width;
+      const py = ((e.clientY - rect.top) / rect.height) * cv.height;
+      const [wx, wz] = this._mapToWorld(px, py, cv.width, cv.height);
+      if (this.isInterior) this.onExitInterior();
+      this.vehicles?.forceExit(this.player);
+      this.player.teleport(wx, wz, this.player.yaw);
+      document.getElementById('panel-map').classList.add('hidden');
+    });
+  }
+
+  _drawBigMap() {
+    const cv = document.getElementById('bigmap-canvas');
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(this.mapCanvasBase, 0, 0);
+
+    // Draw drivable Ferrari sports car blips (amber diamonds!)
+    if (this.vehicles?.cars) {
+      for (const car of this.vehicles.cars) {
+        const [cx, cy] = this._worldToMap(car.pos.x, car.pos.z, cv.width, cv.height);
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = '#fb923c';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, -6); ctx.lineTo(6, 0); ctx.lineTo(0, 6); ctx.lineTo(-6, 0); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Draw player arrow
+    const [px, py] = this._worldToMap(this.player.pos.x, this.player.pos.z, cv.width, cv.height);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-this.player.yaw);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 8); ctx.lineTo(0, 4); ctx.lineTo(-7, 8); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  }
+
+  syncQualityUI(preset) {
+    document.getElementById('quality-readout').textContent = preset.label;
+    document.querySelectorAll('[data-quality]').forEach((b) => b.classList.toggle('active', b.dataset.quality === preset.id));
+  }
+
+  setInteriorState(interiorId) {
+    this.isInterior = Boolean(interiorId);
+    const banner = document.getElementById('interior-banner');
+    const guide = document.getElementById('guide-card');
+    if (interiorId) {
+      document.getElementById('interior-name').textContent = INTERIORS_META[interiorId]?.name || '室内场景';
+      banner.classList.remove('hidden');
+      guide.classList.add('hidden');
+      document.getElementById('door-prompt')?.classList.add('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+
+  update(dt) {
+    // Cache DOM refs once (zero per-frame getElementById / layout thrashing!)
+    if (!this._dom) {
+      const mm = document.getElementById('minimap-canvas');
+      this._dom = {
+        mm,
+        mmCtx: mm ? mm.getContext('2d') : null,
+        doorBtn: document.getElementById('door-prompt'),
+        carBtn: document.getElementById('car-prompt'),
+        mobileCarBtn: document.getElementById('btn-car'),
+        speedoHud: document.getElementById('speedo-hud'),
+        speedoVal: document.getElementById('speedo-val'),
+        speedoGear: document.getElementById('speedo-gear'),
+        speedoName: document.getElementById('speedo-car-name'),
+        speedoRpm: document.getElementById('speedo-rpm'),
+        zoneBanner: document.getElementById('gta-zone-banner'),
+        zoneBannerSub: document.getElementById('gta-zone-sub'),
+        zoneBannerTitle: document.getElementById('gta-zone-title'),
+        cardEl: document.getElementById('guide-card'),
+        zoneLbl: document.getElementById('zone-label'),
+        fpsEl: document.getElementById('fps-readout'),
+        posEl: document.getElementById('pos-readout'),
+      };
+      this._mmTimer = 1;
+      this._mmLastX = Infinity;
+      this._mmLastZ = Infinity;
+      this._mmLastYaw = Infinity;
+      this._lastZoneText = '';
+      this._lastBannerId = '';
+      this._bannerTimer = null;
+      this._lastDoorText = '';
+      this._lastDoorVis = false;
+      this._lastCarVis = false;
+      this._lastCarText = '';
+      this._lastDriving = false;
+    }
+
+    // GTA Bottom-Left GPS Radar — shows campus roads + orange sports car blips + cyan heading arrow!
+    this._mmTimer += dt;
+    const { mm, mmCtx, doorBtn, carBtn, mobileCarBtn, speedoHud, speedoVal, speedoGear, speedoName, speedoRpm, zoneBanner, zoneBannerSub, zoneBannerTitle, cardEl, zoneLbl, fpsEl, posEl } = this._dom;
+    const driving = Boolean(this.vehicles?.isDriving);
+    if (mm && mmCtx && !this.isInterior && this._mmTimer >= 0.066) {
+      const moved =
+        Math.abs(this.player.pos.x - this._mmLastX) > 0.3 ||
+        Math.abs(this.player.pos.z - this._mmLastZ) > 0.3 ||
+        Math.abs(this.player.yaw - this._mmLastYaw) > 0.025 ||
+        driving;
+      if (moved) {
+        this._mmTimer = 0;
+        this._mmLastX = this.player.pos.x;
+        this._mmLastZ = this.player.pos.z;
+        this._mmLastYaw = this.player.yaw;
+        const W = mm.width, H = mm.height;
+        const [mx, my] = this._worldToMap(this.player.pos.x, this.player.pos.z, this.mapCanvasBase.width, this.mapCanvasBase.height);
+        const cropW = driving ? 220 : 168;
+        const cropH = cropW * (H / W);
+        mmCtx.fillStyle = '#0c1626';
+        mmCtx.fillRect(0, 0, W, H);
+        mmCtx.drawImage(this.miniMapBase, mx - cropW / 2, my - cropH / 2, cropW, cropH, 0, 0, W, H);
+
+        // Draw bright orange car icons on radar
+        if (this.vehicles?.cars) {
+          for (const car of this.vehicles.cars) {
+            if (car === this.vehicles.activeCar) continue;
+            const [cx, cy] = this._worldToMap(car.pos.x, car.pos.z, this.mapCanvasBase.width, this.mapCanvasBase.height);
+            const sx = ((cx - (mx - cropW / 2)) / cropW) * W;
+            const sy = ((cy - (my - cropH / 2)) / cropH) * H;
+            if (sx < -6 || sx > W + 6 || sy < -6 || sy > H + 6) continue;
+            mmCtx.fillStyle = '#fb923c';
+            mmCtx.strokeStyle = '#0f172a';
+            mmCtx.lineWidth = 1.6;
+            mmCtx.beginPath();
+            mmCtx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+            mmCtx.fill(); mmCtx.stroke();
+          }
+        }
+
+        // Player / vehicle directional arrow at radar center
+        const arrowYaw = driving && this.vehicles.activeCar ? this.vehicles.activeCar.yaw : this.player.yaw;
+        mmCtx.save();
+        mmCtx.translate(W / 2, H / 2);
+        mmCtx.rotate(-arrowYaw);
+        mmCtx.fillStyle = driving ? '#fb923c' : '#38bdf8';
+        mmCtx.beginPath(); mmCtx.moveTo(0, -9); mmCtx.lineTo(6.5, 7); mmCtx.lineTo(0, 3.5); mmCtx.lineTo(-6.5, 7); mmCtx.closePath();
+        mmCtx.fill();
+        mmCtx.strokeStyle = '#ffffff'; mmCtx.lineWidth = 1.6; mmCtx.stroke();
+        mmCtx.restore();
+      }
+    }
+
+    // GTA Car prompt & Speedometer HUD
+    if (this.vehicles && !this.isInterior && !this.player.photoMode) {
+      const showPrompt = !driving && Boolean(this.vehicles.nearestCar) && this.vehicles.nearestDist <= 5.8;
+      if (carBtn) {
+        if (showPrompt !== this._lastCarVis) {
+          this._lastCarVis = showPrompt;
+          carBtn.classList.toggle('hidden', !showPrompt);
+        }
+        if (showPrompt) {
+          const txt = `🏎️ 按 F 驾驶 ${this.vehicles.nearestCar.name}`;
+          if (txt !== this._lastCarText) {
+            this._lastCarText = txt;
+            carBtn.textContent = txt;
+          }
+        }
+      }
+      if (mobileCarBtn) {
+        const showMobileCar = driving || showPrompt;
+        mobileCarBtn.classList.toggle('hidden', !showMobileCar);
+        mobileCarBtn.classList.toggle('active', driving);
+      }
+      if (speedoHud) {
+        if (driving !== this._lastDriving) {
+          this._lastDriving = driving;
+          speedoHud.classList.toggle('hidden', !driving);
+          if (driving && speedoName) speedoName.textContent = this.vehicles.activeCar?.name || '法拉利 458';
+        }
+        if (driving) {
+          const kmh = Math.round(this.vehicles.getSpeedKmh());
+          if (speedoVal) speedoVal.textContent = String(kmh);
+          if (speedoGear) speedoGear.textContent = this.vehicles.getGear();
+          if (speedoRpm) {
+            const rpmPct = Math.min(100, Math.max(10, Math.round(12 + (kmh / 96) * 88)));
+            speedoRpm.style.width = `${rpmPct}%`;
+          }
+        }
+      }
+    } else if (speedoHud && this._lastDriving) {
+      this._lastDriving = false;
+      speedoHud.classList.add('hidden');
+      carBtn?.classList.add('hidden');
+      this._lastCarVis = false;
+    }
+
+    // Proximity landmark detection: sleek GTA cinematic zone banner (zero opening card clutter!)
+    if (!this.isInterior && !this.player.photoMode) {
+      let nearest = null;
+      let bestDist = Infinity;
+      for (const lm of this.landmarks) {
+        const d = Math.hypot(this.player.pos.x - lm.x, this.player.pos.z - lm.z);
+        if (d < lm.radius && d < bestDist) { nearest = lm; bestDist = d; }
+      }
+      if (nearest !== this.activeLandmark) {
+        this.activeLandmark = nearest;
+        if (!nearest) this.dismissedId = null;
+        if (nearest && nearest.id !== this._lastBannerId && zoneBanner) {
+          this._lastBannerId = nearest.id;
+          if (zoneBannerSub) zoneBannerSub.textContent = `南昌大学前湖校区 · ${nearest.tag}`;
+          if (zoneBannerTitle) zoneBannerTitle.textContent = nearest.name.split('（')[0];
+          zoneBanner.classList.add('show');
+          clearTimeout(this._bannerTimer);
+          this._bannerTimer = setTimeout(() => zoneBanner.classList.remove('show'), 3200);
+        }
+        // Only pop guide card for enterable interiors on foot (keeps Main Gate & cruising 100% cinematic!)
+        if (!driving && nearest && nearest.interiorId && nearest.id !== this.dismissedId) {
+          document.getElementById('guide-tag').textContent = nearest.tag;
+          document.getElementById('guide-title').textContent = nearest.name;
+          document.getElementById('guide-desc').textContent = nearest.desc;
+          document.getElementById('btn-enter-interior').classList.toggle('hidden', !nearest.interiorId);
+          cardEl.classList.remove('hidden');
+        } else {
+          cardEl.classList.add('hidden');
+        }
+      }
+      if (driving) {
+        cardEl?.classList.add('hidden');
+      }
+      if (doorBtn) {
+        const showDoor = !driving && Boolean(nearest?.interiorId) && cardEl.classList.contains('hidden');
+        if (showDoor !== this._lastDoorVis) {
+          this._lastDoorVis = showDoor;
+          doorBtn.classList.toggle('hidden', !showDoor);
+        }
+        if (showDoor) {
+          const txt = `🚪 进入${nearest.name.split('（')[0]}室内`;
+          if (txt !== this._lastDoorText) {
+            this._lastDoorText = txt;
+            doorBtn.textContent = txt;
+          }
+        }
+      }
+      if (zoneLbl) {
+        const zTxt = nearest ? nearest.name.split('（')[0] : '前湖校区';
+        if (zTxt !== this._lastZoneText) {
+          this._lastZoneText = zTxt;
+          zoneLbl.textContent = zTxt;
+        }
+      }
+    }
+
+    // FPS & GPU telemetry readout (updated 2x/sec)
+    this.fpsFrames++;
+    this.fpsTimer += dt;
+    if (this.fpsTimer >= 0.5) {
+      const fps = Math.round(this.fpsFrames / this.fpsTimer);
+      if (fpsEl) {
+        const info = this.renderer?.info?.render;
+        const trisK = info ? (info.triangles / 10000).toFixed(1) : '0';
+        const calls = info ? info.calls : 0;
+        fpsEl.textContent = `${fps} (${trisK}万面/${calls}DC)`;
+      }
+      if (posEl) posEl.textContent = `${Math.round(this.player.pos.x)}, ${Math.round(this.player.pos.z)}`;
+      this.fpsFrames = 0;
+      this.fpsTimer = 0;
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "cell": "c_-750_-600",
+  "buildings": [
+    {"cx": -474, "cz": -552, "w": 16, "d": 15, "rot": 0, "floors": 2, "roof": "#46484b", "wall": "#ccc6ba", "kind": "service"},
+    {"cx": -493, "cz": -456, "w": 62, "d": 14, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -514, "cz": -397, "w": 63, "d": 14, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -536, "cz": -345, "w": 62, "d": 14, "rot": 0, "floors": 6, "roof": "#9a968e", "wall": "#d4ccc0", "kind": "dorm"},
+    {"cx": -468, "cz": -365, "poly": [[-469, -398], [-458, -398], [-458, -336], [-487, -336]], "floors": 3, "roof": "#cfc8ba", "wall": "#dcd5c8", "kind": "canteen"},
+    {"cx": -477, "cz": -320, "w": 26, "d": 12, "rot": 0, "floors": 2, "roof": "#4e4d4b", "wall": "#d4cec2", "kind": "service"},
+    {"cx": -458, "cz": -320, "w": 8, "d": 9, "rot": 0, "floors": 1, "roof": "#e2e0da", "wall": "#d4cec2", "kind": "service"}
+  ],
+  "fields": [],
+  "landmarks": []
+}

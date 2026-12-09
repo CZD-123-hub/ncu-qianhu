@@ -1,0 +1,547 @@
+import * as THREE from 'three';
+
+/**
+ * GTA 5-Inspired Dual-Perspective Player Controller:
+ * - Default: GTA 3rd-person over-the-shoulder camera framing a rigged 3D protagonist
+ *   with smooth Idle / Walk / Run Mixamo skeletal animations and automatic wall pullback
+ * - Press V (or HUD pill) to switch seamlessly between GTA 3rd-Person and 1st-Person!
+ * - Seamless driving handoff: hides character & yields camera to VehicleSystem while preserving
+ *   free mouse-move orbit + single-click 360° Pointer Lock
+ */
+export class PlayerController {
+  constructor(scene, camera, domElement, physics) {
+    this.scene = scene;
+    this.camera = camera;
+    this.dom = domElement;
+    this.physics = physics;
+
+    this.mode = 'third'; // 'third' (GTA over-the-shoulder) | 'first'
+    this.photoMode = false;
+    this.driving = false;
+    this.pos = new THREE.Vector3(149.0, 2.5, -53.5);
+    this.yaw = 0.55;
+    this.pitch = -0.08;
+    this.targetYaw = this.yaw;
+    this.targetPitch = this.pitch;
+    this.avatarYaw = this.yaw;
+    this.velX = 0;
+    this.velZ = 0;
+    this.velY = 0;
+    this.grounded = true;
+    this.walkPhase = 0;
+    this.bobBlend = 0;
+    this.speedMult = 1.0;
+    this.sensitivity = 1.0;
+
+    this.avatar = null;
+    this.camDistSmooth = 3.35;
+    this.jumpTakeoffTimer = 0;
+    this.jumpApexTimer = 0;
+    this.landTimer = 0;
+    this.landDip = 0;
+    this.smoothFootY = null;
+    this.wasGrounded = true;
+    this.sprinting = false;
+    this.avatarBank = 0;
+    this.avatarLean = 0;
+    this.onJump = null;
+    this.onLand = null;
+    this.characters = null;
+
+    this.keys = new Set();
+    this.joy = { x: 0, y: 0 };
+    this.mobileSprint = false;
+    this.jumpQueued = false;
+
+    this._bindDesktopEvents();
+    this._bindMobileEvents();
+  }
+
+  attachAvatar(avatarInstance) {
+    if (!avatarInstance) return;
+    this.avatar = avatarInstance;
+    this.avatar.root.position.copy(this.pos);
+    this.avatar.root.rotation.y = this.avatarYaw;
+    this.scene.add(this.avatar.root);
+  }
+
+  toggleMode() {
+    this.mode = this.mode === 'third' ? 'first' : 'third';
+    this._syncAvatarVisibility();
+    return this.mode;
+  }
+
+  setDriving(flag) {
+    this.driving = Boolean(flag);
+    this.velX = 0;
+    this.velZ = 0;
+    this.velY = 0;
+    this._syncAvatarVisibility();
+  }
+
+  _syncAvatarVisibility() {
+    if (!this.avatar) return;
+    // Keep protagonist visibly seated inside the open-top Ferrari Spider while driving!
+    const show = !this.physics.isInterior && (this.driving || this.mode === 'third');
+    this.avatar.root.visible = show;
+    if (this.avatar.footShadow) {
+      this.avatar.footShadow.visible = !this.driving;
+    }
+  }
+
+  _bindDesktopEvents() {
+    let hoverLastX = null;
+    let hoverLastY = null;
+    let hoverPaused = false;
+    let wasLocked = false;
+
+    const hasModalOpen = () => {
+      for (const id of ['panel-env', 'panel-settings', 'panel-map']) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) return true;
+      }
+      return false;
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      this.keys.add(e.code);
+      if (e.code === 'Space' && !this.driving) this.jumpQueued = true;
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) && !hasModalOpen()) {
+        hoverPaused = false;
+      }
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      hoverLastX = null;
+      hoverLastY = null;
+    });
+
+    let dragging = false;
+    let dragMoved = 0;
+    let lastX = 0, lastY = 0;
+
+    this.dom.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      dragMoved = 0;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+
+    this.dom.addEventListener('click', () => {
+      if (dragMoved >= 6 || this.photoMode || hasModalOpen()) return;
+      hoverPaused = false;
+      if (document.pointerLockElement !== this.dom && this.dom.requestPointerLock) {
+        try {
+          const p = this.dom.requestPointerLock();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch {}
+      }
+    });
+
+    document.addEventListener('pointerlockchange', () => {
+      const locked = document.pointerLockElement === this.dom;
+      const ch = document.getElementById('crosshair');
+      if (ch) ch.classList.toggle('hidden', !locked);
+      if (wasLocked && !locked) {
+        hoverPaused = true;
+        hoverLastX = null;
+        hoverLastY = null;
+      }
+      wasLocked = locked;
+    });
+
+    this.dom.addEventListener('mouseleave', () => {
+      hoverLastX = null;
+      hoverLastY = null;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (document.pointerLockElement === this.dom) {
+        if (Math.abs(e.movementX) > 220 || Math.abs(e.movementY) > 220) return;
+        this._rotateLook(e.movementX, e.movementY, 0.0022, true);
+      } else if (dragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        dragMoved += Math.abs(dx) + Math.abs(dy);
+        this._rotateLook(dx, dy, 0.0038, false);
+        lastX = e.clientX;
+        lastY = e.clientY;
+      } else if (!this.photoMode && !hoverPaused && !hasModalOpen() && e.target === this.dom) {
+        if (hoverLastX !== null && hoverLastY !== null) {
+          const dx = e.clientX - hoverLastX;
+          const dy = e.clientY - hoverLastY;
+          if (Math.abs(dx) < 160 && Math.abs(dy) < 160) {
+            this._rotateLook(dx, dy, 0.0032, false);
+          }
+        }
+        hoverLastX = e.clientX;
+        hoverLastY = e.clientY;
+      } else {
+        hoverLastX = null;
+        hoverLastY = null;
+      }
+    });
+  }
+
+  _bindMobileEvents() {
+    const joyZone = document.getElementById('joy-zone');
+    const joyKnob = document.getElementById('joy-knob');
+    let joyTouchId = null;
+    let joyCenter = { x: 0, y: 0 };
+    const maxR = 40;
+
+    const resetJoy = () => {
+      joyTouchId = null;
+      this.joy.x = 0; this.joy.y = 0;
+      if (joyKnob) joyKnob.style.transform = 'translate(-50%, -50%)';
+    };
+
+    if (joyZone) {
+      joyZone.addEventListener('touchstart', (e) => {
+        if (joyTouchId !== null) return;
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        const rect = joyZone.getBoundingClientRect();
+        joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        e.preventDefault();
+      }, { passive: false });
+
+      window.addEventListener('touchmove', (e) => {
+        if (joyTouchId === null) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier !== joyTouchId) continue;
+          const dx = t.clientX - joyCenter.x;
+          const dy = t.clientY - joyCenter.y;
+          const dist = Math.hypot(dx, dy);
+          const cl = Math.min(dist, maxR);
+          const ang = Math.atan2(dy, dx);
+          const ox = Math.cos(ang) * cl;
+          const oy = Math.sin(ang) * cl;
+          this.joy.x = ox / maxR;
+          this.joy.y = oy / maxR;
+          if (joyKnob) joyKnob.style.transform = `translate(calc(-50% + ${ox}px), calc(-50% + ${oy}px))`;
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchend', (e) => {
+        for (const t of e.changedTouches) if (t.identifier === joyTouchId) resetJoy();
+      });
+      window.addEventListener('touchcancel', resetJoy);
+    }
+
+    let lookTouchId = null;
+    let lastX = 0, lastY = 0;
+    this.dom.addEventListener('touchstart', (e) => {
+      if (lookTouchId !== null) return;
+      const t = e.changedTouches[0];
+      lookTouchId = t.identifier;
+      lastX = t.clientX; lastY = t.clientY;
+    }, { passive: true });
+
+    this.dom.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier !== lookTouchId) continue;
+        this._rotateLook(t.clientX - lastX, t.clientY - lastY, 0.0048);
+        lastX = t.clientX; lastY = t.clientY;
+      }
+    }, { passive: true });
+
+    const endLook = (e) => {
+      for (const t of e.changedTouches) if (t.identifier === lookTouchId) lookTouchId = null;
+    };
+    this.dom.addEventListener('touchend', endLook);
+    this.dom.addEventListener('touchcancel', endLook);
+
+    const btnJump = document.getElementById('btn-jump');
+    if (btnJump) {
+      btnJump.addEventListener('touchstart', (e) => { e.preventDefault(); this.jumpQueued = true; }, { passive: false });
+      btnJump.addEventListener('click', () => { this.jumpQueued = true; });
+    }
+    const btnSprint = document.getElementById('btn-sprint');
+    if (btnSprint) {
+      btnSprint.addEventListener('click', () => {
+        this.mobileSprint = !this.mobileSprint;
+        btnSprint.classList.toggle('active', this.mobileSprint);
+      });
+    }
+  }
+
+  _rotateLook(dx, dy, scale, direct = false) {
+    const s = scale * this.sensitivity;
+    this.targetYaw -= dx * s;
+    const minP = this.mode === 'third' || this.driving ? -0.78 : -1.25;
+    const maxP = this.mode === 'third' || this.driving ? 0.62 : 1.25;
+    this.targetPitch = THREE.MathUtils.clamp(this.targetPitch - dy * s, minP, maxP);
+    if (direct) {
+      this.yaw = this.targetYaw;
+      this.pitch = this.targetPitch;
+    }
+  }
+
+  teleport(x, z, yaw = this.yaw, y = undefined, pitch = -0.06) {
+    this.physics.teleport(x, y, z);
+    const res = this.physics.movePlayer(0, -0.05, 0);
+    this.pos.set(res.x, res.y, res.z);
+    this.yaw = yaw;
+    this.targetYaw = yaw;
+    this.avatarYaw = yaw;
+    if (pitch !== undefined) {
+      this.pitch = pitch;
+      this.targetPitch = pitch;
+    }
+    this.velX = 0;
+    this.velZ = 0;
+    this.velY = 0;
+    this.smoothFootY = null;
+    this._syncAvatarVisibility();
+    if (this.avatar) {
+      this.avatar.root.position.set(this.pos.x, this._visualFootY(), this.pos.z);
+      this.avatar.root.rotation.y = this.avatarYaw;
+    }
+  }
+
+  _visualFootY() {
+    if (this.smoothFootY !== null) return this.smoothFootY;
+    return this.pos.y;
+  }
+
+  getSurfaceType() {
+    if (this.physics.isInterior) return 'interior';
+    const x = this.pos.x, z = this.pos.z;
+    // Runxi Lake wooden boardwalk deck
+    if (x > 372 && x < 398 && z > -1225 && z < -1211) return 'wood';
+    // Hardscaped stone/granite plazas & core boulevards
+    if (
+      Math.hypot(x - 172, z + 16) < 95 ||
+      (x > -128 && x < 235 && z > -306 && z < -226) ||
+      Math.hypot(x - 481.5, z + 539.5) < 92 ||
+      (x > 250 && x < 350 && z > -1010 && z < -935) ||
+      (x > 940 && x < 1056 && z > -565 && z < -435) ||
+      (x > -560 && x < -450 && z > -285 && z < -130)
+    ) {
+      return 'stone';
+    }
+    return 'grass';
+  }
+
+  update(dt) {
+    const clampedDt = Math.min(dt, 0.05);
+
+    if (document.pointerLockElement !== this.dom) {
+      const smooth = 1 - Math.exp(-34 * clampedDt);
+      this.yaw += (this.targetYaw - this.yaw) * smooth;
+      this.pitch += (this.targetPitch - this.pitch) * smooth;
+    }
+
+    let inF = 0, inR = 0;
+    if (!this.photoMode) {
+      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) inF += 1;
+      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) inF -= 1;
+      if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) inR += 1;
+      if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) inR -= 1;
+      if (Math.hypot(this.joy.x, this.joy.y) > 0.08) {
+        inR += this.joy.x;
+        inF -= this.joy.y;
+      }
+    }
+
+    const mag = Math.hypot(inF, inR);
+    if (mag > 1) { inF /= mag; inR /= mag; }
+
+    // Realistic athletic human locomotion speeds (walk 2.0 m/s, jog/sprint 5.3 m/s — ZERO superhero ice-skating!)
+    const sprinting = !this.photoMode && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.mobileSprint);
+    this.sprinting = sprinting;
+    const baseSpeed = this.physics.isInterior ? 1.85 : 2.15;
+    const landSlowdown = this.landTimer > 0.14 ? 0.62 : 1.0;
+    const speed = baseSpeed * (sprinting ? 2.45 : 1.0) * this.speedMult * landSlowdown;
+
+    const fwdX = -Math.sin(this.yaw);
+    const fwdZ = -Math.cos(this.yaw);
+    const rightX = Math.cos(this.yaw);
+    const rightZ = -Math.sin(this.yaw);
+
+    const targetVx = (fwdX * inF + rightX * inR) * speed;
+    const targetVz = (fwdZ * inF + rightZ * inR) * speed;
+    // Grounded acceleration feels crisp & planted; mid-air preserves realistic jump trajectory momentum!
+    const accel = this.grounded ? (mag > 0.01 ? 14 : 15) : 3.2;
+    const vBlend = 1 - Math.exp(-accel * clampedDt);
+    this.velX += (targetVx - this.velX) * vBlend;
+    this.velZ += (targetVz - this.velZ) * vBlend;
+    if (Math.abs(this.velX) < 0.01 && mag < 0.01 && this.grounded) this.velX = 0;
+    if (Math.abs(this.velZ) < 0.01 && mag < 0.01 && this.grounded) this.velZ = 0;
+
+    // 65ms realistic crouch takeoff anticipation -> athletic 0.63m human vertical jump!
+    if (this.jumpQueued && this.grounded && this.jumpTakeoffTimer <= 0 && !this.photoMode) {
+      this.jumpTakeoffTimer = 0.065;
+      this.landTimer = 0;
+      if (this.avatar) this.avatar.setState('JumpStart', 0.05, 1.15, true);
+    }
+    this.jumpQueued = false;
+
+    if (this.jumpTakeoffTimer > 0) {
+      this.jumpTakeoffTimer -= clampedDt;
+      if (this.jumpTakeoffTimer <= 0 && this.grounded) {
+        this.velY = 5.18; // 5.18^2 / (2 * 21.2) = 0.63m realistic athletic jump height!
+        this.grounded = false;
+        this.jumpApexTimer = 0.16;
+        if (this.onJump) this.onJump();
+      }
+    }
+
+    const prevVelY = this.velY;
+    this.velY -= 21.2 * clampedDt;
+    if (this.velY < -22) this.velY = -22;
+
+    let moveX = this.velX * clampedDt;
+    let moveZ = this.velZ * clampedDt;
+
+    // Gentle solid avoidance against nearby campus students (never clip straight through people!)
+    if (this.characters && !this.physics.isInterior) {
+      const [px, pz] = this.characters.resolvePlayerPush(this.pos.x + moveX, this.pos.z + moveZ, 0.72);
+      moveX += px;
+      moveZ += pz;
+    }
+
+    const res = this.physics.movePlayer(moveX, this.velY * clampedDt, moveZ);
+    // Zero velocity along blocked wall axis so player slides smoothly without fighting/vibrating against walls
+    if (clampedDt > 1e-4) {
+      const actualVx = (res.x - this.pos.x) / clampedDt;
+      const actualVz = (res.z - this.pos.z) / clampedDt;
+      if (Math.abs(this.velX) > 0.2 && Math.abs(actualVx) < Math.abs(this.velX) * 0.25) this.velX *= 0.25;
+      if (Math.abs(this.velZ) > 0.2 && Math.abs(actualVz) < Math.abs(this.velZ) * 0.25) this.velZ *= 0.25;
+    }
+    this.pos.set(res.x, res.y, res.z);
+    const justLanded = !this.wasGrounded && res.grounded && prevVelY < -2.0;
+    this.grounded = res.grounded;
+    this.wasGrounded = res.grounded;
+    if (this.grounded && this.velY < 0) this.velY = -0.2;
+
+    if (justLanded) {
+      const impact = THREE.MathUtils.clamp((-prevVelY - 1.8) / 5.5, 0.45, 1.35);
+      this.landTimer = 0.25;
+      this.landDip = -0.14 * impact;
+      if (this.avatar) this.avatar.setState('Land', 0.05, 1.05, true);
+      if (this.onLand) this.onLand(this.getSurfaceType(), impact);
+    }
+    if (this.landTimer > 0) this.landTimer = Math.max(0, this.landTimer - clampedDt);
+    if (this.jumpApexTimer > 0) this.jumpApexTimer = Math.max(0, this.jumpApexTimer - clampedDt);
+    this.landDip += (0 - this.landDip) * Math.min(1, clampedDt * 11);
+
+    const horizSpeed = Math.hypot(this.velX, this.velZ);
+    const moving = horizSpeed > 0.25 && this.grounded;
+    if (moving) this.walkPhase += clampedDt * (horizSpeed > 3.2 ? horizSpeed * 2.15 : horizSpeed * 3.45);
+    this.bobBlend += ((moving ? 1 : 0) - this.bobBlend) * Math.min(1, clampedDt * 9);
+
+    // Update rigged 3D character mesh & full 6-state biomechanical Idle/Walk/Run/JumpStart/JumpAir/Fall/Land animation!
+    const useThird = this.mode === 'third' && !this.physics.isInterior && Boolean(this.avatar);
+    this._syncAvatarVisibility();
+    // Smooth vertical stair transitions when grounded so climbing/descending 22-28cm granite steps feels silky!
+    if (this.smoothFootY === null || !this.grounded || Math.abs(this.pos.y - this.smoothFootY) > 0.55) {
+      this.smoothFootY = this.pos.y;
+    } else {
+      this.smoothFootY += (this.pos.y - this.smoothFootY) * (1 - Math.exp(-22 * clampedDt));
+    }
+    const footY = this._visualFootY();
+    if (this.avatar && useThird) {
+      let yawDelta = 0;
+      if (horizSpeed > 0.28) {
+        const moveHeading = Math.atan2(-this.velX, -this.velZ);
+        let diff = ((moveHeading - this.avatarYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        yawDelta = diff;
+        const turnRate = this.grounded ? 12 : 4.5;
+        this.avatarYaw += diff * (1 - Math.exp(-turnRate * clampedDt));
+      }
+      // Subtle athletic forward sprint lean & turn banking for natural physical weight!
+      const targetLean = this.grounded && horizSpeed > 2.8 ? THREE.MathUtils.clamp((horizSpeed - 2.6) * 0.025, 0, 0.09) : 0;
+      const targetBank = this.grounded && horizSpeed > 1.8 ? THREE.MathUtils.clamp(-yawDelta * 0.16, -0.11, 0.11) : 0;
+      this.avatarLean += (targetLean - this.avatarLean) * Math.min(1, clampedDt * 8);
+      this.avatarBank += (targetBank - this.avatarBank) * Math.min(1, clampedDt * 9);
+
+      this.avatar.root.position.set(this.pos.x, footY, this.pos.z);
+      this.avatar.root.rotation.order = 'YXZ';
+      this.avatar.root.rotation.set(this.avatarLean, this.avatarYaw, this.avatarBank);
+
+      // Keep foot contact shadow grounded even during jump (gently fading & shrinking with jump altitude!)
+      if (this.avatar.footShadow) {
+        const groundRef = this.physics.terrain ? this.physics.terrain.getWalkHeight(this.pos.x, this.pos.z) : footY;
+        const airH = Math.max(0, footY - groundRef);
+        this.avatar.footShadow.position.y = 0.025 - airH;
+        const shScale = Math.max(0.45, 1.0 - airH * 0.45);
+        this.avatar.footShadow.scale.setScalar(shScale);
+        this.avatar.footShadow.material.opacity = Math.max(0.16, 0.62 * (1.0 - airH * 0.72));
+      }
+
+      if (this.jumpTakeoffTimer > 0) {
+        this.avatar.setState('JumpStart', 0.05, 1.15);
+      } else if (!this.grounded) {
+        if (this.velY > -1.0 && this.jumpApexTimer > 0) {
+          this.avatar.setState('JumpStart', 0.06, 1.0);
+        } else if (this.velY > -1.2) {
+          this.avatar.setState('JumpAir', 0.12, 1.0);
+        } else {
+          this.avatar.setState('Fall', 0.14, 1.0);
+        }
+      } else if (this.landTimer > 0.06 && horizSpeed < 2.2) {
+        this.avatar.setState('Land', 0.06, 1.05);
+      } else if (horizSpeed > 3.1) {
+        // Exact stride-speed lock so sneakers plant firmly on granite without ice-skating!
+        this.avatar.setState('Run', 0.16, THREE.MathUtils.clamp(horizSpeed / 4.4, 0.78, 1.32));
+      } else if (horizSpeed > 0.25) {
+        this.avatar.setState('Walk', 0.16, THREE.MathUtils.clamp(horizSpeed / 1.85, 0.65, 1.45));
+      } else {
+        this.avatar.setState('Idle', 0.22, 1.0);
+      }
+      this.avatar.mixer.update(clampedDt);
+    }
+
+    if (useThird) {
+      // Classic GTA 5 over-the-shoulder camera (slight right shoulder offset + smooth wall pullback!)
+      const shoulderX = this.pos.x + rightX * 0.44;
+      const shoulderY = footY + 1.52;
+      const shoulderZ = this.pos.z + rightZ * 0.44;
+
+      const camPitch = THREE.MathUtils.clamp(this.pitch, -0.75, 0.58);
+      const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
+      const dirY = -Math.sin(camPitch);
+      const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
+
+      const desiredDist = sprinting && moving ? 3.85 : 3.45;
+      const safeDist = this.physics.raycastCamera(shoulderX, shoulderY, shoulderZ, dirX, dirY, dirZ, desiredDist);
+      const distRate = safeDist < this.camDistSmooth ? 22 : 9;
+      this.camDistSmooth += (safeDist - this.camDistSmooth) * (1 - Math.exp(-distRate * clampedDt));
+
+      const camX = shoulderX + dirX * this.camDistSmooth;
+      const camZ = shoulderZ + dirZ * this.camDistSmooth;
+      const minCamY = (this.physics.terrain?.getWalkHeight(camX, camZ) ?? 0) + 0.42;
+      // Subtle Steadicam walking cadence + soft landing impact dip (breaks sterile tripod game feel!)
+      const walkBob = Math.sin(this.walkPhase * 2) * 0.022 * this.bobBlend + this.landDip;
+      const camY = Math.max(minCamY, shoulderY + dirY * this.camDistSmooth + walkBob);
+
+      this.camera.position.set(camX, camY, camZ);
+      const lookX = shoulderX + fwdX * 14 * Math.cos(camPitch);
+      const lookY = shoulderY + Math.sin(camPitch) * 14;
+      const lookZ = shoulderZ + fwdZ * 14 * Math.cos(camPitch);
+      this.camera.lookAt(lookX, lookY, lookZ);
+    } else {
+      // Crisp 1st-person architectural eye-level mode
+      const eyeY = footY + 1.68;
+      const bobY = Math.sin(this.walkPhase * 2) * 0.026 * this.bobBlend;
+      const swayX = Math.cos(this.walkPhase) * 0.015 * this.bobBlend;
+
+      this.camera.position.set(
+        this.pos.x + rightX * swayX,
+        eyeY + bobY,
+        this.pos.z + rightZ * swayX,
+      );
+      const lookX = this.camera.position.x - Math.sin(this.yaw) * Math.cos(this.pitch);
+      const lookY = this.camera.position.y + Math.sin(this.pitch);
+      const lookZ = this.camera.position.z - Math.cos(this.yaw) * Math.cos(this.pitch);
+      this.camera.lookAt(lookX, lookY, lookZ);
+    }
+  }
+}

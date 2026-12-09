@@ -1,0 +1,122 @@
+{
+  "_comment": "已集成 5 座腾讯混元 3D V3.6 实景重构地标真模型（Meshopt + 2K WebP PBR 压缩版）。其余地标可随时拖入 public/models/ 并将 enabled 设为 true！",
+  "landmarks": {
+    "main_gate": {
+      "enabled": false,
+      "file": "main_gate.glb",
+      "targetHeight": 16.15,
+      "scaleX": 1.24,
+      "scaleZ": 3.4,
+      "offsetX": 0,
+      "offsetY": 0.14,
+      "offsetZ": -82,
+      "rotYDeg": 0,
+      "roughnessMult": 0.92,
+      "normalScale": 0.18,
+      "envMapIntensity": 1.05
+    },
+    "peace_plaza": {
+      "enabled": true,
+      "file": "peace_goddess.glb",
+      "targetHeight": 13.5,
+      "offsetX": 0,
+      "offsetY": 0.42,
+      "offsetZ": 0,
+      "rotYDeg": 0,
+      "roughnessMult": 0.62,
+      "envMapIntensity": 1.95
+    },
+    "library": {
+      "enabled": false,
+      "file": "library.glb",
+      "targetWidth": 116,
+      "scaleY": 1.42,
+      "offsetX": 0,
+      "offsetY": -1.35,
+      "offsetZ": -10,
+      "rotYDeg": 0,
+      "roughnessMult": 0.95,
+      "envMapIntensity": 1.15
+    },
+    "zhengqi_plaza": {
+      "enabled": true,
+      "file": "zhengqi_dragon.glb",
+      "targetWidth": 22.5,
+      "scaleX": 1.55,
+      "scaleY": 1.35,
+      "offsetX": 0,
+      "offsetY": 0.35,
+      "offsetZ": 0,
+      "rotYDeg": 90,
+      "roughnessMult": 0.65,
+      "envMapIntensity": 1.85
+    },
+    "wisdom_eye": {
+      "enabled": false,
+      "file": "wisdom_eye.glb",
+      "targetWidth": 96,
+      "scaleY": 1.32,
+      "offsetX": 0,
+      "offsetY": -1.8,
+      "offsetZ": -8,
+      "rotYDeg": 0,
+      "roughnessMult": 0.95,
+      "envMapIntensity": 1.05
+    },
+    "runxi_lake": {
+      "enabled": false,
+      "file": "runxi_pavilion.glb",
+      "targetHeight": 8.5,
+      "offsetX": 5,
+      "offsetY": 0.48,
+      "offsetZ": 0,
+      "rotYDeg": 0,
+      "roughnessMult": 1.0,
+      "envMapIntensity": 0.95
+    },
+    "stadium": {
+      "enabled": false,
+      "file": "stadium.glb",
+      "targetWidth": 165,
+      "offsetX": 0,
+      "offsetY": 0,
+      "offsetZ": 0,
+      "rotYDeg": 0,
+      "roughnessMult": 1.0,
+      "envMapIntensity": 0.95
+    },
+    "gym_arena": {
+      "enabled": false,
+      "file": "gym_arena.glb",
+      "targetWidth": 88,
+      "offsetX": 0,
+      "offsetY": 0,
+      "offsetZ": 0,
+      "rotYDeg": 0,
+      "roughnessMult": 0.9,
+      "envMapIntensity": 1.25
+    },
+    "canteen": {
+      "enabled": false,
+      "file": "canteen.glb",
+      "targetWidth": 52,
+      "offsetX": 0,
+      "offsetY": 0,
+      "offsetZ": 0,
+      "rotYDeg": 0,
+      "roughnessMult": 1.0,
+      "envMapIntensity": 1.05
+    },
+    "dorm_zone": {
+      "enabled": false,
+      "file": "dorm.glb",
+      "targetWidth": 58,
+      "offsetX": 0,
+      "offsetY": 0,
+      "offsetZ": 0,
+      "rotYDeg": 0,
+      "roughnessMult": 1.0,
+      "envMapIntensity": 0.95
+    }
+  }
+}

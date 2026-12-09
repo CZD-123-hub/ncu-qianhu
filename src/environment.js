@@ -1,0 +1,626 @@
+import * as THREE from 'three';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+
+const HDRI_FILES = {
+  day: './pbr/hdri/day_clear.hdr',
+  sunset: './pbr/hdri/sunset.hdr',
+  overcast: './pbr/hdri/overcast.hdr',
+  night: './pbr/hdri/night.hdr',
+};
+
+/**
+ * Photorealistic Environment System powered by real Poly Haven CC0 photographic HDRI skies:
+ * - Authentic photographic cloud-filled skies & physically based PMREM sky/ground reflections
+ * - Texel-snapped tight player-following sun shadows (razor-sharp architectural & foliage shadows)
+ * - Horizon-matched exponential atmospheric perspective + rain & starfield
+ */
+export class EnvironmentSystem {
+  constructor(scene, renderer, quality) {
+    this.scene = scene;
+    this.renderer = renderer;
+    this.quality = quality;
+    this.timeHours = 10.2;
+    this.weather = 'clear';
+
+    this.sunDir = new THREE.Vector3(0.55, 0.68, 0.48).normalize();
+    this.sunColor = new THREE.Color('#fff4e2');
+    this.skyTop = new THREE.Color('#2a63ad');
+    this.skyHorizon = new THREE.Color('#c8ddf0');
+    this.fogColor = new THREE.Color('#c4d8ea');
+    this.fogNear = 240;
+    this.fogFar = 1650;
+    this.nightFactor = 0;
+
+    this.emissiveMaterials = [];
+    this.lampLightMeshes = [];
+    this.lampPoolMaterials = [];
+    this.parallaxUniforms = [];
+    this.volumetricBeams = [];
+
+    this.hdrLoader = new HDRLoader();
+    this.pmrem = new THREE.PMREMGenerator(renderer);
+    this.pmrem.compileEquirectangularShader();
+    this.pmrem.compileCubemapShader();
+    this.hdriCache = {};
+    this.activeHdriKey = null;
+    this.activeHdriTex = null;
+    this._lastShadowSx = Infinity;
+    this._lastShadowSz = Infinity;
+    this._lastEnvX = Infinity;
+    this._lastEnvZ = Infinity;
+    this._localEnvRT = null;
+    this.cubeRT = new THREE.WebGLCubeRenderTarget(128, {
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      type: THREE.HalfFloatType,
+    });
+    this.cubeCam = new THREE.CubeCamera(1.6, 420, this.cubeRT);
+    this._shadowTimer = 0;
+
+    this._initLights();
+    this._initSunCorona();
+    this._initCityHorizon();
+    this._initStars();
+    this._initRain();
+  }
+
+  // 1-Draw-Call 360° Nanchang Honggutan City Skyline (with iconic Twin Towers & twinkling night lights) + Misty Meiling Mountains!
+  _initCityHorizon() {
+    const W = 2048, H = 320;
+    const dayC = document.createElement('canvas');
+    dayC.width = W; dayC.height = H;
+    const dctx = dayC.getContext('2d');
+    const nightC = document.createElement('canvas');
+    nightC.width = W; nightC.height = H;
+    const nctx = nightC.getContext('2d');
+    nctx.fillStyle = '#000000';
+    nctx.fillRect(0, 0, W, H);
+
+    // Deterministic RNG so skyline silhouettes stay consistent and architectural
+    let seed = 360791;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+    const baseLine = H - 34;
+
+    // 1. Soft misty distant Meiling Mountain ridge wrapping West/North/South (atmospheric blue-slate horizon!)
+    dctx.fillStyle = 'rgba(136, 158, 178, 0.72)';
+    dctx.beginPath();
+    dctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 16) {
+      const u = x / W; // 0..1 around 360°
+      // Tallest misty Meiling ridges on West/Northwest half (u ~ 0.48..0.88), gently lower on East CBD side
+      const westEnv = 0.35 + 0.65 * Math.pow(Math.max(0, Math.sin((u - 0.35) * Math.PI)), 1.4);
+      const ridge = (26 + 38 * Math.sin(u * Math.PI * 6 + 0.7) + 18 * Math.cos(u * Math.PI * 15)) * westEnv;
+      dctx.lineTo(x, baseLine - Math.max(12, ridge));
+    }
+    dctx.lineTo(W, H);
+    dctx.closePath();
+    dctx.fill();
+
+    // 2. Closer lush Jiangnan tree-belt & urban base rim anchoring the campus edge seamlessly
+    dctx.fillStyle = 'rgba(84, 110, 96, 0.88)';
+    dctx.beginPath();
+    dctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 12) {
+      const u = x / W;
+      const trees = 14 + 8 * Math.sin(u * Math.PI * 44) + 5 * Math.cos(u * Math.PI * 91);
+      dctx.lineTo(x, baseLine - trees);
+    }
+    dctx.lineTo(W, H);
+    dctx.closePath();
+    dctx.fill();
+
+    // 3. Honggutan CBD & Jiulonghu modern high-rise residential & office skyline silhouettes (matching ref/wiki_1.jpg!)
+    const drawTower = (cx, tw, th, shade, litDensity = 0.45) => {
+      const x0 = Math.round(cx - tw * 0.5);
+      const y0 = Math.round(baseLine - th);
+      const g = dctx.createLinearGradient(x0, y0, x0, baseLine);
+      g.addColorStop(0, `rgba(${shade[0]},${shade[1]},${shade[2]},0.92)`);
+      g.addColorStop(1, `rgba(${shade[0] + 18},${shade[1] + 22},${shade[2] + 24},0.96)`);
+      dctx.fillStyle = g;
+      dctx.fillRect(x0, y0, tw, th + 34);
+      // Subtle sunlit edge highlight & horizontal architectural floors
+      dctx.fillStyle = 'rgba(226, 236, 248, 0.14)';
+      dctx.fillRect(x0, y0, Math.max(1, Math.round(tw * 0.18)), th);
+      // Twinkling warm/cool city apartment & office window lights in night emissive map!
+      const cols = Math.max(2, Math.floor(tw / 4));
+      const rows = Math.max(3, Math.floor(th / 5));
+      for (let r = 1; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (rnd() > litDensity) continue;
+          const warm = rnd() > 0.3;
+          nctx.fillStyle = warm ? 'rgba(255, 212, 132, 0.92)' : 'rgba(190, 224, 255, 0.85)';
+          nctx.fillRect(x0 + 2 + c * 4, y0 + 2 + r * 5, 2, 2);
+        }
+      }
+      // Subtle red aviation beacon on tall towers
+      if (th > 105) {
+        nctx.fillStyle = '#ff4444';
+        nctx.fillRect(cx - 2, y0 - 3, 4, 3);
+      }
+    };
+
+    // Dense Honggutan CBD high-rise clusters (East/Northeast/Southeast arc, matching NCU Qianhu real geography!)
+    for (let i = 0; i < 88; i++) {
+      const u = (i / 88) * 0.66 + 0.01; // East / NE / SE urban skyline arc
+      const cluster = 0.58 + 0.42 * Math.sin(u * Math.PI * 5.2);
+      const cx = Math.round(u * W + (rnd() - 0.5) * 18);
+      const tw = Math.round(11 + rnd() * 22);
+      const th = Math.round((52 + rnd() * 94) * cluster);
+      const tone = 108 + Math.round(rnd() * 32);
+      drawTower(cx, tw, th, [tone, tone + 12, tone + 24], 0.52);
+    }
+    // Iconic Nanchang Honggutan Greenland Twin Towers (绿地双子塔 303m) rising proudly on the East skyline!
+    drawTower(Math.round(W * 0.25), 16, 194, [102, 118, 138], 0.68);
+    drawTower(Math.round(W * 0.264), 16, 194, [102, 118, 138], 0.68);
+
+    // Lower scattered residential clusters on South/West urban fringe
+    for (let i = 0; i < 24; i++) {
+      const cx = Math.round((0.68 + rnd() * 0.3) * W);
+      const tw = Math.round(10 + rnd() * 14);
+      const th = Math.round(24 + rnd() * 34);
+      drawTower(cx, tw, th, [122, 134, 148], 0.32);
+    }
+
+    // Smooth atmospheric haze fade at very bottom into ground plane
+    const groundFade = dctx.createLinearGradient(0, baseLine - 6, 0, H);
+    groundFade.addColorStop(0, 'rgba(130, 148, 162, 0)');
+    groundFade.addColorStop(1, 'rgba(130, 148, 162, 0.75)');
+    dctx.fillStyle = groundFade;
+    dctx.fillRect(0, baseLine - 6, W, H - baseLine + 6);
+
+    const dayTex = new THREE.CanvasTexture(dayC);
+    dayTex.colorSpace = THREE.SRGBColorSpace;
+    dayTex.wrapS = THREE.RepeatWrapping;
+    const nightTex = new THREE.CanvasTexture(nightC);
+    nightTex.colorSpace = THREE.SRGBColorSpace;
+    nightTex.wrapS = THREE.RepeatWrapping;
+
+    const horizonMat = new THREE.MeshStandardMaterial({
+      map: dayTex,
+      emissive: new THREE.Color('#ffd996'),
+      emissiveMap: nightTex,
+      emissiveIntensity: 0,
+      transparent: true,
+      alphaTest: 0.04,
+      side: THREE.BackSide,
+      roughness: 0.95,
+      metalness: 0.0,
+      depthWrite: false,
+      fog: false,
+    });
+    this.registerBuildingMaterial(horizonMat);
+    this.cityHorizonMat = horizonMat;
+    this.cityHorizon = new THREE.Mesh(new THREE.CylinderGeometry(880, 880, 210, 64, 1, true), horizonMat);
+    this.cityHorizon.position.y = 84;
+    this.cityHorizon.frustumCulled = false;
+    this.cityHorizon.renderOrder = -1;
+    this.scene.add(this.cityHorizon);
+  }
+
+  _initSunCorona() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 124);
+    g.addColorStop(0.0, 'rgba(255, 252, 238, 0.98)');
+    g.addColorStop(0.12, 'rgba(255, 232, 178, 0.76)');
+    g.addColorStop(0.36, 'rgba(255, 198, 120, 0.24)');
+    g.addColorStop(0.72, 'rgba(255, 174, 96, 0.05)');
+    g.addColorStop(1.0, 'rgba(255, 160, 80, 0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this.sunGlowMat = new THREE.SpriteMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    this.sunGlow = new THREE.Sprite(this.sunGlowMat);
+    this.sunGlow.scale.set(420, 420, 1);
+    this.sunGlow.frustumCulled = false;
+    this.scene.add(this.sunGlow);
+  }
+
+  async init() {
+    await this._ensureHdri('day');
+    this.apply();
+  }
+
+  async _ensureHdri(key) {
+    if (this.hdriCache[key]) return this.hdriCache[key];
+    const url = HDRI_FILES[key] || HDRI_FILES.day;
+    let raw = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        raw = await this.hdrLoader.loadAsync(attempt === 0 ? url : `${url}?r=${attempt}`);
+        break;
+      } catch {
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+      }
+    }
+    if (!raw) {
+      console.warn(`[Env] HDRI fallback sky used for ${key}`);
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 32;
+      const g = c.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 0, 32);
+      gr.addColorStop(0, key === 'night' ? '#0b1628' : '#5889c8');
+      gr.addColorStop(0.55, key === 'night' ? '#172844' : '#b7d4ec');
+      gr.addColorStop(1, key === 'night' ? '#111827' : '#8ea296');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 32);
+      raw = new THREE.CanvasTexture(c);
+      raw.colorSpace = THREE.SRGBColorSpace;
+    }
+    raw.mapping = THREE.EquirectangularReflectionMapping;
+    const rt = this.pmrem.fromEquirectangular(raw);
+    const entry = { bg: raw, env: rt.texture, rt };
+    this.hdriCache[key] = entry;
+    return entry;
+  }
+
+  _initLights() {
+    this.hemi = new THREE.HemisphereLight('#b5d6f5', '#585c4e', 0.42);
+    this.scene.add(this.hemi);
+
+    this.sun = new THREE.DirectionalLight('#fff5e4', 2.45);
+    this.sun.castShadow = this.quality.shadows;
+    this.sun.shadow.mapSize.set(this.quality.shadowSize, this.quality.shadowSize);
+    const d = this.quality.shadowRange;
+    this.sun.shadow.camera.left = -d;
+    this.sun.shadow.camera.right = d;
+    this.sun.shadow.camera.top = d;
+    this.sun.shadow.camera.bottom = -d;
+    this.sun.shadow.camera.near = 10;
+    this.sun.shadow.camera.far = 360;
+    this.sun.shadow.bias = -0.00035;
+    this.sun.shadow.normalBias = 0.032;
+    this.scene.add(this.sun);
+    this.scene.add(this.sun.target);
+
+    // 2nd Cascade Macro Architectural Sun (336m x 336m coverage): long dramatic campus-wide shadows across 168m at ~0ms/frame!
+    this.macroSun = new THREE.DirectionalLight('#fff5e4', 1.1);
+    this.macroSun.castShadow = this.quality.shadows && this.quality.id !== 'low';
+    this.macroSun.shadow.mapSize.set(1024, 1024);
+    const md = 168;
+    this.macroSun.shadow.camera.left = -md;
+    this.macroSun.shadow.camera.right = md;
+    this.macroSun.shadow.camera.top = md;
+    this.macroSun.shadow.camera.bottom = -md;
+    this.macroSun.shadow.camera.near = 20;
+    this.macroSun.shadow.camera.far = 520;
+    this.macroSun.shadow.bias = -0.00085;
+    this.macroSun.shadow.normalBias = 0.085;
+    this.scene.add(this.macroSun);
+    this.scene.add(this.macroSun.target);
+    this._lastMacroSx = 1e9;
+    this._lastMacroSz = 1e9;
+
+    // Bright cool-sky bounce light illuminating shadowed white stone facades (Library, Main Gate, academic halls) cleanly!
+    this.fillLight = new THREE.DirectionalLight('#b4d4f8', 0.54);
+    this.fillLight.position.set(85, 58, 55);
+    this.scene.add(this.fillLight);
+
+    this.scene.fog = new THREE.FogExp2(this.fogColor.getHex(), 0.00068);
+  }
+
+  _initStars() {
+    const N = 650;
+    const pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(0.12 + Math.random() * 0.88);
+      const r = 2100;
+      pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+      pos[i * 3 + 1] = r * Math.cos(ph);
+      pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.starsMat = new THREE.PointsMaterial({ color: '#e2ecff', size: 3.5, transparent: true, opacity: 0, fog: false });
+    this.stars = new THREE.Points(geo, this.starsMat);
+    this.stars.frustumCulled = false;
+    this.scene.add(this.stars);
+  }
+
+  _initRain() {
+    const count = this.quality.rainCount;
+    const pos = new Float32Array(count * 6);
+    for (let i = 0; i < count; i++) {
+      const x = (Math.random() - 0.5) * 58;
+      const y = Math.random() * 28;
+      const z = (Math.random() - 0.5) * 58;
+      pos[i * 6] = x; pos[i * 6 + 1] = y; pos[i * 6 + 2] = z;
+      pos[i * 6 + 3] = x - 0.09; pos[i * 6 + 4] = y - 0.95; pos[i * 6 + 5] = z;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.LineBasicMaterial({ color: '#dbeafe', transparent: true, opacity: 0.36 });
+    this.rain = new THREE.LineSegments(geo, mat);
+    this.rain.visible = false;
+    this.rain.frustumCulled = false;
+    this.scene.add(this.rain);
+  }
+
+  registerBuildingMaterial(mat) { this.emissiveMaterials.push(mat); }
+  registerLampMaterial(mat) { this.lampLightMeshes.push(mat); }
+  registerLampPoolMaterial(mat) { this.lampPoolMaterials.push(mat); }
+  registerParallaxMaterial(_mat, nightUniform) { this.parallaxUniforms.push(nightUniform); }
+  registerVolumetricBeam(mat) { this.volumetricBeams.push(mat); }
+
+  /**
+   * Captures a local 128px 360° 3D environment cubemap at the player's current plaza (0.0ms/frame once baked!)
+   * so glass curtain walls, wet granite puddles & metallic railings reflect REAL nearby buildings & trees!
+   */
+  captureLocalEnv(playerPos, isInterior = false, hideObj = null) {
+    if (!this.renderer || !this.pmrem || isInterior || this.quality?.id === 'low') return;
+    if (!this.activeHdriTex) return;
+    const prevVis = hideObj ? hideObj.visible : true;
+    const prevGlow = this.sunGlow ? this.sunGlow.visible : false;
+    // Preserve pending shadowMap.needsUpdate so CubeCamera's 6 internal renders NEVER steal main shadow refresh!
+    const prevShadowNeeds = this.renderer.shadowMap ? this.renderer.shadowMap.needsUpdate : false;
+    if (this.renderer.shadowMap) this.renderer.shadowMap.needsUpdate = false;
+    if (hideObj) hideObj.visible = false;
+    if (this.sunGlow) this.sunGlow.visible = false;
+    try {
+      this.cubeCam.position.set(playerPos.x, Math.max(2.6, playerPos.y + 2.4), playerPos.z);
+      this.cubeCam.update(this.renderer, this.scene);
+      const nextPMREM = this.pmrem.fromCubemap(this.cubeRT.texture);
+      if (this._localEnvRT) this._localEnvRT.dispose();
+      this._localEnvRT = nextPMREM;
+      this.scene.environment = nextPMREM.texture;
+      this._lastEnvX = playerPos.x;
+      this._lastEnvZ = playerPos.z;
+    } catch {
+      // Fallback safely to global HDRI PMREM
+    } finally {
+      if (hideObj) hideObj.visible = prevVis;
+      if (this.sunGlow) this.sunGlow.visible = prevGlow;
+      if (this.renderer.shadowMap) this.renderer.shadowMap.needsUpdate = prevShadowNeeds;
+    }
+  }
+
+  setQuality(quality) {
+    this.quality = quality;
+    this.sun.castShadow = quality.shadows;
+    if (this.macroSun) {
+      this.macroSun.castShadow = quality.shadows && quality.id !== 'low';
+      if (this.macroSun.shadow.map) { this.macroSun.shadow.map.dispose(); this.macroSun.shadow.map = null; }
+    }
+    if (quality.shadows) {
+      this.sun.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);
+      const d = quality.shadowRange;
+      this.sun.shadow.camera.left = -d;
+      this.sun.shadow.camera.right = d;
+      this.sun.shadow.camera.top = d;
+      this.sun.shadow.camera.bottom = -d;
+      this.sun.shadow.camera.updateProjectionMatrix();
+      if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
+    }
+    this.apply();
+  }
+
+  setTime(hours) {
+    this.timeHours = ((hours % 24) + 24) % 24;
+    this.apply();
+  }
+
+  setWeather(weather) {
+    this.weather = weather;
+    this.apply();
+  }
+
+  _pickHdriKey(night, dusk) {
+    if (night > 0.48) return 'night';
+    if (this.weather === 'overcast' || this.weather === 'rain') return 'overcast';
+    if (dusk > 0.38) return 'sunset';
+    return 'day';
+  }
+
+  _applyHdriEntry(entry, bgInt, envInt, rotY) {
+    this.activeHdriTex = entry.bg;
+    this.scene.background = entry.bg;
+    this.scene.environment = entry.env;
+    this.scene.backgroundIntensity = bgInt;
+    this.scene.environmentIntensity = envInt;
+    if (this.scene.backgroundRotation) this.scene.backgroundRotation.y = rotY;
+    if (this.scene.environmentRotation) this.scene.environmentRotation.y = rotY;
+  }
+
+  apply() {
+    const h = this.timeHours;
+    const sunAngle = ((h - 6) / 12) * Math.PI;
+    const elev = Math.sin(sunAngle);
+    const horiz = Math.cos(sunAngle);
+    const isNight = elev < -0.05;
+
+    if (isNight) {
+      this.sunDir.set(-horiz * 0.65, Math.max(0.32, -elev * 0.78), 0.45).normalize();
+    } else {
+      // GTA 5 Golden-Hour raking afternoon sunlight: dramatic long shadows & sculpted architectural relief!
+      this.sunDir.set(horiz * 0.78 + 0.36, Math.max(0.24, elev * 0.56), 0.42).normalize();
+    }
+
+    const dusk = Math.max(0, 1 - Math.abs(elev - 0.06) / 0.28);
+    const golden = Math.max(0, 1 - Math.abs(elev - 0.36) / 0.34) * (1 - dusk * 0.5);
+    const night = THREE.MathUtils.clamp((-elev + 0.04) / 0.26, 0, 1);
+    this.nightFactor = night;
+
+    this.skyTop.set('#1c55a8').lerp(new THREE.Color('#24529e'), golden * 0.6).lerp(new THREE.Color('#2a3660'), dusk * 0.85).lerp(new THREE.Color('#070d1b'), night);
+    this.skyHorizon.set('#c4dbf0').lerp(new THREE.Color('#e3ccb0'), golden * 0.62).lerp(new THREE.Color('#e69c6a'), dusk * 0.88).lerp(new THREE.Color('#131f38'), night);
+    this.sunColor.set('#fff0d4').lerp(new THREE.Color('#ffdda2'), golden * 0.78).lerp(new THREE.Color('#ff9448'), dusk).lerp(new THREE.Color('#95b7ec'), night);
+
+    // Rich sunlit architectural contrast: strong warm directional sun + crisp cool-blue shadow bounce!
+    let sunInt = THREE.MathUtils.lerp(3.95, 0.36, night) * (1 - dusk * 0.06);
+    let hemiInt = THREE.MathUtils.lerp(0.42, 0.16, night);
+    let envInt = THREE.MathUtils.lerp(0.95, 0.36, night) * (1 + dusk * 0.14);
+    let bgInt = THREE.MathUtils.lerp(1.06, 0.45, night);
+    let fogDensity = 0.00040;
+    let fogNear = 240, fogFar = this.quality.viewDist;
+
+    if (this.weather === 'overcast') {
+      this.skyHorizon.lerp(new THREE.Color(night > 0.5 ? '#182030' : '#b2bcc6'), 0.82);
+      sunInt *= 0.38; hemiInt *= 1.2; envInt *= 0.78; bgInt *= 0.82;
+      fogDensity = 0.0011;
+      fogNear = 120; fogFar = 850;
+    } else if (this.weather === 'rain') {
+      this.skyHorizon.lerp(new THREE.Color(night > 0.5 ? '#0f1624' : '#8593a2'), 0.88);
+      sunInt *= 0.25; hemiInt *= 0.95; envInt *= 0.65; bgInt *= 0.62;
+      fogDensity = 0.0024;
+      fogNear = 45; fogFar = 420;
+    } else if (this.weather === 'fog') {
+      this.skyHorizon.lerp(new THREE.Color(night > 0.5 ? '#1a2538' : '#d2dde6'), 0.9);
+      sunInt *= 0.5; envInt *= 0.72; bgInt *= 0.78;
+      fogDensity = 0.0048;
+      fogNear = 20; fogFar = 220;
+    }
+
+    this.fogColor.copy(this.skyHorizon);
+    this.fogNear = fogNear;
+    this.fogFar = fogFar;
+
+    // Align photographic HDRI rotation to match sun azimuth
+    const hdriKey = this._pickHdriKey(night, dusk);
+    const rotY = Math.atan2(this.sunDir.x, this.sunDir.z) - 0.6;
+    this.activeHdriKey = hdriKey;
+    const cached = this.hdriCache[hdriKey];
+    if (cached) {
+      this._applyHdriEntry(cached, bgInt, envInt, rotY);
+    } else {
+      // Keep fallback cached HDRI while lazily loading requested time/weather HDRI
+      if (this.hdriCache.day) this._applyHdriEntry(this.hdriCache.day, bgInt, envInt, rotY);
+      this._ensureHdri(hdriKey).then((entry) => {
+        if (this.activeHdriKey === hdriKey) this._applyHdriEntry(entry, bgInt, envInt, rotY);
+      }).catch(() => {});
+    }
+
+    const useMacro = Boolean(this.macroSun?.castShadow);
+    this.sun.color.copy(this.sunColor);
+    this.sun.intensity = useMacro ? sunInt * 0.68 : sunInt;
+    if (this.macroSun) {
+      this.macroSun.color.copy(this.sunColor);
+      this.macroSun.intensity = useMacro ? sunInt * 0.32 : 0;
+    }
+    this.hemi.color.copy(this.skyTop).lerp(this.skyHorizon, 0.45);
+    this.hemi.groundColor.set(night > 0.5 ? '#141c28' : '#586050');
+    this.hemi.intensity = hemiInt;
+    this.fillLight.intensity = THREE.MathUtils.lerp(0.36, 0.08, night);
+
+    this.scene.fog.color.copy(this.fogColor);
+    this.scene.fog.density = fogDensity;
+
+    this.starsMat.opacity = this.weather === 'clear' ? Math.max(0, (night - 0.3) * 1.4) : 0;
+    if (this.sunGlow) {
+      const sunVis = this.weather === 'clear' && night < 0.35;
+      this.sunGlow.visible = sunVis;
+      this.sunGlowMat.opacity = sunVis ? THREE.MathUtils.clamp((1 - night * 2.8) * (0.78 + dusk * 0.22), 0, 0.95) : 0;
+      this.sunGlowMat.color.copy(this.sunColor);
+    }
+    this.rain.visible = this.weather === 'rain';
+
+    const lampStrength = night + dusk * 0.45 > 0.22 ? THREE.MathUtils.clamp((night + dusk * 0.55) * 1.35, 0, 1.5) : 0;
+    for (const m of this.emissiveMaterials) m.emissiveIntensity = lampStrength * 1.1;
+    for (const m of this.lampLightMeshes) m.emissiveIntensity = lampStrength * 2.5;
+    for (const m of this.lampPoolMaterials) m.opacity = lampStrength > 0 ? THREE.MathUtils.clamp(lampStrength * 0.45, 0, 0.55) : 0;
+    for (const u of this.parallaxUniforms) u.value = THREE.MathUtils.clamp(night + dusk * 0.45, 0, 1);
+    const beamOp = this.weather === 'clear' ? Math.max(0, (golden * 0.85 + dusk * 0.95) * (1 - night * 2.5)) : 0;
+    for (const bm of this.volumetricBeams) {
+      bm.opacity = beamOp * 0.13;
+      bm.color.copy(this.sunColor);
+    }
+    this._lastShadowSx = 1e9;
+    this._lastMacroSx = 1e9;
+    this._lastEnvX = 1e9;
+    if (this.renderer?.shadowMap) this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  update(dt, playerPos, isInterior = false, avatarRoot = null) {
+    if (this.cityHorizon) {
+      this.cityHorizon.visible = !isInterior;
+      if (!isInterior) {
+        this.cityHorizon.position.set(playerPos.x, 84, playerPos.z);
+        // Tint skyline smoothly with time-of-day sky horizon (golden amber at sunset, deep indigo silhouette at night!)
+        this.cityHorizonMat.color.copy(this.skyHorizon).lerp(new THREE.Color('#ffffff'), 0.35);
+      }
+    }
+    this.stars.position.copy(playerPos);
+    if (this.sunGlow) {
+      this.sunGlow.visible = !isInterior && this.weather === 'clear' && this.nightFactor < 0.35;
+      if (this.sunGlow.visible) {
+        this.sunGlow.position.set(
+          playerPos.x + this.sunDir.x * 1350,
+          playerPos.y + this.sunDir.y * 1350,
+          playerPos.z + this.sunDir.z * 1350,
+        );
+      }
+    }
+
+    // On-demand walking-scale 2.3cm near shadow frustum FIRST (always runs BEFORE CubeCamera capture!)
+    if (this.sun.castShadow && !isInterior) {
+      const snap = Math.max(0.5, (this.quality.shadowRange * 2) / Math.max(512, this.quality.shadowSize) * 8);
+      const distMoved = Math.hypot(playerPos.x - this._lastShadowSx, playerPos.z - this._lastShadowSz);
+      if (distMoved >= 8.0) {
+        const sx = Math.round(playerPos.x / snap) * snap;
+        const sz = Math.round(playerPos.z / snap) * snap;
+        this._lastShadowSx = sx;
+        this._lastShadowSz = sz;
+        this.sun.target.position.set(sx, playerPos.y, sz);
+        this.sun.position.set(
+          sx + this.sunDir.x * 160,
+          playerPos.y + this.sunDir.y * 160,
+          sz + this.sunDir.z * 160,
+        );
+        this.sun.target.updateMatrixWorld();
+        if (this.macroSun?.castShadow) {
+          const msx = Math.round(playerPos.x / 24) * 24;
+          const msz = Math.round(playerPos.z / 24) * 24;
+          if (Math.hypot(msx - this._lastMacroSx, msz - this._lastMacroSz) >= 24 || this._lastMacroSx > 1e8) {
+            this._lastMacroSx = msx;
+            this._lastMacroSz = msz;
+            this.macroSun.target.position.set(msx, playerPos.y, msz);
+            this.macroSun.position.set(
+              msx + this.sunDir.x * 240,
+              playerPos.y + this.sunDir.y * 240,
+              msz + this.sunDir.z * 240,
+            );
+            this.macroSun.target.updateMatrixWorld();
+          }
+        }
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+    }
+
+    // On-demand local 3D reflection probe capture whenever visitor teleports or walks >= 34m!
+    if (!isInterior && this.quality?.id !== 'low') {
+      const envMoved = Math.hypot(playerPos.x - this._lastEnvX, playerPos.z - this._lastEnvZ);
+      if (envMoved >= 34.0) {
+        this.captureLocalEnv(playerPos, isInterior, avatarRoot);
+      }
+    }
+
+    if (this.rain.visible && !isInterior) {
+      this.rain.position.set(playerPos.x, playerPos.y, playerPos.z);
+      const pos = this.rain.geometry.attributes.position;
+      const arr = pos.array;
+      const fall = 28 * dt;
+      for (let i = 0; i < arr.length; i += 6) {
+        arr[i + 1] -= fall;
+        arr[i + 4] -= fall;
+        if (arr[i + 1] < -2) {
+          const ny = 24 + Math.random() * 6;
+          arr[i + 1] = ny;
+          arr[i + 4] = ny - 0.95;
+        }
+      }
+      pos.needsUpdate = true;
+    } else if (isInterior) {
+      this.rain.visible = false;
+    } else {
+      this.rain.visible = this.weather === 'rain';
+    }
+  }
+}

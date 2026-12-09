@@ -1,0 +1,35 @@
+{
+  "cell": "c_-150_-1200",
+  "buildings": [
+    {"cx": 118, "cz": -1127.5, "w": 144, "d": 23, "rot": 0, "floors": 6, "roof": "#6e6e6a", "wall": "#c8c4bc", "kind": "teaching", "note": "north long lab/teaching slab with solar panels and central atrium"},
+    {"cx": 118, "cz": -1073.5, "w": 144, "d": 23, "rot": 0, "floors": 6, "roof": "#6e6e6a", "wall": "#c8c4bc", "kind": "teaching", "note": "south long lab/teaching slab with solar panels and central atrium"},
+    {"cx": -55, "cz": -1071.5, "w": 50, "d": 17, "rot": -41, "floors": 3, "roof": "#84807a", "wall": "#d0ccc4", "kind": "lab", "note": "NE diagonal courtyard NW wing"},
+    {"cx": -36, "cz": -1050, "w": 50, "d": 12, "rot": -41, "floors": 3, "roof": "#b8b4ac", "wall": "#d0ccc4", "kind": "lab", "note": "NE diagonal courtyard SE wing"},
+    {"cx": -59.5, "cz": -1046.5, "w": 10, "d": 13, "rot": -41, "floors": 3, "roof": "#9a968e", "wall": "#d0ccc4", "kind": "lab", "note": "NE diagonal courtyard SW connector"},
+    {"cx": -30, "cz": -1072, "w": 8, "d": 13, "rot": -41, "floors": 3, "roof": "#605e5a", "wall": "#d0ccc4", "kind": "lab", "note": "NE diagonal courtyard NE connector"},
+    {"cx": -93, "cz": -1038.5, "w": 42, "d": 21, "rot": -41, "floors": 2, "roof": "#9c826e", "wall": "#c8c4bc", "kind": "lab", "note": "tall brown-roofed workshop hall"},
+    {"cx": -75.5, "cz": -1019, "w": 42, "d": 22, "rot": -41, "floors": 3, "roof": "#646464", "wall": "#c8c4bc", "kind": "lab", "note": "dark-roofed workshop wing"},
+    {"cx": -116.5, "cz": -997.5, "w": 38, "d": 52, "rot": -41, "floors": 2, "roof": "#8c6b5a", "wall": "#c8c4bc", "kind": "lab", "note": "double-bay tall workshop hall"},
+    {"cx": -139, "cz": -952.5, "w": 25, "d": 14, "rot": -41, "floors": 2, "roof": "#88847c", "wall": "#c8c4bc", "kind": "service"},
+    {"cx": -19.5, "cz": -1025.5, "w": 17, "d": 17, "rot": 0, "floors": 9, "roof": "#9a9690", "wall": "#c8c2b8", "kind": "lab", "note": "west high-rise tower"},
+    {"cx": 2, "cz": -1017, "w": 26, "d": 18, "rot": 0, "floors": 10, "roof": "#b8b4ac", "wall": "#c8c2b8", "kind": "lab", "note": "east high-rise tower"},
+    {"cx": 26, "cz": -1011, "w": 18, "d": 13, "rot": 0, "floors": 2, "roof": "#9a968e", "wall": "#d0ccc4", "kind": "lab"},
+    {"cx": 17.5, "cz": -978.5, "w": 15, "d": 45, "rot": 0, "floors": 4, "roof": "#c2bcb2", "wall": "#d4d0c8", "kind": "lab", "note": "wing with 10 circular skylights"},
+    {"cx": 10.5, "cz": -945.5, "w": 35, "d": 21, "rot": 0, "floors": 5, "roof": "#787672", "wall": "#d4d0c8", "kind": "lab", "note": "SE solar-paneled wing"},
+    {"cx": -25.5, "cz": -943.5, "w": 37, "d": 17, "rot": 0, "floors": 5, "roof": "#ccc6bc", "wall": "#d4d0c8", "kind": "lab"},
+    {"cx": -28.5, "cz": -987.5, "w": 43, "d": 21, "rot": 0, "floors": 5, "roof": "#d4cec4", "wall": "#d4d0c8", "kind": "lab"},
+    {"cx": -10, "cz": -964.5, "w": 6, "d": 25, "rot": 0, "floors": 4, "roof": "#c8c2b8", "wall": "#d4d0c8", "kind": "lab", "note": "courtyard corridor connector"},
+    {"cx": -61.5, "cz": -956, "w": 35, "d": 42, "rot": 0, "floors": 5, "roof": "#b8b2a8", "wall": "#d4d0c8", "kind": "lab", "note": "west skylight atrium block"},
+    {"cx": -95.5, "cz": -944.5, "w": 33, "d": 19, "rot": 0, "floors": 5, "roof": "#868480", "wall": "#d4d0c8", "kind": "lab", "note": "SW solar-paneled wing"},
+    {"cx": -131, "cz": -908.5, "w": 58, "d": 19, "rot": 0, "floors": 4, "roof": "#3a3838", "wall": "#c8c4bc", "kind": "lab"},
+    {"cx": -73.5, "cz": -908, "w": 51, "d": 18, "rot": 0, "floors": 4, "roof": "#424242", "wall": "#c8c4bc", "kind": "lab"}
+  ],
+  "fields": [
+    {"kind": "plaza", "cx": 45, "cz": -975, "w": 44, "d": 44, "rot": 0},
+    {"kind": "plaza", "cx": 144, "cz": -948, "w": 18, "d": 18, "rot": 0}
+  ],
+  "landmarks": [
+    {"x": 43, "z": -976, "note": "circular sunken plaza and water feature with central square pavilion"},
+    {"x": 144, "z": -948, "note": "small circular paved park plaza"}
+  ]
+}

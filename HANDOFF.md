@@ -1,0 +1,160 @@
+# 工作交接文档（v16.1 全校台阶/台基/拱桥落脚全景排查修复版 + v16.0 视觉精修）
+
+## 1. 项目概况
+
+- **项目目录**：`C:\Users\ZDCHEN\.gemini\antigravity\scratch\ncu-qianhu`
+- **产品定位**：南昌大学前湖校区 **纯步行写实 3D 校园漫游网页应用**（朋友点击永久链接即开即玩、零安装零费用，手机/电脑全端适配，`dist/` 总大小 **36.69 MB**，单文件最大 `5.2 MB`）。
+- **线上永久公网地址（Cloudflare Pages，v16.1 已同步覆盖更新）**：`https://ncu-qianhu.pages.dev/`（项目名 `ncu-qianhu`，生产部署 `293bc7e1`，最新脚本 `index-BE2X0Opp.js`）。
+- **本地实时预览地址**：本机 `http://localhost:4173/?v=v161`，局域网手机 `http://172.20.10.4:4173/?v=v161`。
+- **核心性能与实测指标（默认 `均衡流畅`，0 控制台/着色器/网络报错，50/50 HTTP 200）**：前湖图书馆台阶与门槛实测 **20–24 FPS（71.9 万面 / 274 DC）**；图书馆/体育馆/食堂/校训墙台阶、润溪湖八角亭与抛物线拱桥、室内讲台全部 100% 实踩零陷地。
+
+### 本轮 v16.1 全校高台/台阶/拱桥陷地与漏碰撞系统性排查修复
+- **地形与物理引擎底层升级（[src/terrain.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/terrain.js)、[src/physics.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/physics.js)、[src/player.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/player.js)）**：
+  - `terrain.js` 扩展支持旋转矩形可行走台面（`addFlatDeck(..., rotY)`）、圆形/环形台阶（`addCircleDeck(cx, cz, rMax, y, rMin)`）与精确抛物线拱桥曲面（`addBridgeDeck(..., archHeight)`）；
+  - `physics.js` 新增下楼梯 `<= 0.34m` 自动贴地吸附（杜绝走下台阶每步触发坠落顿挫）及室内高台支持（`addInteriorDeck`）；`player.js` 移除旧版正校门/图书馆硬编码补丁，加入接地台阶 `smoothFootY` 丝滑过渡；
+- **全校 12 处同类陷地/浮空/漏碰撞逐一修补（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/interiors.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/interiors.js)、[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)）**：
+  - **前湖校区图书馆**：补齐世纪广场 `+0.25m`、正门 5 级大台阶（`0.36m→1.48m`）与门厅门槛（`1.66m`）可行走面，彻底消除人物胸口陷进门前台阶的 Bug，并加长 4 根柱廊底座柱础消除悬空缝隙；
+  - **综合体育馆 / 学生食堂 / 校训文化墙 / 修贤园 / 智慧之眼**：补齐体育馆 5 级门前台阶、食堂 3 级门前台阶、校训墙 3 级深灰花岗岩大台阶及各门厅门槛，补齐智慧之眼双倒影池/柱廊/室外楼梯/后楼碰撞与修贤园牌坊双柱碰撞；
+  - **润溪湖八角亭与白石拱桥**：八角亭两级石台（`+0.72m / +1.06m`）全部注册实踩面并补齐 6 面美人靠碰撞；白石拱桥由原平面错误高度改为精确抛物线拱面（消除桥头浮空 1.25m、桥顶陷地 0.90m），补齐两侧汉白玉栏杆碰撞，并修正路人路径回到桥面栏杆内；
+  - **正校门 / 和平女神广场 / 正气广场 / 体育场 / 室内教室**：补齐正校门 92m 广场、内庭与三层国旗台踏步（含中央旗鼓/花坛/弧翼矮墙碰撞）、和平广场与正气广场 12 边形水池防落水围栏 + 正气广场 9 级圆形下沉看台、体育场草坪精准对齐，以及智慧之眼室内教室木质讲台（`+0.24m`）可行走面。
+
+### v16.0 视觉外科手术精修亮点
+- **10:12 三分之四侧顺光重构 + 修复 `CubeCamera` 抢占阴影更新 Bug（[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[index.html](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/index.html)）**：
+  - 将默认时刻由逆光导致图书馆广场全片发灰的 `16:00` 调整为 `10:12`（`10.2`），让阳光以 `(+0.74, +0.52, +0.43)` 黄金三分之四侧顺角同时照亮正校门、校训墙、前湖图书馆、智慧之眼与综合体育馆，拉出长而锐利的真实立柱、人物与长椅斜影（近景 68% / 远景 32% 分光）；
+  - 修复 `captureLocalEnv()` 内部 6 面渲染误吞 `renderer.shadowMap.needsUpdate` 导致动态阴影冻结错位的底层 Bug，保证先完成太阳阴影定位并在 `cubeCam.update()` 前后完整保留阴影刷新标记；
+- **单反摄影真树叶 PBR 图集升级（[tools/bake-v16-leaf-atlas.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/bake-v16-leaf-atlas.mjs)、[src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)）**：
+  - 提取 Poly Haven 实拍单反树叶（`island_tree_02`）真实叶脉漫反射与法线像素，合成为 512×512 RGBA 香樟/金秋银杏枝叶簇图集（`camphor_cluster_diff.webp`、`camphor_cluster_norm.webp`、`ginkgo_cluster_diff.webp`）并接入 `normalMap`，彻底告别手绘水彩泛白假树冠；
+- **人物去二次元塑料化与广场小品精修（[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)）**：
+  - 将 `character_f.glb` 的违和霓虹紫二次元发色统一替换为自然深黑/深栗真实学生发色（`#231c18` / `#181514`），为主角与全部师生卫衣/牛仔裤叠加程序化棉布斜纹微法线贴图（`getFabricNormalTex()`，哑光 `roughness: 0.92`）与哑光鞋面；
+  - 移除广场上几乎看不见的细线框 `campus_table` 违和小品，并为石砌花箱三倍填满饱满真 3D 灌木与蕨类；
+- **柔边丁达尔光晕、多色块花岗岩广场砖与镜面玻璃幕墙（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/photoRealShader.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/photoRealShader.js)）**：
+  - 用四边径向高斯渐隐柔光贴图替换图书馆柱廊 3 块硬边矩形丁达尔光片贴纸；强化图书馆 Low-E 幕墙蓝天镜面反射（`roughness: 0.14`、`metalness: 0.82`、`envMapIntensity: 2.45`）；
+  - 在 `applyGroundMacroShader` 中新增按砖块哈希的天然花岗岩色差变化与清晰凹缝，打破大面积广场石材死板平铺感。
+
+### v15.0 纯步行写实校园深度重构亮点
+- **彻底剥离驾驶系统（[src/main.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/main.js)、[index.html](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/index.html)）**：移除法拉利超跑、巡航车流、车速表与驾驶键位，手机/电脑端全面聚焦纯粹步行探索与近景写实画质；
+- **彻底根治“人物穿墙”（[src/physics.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/physics.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)）**：
+  - 修复 Rapier3D 从未调用 `world.step()` 导致 BVH 空间碰撞树未生效的致命 Bug，新增 `syncWorld()`、水平移动子步防穿薄墙检测与 2D OBB 强制推离兜底，并将自动上台阶高度降至真实台阶 `0.28m`；
+  - 补齐正校门后接待楼、校训墙 9 段逐段弧面、前湖图书馆纠偏裙楼 + 4 根柱廊大柱 + 水池围栏、润溪湖八角亭 8 柱与栈道栏杆、校园长椅/桌椅/石花箱/导视牌/宣传栏/树干碰撞盒，以及路人防穿人软碰撞；浏览器实测连续狂奔冲撞校训墙与图书馆十余秒 100% 挡停零穿透；
+- **真实 6 态生物力学走/跑/跳/落地缓冲 + 分材质脚步音效（[tools/bake-v8-avatars.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/bake-v8-avatars.mjs)、[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)、[src/player.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/player.js)、[src/audio.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/audio.js)）**：
+  - 为男女双角色重新烘焙 `Idle / Walk / Run / JumpStart / JumpAir / Fall / Land / Sit` 共 8 套动作；步行 `2.15 m/s` 与慢跑 `5.3 m/s` 步频严格匹配地速不滑冰，跳跃高度回调至真实人体 `0.63m`（带 65ms 屈膝蓄力起跳、腾空收腿摆臂、250ms 落地屈膝缓冲与镜头微沉）；
+  - 音效升级为区分花岗岩/草坪/润溪湖木栈道的真实脚步声与起跳/落地冲击声；校园新增坐在长椅上看书、站在校训墙前观景的生动师生；
+- **拔除全部方块假小品，换装 Poly Haven 真 3D 摄影扫描资产（[tools/fetch-v15-scanned-props.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/fetch-v15-scanned-props.mjs)、[src/propLibrary.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/propLibrary.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)）**：
+  - 彻底删除方块小电驴、长方体假绿篱和假圆柱井盖，换装真 3D 扫描灌木（`shrub_wide.glb`、`shrub_tall.glb`）、蕨类（`fern.glb`）、广场户外休闲桌椅（`campus_table.glb`）、石砌花箱（`planter_stone.glb`）、铸铁井盖（`manhole.glb`）与消防栓（`fire_hydrant.glb`）；
+- **步行专属近景电影光影与建筑细雕（[src/config.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/config.js)、[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/water.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/water.js)）**：
+  - 默认档近景阴影升级至 **`2048px / 24m`（2.3cm 超锐利阴影）** + 168m 远景大阴影；新增按需捕获的 128px 本地 3D **`CubeCamera` 实时环境反射探针**（平时 0ms/帧，让玻璃与湿石反射眼前真实建筑与树影）；图书馆柱廊重雕阶梯花岗岩柱础、石鼓分缝、柱头、暗色吊顶暖光筒灯、黄金丁达尔光束、盲道砖与线性排水沟；雨天水池新增动态同心雨滴涟漪。
+
+### v14.0 方案 A 全栈电影写实大升级亮点
+- **全球化瑞利/米氏散射高度雾 + 默认档零额外 Pass 电影级冷暖调色 + 160m 双级远景大阴影（[src/photoRealShader.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/photoRealShader.js)、[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[src/main.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/main.js)）**：
+  - 通过 `installPhotorealAtmosphereShader()` 替换 Three.js 全局雾效与输出段：面向太阳叠加暖金米氏前向散射、背向太阳呈现冷蓝瑞利空气透视并叠加江南低海拔水汽高度薄雾；在 `colorspace_fragment` 中零额外渲染 Pass 直接向默认「均衡档」下放电影级微 S 曲线与冷钴阴影/暖金高光分离调色；
+  - 新增 `this.macroSun` 第二级 336m×336m 远景大阴影（与近景 38m 锐利阴影按 58%/42% 精准分光，保持 100% 一致总曝光，24m 网格按需更新平时 0ms/帧），全校中远景建筑与大树同步拉出真实长影；
+  - 新增平滑光学人眼自动曝光适应（Auto-Exposure）与柔和第三人称走路镜身微呼吸。
+- **5 大核心水景真·实时平面建筑倒影（[src/water.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/water.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)）**：
+  - 新增距离自动休眠（>140m 零开销）、防递归且隔帧节流的 `createWaterReflector` 实时水波镜像着色器，覆盖**前湖图书馆世纪广场镜面水池、和平女神像倒影圆池、正气广场中华正气龙喷泉池、主教学楼（智慧之眼）双倒影池**，以及边缘径向柔化无缝融入湖面的**润溪湖八角亭/拱桥核心水区**，实时映出白色 21 层图书馆大楼、飞檐亭与白云水波倒影。
+- **3 层深度植物枝叶 + 金秋银杏 + 淘汰全校圆锥假树（[src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)）**：
+  - 彻底删除校训墙后几何 `ConeGeometry` 圆锥柏树，重构为 4 面交叉有机蓬松针叶簇的写实龙柏（`makeCypressSprayTexture`）；香樟升级 3 层深浅枝叶与分叉细枝；新增南大标志性**金秋银杏（`ginkgo`）**点缀图书馆、校训墙、正校门与智慧之眼。
+- **校园中景烟火气 + 24 位分级 LOD 结伴师生 & 18 只湖面飞翔白鹭（[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)、[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)、[src/campusLife.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/campusLife.js)、[src/player.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/player.js)）**：
+  - 为 445 栋楼屋顶补齐偏置电梯间/空调冷水机组/圆柱水箱轮廓；铺设连续石砌修剪绿篱带、6 座南大蓝底白字中英双语校园导视牌、2 座红顶校园宣传栏、3 座弧形顶电动车充电停车棚与成排停放电动车、75 处道路铸铁井盖与 18 条黑黄减速带；
+  - 扩展至 24 位男女结伴校园学生（超 55m 降频、超 125m 自动隐藏保流畅）与 18 只润溪湖/图书馆/正校门上空翱翔白鹭；同步在 [src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js) 加入最大 8 并发限流与 3 次自动重试防断机制。
+
+### v13.0 建筑烘焙光影 + 校训地标 + 360° 城市天际线升级亮点
+- **零噪声解析式建筑烘焙级 GI/AO 着色器 + 445 栋楼接地软阴影裙边（[src/photoRealShader.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/photoRealShader.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)）**：
+  - 新增 `applyArchitecturalGIShader`，纯解析计算建筑底部接地 AO、挑檐/廊顶底面深邃暗影（`underDarken`）、天光半球上下渐变反弹与掠角菲涅尔高光，覆盖全校 445 栋楼立面/白色建筑线条、前湖图书馆与主教学楼（智慧之眼）；
+  - 单 Draw Call `InstancedMesh` 为全校 445 栋楼脚铺设柔和接地 AO 软阴影裙边，彻底消除“建筑浮在草坪上”的塑料积木感；
+- **新增实景地标「校训文化墙（格物致新 · 厚德泽人）」（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/config.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/config.js)、[src/terrain.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/terrain.js)）**：
+  - 严格对照实拍 [ref/wiki_2.jpg](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/ref/wiki_2.jpg) 在世纪广场中轴 `(48, -296)` 重建 9 段优雅坡顶暖红砂岩弧墙、居中 3D 鎏金圆形南昌大学 `1921` 校徽浮雕、严格贴合弧面曲率的 8 字金色书法（「格 物 致 新」/「厚 德 泽 人」）、三层深灰花岗岩大台阶、放射暗石镶边硬化广场、整齐墨绿柏树背景墙与夜间暖金洗墙射灯，并接入导览一键传送；
+- **单 Draw Call 360° 红谷滩 CBD 城市天际线 & 梅岭远山 + 街头微生态精修（[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)、[src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)）**：
+  - 新增跟随玩家视角的 360° 环景天际线（`r = 880m`，全档位无裁切），东向/东北向矗立红谷滩摩天楼群与 303 米**绿地双子塔**（夜晚自动点亮暖黄/冷白万家灯火与红色航空障碍灯），西向层叠朦胧**梅岭山脉**，彻底消除校园边缘“空荡白板感”；
+  - 核心广场路缘新增 1 Draw Call 金褐香樟落叶，优化香樟树冠粗糙度消除暗面发灰反光，并实测验收综合体育馆湿润花岗岩广场零穿草。
+
+### v12.0 前湖实景精准纠偏核心整改（逐条对照实拍体检清单完成）
+- **消灭全校所有天蓝假塑料门（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)）**：重写 `addEntryPortal` 为深凹暗影玻璃自动双开门厅（深青铜铝框、内凹门厅背影、不锈钢推拉门把手、花岗岩踏步与檐下暖光灯带）；
+- **正校门 & 图书馆还原实拍纯白极简风（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)）**：
+  - 正校门对照 [ref/wiki_0.jpg](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/ref/wiki_0.jpg) 调回纯净冷白大板石材，拆除侧洞不存在的暗玻璃岗亭与横向腰线，门后纯白接待楼配标志性红底欢迎横幅；
+  - 图书馆对照 [ref/ncu_library.jpg](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/ref/ncu_library.jpg) 拆除暗灰竖条写字楼裙楼，重做为**通体雪白极简水平挑板阅览宽廊 + 21 层不对称白石/蓝玻主塔 + 顶部标志性白色镂空窗框**；
+- **彻底重写 4 座最失真地标（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/config.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/config.js)）**：
+  - **主教学楼·智慧之眼**：严格对照 [ref/ncu_wisdom_eye.jpg](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/ref/ncu_wisdom_eye.jpg) 拆除悬空红招牌、蓝假门与墙面贴条，重做为临水双倒影槽 + 纯白开放框架柱廊 + 暖橘红穿插塔楼 + **真正镂空 3D 白色折跑室外楼梯与护栏** + 门廊贴面铭牌；
+  - **白帆·综合体育馆**：重做 **22.8m 高大跨度银色抛物线飞弧桶壳屋顶 + 7 道深钢拱形桁架肋 + 蓝天镜面山花幕墙与 3D 银色竖向龙骨 + 大台阶 + 全覆盖湿润花岗岩广场**；
+  - **学生食堂**：改回 3 层通透落地玻璃现代餐饮厅，雨棚下移至 `4.35m`、招牌升至 `8.5m` 彻底消除穿模，补齐硬化广场与台阶；
+  - **学生宿舍区（修贤园）**：补齐南向 58 米宽正面硬化庭院广场与牌坊，正面展示 5 层 3D 外挑白色学生阳台、隔断与屋顶太阳能；
+- **全校 445 栋楼回归前湖建筑语言 + 细节消疵（[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)、[src/terrain.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/terrain.js)、[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)）**：拆除违和红尖顶坡屋顶改为前湖真实明快米白水平平顶现代楼群；补齐全部地标草皮排除区与走台防陷脚高度（根除和平广场草穿脚、正气广场与跑道陷鞋、白天路灯白色光晕）；白帆体育场加粗深钢拱肋与斜拉钢索；润溪湖出生视角直望八角亭与木栈道。
+
+### 本轮 v11.0 实拍建筑立面 + 帧率翻倍重构亮点
+- **淘汰全部 Canvas2D `fillRect` 假窗户，换装 5 套 AmbientCG 实拍建筑立面 PBR（[tools/fetch-v11-real-facades.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/fetch-v11-real-facades.mjs)、[src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)）**：拉取 `Facade018A`（红砖宿舍）、`Facade019A`（灰石材教学楼）、`Facade021B`（米白石柱+室内深度玻璃幕墙）、`Facade022B`（暖石实验/食堂）、`Facade023A`（深蓝低反全玻璃幕墙）共 25 张 `.webp` PBR 贴图（总计仅 874 KB），覆盖全校 445 栋建筑与图书馆/主教学楼/接待楼/体育馆/食堂/宿舍区；同步为宿舍和传统教学楼增加 8 面轻量**江南陶瓦坡屋顶**并删除遮挡真立面的冗余浮板；
+- **正校门 & 接待楼真实化细雕（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)）**：提亮正校门暖米白石材、新增两侧实拍玻璃**门卫岗亭**、红白**智能车行道闸**、水平石材腰线、朱红校训竖幅与接待楼青铜遮阳百叶+LED 欢迎屏；提升天光与东向补光，解决背光白石发灰问题并提亮水镜倒影池；
+- **系统级帧率翻倍工程（[tools/optimize-v11-ferrari.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/optimize-v11-ferrari.mjs)、[src/main.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/main.js)、[src/config.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/config.js)、[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[src/photoRealShader.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/photoRealShader.js)、[src/vehicles.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/vehicles.js)）**：
+  - 按纯空间焊接 + 38° 折痕角重算法线将 `sports_car.glb` 从 **242,106 面 / 846 KB 压缩至 51,412 面 / 294.6 KB**（-79% 三角面且轮毂/漆面顺滑），且跑车仅主车身投射阴影；
+  - 默认「均衡流畅」档切回**原生硬件 MSAA 直出**，4x MSAA 浮点 `EffectComposer` + `UnrealBloomPass` 仅在「高画质」档按需懒加载；
+  - 取消静止 1.5s 周期重刷阴影卡顿，阴影改为 `1536px / 38m` 与 `dpr: 1.0`，并将雨后水洼着色器从 10 次噪声压至 3 次共享采样（片段耗时降 3 倍）；同步收紧小品/建筑分块剔除视距。
+
+### 本轮 v10.0 全校电影级写实画质大升级亮点
+- **WebGL2 4x MSAA 硬件抗锯齿 + 高阈值 HDR 高光泛光 + 电影级冷暖分离调色（[src/main.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/main.js)）**：桌面端均衡/高画质启用 `HalfFloatType` + 4x 采样 MSAA `EffectComposer`，高阈值 `UnrealBloomPass`（`threshold: 1.08`）仅捕捉太阳水洼镜面耀斑、法拉利车漆高光、镀铬排气与夜景灯光；`OutputPass`（AgX 色调映射）后接单 Pass 电影级调色 `FilmicGradePass`（暖金高光/冷钴阴影分离调色、轻微 S 曲线微对比、自然鲜艳度、10% 35mm 镜头柔和暗角与防色带抖动），省电档位自动旁路保续航；
+- **全校核心地标雨后湿润石材反射 + 落日余晖/蓝调暮色一键预设（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[index.html](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/index.html)）**：将 `applyGroundMacroShader` 雨后湿润石材与水洼蓝天倒影从正校门扩展到**前湖图书馆世纪广场、和平女神广场、正气广场下沉圆场、主教学楼广场与润溪湖白石拱桥**，并新增 **🌆 落日余晖（17:45，直连实拍 `sunset.hdr` 火烧云倒影）** 与 **🌌 蓝调暮色（18:36）** 快捷光影按钮；
+- **主门内庭广场、汉白玉升旗台、3D 褶皱五星红旗与深影接待楼全面重制（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)）**：
+  - 给五星红旗加入双谐波布料波浪 + 逐帧 `computeVertexNormals()`（并严格钳制 `u ∈ [0,1]` 杜绝浮点负值 `NaN`），呈现真实明暗褶皱与丝绸光泽；
+  - 拆除原门后僵硬黑框花坛与零星杂草，铺设连贯湿润石材内庭广场、三层圆形汉白玉升旗台（鎏金底座+暖光地埋灯）与红金花带+饱满球形绿植花坛；
+  - 重建后方现代接待楼：压深视差玻璃白天反光对比（`dayInterior: 0.34`）、增加深影廊顶吊顶、暖白檐下 LED 灯带、青铜竖向幕墙龙骨与花岗岩台阶花箱；
+- **全校深邃江南草皮层次 + 香樟树皮深凹凸、树冠透光 SSS 与接地树影（[src/terrain.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/terrain.js)、[src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)）**：降低草皮荧光绿、叠加密集微斑驳与湿润泥土过渡；深化香樟树皮法线凹凸、增加树冠内部垂直 AO 与逆光金绿次表面透光（SSS），并为 170 棵核心前景乔木补齐单 Draw Call 地面柔和树荫接触阴影。
+
+### v9.1 敞篷实坐司机与方向盘联动
+- 烘焙矢量对齐坐姿 `Drive` 骨骼动画（[tools/bake-v8-avatars.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/bake-v8-avatars.mjs)），上下车实时将主角平滑挂入法拉利 458 敞篷驾驶舱，双手紧握随转向实时旋转的 3D 方向盘（含红黑桶椅），巡航 AI 跑车同步配备男女实坐司机（[src/vehicles.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/vehicles.js)）。
+
+### 本轮 v9.0 NaturalVision 写实重制亮点
+- **GTA 5 NaturalVision 级雨后微湿水洼镜面反光（[src/photoRealShader.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/photoRealShader.js)）**：广场花岗岩与柏油大道注入世界空间雨后浅水洼着色器（水洼边缘多孔石材吸湿变深、水洼内法线展平镜面反射真实 HDRI 蓝天白云与金色夕阳，0 额外 Draw Call）；
+- **100% 实拍白石材 PBR 正校门 + 微倒角立柱 + 实拍绿化层次（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[tools/fetch-v9-naturalvision.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/fetch-v9-naturalvision.mjs)）**：从 Poly Haven CC0 拉取实拍大板建筑石材 `concrete_tiles_02`（`gate_stone_{diff,norm,rough}.webp`）彻底替换 JS 绘制方格，主柱加六棱微倒角棱边、细化门后海枣树干并补齐弧翼外侧石砌灌木花坛与实拍常青乔木，天空加入 3D 加法黄金太阳光晕（[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)），润溪湖强化黄金碎波高光（[src/water.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/water.js)）；
+- **自然并腿站姿 + 鞋底接触软阴影（[tools/bake-v8-avatars.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/bake-v8-avatars.mjs)、[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)）**：收拢男女双角色 `Idle` 腿部骨骼至自然与髋同宽（`±0.13m`）并加鞋底接触 AO 软阴影；
+- **GTA 漂移青烟、双轨橡胶胎印、夜间照地车灯与巡航超跑车流（[src/vehicles.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/vehicles.js)、[src/audio.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/audio.js)、[src/ui.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/ui.js)）**：手刹漂移或高速过弯喷射轮胎白烟、路面留持久双轨橡胶胎印并触发响胎音效；夜晚模式车灯投射真实照地光束；校园主干道新增 2 台巡航黑/银法拉利车流；去掉开局遮屏弹窗改为 GTA 淡入区域横幅标题。
+
+### 本轮 v8.0 写实质感大改造核心亮点
+- **彻底重塑正校门与接待廊（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[public/models/manifest.json](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/public/models/manifest.json)）**：停用表面鼓包的单图 AI `main_gate.glb`，重构纯白磨砂花岗岩正校门主柱与 323 米半圆弧形双翼（统一定制风化/雨痕石缝贴图、深色压顶挑檐、台阶式柱础、暗色凹缝与柱脚接地 AO 阴影、深凹框“南昌大学”鎏金牌匾），后方接待楼升级为深凹视差玻璃幕墙 + 前置立柱廊 + 挑出檐口现代建筑。
+- **现代连帽卫衣男女双骨骼角色 + 自然直立动作（[tools/bake-v8-avatars.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/bake-v8-avatars.mjs)、[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)）**：淘汰风衣礼帽与持枪半蹲动作，接入现代连帽卫衣男主 `public/props/character.glb`（1.22 万面 / 755 KB）与现代休闲女主 `public/props/character_f.glb`（1.41 万面 / 692 KB），以精确 T-pose ↔ A-pose 上臂向量对齐重定向 `Xbot.glb` 自然直立 `Idle / Walk / Run` 动作，全校 8 位路人改为男女混编独立换装。
+- **世界空间去重复风化与接地 AO 着色器 + 2048px 紧致柔边阴影（[src/photoRealShader.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/photoRealShader.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)、[src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)、[src/config.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/config.js)）**：给广场地砖与沥青主干道注入低开销世界空间多频噪声与动态光泽粗糙度（打破平铺网格感），给 445 栋建筑叠加底部接地 AO 污渍与立面风化，给全部花岗岩石球路桩抬平至广场顶面并加底部接触阴影；利用按需阴影死区免费将默认阴影升级至 `2048px / 44m` `PCFSoftShadowMap`（锐度 2.5 倍），加浓近景香樟树冠，并将红色法拉利 458 停靠在开局触手可及处（一进页面即可按 `F` 或点按钮秒开）。
+
+### 本轮 v7.0 GTA 化重构核心亮点
+- **4 台美术级可驾驶法拉利 458 敞篷超跑（[src/vehicles.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/vehicles.js)、`public/props/sports_car.glb` 845 KB）**：保留 100% 原厂 CAD 外饰曲面与法线（仅剥离 11.6 万面车内不可见网格），升级金属清漆材质（法拉利红/珍珠白/赛道蓝/耀日黄，分置正校门、世纪广场、正气广场、智慧之眼），支持 `F` 键上/下车、独立前轮转向、四轮滚动、四轮地形坡度自适应、转向侧倾与刹车俯仰、刹车红尾灯、`Space` 手刹漂移、防撞楼/防冲水碰撞、动态速度 FOV 追尾镜头与 [src/audio.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/audio.js) 实时 V8 引擎声浪及 `H` 键双音喇叭；清除原版方块假轿车。
+- **写实骨骼动画 3D 主角 + 8 位换装校园路人（[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)、[src/player.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/player.js)、`public/props/character.glb` 525 KB）**：通过 [tools/optimize-v7-gta.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/optimize-v7-gta.mjs) 将 Mixamo 65 根骨骼的 `Idle / Walk / Run` 动画重定向烘焙到写实成人比例 `readyplayer.me` 模型，默认采用 GTA 越肩第三人称镜头（自动防穿墙拉近），按 `V` 或右上角按钮可随时切换第一人称；8 位校园路人按上衣/裤子分离材质独立换色并在广场与湖畔漫步（超 115m 自动跳过骨骼更新省电）。
+- **GTA 黄金午后光影 + 路面反光 + 矩形 GPS 雷达与车速表（[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[src/ui.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/ui.js)、[src/style.css](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/style.css)）**：默认切换为 16:00 黄金午后长影斜射光影，主干道新增轮胎压光高光粗糙度贴图；桌面端左下角采用经典 GTA 矩形 GPS 雷达（实时标出全部跑车橙色图标与玩家方向，移动端自动停靠左上角避免遮挡虚拟摇杆），驾车时右下角弹出数字车速表、挡位与 RPM 转速条；同时修复图书馆传送点落入浅水池问题。
+
+### 本轮 v6.0 实景对照写实精修亮点
+- **正校门 & 核心地标精雕（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)）**：提亮校准 `main_gate.glb` 石材贴图消除 AI 暗块、换装带 5 颗金星与实时顶点风吹波浪的**五星红旗**、后方白色接待楼改为深蓝反光玻璃深窗；前湖图书馆 21 层塔楼与裙楼增加真实 **3D 深青铜铝型材竖向龙骨**与楼顶机房航标灯；
+- **润溪湖八角亭与白石拱桥（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)）**：屋顶换装 Poly Haven CC0 实拍 **深灰筒瓦 PBR（`roof_tiles`）** + 8 条上翘飞檐屋脊 + 传统红木**美人靠**围座；白石拱桥加实拍花岗岩铺装、拱券石边饰、汉白玉雕花栏板与莲花望柱头；
+- **445 栋建筑立体化（[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js) & [src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)）**：每栋楼加实拍混凝土**楼脚散水底座**、宿舍楼加 **3D 挑出阳台栏板与空调外机**、教学/实验楼加**竖向建筑遮阳格栅与双柱门厅雨棚**，外立面贴图强化深凹窗影与非重复窗帘/风化细节；
+- **道路、草坪、真枝叶树冠与校园生活化街景（[src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)、[src/terrain.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/terrain.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)）**：树冠重绘为 512px 锯齿状透气真枝叶簇并加广场石砌**树池**；主干道加 3D 高出路面的实拍混凝土**人行道/路缘石与白色斑马线**；删掉假单车，改为 GPU 实例化**立体校园小电驴、路边停放轿车、花岗岩石球路桩，以及实拍扫描 CC0 3D 分类垃圾箱（`trash_can.glb`）与建筑花箱（`planter_box.glb`）**。
+
+### 本轮 v5.3 流畅度深度优化要点
+- **移除重型全屏后处理**：默认关闭耗能巨大的 `GTAOPass`（原每帧重画全场景第 2 遍法线深度+全屏光线步进）与白天 `EffectComposer` 离屏模糊，改为硬件原生 MSAA 直出 + `AgXToneMapping`，并移除 7 个常驻 HUD 浮层上的 `backdrop-filter: blur`；
+- **重模型减面 + 4×4 地形分块 + 静态合批 + 距离剔除（[src/perfOptimizer.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/perfOptimizer.js)）**：`lake_rock.glb`（4.4万→1800面）、`street_lamp.glb`（4176→1256面）、`tree_tall.glb`（1.35万→5749面）、香樟树冠（192→28面）、地形 4×4 抽稀分块（可见面降 16 倍）；地标与校园生机静态网格按材质自动合批，Draw Call 从 **1,108 压降至 114–284**；新增 5Hz 分级距离剔除（草坪 145m、灌木长椅 210m、湖石 260m、路灯 300m、松树 420m、远林 660m）；
+- **14 米阴影迟滞死区 + 第一人称丝滑手感**：阴影贴图改为按需刷新（移动 ≥14 米才重算一次，走路/转视角零阴影掉帧）；指针锁定模式下零延迟直驱并过滤 Chromium 鼠标跳变尖峰，WASD 加入平滑加减速惯性，小地图与 HUD DOM 写入节流至 15Hz 按需更新。
+
+---
+
+## 2. 已完成的 v5.2 全校写实升级亮点
+
+### ① 3 座腾讯混元 3D V3.6 AI 地标真模型 + 2 座实景精修地标
+通过 [tools/optimize-glb.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/optimize-glb.mjs) 压缩校准写入 [public/models/manifest.json](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/public/models/manifest.json)：
+1. **正校门主门楼（`public/models/main_gate.glb`，1.36 MB）**：由实拍图 [ref/wiki_0.jpg](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/ref/wiki_0.jpg) 生成，与 323 米双层镂空纯白弧翼无缝齐平拼接。
+2. **世界和平女神像（`public/models/peace_goddess.glb`，1.72 MB）**：由 [ref/ncu_peace_goddess.jpg](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/ref/ncu_peace_goddess.jpg) 生成，镜面雕像 + 暗红花岗岩碑座居中矗立在和平广场倒影池内。
+3. **中华正气龙（`public/models/zhengqi_dragon.glb`，1.87 MB）**：由 [ref/ncu_zhengqi_dragon.jpg](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/ref/ncu_zhengqi_dragon.jpg) 生成，双金龙 + 《正气歌》暗铜碑座居中矗立在正气广场喷泉池内。
+4. **前湖校区图书馆 & 主教学楼（智慧之眼）**：严格对照 [ref/ncu_library.jpg](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/ref/ncu_library.jpg) 与 [ref/ncu_wisdom_eye.jpg](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/ref/ncu_wisdom_eye.jpg) 精雕，采用实拍石材 PBR + 3D 室内视差深蓝幕墙，双层飞檐润溪湖观景亭与平滑拱形白石桥全面重塑。
+
+### ② 12 套 Poly Haven CC0 摄影扫描真 3D 资产全校 GPU 实例化
+通过 [tools/fetch-cc0-props.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/fetch-cc0-props.mjs) 与 [tools/optimize-heavy-props.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/optimize-heavy-props.mjs) 批量抓取、去冗余节点、连通分量松针抽稀并压缩为 WebP+Meshopt `.glb`，由 [src/propLibrary.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/propLibrary.js) 自动完成 Int16 反量化与精确米制对齐：
+- **室外自然与街具**：常青松杉 `tree_tall.glb`（983 KB）、单株灌木 `shrub.glb`（210 KB）、湖畔苔石 `lake_rock.glb`（727 KB）、5.8 米立柱经典路灯 `street_lamp.glb`（245 KB，灯泡居中对齐灯罩）、广场钢木长椅 `plaza_bench.glb`（818 KB）、湖畔木栈道/公交站木长椅 `park_bench.glb`（323 KB）。
+- **五大可进室内真实家具**：陶瓷绿植盆栽 `potted_plant.glb`（457 KB）、实木长阅览/餐桌 `library_table.glb`（453 KB）、校园单人课桌 `school_desk.glb`（158 KB）、校园座椅 `school_chair.glb`（243 KB）、金属摇臂台灯 `desk_lamp.glb`（453 KB）、精装百科图书组 `books_set.glb`（613 KB）。
+
+### ③ 全校 445 栋建筑 3D 浮雕化 + 润溪湖与校巴精修
+- **445 栋全校建筑（[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js) & [src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)）**：统一升级为深蓝反光 Low-E 玻璃贴图 + 真实外挑 3D 层间腰线、建筑四角立柱壁柱、一层大门入口雨棚与高强度凹凸/环境反射。
+- **润溪湖景观（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)）**：双层深青瓦江南飞檐八角观景亭（双面法线外向渲染）+ 连续弧形白石拱桥与石雕扶手（与木栈道西端齐平零穿模）+ 紧贴木栈道顶面的实拍 3D 木长椅 + 沿岸苔石。
+- **校园小白车（[src/campusLife.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/campusLife.js)）**：升级为倒角挤出流线车身、倾角全景前挡风、方向盘仪表台、靠背扶手座椅、圆环轮胎与合金轮毂。
+
+---
+
+## 3. 常用命令（Windows PowerShell 5.1，勿用 `&&`）
+
+```powershell
+cd C:\Users\ZDCHEN\.gemini\antigravity\scratch\ncu-qianhu
+node tools/optimize-glb.mjs <原模.glb> public/models/<目标.glb> 48000 2048  # 压缩新 AI 地标模型
+node tools/fetch-cc0-props.mjs                                              # 抓取/更新 CC0 3D 道具库
+npm run build                                                               # 打包生产版本到 dist/
+npx vite preview --port 4173 --host                                         # 本机 + 局域网手机实机预览
+```

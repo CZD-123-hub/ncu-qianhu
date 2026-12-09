@@ -1,0 +1,17 @@
+{
+  "cell": "c_-1350_900",
+  "buildings": [
+    {"cx": -1054, "cz": 957, "w": 70, "d": 15.5, "rot": 21, "floors": 6, "roof": "#666866", "wall": "#d6d0c4", "kind": "dorm"},
+    {"cx": -1066.5, "cz": 998, "w": 70.5, "d": 15.5, "rot": 21, "floors": 6, "roof": "#666866", "wall": "#d6d0c4", "kind": "dorm"},
+    {"cx": -1072.5, "cz": 1016, "w": 20.5, "d": 11.5, "rot": 20, "floors": 2, "roof": "#d4d2cc", "wall": "#dcd8d0", "kind": "service"},
+    {"cx": -1080, "cz": 1034.5, "w": 70.5, "d": 15.5, "rot": 21, "floors": 6, "roof": "#666866", "wall": "#d6d0c4", "kind": "dorm"},
+    {"cx": -1096.5, "cz": 1081, "w": 70.5, "d": 15.5, "rot": 21, "floors": 6, "roof": "#666866", "wall": "#d6d0c4", "kind": "dorm"},
+    {"cx": -1110, "cz": 1094, "w": 12, "d": 6.5, "rot": 21, "floors": 1, "roof": "#a85242", "wall": "#d4cec4", "kind": "service"},
+    {"cx": -1109.5, "cz": 1117, "w": 70.5, "d": 15.5, "rot": 21, "floors": 6, "roof": "#666866", "wall": "#d6d0c4", "kind": "dorm"},
+    {"cx": -1138.5, "cz": 1174.5, "w": 40.5, "d": 14, "rot": 20, "floors": 1, "roof": "#6e4e3e", "wall": "#c8c2b6", "kind": "service", "note": "driving school shelter"}
+  ],
+  "fields": [],
+  "landmarks": [
+    {"x": -1115, "z": 1175, "note": "driving school practice ground"}
+  ]
+}

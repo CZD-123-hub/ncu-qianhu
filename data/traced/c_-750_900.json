@@ -1,0 +1,26 @@
+{
+  "cell": "c_-750_900",
+  "buildings": [
+    {"cx": -473.5, "cz": 902, "w": 49, "d": 29, "rot": 14, "floors": 5, "roof": "#cfc9bc", "wall": "#dcd4c4", "kind": "teaching"},
+    {"cx": -497, "cz": 925.5, "w": 15, "d": 28, "rot": 14, "floors": 5, "roof": "#cfc9bc", "wall": "#dcd4c4", "kind": "teaching"},
+    {"cx": -460, "cz": 934.5, "w": 15, "d": 28, "rot": 14, "floors": 5, "roof": "#cfc9bc", "wall": "#dcd4c4", "kind": "teaching"},
+    {"cx": -486, "cz": 960, "w": 54, "d": 34, "rot": 14, "floors": 5, "roof": "#cfc9bc", "wall": "#dcd4c4", "kind": "teaching"},
+    {"cx": -731, "cz": 1121, "w": 20, "d": 20, "rot": -12, "floors": 1, "roof": "#9ea096", "wall": "#c8c4bc", "kind": "pavilion", "note": "lakeside viewing deck"},
+    {"cx": -550, "cz": 1144, "w": 72, "d": 20, "rot": 14, "floors": 3, "roof": "#6e7074", "wall": "#c8c6be", "kind": "hall", "note": "traditional Chinese pitched roof"},
+    {"cx": -569, "cz": 1167, "w": 11, "d": 28, "rot": 14, "floors": 3, "roof": "#6e7074", "wall": "#c8c6be", "kind": "hall", "note": "traditional Chinese pitched roof"},
+    {"cx": -533, "cz": 1175, "w": 11, "d": 28, "rot": 14, "floors": 3, "roof": "#6e7074", "wall": "#c8c6be", "kind": "hall", "note": "traditional Chinese pitched roof"},
+    {"cx": -552, "cz": 1193.5, "w": 62, "d": 16, "rot": 14, "floors": 3, "roof": "#6e7074", "wall": "#c8c6be", "kind": "hall", "note": "traditional Chinese pitched roof"},
+    {"cx": -583, "cz": 1184, "w": 11, "d": 22, "rot": -18, "floors": 2, "roof": "#787a7e", "wall": "#c8c6be", "kind": "hall", "note": "curved entrance wing"}
+  ],
+  "fields": [
+    {"kind": "plaza", "cx": -581, "cz": 1002, "w": 66, "d": 66, "rot": 0},
+    {"kind": "plaza", "cx": -502, "cz": 1022, "w": 82, "d": 44, "rot": 14},
+    {"kind": "plaza", "cx": -712, "cz": 1162, "w": 74, "d": 74, "rot": 0}
+  ],
+  "landmarks": [
+    {"x": -581, "z": 1002, "note": "large concentric circular lakeside plaza with radial paths"},
+    {"x": -655, "z": 1126, "note": "straight pedestrian bridge across lake connecting circular plazas"},
+    {"x": -712, "z": 1162, "note": "large circular lakeside island plaza"},
+    {"x": -552, "z": 1170, "note": "traditional Chinese courtyard hall with grey pitched tile roofs"}
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "cell": "c_-1050_900",
+  "buildings": [
+    {"cx": -1036.5, "cz": 919, "w": 64, "d": 18, "rot": 22, "floors": 6, "roof": "#6e6a64", "wall": "#dcd4c4", "kind": "dorm"},
+    {"cx": -1047.5, "cz": 957, "w": 64, "d": 18, "rot": 22, "floors": 6, "roof": "#6e6a64", "wall": "#dcd4c4", "kind": "dorm"},
+    {"cx": -1021, "cz": 946, "w": 14, "d": 22, "rot": 22, "floors": 6, "roof": "#64605a", "wall": "#dcd4c4", "kind": "dorm"},
+    {"cx": -1044.5, "cz": 1025.5, "w": 13, "d": 20, "rot": 22, "floors": 6, "roof": "#64605a", "wall": "#dcd4c4", "kind": "dorm"},
+    {"cx": -1011.5, "cz": 1031.5, "w": 19, "d": 12, "rot": 19, "floors": 1, "roof": "#e8e4d8", "wall": "#dcd8cc", "kind": "pavilion", "note": "tensile canopy stage"},
+    {"cx": -1022, "cz": 1106.5, "w": 48, "d": 35, "rot": 0, "floors": 3, "roof": "#8c847c", "wall": "#d4ccc0", "kind": "canteen"},
+    {"cx": -1024.5, "cz": 1138.5, "w": 53, "d": 29, "rot": 0, "floors": 3, "roof": "#8a6d5c", "wall": "#d4ccc0", "kind": "canteen"},
+    {"cx": -943.5, "cz": 944, "w": 75, "d": 18, "rot": 0, "floors": 6, "roof": "#6e6a64", "wall": "#dcd4c4", "kind": "dorm"},
+    {"cx": -973, "cz": 963.5, "w": 16, "d": 21, "rot": 0, "floors": 6, "roof": "#66625c", "wall": "#dcd4c4", "kind": "dorm"},
+    {"cx": -943.5, "cz": 983, "w": 75, "d": 18, "rot": 0, "floors": 6, "roof": "#6e6a64", "wall": "#dcd4c4", "kind": "dorm"},
+    {"cx": -943.5, "cz": 1022, "w": 75, "d": 18, "rot": 0, "floors": 6, "roof": "#6e6a64", "wall": "#dcd4c4", "kind": "dorm"},
+    {"cx": -972, "cz": 1042, "w": 18, "d": 22, "rot": 0, "floors": 6, "roof": "#66625c", "wall": "#dcd4c4", "kind": "dorm"},
+    {"cx": -943.5, "cz": 1062, "w": 75, "d": 18, "rot": 0, "floors": 6, "roof": "#6e6a64", "wall": "#dcd4c4", "kind": "dorm"},
+    {"cx": -971, "cz": 1090.5, "w": 20, "d": 21, "rot": 0, "floors": 3, "roof": "#5e5a54", "wall": "#d4ccc0", "kind": "service"},
+    {"cx": -943.5, "cz": 1110, "w": 75, "d": 18, "rot": 0, "floors": 6, "roof": "#6e6a64", "wall": "#dcd4c4", "kind": "dorm"},
+    {"cx": -927.5, "cz": 1147.5, "w": 61, "d": 37, "rot": 0, "floors": 3, "roof": "#5c544e", "wall": "#d0c8bc", "kind": "canteen"},
+    {"cx": -967, "cz": 1152, "w": 18, "d": 28, "rot": 0, "floors": 3, "roof": "#5c544e", "wall": "#d0c8bc", "kind": "canteen"},
+    {"cx": -893.5, "cz": 975.5, "w": 13, "d": 48, "rot": 7, "floors": 2, "roof": "#686c6e", "wall": "#ccc8c0", "kind": "service"},
+    {"cx": -896, "cz": 1044, "w": 12, "d": 82, "rot": 0, "floors": 2, "roof": "#6c7072", "wall": "#ccc8c0", "kind": "service"},
+    {"cx": -884.5, "cz": 1107.5, "w": 43, "d": 12, "rot": 60, "floors": 2, "roof": "#6e7274", "wall": "#ccc8c0", "kind": "service"},
+    {"cx": -832, "cz": 943.5, "w": 50, "d": 15, "rot": 15, "floors": 2, "roof": "#4a6cb8", "wall": "#dcdcdc", "kind": "service", "note": "prefab site building"},
+    {"cx": -792, "cz": 955, "w": 29, "d": 11, "rot": 15, "floors": 2, "roof": "#5c70a4", "wall": "#dcdcdc", "kind": "service", "note": "prefab site building"},
+    {"cx": -791, "cz": 966, "w": 11, "d": 7, "rot": 15, "floors": 1, "roof": "#c87858", "wall": "#dcdcdc", "kind": "service", "note": "site shed"},
+    {"cx": -828, "cz": 993.5, "w": 61, "d": 21, "rot": 14, "floors": 5, "roof": "#b8b6ae", "wall": "#d4cec2", "kind": "lab", "note": "under construction"},
+    {"cx": -804, "cz": 981.5, "w": 34, "d": 12, "rot": 14, "floors": 5, "roof": "#7c7a74", "wall": "#d4cec2", "kind": "lab", "note": "under construction"},
+    {"cx": -855, "cz": 1008.5, "w": 17, "d": 18, "rot": 14, "floors": 5, "roof": "#8c8a82", "wall": "#d4cec2", "kind": "lab", "note": "under construction"},
+    {"cx": -805.5, "cz": 1019.5, "w": 18, "d": 22, "rot": 14, "floors": 5, "roof": "#8c8a82", "wall": "#d4cec2", "kind": "lab", "note": "under construction"},
+    {"cx": -854, "cz": 1029.5, "w": 26, "d": 23, "rot": 14, "floors": 5, "roof": "#7ea8c4", "wall": "#d4cec2", "kind": "lab", "note": "under construction"},
+    {"cx": -811.1, "cz": 1038.7, "w": 57, "d": 14, "rot": 14, "floors": 5, "roof": "#c8c4b8", "wall": "#d4cec2", "kind": "lab", "note": "under construction"},
+    {"cx": -817.9, "cz": 1065.8, "w": 57, "d": 14, "rot": 14, "floors": 5, "roof": "#c8c4b8", "wall": "#d4cec2", "kind": "lab", "note": "under construction"},
+    {"cx": -832.4, "cz": 1047.8, "w": 20, "d": 14, "rot": 14, "floors": 5, "roof": "#c8c4b8", "wall": "#d4cec2", "kind": "lab", "note": "under construction"},
+    {"cx": -796.6, "cz": 1056.7, "w": 20, "d": 14, "rot": 14, "floors": 5, "roof": "#c8c4b8", "wall": "#d4cec2", "kind": "lab", "note": "under construction"}
+  ],
+  "fields": [
+    {"kind": "plaza", "cx": -1023, "cz": 1063, "w": 48, "d": 50, "rot": 0}
+  ],
+  "landmarks": [
+    {"x": -1012, "z": 1032, "note": "open-air tensile canopy stage facing dorm plaza"},
+    {"x": -861, "z": 1153, "note": "circular garden plaza with radiating paths"}
+  ]
+}

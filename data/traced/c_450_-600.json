@@ -1,0 +1,14 @@
+{
+  "cell": "c_450_-600",
+  "buildings": [
+    {"cx": 717, "cz": -472, "w": 14, "d": 11, "rot": 37, "floors": 1, "roof": "#cbc6bc", "wall": "#dcd7cc", "kind": "pavilion", "note": "lakeside island pavilion"}
+  ],
+  "fields": [
+    {"kind": "plaza", "cx": 481.5, "cz": -539.5, "w": 124, "d": 124, "rot": 0}
+  ],
+  "landmarks": [
+    {"x": 481.5, "z": -539.5, "note": "monumental circular terraced plaza with central stone circle"},
+    {"x": 512, "z": -488, "note": "golden twin-dragon sculpture on semicircular lakeside esplanade"},
+    {"x": 717, "z": -472, "note": "wooded lake island with lakeside pavilion and north footbridge"}
+  ]
+}

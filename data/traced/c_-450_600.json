@@ -1,0 +1,63 @@
+{
+  "cell": "c_-450_600",
+  "buildings": [
+    {
+      "cx": -362.5,
+      "cz": 873.5,
+      "w": 43,
+      "d": 36,
+      "rot": 12,
+      "floors": 3,
+      "roof": "#cbc7be",
+      "wall": "#dcd8d0",
+      "kind": "hall",
+      "note": "large square hall"
+    },
+    {
+      "cx": -356,
+      "cz": 837,
+      "w": 48,
+      "d": 11,
+      "rot": 12,
+      "floors": 2,
+      "roof": "#4a4846",
+      "wall": "#d0ccc4",
+      "kind": "service"
+    },
+    {
+      "cx": -425,
+      "cz": 814.5,
+      "w": 55,
+      "d": 19,
+      "rot": 12,
+      "floors": 5,
+      "roof": "#464444",
+      "wall": "#dcd6cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -423.5,
+      "cz": 853,
+      "w": 15,
+      "d": 43,
+      "rot": 12,
+      "floors": 5,
+      "roof": "#464444",
+      "wall": "#dcd6cc",
+      "kind": "teaching"
+    },
+    {
+      "cx": -444,
+      "cz": 852,
+      "w": 26,
+      "d": 18,
+      "rot": 12,
+      "floors": 5,
+      "roof": "#464444",
+      "wall": "#dcd6cc",
+      "kind": "teaching"
+    }
+  ],
+  "fields": [],
+  "landmarks": []
+}

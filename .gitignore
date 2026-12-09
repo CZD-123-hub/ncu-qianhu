@@ -1,0 +1,21 @@
+# Dependencies & build output
+node_modules/
+dist/
+.cf-pages-manifest.json
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+
+# Large temporary raw download caches & scratch captures under ref/
+# (Official NCU reference photos ref/*.jpg and satellite maps are KEPT in Git!)
+ref/ph_cache/
+ref/v7_raw/
+ref/v9_raw/
+ref/cells/
+ref/cache18/
+ref/check/
+ref/unused-models/
+ref/main_gate_pre_v6.glb
+ref/sat-z18.jpg.json
