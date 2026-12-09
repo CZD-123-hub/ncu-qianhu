@@ -197,6 +197,7 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
     uHasHdri: { value: 0.0 },
     uBgIntensity: { value: 0.95 },
     uHdriRotY: { value: 0.0 },
+    uRain: { value: 0.0 },
   };
 
   const mat = new THREE.ShaderMaterial({
@@ -224,6 +225,7 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
       uniform float uHasHdri;
       uniform float uBgIntensity;
       uniform float uHdriRotY;
+      uniform float uRain;
       varying vec3 vWorldPos;
 
       const float PI = 3.14159265359;
@@ -235,6 +237,7 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         w += sin(p.x * 1.15 + p.y * 0.88 + t * 1.85) * 0.13;
         w += cos(p.x * 2.35 - p.y * 1.95 - t * 2.55) * 0.07;
         w += sin(p.x * 4.5 + p.y * 3.7 + t * 3.4) * 0.03;
+        w += uRain * 0.035 * sin(p.x * 12.1 + p.y * 9.7 - t * 8.0) * cos(p.x * 7.9 - p.y * 13.3 + t * 6.0);
         return w;
       }
 
@@ -322,6 +325,8 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
     update(dt, env) {
       uniforms.uTime.value += dt;
       if (env) {
+        const rainTarget = env.weather === 'rain' ? 1 : 0;
+        uniforms.uRain.value += (rainTarget - uniforms.uRain.value) * (1 - Math.exp(-dt * 2));
         uniforms.uSunDir.value.copy(env.sunDir);
         uniforms.uSunColor.value.copy(env.sunColor);
         uniforms.uSkyTop.value.copy(env.skyTop);
