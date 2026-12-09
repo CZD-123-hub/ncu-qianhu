@@ -95,20 +95,26 @@ export class PropLibrary {
       if (!obj.isMesh || !obj.geometry) return;
       obj.castShadow = true;
       obj.receiveShadow = true;
-      const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
-      if (!mat) return;
-      const m = mat.clone();
-      if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-      if ('envMapIntensity' in m) m.envMapIntensity = cfg.envInt ?? 0.85;
-      // Preserve crisp foliage alpha-cutout without breaking glass lanterns on lamps!
-      if (cfg.isFoliage && (m.transparent || m.alphaTest > 0 || m.alphaMap != null)) {
-        m.transparent = false;
-        m.alphaTest = Math.max(m.alphaTest || 0, 0.42);
-        m.side = THREE.DoubleSide;
-      } else if (m.alphaTest > 0) {
-        m.side = THREE.DoubleSide;
-      }
-      m.needsUpdate = true;
+      const original = obj.material;
+      if (!original) return;
+      // Preserve all sub-materials and geometry groups for both clones and instances.
+      const calibrate = (mat) => {
+        if (!mat) return new THREE.MeshStandardMaterial();
+        const m = mat.clone();
+        if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+        if ('envMapIntensity' in m) m.envMapIntensity = cfg.envInt ?? 0.85;
+        // Preserve crisp foliage alpha-cutout without breaking glass lanterns on lamps!
+        if (cfg.isFoliage && (m.transparent || m.alphaTest > 0 || m.alphaMap != null)) {
+          m.transparent = false;
+          m.alphaTest = Math.max(m.alphaTest || 0, 0.42);
+          m.side = THREE.DoubleSide;
+        } else if (m.alphaTest > 0) {
+          m.side = THREE.DoubleSide;
+        }
+        m.needsUpdate = true;
+        return m;
+      };
+      const m = Array.isArray(original) ? original.map(calibrate) : calibrate(original);
       obj.material = m;
 
       // CRITICAL: De-quantize Meshopt Int16/Uint16 normalized attributes to Float32 BEFORE applyMatrix4,
@@ -163,6 +169,7 @@ export class PropLibrary {
       let cx = 0, cz = 0;
       for (let i = 0; i < cellItems.length; i++) { cx += cellItems[i].x; cz += cellItems[i].z; }
       cx /= cellItems.length; cz /= cellItems.length;
+      const hasTint = cellItems.some(it => it.tint != null);
       for (const part of tpl.parts) {
         const inst = new THREE.InstancedMesh(part.geo, part.mat, cellItems.length);
         inst.castShadow = castShadow;
@@ -176,8 +183,8 @@ export class PropLibrary {
           dummy.scale.set(s, sy, s);
           dummy.updateMatrix();
           inst.setMatrixAt(i, dummy.matrix);
-          if (it.tint) {
-            color.set(it.tint);
+          if (hasTint) {
+            color.set(it.tint ?? 0xffffff);
             inst.setColorAt(i, color);
           }
         }
