@@ -22,7 +22,7 @@ import { PlayerController } from './player.js';
 import { UIManager } from './ui.js';
 import { CharacterSystem } from './characters.js';
 import { batchStaticContainer, DistanceCuller } from './perfOptimizer.js';
-import { installPhotorealAtmosphereShader } from './photoRealShader.js';
+import { installPhotorealAtmosphereShader, updateGroundWetness } from './photoRealShader.js';
 
 const setProgress = (pct, msg) => {
   const bar = document.getElementById('loading-bar');
@@ -323,6 +323,7 @@ async function boot() {
     const inInterior = Boolean(interiors.activeId);
     player.update(dt);
     env.update(dt, player.pos, inInterior, player.avatar?.root || null);
+    updateGroundWetness(dt, env.weather);
     if (!inInterior) {
       culler.update(dt, player.pos);
       water.update(dt, env);
