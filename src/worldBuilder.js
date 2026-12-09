@@ -403,12 +403,15 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
         const ck = bCell(cx, cz);
         ((wallBuckets[kind] ||= {})[ck] ||= []).push(ext.index ? ext.toNonIndexed() : ext);
 
-        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-        for (const [x, z] of poly) {
-          if (x < minX) minX = x; if (x > maxX) maxX = x;
-          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        // Match real footprint walls, leaving concave outdoor courtyards accessible.
+        for (let i = 0; i < poly.length; i++) {
+          const [x0, z0] = poly[i];
+          const [x1, z1] = poly[(i + 1) % poly.length];
+          const len = Math.hypot(x1 - x0, z1 - z0);
+          if (!Number.isFinite(len) || len < 0.10) continue;
+          physics.addBox((x0 + x1) / 2, baseY + H / 2, (z0 + z1) / 2,
+            0.18, H / 2, len / 2 + 0.18, Math.atan2(x1 - x0, z1 - z0), 'exterior');
         }
-        physics.addBox((minX + maxX) / 2, baseY + H / 2, (minZ + maxZ) / 2, (maxX - minX) / 2, H / 2, (maxZ - minZ) / 2, 0, 'exterior');
       } catch {}
     } else if (w > 2 && d > 2) {
       const rotY = -(rot * Math.PI) / 180;
