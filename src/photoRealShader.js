@@ -1,5 +1,12 @@
 import * as THREE from 'three';
 
+const groundWetness = { value: 0 };
+export function updateGroundWetness(dt, weather) {
+  const target = weather === 'rain' ? 1 : 0;
+  const rate = target > groundWetness.value ? 0.22 : 0.045;
+  groundWetness.value += (target - groundWetness.value) * (1 - Math.exp(-Math.max(0, dt) * rate));
+}
+
 /**
  * Ultra-lightweight world-space photographic shaders inspired by GTA 5 NaturalVision Evolved:
  * - Breaks up repeating tile grids across plazas & asphalt with multi-octave mineral/grime variation
@@ -51,6 +58,7 @@ export function applyGroundMacroShader(mat, {
   if ('envMapIntensity' in mat) mat.envMapIntensity = Math.max(mat.envMapIntensity ?? 1.0, 1.85);
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
+    shader.uniforms.uGroundWetness = groundWetness;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPrWPos;')
       .replace(
@@ -59,7 +67,7 @@ export function applyGroundMacroShader(mat, {
         vPrWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vPrWPos;\n${WORLD_NOISE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vPrWPos;\nuniform float uGroundWetness;\n${WORLD_NOISE_GLSL}`)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -69,8 +77,8 @@ export function applyGroundMacroShader(mat, {
         float prN3 = _prNoise(vPrWPos.xz * ${(macroScale * 7.2).toFixed(4)} + vec2(5.1, 11.7));
         float prMacro = prN1 * 0.68 + prN2 * 0.32;
         float prPuddleN = prN1 * 0.56 + prN2 * 0.44;
-        float prDamp = smoothstep(0.47, 0.62, prPuddleN) * ${puddleStrength.toFixed(3)};
-        float prPuddle = smoothstep(0.58, 0.71, prPuddleN) * ${puddleStrength.toFixed(3)};
+        float prDamp = smoothstep(0.47, 0.62, prPuddleN) * ${puddleStrength.toFixed(3)} * uGroundWetness;
+        float prPuddle = smoothstep(0.58, 0.71, prPuddleN) * ${puddleStrength.toFixed(3)} * uGroundWetness;
         // Per-slab natural granite quarry tone variation + crisp recessed slab expansion joints (breaks flat uniform grey grid!)
         vec2 prSlabUv = vPrWPos.xz * 0.65;
         vec2 prSlabId = floor(prSlabUv);
