@@ -247,7 +247,7 @@ async function boot() {
   const culler = new DistanceCuller();
   culler.collectFromScene(exteriorRoot);
 
-  const interiors = new InteriorManager(scene, textures, physics, worldBuilt.leafTexture, propLib);
+  const interiors = new InteriorManager(scene, textures, physics, worldBuilt.leafTexture, propLib, characters);
   const player = new PlayerController(scene, camera, canvas, physics);
   player.characters = characters;
   player.onJump = () => audio.playJumpPush();
@@ -257,10 +257,21 @@ async function boot() {
   // Sync Rapier3D spatial collision BVH right after all exterior colliders are created (ZERO wall clipping!)
   physics.syncWorld();
 
-  // Apply optional URL overrides (?weather=, ?time=, ?cam=) for instant visual comparison & CI screenshots!
+  // Apply optional URL overrides (?weather=, ?season=, ?time=, ?cam=, ?interior=) for instant visual comparison & CI!
+  const applySeason = (season) => {
+    if (!['spring', 'summer', 'autumn', 'winter'].includes(season)) return;
+    env.setSeason(season);
+    worldBuilt.setSeason?.(season);
+    grassField.setSeason?.(season);
+    terrain.setSeason?.(season);
+  };
   const weatherParam = params.get('weather');
   if (weatherParam && ['clear', 'after_rain', 'overcast', 'rain', 'fog'].includes(weatherParam)) {
     env.setWeather(weatherParam);
+  }
+  const seasonParam = params.get('season');
+  if (seasonParam && ['spring', 'summer', 'autumn', 'winter'].includes(seasonParam)) {
+    applySeason(seasonParam);
   }
   const timeParam = parseFloat(params.get('time'));
   if (Number.isFinite(timeParam)) {
@@ -294,6 +305,7 @@ async function boot() {
     culler.update(1, player.pos, true);
   }
   window.__setCam = (id) => applyCameraPreset(id);
+  window.__setSeason = (s) => { applySeason(s); ui?.syncSeasonUI(s); };
   window.__camPresets = CAM_PRESETS;
 
   let savedExteriorPose = null;
@@ -405,6 +417,7 @@ async function boot() {
       env.setQuality(preset);
       setWaterReflectorsEnabled(preset.id !== 'low');
     },
+    onSeasonChange: applySeason,
     perfMonitor,
     getAoEnabled: () => aoEnabled,
     onToggleAo: () => {
@@ -414,6 +427,19 @@ async function boot() {
     },
   });
   ui.syncQualityUI(quality);
+  if (seasonParam) ui.syncSeasonUI(seasonParam);
+
+  const interiorParam = params.get('interior');
+  if (interiorParam && INTERIORS_META[interiorParam]) {
+    const meta = INTERIORS_META[interiorParam];
+    savedExteriorPose = { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
+    exteriorRoot.visible = false;
+    interiors.enter(interiorParam);
+    physics.syncWorld();
+    player.teleport(meta.spawn[0], meta.spawn[2], meta.yaw, 0, -0.02);
+    ui.setInteriorState(interiorParam);
+    renderer.shadowMap.needsUpdate = true;
+  }
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -480,6 +506,8 @@ async function boot() {
       worldBuilt.update(elapsed, env);
       campusLife.update(dt, elapsed);
       characters.update(dt, player.pos, inInterior, env.timeHours, env.weather);
+    } else {
+      interiors.update(dt, elapsed);
     }
     const moved = Math.hypot(player.pos.x - lastX, player.pos.z - lastZ) > 0.02;
     lastX = player.pos.x; lastZ = player.pos.z;

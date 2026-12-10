@@ -783,6 +783,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   const camphorLeafTex = textures?.foliagePbr?.camphorDiff || makeLeafClusterTexture('camphor');
   const leafNormTex = textures?.foliagePbr?.camphorNorm || null;
   const ginkgoLeafTex = textures?.foliagePbr?.ginkgoDiff || makeLeafClusterTexture('ginkgo');
+  const speciesMaterials = {};
+  let impostorMatRef = null;
   const addSpecies = (list, species) => {
     if (!list.length) return;
     const isWillow = species === 'willow';
@@ -793,6 +795,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       species === 'ginkgo' ? ginkgoLeafTex :
       makeLeafClusterTexture(species);
     const leafMat = makeFoliageMat(tex, (isWillow || isMeta) ? null : leafNormTex, species);
+    speciesMaterials[species] = leafMat;
 
     // Partition trees into coarse spatial grid cells (slashes tree chunk DCs by 60% while keeping smooth culling!)
     const cellSize = species === 'camphor' ? (isLow ? 700 : 540) : 1400;
@@ -897,6 +900,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         metalness: 0.0,
         envMapIntensity: 0.14,
       });
+      impostorMatRef = impMat;
       // Override normal AFTER #include <normal_fragment_maps> so Three.js built-in nonPerturbedNormal/geometryNormal stay intact (ZERO shader errors + ZERO backface center seam!)
       impMat.customProgramCacheKey = () => 'impostorSmoothNormalV2';
       impMat.onBeforeCompile = (shader) => {
@@ -1012,9 +1016,25 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     group.add(aoInst);
   }
 
+  // Live 4-Season botanical foliage palette switcher (v24 #10!)
+  const seasonTints = {
+    spring: { camphor: '#b8f09c', willow: '#cff584', ginkgo: '#c2ed88', metasequoia: '#a8e288', impostor: '#cde8b0' },
+    summer: { camphor: '#ffffff', willow: '#ffffff', ginkgo: '#ffffff', metasequoia: '#ffffff', impostor: '#ffffff' },
+    autumn: { camphor: '#b8a55d', willow: '#d9be52', ginkgo: '#ffcf38', metasequoia: '#d85f30', impostor: '#d4a65a' },
+    winter: { camphor: '#8ea086', willow: '#a49c7c', ginkgo: '#b8a67c', metasequoia: '#8e6246', impostor: '#8f9b8c' },
+  };
+  const setSeason = (season) => {
+    const pal = seasonTints[season] || seasonTints.summer;
+    for (const [sp, mat] of Object.entries(speciesMaterials)) {
+      if (pal[sp]) mat.color.set(pal[sp]);
+    }
+    if (impostorMatRef && pal.impostor) impostorMatRef.color.set(pal.impostor);
+  };
+
   return {
     group,
     leafTexture: camphorLeafTex,
+    setSeason,
     update(elapsed, envRef) {
       foliageUniforms.uTime.value = elapsed;
       if (envRef) {

@@ -5,7 +5,7 @@ import { QUALITY_PRESETS, INTERIORS_META } from './config.js';
  * proximity landmark guide cards, time/weather controls, quality settings, and Photo Mode.
  */
 export class UIManager {
-  constructor({ world, landmarks, player, vehicles, audio, env, renderer, camera, renderFrame, modelManager, onEnterInterior, onExitInterior, onQualityChange, perfMonitor, getAoEnabled, onToggleAo }) {
+  constructor({ world, landmarks, player, vehicles, audio, env, renderer, camera, renderFrame, modelManager, onEnterInterior, onExitInterior, onQualityChange, onSeasonChange, perfMonitor, getAoEnabled, onToggleAo }) {
     this.world = world;
     this.landmarks = landmarks;
     this.player = player;
@@ -19,6 +19,7 @@ export class UIManager {
     this.onEnterInterior = onEnterInterior;
     this.onExitInterior = onExitInterior;
     this.onQualityChange = onQualityChange;
+    this.onSeasonChange = onSeasonChange;
     this.perfMonitor = perfMonitor;
     this.getAoEnabled = getAoEnabled;
     this.onToggleAo = onToggleAo;
@@ -26,6 +27,8 @@ export class UIManager {
     this.activeLandmark = null;
     this.dismissedId = null;
     this.photoFilter = 'none';
+    this.photoExposure = 1.0;
+    this.photoGridOn = false;
     this.isInterior = false;
     this.fpsFrames = 0;
     this.fpsTimer = 0;
@@ -222,6 +225,15 @@ export class UIManager {
       };
     });
 
+    // Live 4-Season Switcher (v24 #10!)
+    document.querySelectorAll('[data-season]').forEach((btn) => {
+      btn.onclick = () => {
+        const s = btn.dataset.season;
+        this.onSeasonChange?.(s);
+        this.syncSeasonUI(s);
+      };
+    });
+
     // Quality tier
     const syncAoBtn = () => {
       const btn = document.getElementById('btn-toggle-ao');
@@ -330,19 +342,28 @@ export class UIManager {
     }
     document.getElementById('btn-exit-interior').onclick = () => this.onExitInterior();
 
-    // Photo mode
+    // Photo Mode 2.0 (Rule-of-Thirds Grid, Exposure, Focal Length mm, 6 Film Filters, Polaroid/Leica Frame)
+    const fovToMm = (fov) => `${Math.round(24 / (2 * Math.tan((fov * Math.PI) / 360)))}mm`;
     const enterPhoto = () => {
       closeAllModals();
       this.player.photoMode = true;
       document.getElementById('hud').classList.add('hidden');
       document.getElementById('photo-ui').classList.remove('hidden');
+      const mmEl = document.getElementById('fov-mm');
+      if (mmEl) mmEl.textContent = fovToMm(this.camera.fov);
       if (document.pointerLockElement) document.exitPointerLock();
     };
     const exitPhoto = () => {
       this.player.photoMode = false;
       this.camera.fov = 55;
       this.camera.updateProjectionMatrix();
-      document.getElementById('slider-fov').value = 55;
+      this.photoExposure = 1.0;
+      const fovSl = document.getElementById('slider-fov');
+      if (fovSl) fovSl.value = 55;
+      const expSl = document.getElementById('slider-exposure');
+      if (expSl) expSl.value = 1.0;
+      const expEl = document.getElementById('exp-val');
+      if (expEl) expEl.textContent = '0.0';
       document.getElementById('photo-ui').classList.add('hidden');
       document.getElementById('photo-ui').classList.remove('chrome-hidden');
       document.getElementById('hud').classList.remove('hidden');
@@ -353,10 +374,31 @@ export class UIManager {
     document.getElementById('btn-photo-hide').onclick = () => {
       document.getElementById('photo-ui').classList.toggle('chrome-hidden');
     };
+    const btnGrid = document.getElementById('btn-photo-grid');
+    if (btnGrid) {
+      btnGrid.onclick = () => {
+        this.photoGridOn = !this.photoGridOn;
+        document.getElementById('photo-grid')?.classList.toggle('hidden', !this.photoGridOn);
+        btnGrid.classList.toggle('active', this.photoGridOn);
+      };
+    }
     document.getElementById('slider-fov').oninput = (e) => {
-      this.camera.fov = parseFloat(e.target.value);
+      const fov = parseFloat(e.target.value);
+      this.camera.fov = fov;
       this.camera.updateProjectionMatrix();
+      const mmEl = document.getElementById('fov-mm');
+      if (mmEl) mmEl.textContent = fovToMm(fov);
     };
+    const expSlider = document.getElementById('slider-exposure');
+    if (expSlider) {
+      expSlider.oninput = (e) => {
+        this.photoExposure = parseFloat(e.target.value);
+        const ev = ((this.photoExposure - 1.0) * 3.3).toFixed(1);
+        const expEl = document.getElementById('exp-val');
+        if (expEl) expEl.textContent = `${ev >= 0 ? '+' : ''}${ev}`;
+        this._applyPhotoCssFilter();
+      };
+    }
     document.querySelectorAll('[data-filter]').forEach((btn) => {
       btn.onclick = () => this._setFilter(btn.dataset.filter);
     });
@@ -387,10 +429,30 @@ export class UIManager {
     });
   }
 
+  _getPhotoFilterCss() {
+    const base = {
+      none: '',
+      fresh: 'brightness(1.06) contrast(0.95) saturate(1.18) hue-rotate(-6deg)',
+      fuji: 'contrast(1.09) saturate(1.12) sepia(0.10) hue-rotate(-4deg) brightness(1.02)',
+      warm: 'sepia(0.24) contrast(1.08) saturate(1.16) brightness(1.02)',
+      autumn: 'sepia(0.18) contrast(1.14) saturate(1.26) hue-rotate(-8deg)',
+      bw: 'grayscale(1) contrast(1.22)',
+    }[this.photoFilter] || '';
+    const exp = Math.abs(this.photoExposure - 1.0) > 0.005 ? `brightness(${this.photoExposure.toFixed(2)})` : '';
+    return [base, exp].filter(Boolean).join(' ') || 'none';
+  }
+
+  _applyPhotoCssFilter() {
+    const cv = document.getElementById('game-canvas');
+    if (!cv) return;
+    cv.className = '';
+    const css = this._getPhotoFilterCss();
+    cv.style.filter = css === 'none' ? '' : css;
+  }
+
   _setFilter(name) {
     this.photoFilter = name;
-    const cv = document.getElementById('game-canvas');
-    cv.className = name === 'none' ? '' : `filter-${name}`;
+    this._applyPhotoCssFilter();
     document.querySelectorAll('[data-filter]').forEach((b) => b.classList.toggle('active', b.dataset.filter === name));
   }
 
@@ -398,35 +460,82 @@ export class UIManager {
     // Render one clean frame synchronously through the active pipeline (including bloom/tone-mapping)
     this.renderFrame();
     const src = this.renderer.domElement;
+    const useWm = Boolean(document.getElementById('chk-watermark')?.checked);
+    const wmStyle = document.getElementById('sel-wm-style')?.value || 'polaroid';
+    const filterCss = this._getPhotoFilterCss();
+
+    const seasonNames = { spring: '春樱', summer: '盛夏', autumn: '深秋金杏', winter: '暖冬' };
+    const seasonLbl = seasonNames[this.env?.season] || '盛夏';
+    const h = this.env?.timeHours ?? 10.2;
+    const clockStr = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
+    const mm = Math.round(24 / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
+    const zone = this.isInterior
+      ? (document.getElementById('interior-name')?.textContent || '室内参观')
+      : (document.getElementById('zone-label')?.textContent || '前湖校区');
+
     const out = document.createElement('canvas');
-    out.width = src.width;
-    out.height = src.height;
-    const ctx = out.getContext('2d');
+    if (useWm && wmStyle === 'polaroid') {
+      // Leica / Polaroid Gallery White Frame with crisp EXIF typography!
+      const sidePad = Math.round(src.width * 0.028);
+      const topPad = sidePad;
+      const chinH = Math.max(92, Math.round(src.height * 0.135));
+      out.width = src.width + sidePad * 2;
+      out.height = src.height + topPad + chinH;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#fcfbf8';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.filter = filterCss;
+      ctx.drawImage(src, sidePad, topPad, src.width, src.height);
+      ctx.filter = 'none';
+      ctx.strokeStyle = 'rgba(15,23,42,0.12)';
+      ctx.lineWidth = Math.max(1, Math.round(src.width * 0.0012));
+      ctx.strokeRect(sidePad, topPad, src.width, src.height);
 
-    const filterCss = {
-      none: 'none',
-      fresh: 'brightness(1.06) contrast(0.95) saturate(1.18) hue-rotate(-6deg)',
-      warm: 'sepia(0.24) contrast(1.08) saturate(1.15) brightness(1.02)',
-      cyber: 'contrast(1.18) saturate(1.35) hue-rotate(14deg) brightness(0.94)',
-      bw: 'grayscale(1) contrast(1.18)',
-    }[this.photoFilter] || 'none';
-    ctx.filter = filterCss;
-    ctx.drawImage(src, 0, 0);
-    ctx.filter = 'none';
+      const baseY = topPad + src.height + chinH * 0.48;
+      const titleFs = Math.max(20, Math.round(src.width * 0.023));
+      const subFs = Math.max(13, Math.round(src.width * 0.0135));
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 ${titleFs}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+      ctx.fillText('南昌大学 · 前湖校区', sidePad + 4, baseY);
+      ctx.fillStyle = '#64748b';
+      ctx.font = `500 ${subFs}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+      ctx.fillText(`${zone}  |  ${seasonLbl}  |  NANCHANG UNIVERSITY QIANHU CAMPUS`, sidePad + 4, baseY + titleFs * 0.98);
 
-    if (document.getElementById('chk-watermark')?.checked) {
-      const pad = Math.round(out.width * 0.025);
-      const fs = Math.max(18, Math.round(out.width * 0.022));
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      ctx.fillRect(0, out.height - fs * 2.4, out.width, fs * 2.4);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `600 ${fs}px "PingFang SC", "Microsoft YaHei", sans-serif`;
-      ctx.fillText('南昌大学 · 前湖校区', pad, out.height - fs * 0.85);
+      // Right-aligned red Leica-style accent badge + focal length & time EXIF
+      const rx = out.width - sidePad - 4;
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#fde68a';
-      ctx.font = `500 ${Math.round(fs * 0.72)}px sans-serif`;
-      const zone = document.getElementById('zone-label')?.textContent || '前湖漫游';
-      ctx.fillText(`${zone} · 3D 校园留念`, out.width - pad, out.height - fs * 0.9);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = `700 ${Math.round(titleFs * 0.82)}px ui-monospace, Menlo, Consolas, sans-serif`;
+      ctx.fillText(`${mm}mm  f/2.0  ${clockStr}`, rx, baseY);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `600 ${Math.round(subFs * 0.92)}px sans-serif`;
+      ctx.fillText('NCU 3D PHOTO MODE', rx, baseY + titleFs * 0.98);
+      const exifW = ctx.measureText(`${mm}mm  f/2.0  ${clockStr}`).width;
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(rx - exifW - titleFs * 0.65, baseY - titleFs * 0.28, Math.max(5, titleFs * 0.24), 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      out.width = src.width;
+      out.height = src.height;
+      const ctx = out.getContext('2d');
+      ctx.filter = filterCss;
+      ctx.drawImage(src, 0, 0);
+      ctx.filter = 'none';
+
+      if (useWm) {
+        const pad = Math.round(out.width * 0.025);
+        const fs = Math.max(18, Math.round(out.width * 0.022));
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.fillRect(0, out.height - fs * 2.4, out.width, fs * 2.4);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `600 ${fs}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+        ctx.fillText('南昌大学 · 前湖校区', pad, out.height - fs * 0.85);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#fde68a';
+        ctx.font = `500 ${Math.round(fs * 0.72)}px sans-serif`;
+        ctx.fillText(`${zone} · ${seasonLbl} · ${mm}mm · ${clockStr}`, out.width - pad, out.height - fs * 0.9);
+      }
     }
 
     const link = document.createElement('a');
@@ -516,6 +625,10 @@ export class UIManager {
   syncQualityUI(preset) {
     document.getElementById('quality-readout').textContent = preset.label;
     document.querySelectorAll('[data-quality]').forEach((b) => b.classList.toggle('active', b.dataset.quality === preset.id));
+  }
+
+  syncSeasonUI(season) {
+    document.querySelectorAll('[data-season]').forEach((b) => b.classList.toggle('active', b.dataset.season === season));
   }
 
   setInteriorState(interiorId) {

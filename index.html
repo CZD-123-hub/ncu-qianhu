@@ -95,10 +95,10 @@
       </div>
     </div>
 
-    <!-- Environment Popover (Time & Weather) -->
+    <!-- Environment Popover (Time, Weather & Seasons) -->
     <div id="panel-env" class="modal-sheet hidden">
       <div class="sheet-head">
-        <h3>昼夜与天气</h3>
+        <h3>昼夜、天气与四季</h3>
         <button class="sheet-close" data-close="panel-env">✕</button>
       </div>
       <div class="sheet-body">
@@ -121,6 +121,13 @@
           <button class="chip" data-weather="overcast">☁️ 阴天</button>
           <button class="chip" data-weather="rain">🌧️ 下雨</button>
           <button class="chip" data-weather="fog">🌫️ 湖雾</button>
+        </div>
+        <div class="ctrl-row" style="margin-top:12px"><label>四季</label></div>
+        <div class="chip-grid">
+          <button class="chip" data-season="spring">🌸 春樱</button>
+          <button class="chip active" data-season="summer">🌿 盛夏</button>
+          <button class="chip" data-season="autumn">🍂 深秋金杏</button>
+          <button class="chip" data-season="winter">❄️ 暖冬</button>
         </div>
       </div>
     </div>
@@ -198,23 +205,41 @@
       </div>
     </div>
 
-    <!-- Photo Mode Overlay -->
+    <!-- Photo Mode 2.0 Overlay (Rule-of-Thirds Grid, Exposure, Film Filters, Leica/Polaroid Watermark) -->
     <div id="photo-ui" class="photo-ui hidden">
+      <div id="photo-grid" class="photo-grid hidden" aria-hidden="true">
+        <span class="g-v1"></span><span class="g-v2"></span>
+        <span class="g-h1"></span><span class="g-h2"></span>
+      </div>
       <div class="photo-top">
         <button id="btn-photo-exit" class="hud-pill">✕ 退出拍照</button>
         <div class="photo-filters">
           <button class="chip active" data-filter="none">原色</button>
           <button class="chip" data-filter="fresh">日系</button>
-          <button class="chip" data-filter="warm">胶片</button>
-          <button class="chip" data-filter="cyber">夜色</button>
+          <button class="chip" data-filter="fuji">富士胶片</button>
+          <button class="chip" data-filter="warm">暖调</button>
+          <button class="chip" data-filter="autumn">深秋电影</button>
           <button class="chip" data-filter="bw">黑白</button>
         </div>
-        <label class="wm-toggle"><input id="chk-watermark" type="checkbox" checked /> 水印</label>
+        <div class="photo-top-right">
+          <button id="btn-photo-grid" class="chip" title="九宫格三分构图线">📐 构图线</button>
+          <label class="wm-toggle"><input id="chk-watermark" type="checkbox" checked /> 水印</label>
+          <select id="sel-wm-style" class="wm-select" title="水印相框样式">
+            <option value="polaroid">拍立得相框</option>
+            <option value="bar">极简底栏</option>
+          </select>
+        </div>
       </div>
       <div class="photo-bottom">
-        <div class="photo-fov">
-          <span>焦距</span>
-          <input id="slider-fov" type="range" min="28" max="85" step="1" value="55" />
+        <div class="photo-sliders">
+          <div class="photo-fov">
+            <span>焦距 <em id="fov-mm">23mm</em></span>
+            <input id="slider-fov" type="range" min="24" max="82" step="1" value="55" />
+          </div>
+          <div class="photo-fov">
+            <span>曝光 <em id="exp-val">0.0</em></span>
+            <input id="slider-exposure" type="range" min="0.75" max="1.35" step="0.02" value="1.00" />
+          </div>
         </div>
         <button id="btn-shutter" class="shutter-btn" title="保存照片"><span></span></button>
         <button id="btn-photo-hide" class="hud-pill">👁️ 隐藏栏</button>

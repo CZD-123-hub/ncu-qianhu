@@ -22,6 +22,12 @@ export class CampusTerrain {
     this.bridgeDecks = [];
     this.flatDecks = [];
     this.circleDecks = [];
+    this.seasonTintUniform = { value: new THREE.Color('#ffffff') };
+  }
+
+  setSeason(season) {
+    const map = { spring: '#b8f09c', summer: '#ffffff', autumn: '#dab66a', winter: '#98a68a' };
+    this.seasonTintUniform.value.set(map[season] || '#ffffff');
   }
 
   async load(baseUrl = './world/') {
@@ -300,6 +306,7 @@ export class CampusTerrain {
       shader.uniforms.uBounds = { value: new THREE.Vector4(x0, z0, width, depth) };
       shader.uniforms.uCloudTime = GROUND_ENV_UNIFORMS.uCloudTime;
       shader.uniforms.uCloudStrength = GROUND_ENV_UNIFORMS.uCloudStrength;
+      shader.uniforms.uSeasonTint = this.seasonTintUniform;
 
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -324,6 +331,7 @@ export class CampusTerrain {
           uniform vec4 uBounds;
           uniform float uCloudTime;
           uniform float uCloudStrength;
+          uniform vec3 uSeasonTint;
           varying vec3 vGroundWorld;
           varying vec3 vGroundNorm;`,
         )
@@ -359,6 +367,7 @@ export class CampusTerrain {
           // In far distance (>180m), gently harmonize with satellite macro colors
           float farMix = smoothstep(180.0, 480.0, gDist);
           blended = mix(blended, orthoCol * vec3(0.88, 1.02, 0.86), farMix * 0.42);
+          blended *= uSeasonTint;
 
           // Continuous real cut-stone masonry embankment along ALL lake shores & slopes (y < 1.55m near water)
           float slope = 1.0 - clamp(vGroundNorm.y, 0.0, 1.0);
@@ -425,7 +434,7 @@ export class CampusTerrain {
    * sightseeing axis & lakeshores so close-up ground has genuine botanical depth & silhouette.
    */
   buildGrassField(world, count = 10000, exclusions = []) {
-    if (!count || count <= 0) return { group: new THREE.Group(), update() {} };
+    if (!count || count <= 0) return { group: new THREE.Group(), setSeason() {}, update() {} };
 
     // Build a 6-blade arched 3D grass tuft (2.5x lighter per tuft, full lush silhouette!)
     const bladeGeos = [];
@@ -620,6 +629,10 @@ export class CampusTerrain {
     buildGrassLayer(midPts, 145, 118, 1.24);
     return {
       group,
+      setSeason(season) {
+        const gMap = { spring: '#bcf28e', summer: '#ffffff', autumn: '#dfb564', winter: '#98a68a' };
+        mat.color.set(gMap[season] || '#ffffff');
+      },
       update(elapsed) { windUniform.value = elapsed; },
     };
   }
