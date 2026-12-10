@@ -20,6 +20,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
   _buildBusStopsAndWayfinding(root, terrain, textures, propLib);
   _buildCampusBikesAndScooters(root, terrain, physics, quality);
   const bannerAnim = _buildCampusLifeStructures(root, terrain, textures, env, physics);
+  const laundryAnim = _buildDormLaundryAndStreetMicroProps(root, terrain, textures, physics, quality);
   const wildlife = _buildSwansAndBirds(root);
   _buildFlowerbeds(root, terrain, textures, propLib);
 
@@ -29,6 +30,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
       for (const s of shuttles) s.update(dt);
       wildlife.update(dt, elapsed);
       bannerAnim(elapsed);
+      laundryAnim(elapsed);
     },
   };
 }
@@ -843,5 +845,328 @@ function _buildCampusLifeStructures(root, terrain, textures, env, physics) {
       }
       pos.needsUpdate = true;
     }
+  };
+}
+
+/**
+ * Phase v23 (#6 & #7): Unmistakable Chinese University Everyday Micro-Details:
+ * - Wind-swaying hanging laundry (T-shirts, hoodies, towels, bedsheets) & balcony pots on Xiuxian Dorm balconies (2 DCs!)
+ * - HiveBox Yellow/Black Smart Parcel Lockers (丰巢快递柜)
+ * - Campus Traffic Regulatory Round Signs (限速20 / 禁止鸣笛) & Red Painted "消防通道 禁止停车" Stencils
+ * - Runxi Lake "水深危险 请勿戏水" Safety Sign
+ * - Outdoor Campus Basketball Hoops & 4 Green Steel Ping-Pong Tables beside Gym/Stadium!
+ */
+function _buildDormLaundryAndStreetMicroProps(root, terrain, textures, physics, quality) {
+  const isLow = quality?.id === 'low';
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  let seed = 661831;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+  // 1. Wind-Swaying Student Dormitory Balcony Laundry on Xiuxian Dorm (-524, -170) — 1 single InstancedMesh DC!
+  const laundryTimeU = { value: 0 };
+  {
+    const lmX = -524, lmZ = -170;
+    const gy = terrain.getHeight(lmX, lmZ);
+    const items = [];
+    const potItems = [];
+    const clothColors = ['#f8fafc', '#dbeafe', '#334155', '#fde68a', '#fecdd3', '#a7f3d0', '#cbd5e1', '#93c5fd', '#fca5a5', '#64748b'];
+    for (let fl = 1; fl <= 5; fl++) {
+      const fy = gy + 0.22 + fl * 3.25;
+      for (let bx = -24; bx <= 24; bx += 8) {
+        // Hang 1-3 garments naturally per balcony bay (skipping ~20% so balconies feel lived-in, not cloned!)
+        if (rnd() < 0.18) continue;
+        const nGarments = 1 + Math.floor(rnd() * 3);
+        for (let k = 0; k < nGarments; k++) {
+          const ox = bx - 1.9 + k * 1.45 + (rnd() - 0.5) * 0.45;
+          const isSheet = rnd() < 0.22;
+          items.push({
+            x: lmX + ox,
+            y: fy + (isSheet ? 1.05 : 1.72),
+            z: lmZ + (isSheet ? 9.40 : 8.85),
+            sx: isSheet ? (1.15 + rnd() * 0.5) : (0.54 + rnd() * 0.22),
+            sy: isSheet ? (0.85 + rnd() * 0.25) : (0.68 + rnd() * 0.24),
+            c: clothColors[Math.floor(rnd() * clothColors.length)],
+          });
+        }
+        // Small balcony potted plant / colorful washbasin tucked on concrete slab
+        if (rnd() < 0.65) {
+          potItems.push({
+            x: lmX + bx + (rnd() > 0.5 ? 2.4 : -2.4),
+            y: fy + 0.24,
+            z: lmZ + 8.95,
+            c: rnd() > 0.5 ? '#c26943' : '#3b82f6',
+          });
+        }
+      }
+    }
+
+    if (items.length) {
+      const clothGeo = new THREE.PlaneGeometry(1, 1, 2, 4);
+      clothGeo.translate(0, -0.5, 0); // Pivot at top hanger bar!
+      const clothMat = new THREE.MeshStandardMaterial({
+        color: '#ffffff', roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.35,
+      });
+      clothMat.customProgramCacheKey = () => 'dormLaundryWindV23';
+      clothMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = laundryTimeU;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nuniform float uTime;')
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            float hang = clamp(-position.y, 0.0, 1.0);
+            float ph = instanceMatrix[3][0] * 0.45 + instanceMatrix[3][1] * 0.31;
+            transformed.z += sin(uTime * 2.2 + ph + position.x * 2.5) * 0.14 * hang;
+            transformed.x += cos(uTime * 1.6 + ph) * 0.05 * hang;`,
+          );
+      };
+      const clothInst = new THREE.InstancedMesh(clothGeo, clothMat, items.length);
+      clothInst.userData.noBatch = true;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        dummy.position.set(it.x, it.y, it.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(it.sx, it.sy, 1);
+        dummy.updateMatrix();
+        clothInst.setMatrixAt(i, dummy.matrix);
+        col.set(it.c);
+        clothInst.setColorAt(i, col);
+      }
+      clothInst.instanceMatrix.needsUpdate = true;
+      if (clothInst.instanceColor) clothInst.instanceColor.needsUpdate = true;
+      clothInst.computeBoundingBox(); clothInst.computeBoundingSphere();
+      clothInst.userData.cullDist = 220;
+      clothInst.userData.cullCenter = [lmX, lmZ];
+      root.add(clothInst);
+    }
+    if (!isLow && potItems.length) {
+      const potGeo = new THREE.CylinderGeometry(0.18, 0.13, 0.22, 8);
+      const potMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.65 });
+      const potInst = new THREE.InstancedMesh(potGeo, potMat, potItems.length);
+      potInst.userData.noBatch = true;
+      for (let i = 0; i < potItems.length; i++) {
+        const it = potItems[i];
+        dummy.position.set(it.x, it.y, it.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        potInst.setMatrixAt(i, dummy.matrix);
+        col.set(it.c);
+        potInst.setColorAt(i, col);
+      }
+      potInst.instanceMatrix.needsUpdate = true;
+      if (potInst.instanceColor) potInst.instanceColor.needsUpdate = true;
+      potInst.userData.cullDist = 180;
+      potInst.userData.cullCenter = [lmX, lmZ];
+      root.add(potInst);
+    }
+  }
+
+  // 2. HiveBox Yellow/Black Smart Parcel Lockers ("丰巢智能快递柜") beside Dormitory & Teaching Zone!
+  const lockerTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(0, 0, 512, 44);
+    ctx.fillStyle = '#facc15';
+    ctx.font = '800 24px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('丰巢 HiveBox · 24小时智能快递柜', 256, 22);
+    // Crisp locker door grid
+    ctx.strokeStyle = '#713f12';
+    ctx.lineWidth = 2;
+    for (let x = 8; x < 504; x += 62) {
+      for (let y = 52; y < 248; y += 38) {
+        ctx.strokeRect(x, y, 58, 34);
+      }
+    }
+    // Center black touchscreen & QR pickup scanner
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(212, 66, 86, 128);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(220, 76, 70, 56);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(236, 144, 38, 36);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const lockerBodyMat = new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.55, metalness: 0.35 });
+  const lockerFaceMat = new THREE.MeshStandardMaterial({ map: lockerTex, roughness: 0.36, metalness: 0.15 });
+  for (const [lx, lz, lrot] of [[-501, -142, 0], [262, -956, 0]]) {
+    const ly = terrain.getWalkHeight(lx, lz);
+    const lg = new THREE.Group();
+    lg.position.set(lx, ly, lz);
+    lg.rotation.y = lrot;
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.25, 0.68), lockerBodyMat);
+    cab.position.set(0, 1.125, 0); cab.castShadow = true; cab.receiveShadow = true;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.14, 1.15), lockerBodyMat);
+    roof.position.set(0, 2.30, 0.18); roof.castShadow = true;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(3.72, 2.12), lockerFaceMat);
+    face.position.set(0, 1.14, 0.35);
+    lg.add(cab, roof, face);
+    root.add(lg);
+    physics?.addBox(lx, ly + 1.15, lz, 1.95, 1.15, 0.42, lrot, 'exterior');
+  }
+
+  // 3. Campus Traffic Regulatory Round Signs ("限速 20" / "禁止鸣笛") at 8 Campus Intersections!
+  const makeRoundSignMat = (label, isSpeed) => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(128, 128, 120, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 24;
+    ctx.beginPath(); ctx.arc(128, 128, 108, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#111827';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (isSpeed) {
+      ctx.font = '900 112px sans-serif';
+      ctx.fillText(label, 128, 134);
+    } else {
+      ctx.font = '800 44px "Microsoft YaHei", sans-serif';
+      ctx.fillText(label, 128, 130);
+      ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 14;
+      ctx.beginPath(); ctx.moveTo(56, 56); ctx.lineTo(200, 200); ctx.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.25, roughness: 0.32, metalness: 0.15, side: THREE.DoubleSide });
+  };
+  const speedSignMat = makeRoundSignMat('20', true);
+  const noHornMat = makeRoundSignMat('禁鸣', false);
+  const poleMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.78, roughness: 0.30 });
+  const trafficSpots = [
+    [156, -152, 0.55, true], [194, -206, 0, false], [-26, -234, Math.PI / 2, true], [140, -234, Math.PI / 2, false],
+    [392, -478, 0.4, true], [294, -938, 0, true], [-454, -208, Math.PI / 2, false], [962, -490, 0, true],
+  ];
+  for (const [tx, tz, rot, isSpd] of trafficSpots) {
+    const ty = terrain.getWalkHeight(tx, tz);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.044, 2.75, 8), poleMat);
+    pole.position.set(tx, ty + 1.38, tz); pole.castShadow = !isLow;
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.36, 18), isSpd ? speedSignMat : noHornMat);
+    disc.position.set(tx, ty + 2.55, tz);
+    disc.rotation.y = rot;
+    root.add(pole, disc);
+  }
+
+  // 4. Red Painted Ground Stencils ("消防通道 禁止停车") — 1 single InstancedMesh DC!
+  if (!isLow) {
+    const fc = document.createElement('canvas');
+    fc.width = 512; fc.height = 192;
+    const fctx = fc.getContext('2d');
+    fctx.clearRect(0, 0, 512, 192);
+    fctx.strokeStyle = 'rgba(215, 38, 38, 0.76)';
+    fctx.lineWidth = 10;
+    fctx.strokeRect(10, 10, 492, 172);
+    fctx.fillStyle = 'rgba(215, 38, 38, 0.78)';
+    fctx.font = '900 54px "Microsoft YaHei", sans-serif';
+    fctx.textAlign = 'center'; fctx.textBaseline = 'middle';
+    fctx.fillText('消防通道 · 禁止停车', 256, 98);
+    const fireTex = new THREE.CanvasTexture(fc);
+    fireTex.colorSpace = THREE.SRGBColorSpace;
+    const fireMat = new THREE.MeshStandardMaterial({
+      map: fireTex, transparent: true, roughness: 0.88, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5,
+    });
+    const fireSpots = [
+      [-94, -236.5, 0],
+      [-524, -138.0, 0],
+      [-446, -248.0, Math.PI / 2],
+      [984, -482.0, 0],
+    ];
+    const fireGeo = new THREE.PlaneGeometry(4.6, 1.65);
+    fireGeo.rotateX(-Math.PI / 2);
+    const fireInst = new THREE.InstancedMesh(fireGeo, fireMat, fireSpots.length);
+    fireInst.userData.noBatch = true;
+    fireSpots.forEach(([fx, fz, rot], i) => {
+      dummy.position.set(fx, terrain.getWalkHeight(fx, fz) + 0.035, fz);
+      dummy.rotation.set(0, rot, 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      fireInst.setMatrixAt(i, dummy.matrix);
+    });
+    fireInst.instanceMatrix.needsUpdate = true;
+    root.add(fireInst);
+  }
+
+  // 5. Runxi Lake "水深危险 · 请勿戏水" Lakeside Safety Sign beside the wooden boardwalk
+  {
+    const sx = 371.6, sz = -1213.8;
+    const sy = terrain.getWalkHeight(sx, sz);
+    const sg = new THREE.Group();
+    sg.position.set(sx, sy, sz);
+    sg.rotation.y = -0.52;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.38, 0.08), lockerBodyMat);
+    post.position.y = 0.69; post.castShadow = true;
+    const board = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.88, 0.56),
+      new THREE.MeshStandardMaterial({
+        map: makeSignTexture('水深危险 · 请勿戏水', { bg: '#facc15', fg: '#991b1b', border: '#18181b', w: 420, h: 256, fontSize: 40, sub: '润溪湖生态水域 · 爱护天鹅与水生植物', shadow: false }),
+        roughness: 0.36, side: THREE.DoubleSide,
+      }),
+    );
+    board.position.set(0, 1.24, 0.05);
+    sg.add(post, board);
+    root.add(sg);
+  }
+
+  // 6. Outdoor Campus Basketball Hoops & 4 Green Steel Ping-Pong Tables beside Gym/Stadium (954, -510)!
+  {
+    const cx = 954, cz = -510;
+    const cy = terrain.getWalkHeight(cx, cz);
+    const g = new THREE.Group();
+    g.position.set(cx, cy, cz);
+    const courtMat = new THREE.MeshStandardMaterial({ color: '#276749', roughness: 0.84 });
+    const tableGreen = new THREE.MeshStandardMaterial({ color: '#1b5e3a', roughness: 0.45 });
+    const whiteTrim = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 });
+    const hoopRed = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.36, metalness: 0.35 });
+    const backboardGlass = new THREE.MeshStandardMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.52, roughness: 0.08 });
+
+    // Outdoor concrete-apron sports pad
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(16, 0.16, 28), courtMat);
+    pad.position.set(0, 0.08, 0); pad.receiveShadow = true;
+    g.add(pad);
+    terrain.addFlatDeck(cx, cz, 8, 14, cy + 0.16);
+
+    // Twin outdoor basketball hoops facing each other
+    for (const side of [-1, 1]) {
+      const bz = side * 12.2;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.2, 0.18), lockerBodyMat);
+      post.position.set(0, 1.72, bz); post.castShadow = true;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 1.15), lockerBodyMat);
+      arm.position.set(0, 3.18, bz - side * 0.55);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.08, 0.06), backboardGlass);
+      board.position.set(0, 3.35, bz - side * 1.08);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.025, 6, 14), hoopRed);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.set(0, 3.02, bz - side * 1.38);
+      g.add(post, arm, board, rim);
+    }
+
+    // 4 Authentic Chinese Campus Outdoor Green Ping-Pong Tables ("室外乒乓球台") flanking the side!
+    for (let i = 0; i < 4; i++) {
+      const tz = -7.5 + i * 5.0;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.07, 1.52), tableGreen);
+      top.position.set(-5.2, 0.90, tz); top.castShadow = true; top.receiveShadow = true;
+      const net = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 1.58), whiteTrim);
+      net.position.set(-5.2, 1.01, tz);
+      for (const lx of [-1.0, 1.0]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.74, 1.15), lockerBodyMat);
+        leg.position.set(-5.2 + lx, 0.50, tz);
+        g.add(leg);
+      }
+      g.add(top, net);
+      physics?.addBox(cx - 5.2, cy + 0.55, cz + tz, 1.4, 0.55, 0.8, 0, 'exterior');
+    }
+    root.add(g);
+  }
+
+  return (elapsed) => {
+    laundryTimeU.value = elapsed;
   };
 }

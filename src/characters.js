@@ -135,10 +135,38 @@ export class CharacterSystem {
   }
 
   /**
+   * Creates a sleek campus baseball cap mounted cleanly on Head bone (+Z visor forward in model space — v23 #8!)
+   */
+  _createCapMesh(colorHex = '#1e293b') {
+    if (!this._capGeo) {
+      const dome = new THREE.SphereGeometry(0.105, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.52);
+      dome.translate(0, 0.095, -0.005);
+      const brim = new THREE.CylinderGeometry(0.095, 0.10, 0.014, 10, 1, false, -Math.PI * 0.42, Math.PI * 0.84);
+      brim.scale(1.0, 1.0, 1.35);
+      brim.translate(0, 0.102, 0.075);
+      const parts = [dome, brim].map((g) => g.toNonIndexed());
+      let tv = 0;
+      for (const p of parts) tv += p.attributes.position.count;
+      const pArr = new Float32Array(tv * 3), nArr = new Float32Array(tv * 3);
+      let off = 0;
+      for (const p of parts) {
+        pArr.set(p.attributes.position.array, off);
+        nArr.set(p.attributes.normal.array, off);
+        off += p.attributes.position.count * 3;
+      }
+      this._capGeo = new THREE.BufferGeometry();
+      this._capGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
+      this._capGeo.setAttribute('normal', new THREE.BufferAttribute(nArr, 3));
+    }
+    const m = new THREE.Mesh(this._capGeo, new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.85 }));
+    return m;
+  }
+
+  /**
    * Creates an independent animated human instance facing local -Z (matching PlayerController & Vehicles).
    * Tints ONLY jacket/pants outfit materials so skin, hair & face stay 100% natural!
    */
-  createInstance({ variant = 'male', topTint = null, bottomTint = null, scale = 0.98, castShadow = true, backpackColor = null, umbrellaColor = null } = {}) {
+  createInstance({ variant = 'male', topTint = null, bottomTint = null, scale = 0.98, castShadow = true, backpackColor = null, umbrellaColor = null, capColor = null, propMode = null } = {}) {
     const pack = this.models[variant] || this.models.male;
     if (!pack?.template) return null;
 
@@ -167,6 +195,9 @@ export class CharacterSystem {
         else if (bn === 'RightUpLeg') bones.rUpLeg = obj;
         else if (bn === 'RightLeg') bones.rLeg = obj;
         else if (bn === 'RightFoot') bones.rFoot = obj;
+        else if (bn === 'RightHand') bones.rHand = obj;
+        else if (bn === 'RightArm') bones.rArm = obj;
+        else if (bn === 'RightForeArm') bones.rForeArm = obj;
       }
       if (!obj.isMesh) return;
       obj.frustumCulled = false;
@@ -209,15 +240,48 @@ export class CharacterSystem {
 
     root.add(model);
 
-    // Mount realistic college canvas backpack & rain-reactive folding umbrella cleanly onto Spine2 bone!
+    // Mount realistic college canvas backpack, baseball cap, rain umbrella & living campus handheld props (v23 #8!)
     if (backpackColor && bones.spine2) {
       const packMesh = this._createBackpackMesh(backpackColor);
       bones.spine2.add(packMesh);
+    }
+    if (capColor && bones.head) {
+      bones.head.add(this._createCapMesh(capColor));
     }
     let umbrella = null;
     if (umbrellaColor && bones.spine2) {
       umbrella = this._createUmbrellaMesh(umbrellaColor);
       bones.spine2.add(umbrella);
+    }
+    // Handheld student campus props: glowing smartphone (phone_walk / photo_pose), CaiNiao parcel box, or open laptop!
+    if ((propMode === 'phone_walk' || propMode === 'photo_pose') && bones.spine2) {
+      const phone = new THREE.Mesh(
+        new THREE.BoxGeometry(0.075, 0.145, 0.012),
+        new THREE.MeshStandardMaterial({ color: '#111827', emissive: '#60a5fa', emissiveIntensity: 0.45, roughness: 0.2 }),
+      );
+      phone.position.set(propMode === 'photo_pose' ? 0.04 : -0.06, propMode === 'photo_pose' ? 0.24 : 0.06, propMode === 'photo_pose' ? 0.34 : 0.28);
+      phone.rotation.x = propMode === 'photo_pose' ? -0.08 : -0.58;
+      bones.spine2.add(phone);
+    } else if (propMode === 'parcel_walk' && bones.spine1) {
+      const parcel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.24, 0.26),
+        new THREE.MeshStandardMaterial({ color: '#c49a6c', roughness: 0.86 }),
+      );
+      parcel.position.set(0, 0.04, 0.28);
+      bones.spine1.add(parcel);
+    } else if (propMode === 'sit_study' && bones.hips) {
+      const lapBase = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.018, 0.22),
+        new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.65, roughness: 0.3 }),
+      );
+      lapBase.position.set(0, -0.04, 0.32);
+      const lapScr = new THREE.Mesh(
+        new THREE.BoxGeometry(0.31, 0.20, 0.014),
+        new THREE.MeshStandardMaterial({ color: '#e2e8f0', emissive: '#93c5fd', emissiveIntensity: 0.32, roughness: 0.2 }),
+      );
+      lapScr.position.set(0, 0.06, 0.41);
+      lapScr.rotation.x = 0.25;
+      bones.hips.add(lapBase, lapScr);
     }
 
     // Subtle soft ground-contact AO shadow directly beneath sneakers so character feels 100% rooted!
@@ -281,6 +345,7 @@ export class CharacterSystem {
     const groundY = (x, z) => terrain.getWalkHeight(x, z);
     const packPalette = ['#1f2937', '#2b4560', '#4a5d4e', '#78350f', '#374151', '#5b3a4b', '#8a6b48'];
     const umbPalette = ['#1d4ed8', '#991b1b', '#0f766e', '#334155', '#d97706', '#6d28d9', '#e2e8f0'];
+    const capPalette = ['#1e293b', '#334155', '#7f1d1d', '#1e3a8a', '#d6d3d1'];
 
     const routes = [
       // Main Gate Plaza lively college pairs & strollers
@@ -320,11 +385,33 @@ export class CharacterSystem {
       { pts: [[-506, -146], [-542, -146], [-542, -160], [-506, -160]], speed: 1.35, variant: 'male', topTint: '#e2e8f0', bottomTint: '#334155', scale: 1.00, priority: 0.52 },
       { pts: [[-452, -262], [-434, -262], [-434, -238], [-452, -238]], speed: 1.38, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.98, priority: 0.30 },
       { pts: [[-436, -240], [-454, -240], [-454, -260], [-436, -260]], speed: 1.34, variant: 'female', topTint: '#fde68a', bottomTint: '#475569', scale: 0.95, priority: 0.74 },
-      { pts: [[-492, -196], [-470, -196], [-470, -178], [-492, -178]], speed: 1.28, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.96, priority: 0.90 },
+      { pts: [[-492, -196], [-470, -196], [-470, -178], [-492, -178]], speed: 1.28, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.96, priority: 0.24, behavior: 'parcel_walk' },
+      { pts: [[-471, -193], [-488, -184], [-512, -162], [-488, -188]], speed: 1.32, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.40, behavior: 'parcel_walk' },
+      // Athletic student joggers running laps around the 400m Baifan Stadium track (v23 #8!)
+      ...[0, 1, 2, 3].map((ji) => {
+        const trackPts = [];
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * Math.PI * 2 + ji * 1.5;
+          trackPts.push([1038 + Math.cos(a) * (44 + ji * 1.4), -831 + Math.sin(a) * (66 + ji * 1.4)]);
+        }
+        return {
+          pts: trackPts,
+          speed: 3.15 + ji * 0.18,
+          variant: ji % 2 === 0 ? 'male' : 'female',
+          topTint: ['#ef4444', '#38bdf8', '#facc15', '#f8fafc'][ji],
+          bottomTint: '#1e293b',
+          scale: ji % 2 === 0 ? 1.01 : 0.95,
+          priority: 0.25 + ji * 0.16,
+          behavior: 'jog',
+        };
+      }),
     ];
 
+    this.maxActiveNpcs = quality?.id === 'low' ? 16 : routes.length;
     routes.slice(0, this.maxActiveNpcs).forEach((r, idx) => {
-      const hasPack = idx % 3 !== 2; // ~67% of campus students carry a realistic backpack!
+      const behavior = r.behavior || (idx % 6 === 1 ? 'phone_walk' : 'walk');
+      const hasPack = behavior !== 'jog' && idx % 3 !== 2;
+      const hasCap = behavior === 'jog' || idx % 4 === 0;
       const inst = this.createInstance({
         variant: r.variant,
         topTint: r.topTint,
@@ -332,10 +419,12 @@ export class CharacterSystem {
         scale: r.scale,
         castShadow: idx % 2 === 0,
         backpackColor: hasPack ? packPalette[idx % packPalette.length] : null,
-        umbrellaColor: umbPalette[idx % umbPalette.length],
+        umbrellaColor: behavior === 'jog' ? null : umbPalette[idx % umbPalette.length],
+        capColor: hasCap ? capPalette[idx % capPalette.length] : null,
+        propMode: behavior === 'phone_walk' || behavior === 'parcel_walk' ? behavior : null,
       });
       if (!inst) return;
-      inst.setState('Walk', 0, r.speed / 1.45);
+      inst.setState(behavior === 'jog' ? 'Run' : 'Walk', 0, behavior === 'jog' ? (r.speed / 4.2) : (r.speed / 1.45));
       inst.mixer.update(idx * 0.41);
 
       const pts = r.pts;
@@ -357,6 +446,7 @@ export class CharacterSystem {
         dist: (idx * 0.29 * total) % total,
         speed: r.speed,
         priority: r.priority ?? 0.5,
+        behavior,
         groundY,
         wx: pts[0][0],
         wz: pts[0][1],
@@ -365,20 +455,23 @@ export class CharacterSystem {
       });
     });
 
-    // Living Campus Sitters & Viewers (seated students reading on plaza benches & lakeside decks + standing viewers!)
+    // Living Campus Sitters & Viewers (seated students with laptops/books + photo-taking pairs at Motto Wall & Main Gate!)
     this.staticNpcs = [];
     const sitSpots = [
-      // Library plaza benches
-      { x: -82, z: -242.05, yaw: 0, mode: 'Sit', variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
-      { x: -50, z: -242.05, yaw: 0, mode: 'Sit', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
-      { x: -66, z: -285.95, yaw: Math.PI, mode: 'Sit', variant: 'female', topTint: '#fecdd3', bottomTint: '#475569' },
+      // Library plaza benches (reading / laptop self-study!)
+      { x: -82, z: -242.05, yaw: 0, mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
+      { x: -50, z: -242.05, yaw: 0, mode: 'Sit', propMode: 'sit_study', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
+      { x: -66, z: -285.95, yaw: Math.PI, mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#fecdd3', bottomTint: '#475569' },
       // Peace Plaza benches
-      { x: 172.05, z: -238, yaw: Math.PI / 2, mode: 'Sit', variant: 'male', topTint: '#e2e8f0', bottomTint: '#334155' },
+      { x: 172.05, z: -238, yaw: Math.PI / 2, mode: 'Sit', propMode: 'sit_study', variant: 'male', topTint: '#e2e8f0', bottomTint: '#334155' },
       // Runxi Lake boardwalk wooden benches
-      { x: 378.5, z: -1214.4, yaw: Math.PI, mode: 'Sit', variant: 'female', topTint: '#d1fae5', bottomTint: '#334155' },
-      // Motto Wall admiring pair standing naturally
-      { x: 42.5, z: -284.5, yaw: Math.PI, mode: 'Idle', variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155' },
-      { x: 44.0, z: -284.2, yaw: Math.PI - 0.18, mode: 'Idle', variant: 'male', topTint: '#475569', bottomTint: '#1e293b' },
+      { x: 378.5, z: -1214.4, yaw: Math.PI, mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#d1fae5', bottomTint: '#334155' },
+      // Motto Wall photo-taking student pair!
+      { x: 42.5, z: -284.5, yaw: Math.PI, mode: 'Idle', propMode: 'photo_pose', variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155' },
+      { x: 44.0, z: -284.2, yaw: Math.PI - 0.18, mode: 'Idle', propMode: null, variant: 'male', topTint: '#475569', bottomTint: '#1e293b' },
+      // Main Gate plaza photo-taking tourist/student pair!
+      { x: 141.5, z: -59.5, yaw: 0.55, mode: 'Idle', propMode: 'photo_pose', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
+      { x: 143.2, z: -58.6, yaw: 0.55 + 0.22, mode: 'Idle', propMode: null, variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
     ];
     for (const s of sitSpots) {
       const inst = this.createInstance({
@@ -387,6 +480,8 @@ export class CharacterSystem {
         bottomTint: s.bottomTint,
         scale: s.variant === 'female' ? 0.95 : 0.98,
         castShadow: true,
+        propMode: s.propMode,
+        umbrellaColor: s.mode === 'Idle' ? '#334155' : null,
       });
       if (!inst) continue;
       const y = s.mode === 'Sit' ? terrain.getWalkHeight(s.x, s.z) : groundY(s.x, s.z);
@@ -517,9 +612,13 @@ export class CharacterSystem {
       p.inst.root.rotation.y = Math.atan2(-p._dx, -p._dz);
       if (p.inst.umbrella) p.inst.umbrella.visible = isRaining;
 
-      // Smooth full-rate animation up close, throttled half-rate past 55m (keeps 30 lively students nearly 0ms CPU!)
+      // Smooth full-rate animation up close, throttled half-rate past 55m (keeps 34 lively students nearly 0ms CPU!)
       if (p._d2 < 55 * 55) {
         p.inst.mixer.update(cdt * paceMult);
+        // Subtle downward gaze tilt for students reading their phone while walking!
+        if (p.behavior === 'phone_walk' && p.inst.bones?.head) {
+          p.inst.bones.head.rotation.x += 0.34;
+        }
       } else if (p._d2 < 105 * 105) {
         p._accum = (p._accum || 0) + cdt * paceMult;
         if (p._accum >= 0.065) {
@@ -533,6 +632,7 @@ export class CharacterSystem {
       const d2 = (s.x - playerPos.x) ** 2 + (s.z - playerPos.z) ** 2;
       const vis = !isLateNight && d2 < 110 * 110;
       s.inst.root.visible = vis;
+      if (s.inst.umbrella) s.inst.umbrella.visible = vis && isRaining;
       if (vis && d2 < 50 * 50) s.inst.mixer.update(cdt);
     }
   }
