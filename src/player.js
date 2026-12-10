@@ -18,6 +18,8 @@ export class PlayerController {
     this.mode = 'third'; // 'third' (GTA over-the-shoulder) | 'first'
     this.photoMode = false;
     this.driving = false;
+    this.ridingShuttle = null;
+    this.sittingBench = null;
     this.pos = new THREE.Vector3(149.0, 2.5, -53.5);
     this.yaw = 0.55;
     this.pitch = -0.08;
@@ -89,13 +91,63 @@ export class PlayerController {
     this._syncAvatarVisibility();
   }
 
+  boardShuttle(shuttle) {
+    if (!shuttle || this.physics.isInterior) return false;
+    this.sittingBench = null;
+    this.ridingShuttle = shuttle;
+    this.velX = 0; this.velZ = 0; this.velY = 0;
+    const pose = shuttle.getSeatPose();
+    this.pos.set(pose.x, pose.y, pose.z);
+    this.avatarYaw = pose.yaw;
+    this.yaw = pose.yaw;
+    this.targetYaw = pose.yaw;
+    this.pitch = -0.05;
+    this.targetPitch = -0.05;
+    this._syncAvatarVisibility();
+    return true;
+  }
+
+  exitShuttle() {
+    if (!this.ridingShuttle) return false;
+    const pose = this.ridingShuttle.getSeatPose();
+    this.ridingShuttle = null;
+    this.teleport(pose.exitX, pose.exitZ, this.yaw, undefined, -0.05);
+    return true;
+  }
+
+  sitOnBench(bench) {
+    if (!bench || this.physics.isInterior) return false;
+    this.ridingShuttle = null;
+    this.sittingBench = bench;
+    this.velX = 0; this.velZ = 0; this.velY = 0;
+    this.pos.set(bench.x, bench.y, bench.z);
+    this.avatarYaw = bench.yaw;
+    this.yaw = bench.yaw;
+    this.targetYaw = bench.yaw;
+    this.pitch = -0.03;
+    this.targetPitch = -0.03;
+    this._syncAvatarVisibility();
+    return true;
+  }
+
+  standUp() {
+    if (!this.sittingBench) return false;
+    const b = this.sittingBench;
+    this.sittingBench = null;
+    // Step 0.65m forward off bench cleanly
+    const sx = b.x - Math.sin(b.yaw) * 0.68;
+    const sz = b.z - Math.cos(b.yaw) * 0.68;
+    this.teleport(sx, sz, this.yaw, undefined, -0.04);
+    return true;
+  }
+
   _syncAvatarVisibility() {
     if (!this.avatar) return;
-    // Keep protagonist visibly seated inside the open-top Ferrari Spider while driving!
+    const seated = Boolean(this.ridingShuttle || this.sittingBench);
     const show = !this.physics.isInterior && (this.driving || this.mode === 'third');
     this.avatar.root.visible = show;
     if (this.avatar.footShadow) {
-      this.avatar.footShadow.visible = !this.driving;
+      this.avatar.footShadow.visible = !this.driving && !seated;
     }
   }
 
@@ -106,7 +158,7 @@ export class PlayerController {
     let wasLocked = false;
 
     const hasModalOpen = () => {
-      for (const id of ['panel-env', 'panel-settings', 'panel-map']) {
+      for (const id of ['panel-env', 'panel-settings', 'panel-map', 'panel-passport']) {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) return true;
       }
@@ -293,6 +345,8 @@ export class PlayerController {
   }
 
   teleport(x, z, yaw = this.yaw, y = undefined, pitch = -0.06) {
+    this.ridingShuttle = null;
+    this.sittingBench = null;
     this.physics.teleport(x, y, z);
     const res = this.physics.movePlayer(0, -0.05, 0);
     this.pos.set(res.x, res.y, res.z);
@@ -442,6 +496,82 @@ export class PlayerController {
       const smooth = 1 - Math.exp(-34 * clampedDt);
       this.yaw += (this.targetYaw - this.yaw) * smooth;
       this.pitch += (this.targetPitch - this.pitch) * smooth;
+    }
+
+    // 1. Campus Shuttle Sightseeing Ride Mode (v27 #7 — 360° free look seated inside the moving white shuttle!)
+    if (this.ridingShuttle) {
+      const pose = this.ridingShuttle.getSeatPose();
+      this.pos.set(pose.x, pose.y, pose.z);
+      this.avatarYaw = pose.yaw;
+      this.grounded = true;
+      this.sprinting = false;
+      this.jumpQueued = false;
+      this._syncAvatarVisibility();
+      if (this.avatar && this.mode === 'third') {
+        this.avatar.root.position.set(pose.x, pose.y, pose.z);
+        this.avatar.root.rotation.set(0, pose.yaw, 0);
+        this.avatar.setState('Sit', 0.14, 1.0);
+        this.avatar.mixer.update(clampedDt);
+      }
+      const camPitch = THREE.MathUtils.clamp(this.pitch, -0.65, 0.52);
+      const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
+      const dirY = -Math.sin(camPitch);
+      const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
+      if (this.mode === 'third') {
+        const anchorY = pose.y + 1.55;
+        const dist = 4.9;
+        const cx = pose.x + dirX * dist;
+        const cz = pose.z + dirZ * dist;
+        const minY = (this.physics.terrain?.getWalkHeight(cx, cz) ?? 0) + 0.6;
+        this.camera.position.set(cx, Math.max(minY, anchorY + dirY * dist), cz);
+        this.camera.lookAt(pose.x - dirX * 12, anchorY - dirY * 12, pose.z - dirZ * 12);
+      } else {
+        this.camera.position.set(pose.x, pose.y + 1.25, pose.z);
+        this.camera.lookAt(pose.x - dirX * 14, pose.y + 1.25 - dirY * 14, pose.z - dirZ * 14);
+      }
+      return;
+    }
+
+    // 2. Scenic Bench Sitting Mode (v27 #8 — relax & watch Runxi Lake / Century Plaza; move/jump to stand up!)
+    if (this.sittingBench) {
+      const wantMove =
+        this.jumpQueued ||
+        this.keys.has('KeyW') || this.keys.has('KeyS') || this.keys.has('KeyA') || this.keys.has('KeyD') ||
+        Math.hypot(this.joy.x, this.joy.y) > 0.2;
+      this.jumpQueued = false;
+      if (wantMove && !this.photoMode) {
+        this.standUp();
+      } else {
+        const b = this.sittingBench;
+        this.pos.set(b.x, b.y, b.z);
+        this.avatarYaw = b.yaw;
+        this.grounded = true;
+        this.sprinting = false;
+        this._syncAvatarVisibility();
+        if (this.avatar && this.mode === 'third') {
+          this.avatar.root.position.set(b.x, b.y, b.z);
+          this.avatar.root.rotation.set(0, b.yaw, 0);
+          this.avatar.setState('Sit', 0.16, 1.0);
+          this.avatar.mixer.update(clampedDt);
+        }
+        const camPitch = THREE.MathUtils.clamp(this.pitch, -0.55, 0.50);
+        const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
+        const dirY = -Math.sin(camPitch);
+        const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
+        if (this.mode === 'third') {
+          const anchorY = b.y + 1.18;
+          const dist = 3.25;
+          const cx = b.x + dirX * dist;
+          const cz = b.z + dirZ * dist;
+          const minY = (this.physics.terrain?.getWalkHeight(cx, cz) ?? 0) + 0.45;
+          this.camera.position.set(cx, Math.max(minY, anchorY + dirY * dist), cz);
+          this.camera.lookAt(b.x - dirX * 14, anchorY - dirY * 14, b.z - dirZ * 14);
+        } else {
+          this.camera.position.set(b.x, b.y + 1.18, b.z);
+          this.camera.lookAt(b.x - dirX * 14, b.y + 1.18 - dirY * 14, b.z - dirZ * 14);
+        }
+        return;
+      }
     }
 
     let inF = 0, inR = 0;

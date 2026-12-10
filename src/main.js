@@ -252,7 +252,7 @@ async function boot() {
   player.characters = characters;
   player.onJump = () => audio.playJumpPush();
   player.onLand = (surf, imp) => audio.playLandImpact(surf, imp);
-  player.attachAvatar(characters.createInstance({ scale: 0.97, castShadow: true }));
+  player.attachAvatar(characters.createInstance({ scale: 0.97, castShadow: true, umbrellaColor: '#991b1b' }));
 
   // Sync Rapier3D spatial collision BVH right after all exterior colliders are created (ZERO wall clipping!)
   physics.syncWorld();
@@ -371,6 +371,7 @@ async function boot() {
     landmarks,
     player,
     vehicles: null,
+    campusLife,
     audio,
     env,
     renderer,
@@ -487,7 +488,15 @@ async function boot() {
     renderFrame();
     return canvas.toDataURL('image/jpeg', q);
   };
-  window.__gta = { player, characters, ui, env, physics, perfMonitor };
+  window.__gta = { player, characters, ui, env, physics, perfMonitor, campusLife };
+  window.__boardShuttle = () => {
+    const s = campusLife.shuttles?.[0];
+    return s ? player.boardShuttle(s) : false;
+  };
+  window.__sitBench = (idx = 0) => {
+    const b = campusLife.scenicBenches?.[idx];
+    return b ? player.sitOnBench(b) : false;
+  };
 
   const clock = new THREE.Clock();
   let elapsed = 0;
@@ -501,6 +510,9 @@ async function boot() {
     elapsed += dt;
     const inInterior = Boolean(interiors.activeId);
     player.update(dt);
+    if (player.avatar?.umbrella) {
+      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle;
+    }
     env.update(dt, player.pos, inInterior, player.avatar?.root || null);
     if (!inInterior) {
       culler.update(dt, player.pos);

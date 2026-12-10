@@ -5,11 +5,12 @@ import { QUALITY_PRESETS, INTERIORS_META } from './config.js';
  * proximity landmark guide cards, time/weather controls, quality settings, and Photo Mode.
  */
 export class UIManager {
-  constructor({ world, landmarks, player, vehicles, audio, env, renderer, camera, renderFrame, modelManager, onEnterInterior, onExitInterior, onQualityChange, onSeasonChange, perfMonitor, getAoEnabled, onToggleAo }) {
+  constructor({ world, landmarks, player, vehicles, campusLife, audio, env, renderer, camera, renderFrame, modelManager, onEnterInterior, onExitInterior, onQualityChange, onSeasonChange, perfMonitor, getAoEnabled, onToggleAo }) {
     this.world = world;
     this.landmarks = landmarks;
     this.player = player;
     this.vehicles = vehicles;
+    this.campusLife = campusLife;
     this.audio = audio;
     this.env = env;
     this.renderer = renderer;
@@ -32,6 +33,16 @@ export class UIManager {
     this.isInterior = false;
     this.fpsFrames = 0;
     this.fpsTimer = 0;
+
+    // 10-Landmark Passport Stamp State (persisted cleanly in localStorage — v27 #9!)
+    this.passportIds = ['main_gate', 'peace_plaza', 'motto_wall', 'library', 'zhengqi_plaza', 'wisdom_eye', 'runxi_lake', 'stadium', 'gym_arena', 'dorm_zone'];
+    this.collectedStamps = new Set();
+    try {
+      const raw = JSON.parse(localStorage.getItem('ncu_qianhu_stamps_v1') || '[]');
+      if (Array.isArray(raw)) raw.forEach((id) => { if (this.passportIds.includes(id)) this.collectedStamps.add(id); });
+    } catch {}
+    this._nearShuttle = null;
+    this._nearBench = null;
 
     // Pre-render static campus map backdrops once: clean pins for minimap, full labeled map for modal
     this.mapBounds = { minX: -1350, maxX: 1350, minZ: -1550, maxZ: 1550 };
@@ -157,7 +168,7 @@ export class UIManager {
 
   _bindButtons() {
     const closeAllModals = () => {
-      ['panel-env', 'panel-map', 'panel-settings'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
+      ['panel-env', 'panel-map', 'panel-settings', 'panel-passport'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
     };
 
     const togglePanel = (id) => {
@@ -167,13 +178,17 @@ export class UIManager {
       if (wasHidden) {
         el.classList.remove('hidden');
         if (id === 'panel-map') this._drawBigMap();
+        if (id === 'panel-passport') this._renderPassportModal();
       }
     };
 
     document.getElementById('btn-minimap').onclick = () => togglePanel('panel-map');
     document.getElementById('btn-teleport').onclick = () => togglePanel('panel-map');
+    document.getElementById('btn-passport').onclick = () => togglePanel('panel-passport');
     document.getElementById('btn-env').onclick = () => togglePanel('panel-env');
     document.getElementById('btn-settings').onclick = () => togglePanel('panel-settings');
+    document.getElementById('btn-export-postcard').onclick = () => this._exportPostcard();
+    this._syncPassportBadge();
 
     document.querySelectorAll('[data-close]').forEach((btn) => {
       btn.onclick = () => document.getElementById(btn.dataset.close)?.classList.add('hidden');
@@ -193,14 +208,25 @@ export class UIManager {
     }
     syncViewBtn();
 
-    // Sports car enter/exit buttons (desktop & mobile)
-    const toggleCar = () => {
-      if (this.vehicles) this.vehicles.tryToggleEnterExit(this.player, this.isInterior);
+    // Campus Shuttle Ride & Scenic Bench Sit toggles (v27 #7 & #8!)
+    const toggleShuttle = () => {
+      if (this.isInterior || this.player.photoMode) return;
+      if (this.player.ridingShuttle) {
+        this.player.exitShuttle();
+      } else if (this._nearShuttle?.shuttle) {
+        this.player.boardShuttle(this._nearShuttle.shuttle);
+      }
     };
-    const carPrompt = document.getElementById('car-prompt');
-    if (carPrompt) carPrompt.onclick = toggleCar;
-    const btnCar = document.getElementById('btn-car');
-    if (btnCar) btnCar.onclick = toggleCar;
+    const toggleBenchSit = () => {
+      if (this.isInterior || this.player.photoMode || this.player.ridingShuttle) return;
+      if (this.player.sittingBench) {
+        this.player.standUp();
+      } else if (this._nearBench) {
+        this.player.sitOnBench(this._nearBench);
+      }
+    };
+    document.getElementById('shuttle-prompt')?.addEventListener('click', toggleShuttle);
+    document.getElementById('sit-prompt')?.addEventListener('click', toggleBenchSit);
 
     // Time slider & presets
     const timeSlider = document.getElementById('slider-time');
@@ -420,14 +446,14 @@ export class UIManager {
         this.onEnterInterior(this.activeLandmark.interiorId, this.activeLandmark);
       }
       else if (e.code === 'KeyF' && !this.player.photoMode && !this.isInterior) {
-        toggleCar();
+        toggleShuttle();
+      }
+      else if (e.code === 'KeyR' && !this.player.photoMode && !this.isInterior) {
+        toggleBenchSit();
       }
       else if (e.code === 'KeyV' && !this.player.photoMode && !this.isInterior) {
         this.player.toggleMode();
         syncViewBtn();
-      }
-      else if (e.code === 'KeyH' && this.vehicles?.isDriving) {
-        this.audio?.playHorn?.();
       }
     });
   }
@@ -634,20 +660,158 @@ export class UIManager {
     document.querySelectorAll('[data-season]').forEach((b) => b.classList.toggle('active', b.dataset.season === season));
   }
 
+  _syncPassportBadge() {
+    const n = this.collectedStamps.size;
+    const lbl = document.getElementById('passport-lbl');
+    if (lbl) lbl.textContent = `打卡 ${n}/${this.passportIds.length}`;
+    const cnt = document.getElementById('passport-count');
+    if (cnt) cnt.textContent = `${n}/${this.passportIds.length}`;
+  }
+
+  _unlockStamp(lm) {
+    if (!lm || !this.passportIds.includes(lm.id) || this.collectedStamps.has(lm.id)) return;
+    this.collectedStamps.add(lm.id);
+    try { localStorage.setItem('ncu_qianhu_stamps_v1', JSON.stringify([...this.collectedStamps])); } catch {}
+    this._syncPassportBadge();
+    const toast = document.getElementById('stamp-toast');
+    if (toast) {
+      toast.textContent = `🏅 已点亮「${lm.name.split('（')[0]}」校徽印章 (${this.collectedStamps.size}/${this.passportIds.length})`;
+      toast.classList.remove('hidden');
+      clearTimeout(this._stampTimer);
+      this._stampTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+  }
+
+  _renderPassportModal() {
+    const grid = document.getElementById('passport-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    this._syncPassportBadge();
+    for (const id of this.passportIds) {
+      const lm = this.landmarks.find((l) => l.id === id);
+      if (!lm) continue;
+      const done = this.collectedStamps.has(id);
+      const btn = document.createElement('button');
+      btn.className = `stamp-card${done ? ' collected' : ''}`;
+      btn.innerHTML = `
+        <div>
+          <div class="stamp-name">${lm.name.split('（')[0]}</div>
+          <div class="stamp-sub">${done ? '已打卡 · 点击重游' : '未打卡 · 点击前往'}</div>
+        </div>
+        <span class="stamp-seal">${done ? '✓ 已盖章' : '未解锁'}</span>
+      `;
+      btn.onclick = () => {
+        if (this.isInterior) this.onExitInterior();
+        this.player.teleport(lm.spawn.x, lm.spawn.z, lm.spawn.yaw, undefined, -0.04);
+        document.getElementById('panel-passport')?.classList.add('hidden');
+      };
+      grid.appendChild(btn);
+    }
+  }
+
+  _exportPostcard() {
+    this.renderFrame();
+    const src = this.renderer.domElement;
+    const W = 1280, H = 900;
+    const out = document.createElement('canvas');
+    out.width = W; out.height = H;
+    const ctx = out.getContext('2d');
+    // Archival warm ivory postcard paper
+    ctx.fillStyle = '#faf7f0';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(127, 29, 29, 0.24)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(18, 18, W - 36, H - 36);
+
+    // Live 3D campus photograph framed cleanly in top portion (1200x600)
+    const photoX = 40, photoY = 38, photoW = 1200, photoH = 590;
+    const srcAspect = src.width / Math.max(1, src.height);
+    const dstAspect = photoW / photoH;
+    let sx = 0, sy = 0, sw = src.width, sh = src.height;
+    if (srcAspect > dstAspect) { sw = src.height * dstAspect; sx = (src.width - sw) * 0.5; }
+    else { sh = src.width / dstAspect; sy = (src.height - sh) * 0.5; }
+    ctx.drawImage(src, sx, sy, sw, sh, photoX, photoY, photoW, photoH);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(photoX, photoY, photoW, photoH);
+
+    // Title & motto header below photo
+    ctx.fillStyle = '#7f1d1d';
+    ctx.font = '800 34px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText('南昌大学 · 前湖校区 云游打卡明信片', 46, 682);
+    ctx.fillStyle = '#475569';
+    ctx.font = '500 17px "PingFang SC", "Microsoft YaHei", sans-serif';
+    const dStr = new Date().toISOString().slice(0, 10);
+    ctx.fillText(`格物致新 · 厚德泽人    |    打卡进度 ${this.collectedStamps.size}/${this.passportIds.length}    |    ${dStr}`, 46, 716);
+
+    // Red-gold NCU 1921 commemorative wax seal on bottom right
+    ctx.save();
+    ctx.translate(1168, 704);
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#fef3c7';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 15px "PingFang SC", sans-serif';
+    ctx.fillText('南昌大学', 0, -10);
+    ctx.font = '700 18px serif';
+    ctx.fillText('1921', 0, 12);
+    ctx.restore();
+
+    // 10-landmark stamp strip along bottom!
+    const pillW = 104, pillH = 54, gap = 14;
+    this.passportIds.forEach((id, idx) => {
+      const lm = this.landmarks.find((l) => l.id === id);
+      const label = (lm?.name || id).split('（')[0].slice(0, 5);
+      const done = this.collectedStamps.has(id);
+      const px = 46 + idx * (pillW + gap);
+      const py = 788;
+      ctx.fillStyle = done ? '#fef2f2' : '#f1f5f9';
+      ctx.strokeStyle = done ? '#dc2626' : '#cbd5e1';
+      ctx.lineWidth = done ? 2.5 : 1.5;
+      ctx.fillRect(px, py, pillW, pillH);
+      ctx.strokeRect(px, py, pillW, pillH);
+      ctx.fillStyle = done ? '#991b1b' : '#94a3b8';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `${done ? '700' : '500'} 14px "PingFang SC", sans-serif`;
+      ctx.fillText(label, px + pillW * 0.5, py + 20);
+      ctx.font = '600 11px sans-serif';
+      ctx.fillText(done ? '★ 已打卡' : '待探索', px + pillW * 0.5, py + 40);
+    });
+
+    const link = document.createElement('a');
+    link.download = `NCU-Qianhu-Postcard-${dStr}.png`;
+    link.href = out.toDataURL('image/png');
+    link.click();
+    const toast = document.getElementById('photo-toast');
+    if (toast) {
+      toast.textContent = '明信片已保存';
+      toast.classList.remove('hidden');
+      clearTimeout(this._toastTimer);
+      this._toastTimer = setTimeout(() => { toast.classList.add('hidden'); toast.textContent = '照片已保存'; }, 2000);
+    }
+  }
+
   setInteriorState(interiorId) {
     this.isInterior = Boolean(interiorId);
     const banner = document.getElementById('interior-banner');
     const guide = document.getElementById('guide-card');
     const radar = document.querySelector('.radar-dock');
+    const compass = document.getElementById('compass-bar');
     if (interiorId) {
       document.getElementById('interior-name').textContent = INTERIORS_META[interiorId]?.name || '室内场景';
       banner.classList.remove('hidden');
       guide.classList.add('hidden');
       document.getElementById('door-prompt')?.classList.add('hidden');
+      document.getElementById('shuttle-prompt')?.classList.add('hidden');
+      document.getElementById('sit-prompt')?.classList.add('hidden');
       radar?.classList.add('hidden');
+      compass?.classList.add('hidden');
     } else {
       banner.classList.add('hidden');
       radar?.classList.remove('hidden');
+      compass?.classList.remove('hidden');
     }
   }
 
@@ -659,6 +823,10 @@ export class UIManager {
         mm,
         mmCtx: mm ? mm.getContext('2d') : null,
         doorBtn: document.getElementById('door-prompt'),
+        shuttleBtn: document.getElementById('shuttle-prompt'),
+        sitBtn: document.getElementById('sit-prompt'),
+        compassDir: document.getElementById('compass-dir'),
+        compassTarget: document.getElementById('compass-target'),
         carBtn: document.getElementById('car-prompt'),
         mobileCarBtn: document.getElementById('btn-car'),
         speedoHud: document.getElementById('speedo-hud'),
@@ -785,13 +953,69 @@ export class UIManager {
       this._lastCarVis = false;
     }
 
-    // Proximity landmark detection: sleek GTA cinematic zone banner (zero opening card clutter!)
+    // Proximity landmark detection, auto-stamp passport, campus shuttle/bench prompts & top navigation compass!
     if (!this.isInterior && !this.player.photoMode) {
       let nearest = null;
       let bestDist = Infinity;
+      let nearestTarget = null;
+      let nearestTargetDist = Infinity;
       for (const lm of this.landmarks) {
         const d = Math.hypot(this.player.pos.x - lm.x, this.player.pos.z - lm.z);
         if (d < lm.radius && d < bestDist) { nearest = lm; bestDist = d; }
+        if (d > 24 && d < nearestTargetDist && (!this.collectedStamps.has(lm.id) || this.collectedStamps.size >= this.passportIds.length)) {
+          nearestTargetDist = d;
+          nearestTarget = lm;
+        }
+      }
+      if (nearest) this._unlockStamp(nearest);
+
+      // Top Navigation Compass update
+      const { compassDir, compassTarget, shuttleBtn, sitBtn } = this._dom;
+      if (compassDir && compassTarget) {
+        const dirs = ['北', '西北', '西', '西南', '南', '东南', '东', '东北'];
+        const normYaw = ((this.player.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const dirIdx = Math.round(normYaw / (Math.PI / 4)) % 8;
+        compassDir.textContent = dirs[dirIdx];
+        if (this.player.ridingShuttle) {
+          compassTarget.textContent = `🚌 正在乘坐校园小白车（${this.player.ridingShuttle.routeName}）`;
+        } else if (this.player.sittingBench) {
+          compassTarget.textContent = `🪑 正在「${this.player.sittingBench.name}」休憩观景`;
+        } else if (nearestTarget) {
+          const bearing = Math.atan2(-(nearestTarget.x - this.player.pos.x), -(nearestTarget.z - this.player.pos.z));
+          let rel = ((bearing - this.player.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+          if (rel < -Math.PI) rel += Math.PI * 2;
+          const arrows = ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗'];
+          const aIdx = (Math.round(rel / (Math.PI / 4)) + 8) % 8;
+          compassTarget.textContent = `距 ${nearestTarget.name.split('（')[0]} ${Math.round(nearestTargetDist)}m ${arrows[aIdx]}`;
+        }
+      }
+
+      // Rideable Campus Shuttle & Scenic Bench contextual pills
+      const riding = Boolean(this.player.ridingShuttle);
+      const sitting = Boolean(this.player.sittingBench);
+      this._nearShuttle = (!riding && !sitting && this.campusLife)
+        ? this.campusLife.findNearestShuttleOrStop(this.player.pos.x, this.player.pos.z)
+        : null;
+      this._nearBench = (!riding && !sitting && !this._nearShuttle && this.campusLife)
+        ? this.campusLife.findNearestBench(this.player.pos.x, this.player.pos.z)
+        : null;
+      if (shuttleBtn) {
+        const showSh = riding || Boolean(this._nearShuttle);
+        shuttleBtn.classList.toggle('hidden', !showSh);
+        if (showSh) {
+          shuttleBtn.textContent = riding
+            ? '🚶 按 F 下车步行（正在环校观光）'
+            : `🚌 按 F 搭乘校园小白车（${this._nearShuttle.label}）`;
+        }
+      }
+      if (sitBtn) {
+        const showSit = sitting || Boolean(this._nearBench);
+        sitBtn.classList.toggle('hidden', !showSit);
+        if (showSit) {
+          sitBtn.textContent = sitting
+            ? '🚶 按 R 起身漫步'
+            : `🪑 按 R 坐下看风景（${this._nearBench.name}）`;
+        }
       }
       if (nearest !== this.activeLandmark) {
         this.activeLandmark = nearest;

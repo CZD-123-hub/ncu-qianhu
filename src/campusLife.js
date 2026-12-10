@@ -17,15 +17,60 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
   root.name = 'campus-life';
 
   const shuttles = _buildShuttleBuses(root, world.roads || [], terrain, env);
-  _buildBusStopsAndWayfinding(root, terrain, textures, propLib);
+  const busStops = _buildBusStopsAndWayfinding(root, terrain, textures, propLib);
   _buildCampusBikesAndScooters(root, terrain, physics, quality);
   const bannerAnim = _buildCampusLifeStructures(root, terrain, textures, env, physics);
   const laundryAnim = _buildDormLaundryAndStreetMicroProps(root, terrain, textures, env, physics, quality);
   const wildlife = _buildSwansAndBirds(root);
   _buildFlowerbeds(root, terrain, textures, propLib);
 
+  // Curated scenic benches & Runxi Pavilion Meirenkao for "🪑 坐下看风景" interaction (v27 #8!)
+  const scenicBenches = [
+    { name: '润溪湖八角亭美人靠', x: 386.6, z: -1218.0, yaw: Math.PI / 2, yOff: 0.56 },
+    { name: '润溪湖栈道湖畔长椅', x: 376.5, z: -1215.5, yaw: -1.1, yOff: 0.0 },
+    { name: '世纪广场图书馆观景椅', x: -72.0, z: -245.5, yaw: Math.PI, yOff: 0.0 },
+    { name: '校训文化墙广场长椅', x: 40.0, z: -272.0, yaw: 0.0, yOff: 0.0 },
+    { name: '和平女神广场喷泉椅', x: 174.0, z: -252.0, yaw: -0.75, yOff: 0.0 },
+    { name: '正气广场水池观景椅', x: 465.0, z: -522.0, yaw: -0.7, yOff: 0.0 },
+    { name: '智慧之眼临湖长椅', x: 288.0, z: -962.0, yaw: 0.0, yOff: 0.0 },
+  ].map((b) => ({ ...b, y: terrain.getWalkHeight(b.x, b.z) + b.yOff }));
+
+  const findNearestShuttleOrStop = (px, pz) => {
+    let bestShuttle = null;
+    let bestDist = Infinity;
+    for (const s of shuttles) {
+      const d = Math.hypot(s.pos.x - px, s.pos.z - pz);
+      if (d < bestDist) { bestDist = d; bestShuttle = s; }
+    }
+    if (bestShuttle && bestDist <= 9.5) {
+      return { shuttle: bestShuttle, dist: bestDist, atStop: false, label: bestShuttle.routeName };
+    }
+    for (const st of busStops) {
+      const d = Math.hypot(st.x - px, st.z - pz);
+      if (d <= 8.0 && bestShuttle) {
+        return { shuttle: bestShuttle, dist: d, atStop: true, label: st.name };
+      }
+    }
+    return null;
+  };
+
+  const findNearestBench = (px, pz) => {
+    let best = null;
+    let bestDist = 3.2;
+    for (const b of scenicBenches) {
+      const d = Math.hypot(b.x - px, b.z - pz);
+      if (d < bestDist) { bestDist = d; best = b; }
+    }
+    return best;
+  };
+
   return {
     root,
+    shuttles,
+    busStops,
+    scenicBenches,
+    findNearestShuttleOrStop,
+    findNearestBench,
     update(dt, elapsed) {
       for (const s of shuttles) s.update(dt);
       wildlife.update(dt, elapsed);
@@ -216,6 +261,7 @@ function _buildShuttleBuses(root, roads, terrain, env) {
   }
 
   const runners = [];
+  const routeNames = ['五四大道观光线', '寅恪路湖畔线', '中轴校园环线'];
   const configs = [
     { rIdx: 0, startFrac: 0.15, dir: 1, speed: 7.4 },
     { rIdx: 0, startFrac: 0.58, dir: -1, speed: 7.1 },
@@ -224,13 +270,29 @@ function _buildShuttleBuses(root, roads, terrain, env) {
     { rIdx: routes.length - 1, startFrac: 0.45, dir: 1, speed: 6.2 },
   ];
 
-  for (const cfg of configs) {
+  configs.forEach((cfg, idx) => {
     const sampler = makePathSampler(routes[cfg.rIdx]);
     const { g, wheels } = makeShuttleMesh();
     root.add(g);
     let dist = sampler.total * cfg.startFrac;
     let dir = cfg.dir;
-    runners.push({
+    const routeName = routeNames[cfg.rIdx] || '校园观光环线';
+    const runner = {
+      id: `shuttle_${idx}`,
+      routeName,
+      group: g,
+      pos: g.position,
+      getSeatPose() {
+        const rot = g.rotation.y;
+        const sin = Math.sin(rot), cos = Math.cos(rot);
+        // Passenger sits cleanly on the middle right sightseeing bench (local x=0.38, z=-0.35), facing forward along shuttle heading!
+        const lx = 0.36, lz = -0.35;
+        const wx = g.position.x + lx * cos + lz * sin;
+        const wz = g.position.z - lx * sin + lz * cos;
+        const ex = g.position.x + 2.15 * cos;
+        const ez = g.position.z - 2.15 * sin;
+        return { x: wx, y: g.position.y + 0.38, z: wz, yaw: rot + Math.PI, exitX: ex, exitZ: ez };
+      },
       update(dt) {
         dist += dir * cfg.speed * dt;
         if (dist >= sampler.total) { dist = sampler.total; dir = -1; }
@@ -245,8 +307,10 @@ function _buildShuttleBuses(root, roads, terrain, env) {
         g.rotation.y = Math.atan2(fx, fz);
         for (const w of wheels) w.rotation.x += cfg.speed * dt * 2.5;
       },
-    });
-  }
+    };
+    runner.update(0.016);
+    runners.push(runner);
+  });
   return runners;
 }
 
@@ -333,6 +397,7 @@ function _buildBusStopsAndWayfinding(root, terrain, textures, propLib) {
     g.add(body, face, faceB);
     root.add(g);
   }
+  return stops;
 }
 
 function _buildSwansAndBirds(root) {

@@ -36,10 +36,18 @@
         </button>
       </div>
 
+      <!-- Minimalist Top Navigation Compass & Nearest Landmark Beacon (v27 #9!) -->
+      <div id="compass-bar" class="compass-bar">
+        <span id="compass-dir" class="compass-dir">北</span>
+        <span class="compass-sep">|</span>
+        <span id="compass-target" class="compass-target">距 和平女神广场 195m ↗</span>
+      </div>
+
       <div class="top-right">
         <button id="btn-view" class="hud-pill" title="切换第三人称/第一人称 (V)"><span>🎥</span><span class="lbl" id="view-lbl">第三人称</span></button>
         <button id="btn-teleport" class="hud-pill" title="传送与地图"><span>🗺️</span><span class="lbl">导览</span></button>
-        <button id="btn-env" class="hud-pill" title="昼夜与天气"><span>☀️</span><span class="lbl">天气</span></button>
+        <button id="btn-passport" class="hud-pill" title="前湖 10 大地标打卡集章"><span>🏅</span><span class="lbl" id="passport-lbl">打卡 0/10</span></button>
+        <button id="btn-env" class="hud-pill" title="昼夜、天气与四季"><span>☀️</span><span class="lbl">天气</span></button>
         <button id="btn-photo" class="hud-pill" title="拍照模式 (P)"><span>📷</span><span class="lbl">拍照</span></button>
         <button id="btn-audio" class="hud-pill icon-only" title="开关校园环境与脚步音效">🔇</button>
         <button id="btn-settings" class="hud-pill icon-only" title="画质与帮助">⚙️</button>
@@ -57,8 +65,11 @@
         <button id="btn-exit-interior" class="btn-accent">🚪 走出建筑</button>
       </div>
 
-      <!-- Persistent Doorway Action Pill -->
+      <!-- Persistent Context Action Pills (Doorway / Campus Shuttle / Scenic Bench) -->
       <button id="door-prompt" class="door-prompt hidden">🚪 进入室内参观</button>
+      <button id="shuttle-prompt" class="door-prompt shuttle-prompt hidden">🚌 按 F 搭乘校园小白车</button>
+      <button id="sit-prompt" class="door-prompt sit-prompt hidden">🪑 按 R 坐下看风景</button>
+      <div id="stamp-toast" class="stamp-toast hidden">🏅 已打卡新地标！</div>
 
       <!-- Proximity Landmark / Door Card -->
       <div id="guide-card" class="guide-card hidden">
@@ -91,7 +102,7 @@
 
       <!-- Desktop Pointer Lock Hint -->
       <div id="desktop-hint" class="desktop-hint hidden">
-        移动鼠标转视角 · WASD 行走 · Shift 奔跑 · Space 跳跃 · V 切换第一/第三人称 · P 拍照 · M 地图
+        移动鼠标转视角 · WASD 行走 · Shift 奔跑 · Space 跳跃 · F 乘小白车 · R 坐长椅 · V 切换视角 · P 拍照 · M 地图
       </div>
     </div>
 
@@ -144,6 +155,18 @@
           <div class="big-map-tip">点击地图任意位置或右侧地标即可直接传送</div>
         </div>
         <div class="landmark-list" id="landmark-list"></div>
+      </div>
+    </div>
+
+    <!-- 10-Landmark Passport Stamp Modal (v27 #9!) -->
+    <div id="panel-passport" class="modal-sheet hidden">
+      <div class="sheet-head">
+        <h3>🏅 前湖十大标志地标 · 打卡集章 (<span id="passport-count">0/10</span>)</h3>
+        <button class="sheet-close" data-close="panel-passport">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div id="passport-grid" class="passport-grid"></div>
+        <button id="btn-export-postcard" class="btn-accent" style="width:100%;margin-top:12px;padding:10px 14px;font-size:13px">🖼️ 生成「南昌大学 · 前湖云游」打卡明信片</button>
       </div>
     </div>
 
