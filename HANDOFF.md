@@ -1,4 +1,4 @@
-# 工作交接文档（v28.2 全栈写实、零 WASM 极速首屏、乘坐小白车/打卡明信片与 14 视角 CI 门禁里程碑）
+# 工作交接文档（v28.3 全屏电影级加载页、全栈写实、零 WASM 极速首屏与 14 视角 CI 门禁里程碑）
 
 ## 1. 项目概况
 
@@ -11,7 +11,10 @@
   - 桌面均衡档（`medium`）：正校门 **349 DC / 73.6 万面**、图书馆夜景 **297 DC**、润溪湖夜景含反射 **165–252 DC / 67–81 万面**、综合体育馆 **185–313 DC / 30–46 万面**、小白车观光 **249 DC / 66.6 万面**、图书馆室内 **235 DC / 34.2 万面（30 FPS）**；
   - 移动端省电档（`quality=low`）：512px 自动显存降采样 + 精简外景道具，图书馆全景降至 **39.2 万面**（较均衡档直降 71%）。
 
-### 本轮 v25.0 – v28.2（全栈写实、首屏提速、沉浸互动与 CI 门禁）核心交付亮点
+### 本轮 v25.0 – v28.3（全屏加载页重制、全栈写实、首屏提速、沉浸互动与 CI 门禁）核心交付亮点
+- **v28.3（全屏电影级画报启动页 — [public/splash-hero.webp](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/public/splash-hero.webp)、[index.html](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/index.html)、[src/style.css](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/style.css)、[src/main.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/main.js)）**：
+  - 彻底淘汰旧版纯蓝底+居中灰盒加载卡片，升级为 100vw×100vh 满屏黄金时刻前湖实景视觉主图（`1600×900` WebP 仅 123 KB，`preload` 高优直出）配合 20s 电影级 Ken Burns 缓推镜；
+  - 顶部采用线性金边校门 SVG 徽章、`NANCHANG UNIVERSITY · EST. 1921` 眉标与毛玻璃动态状态胶囊；底部改为无框画报排版，左侧呈现「格物致新 · 厚德泽人」红金细线校训、大号标题与自适应桌面/手机双版本轮播导览提示，右侧以超细等宽大数字实时呈现百分比进度，底边贯通 3.5px 南大红→流金发光进度条（支持 `?previewSplash=1` 无阻塞预览校验）。
 - **v25.0（画质精修与电影级夜景 — [src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)、[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[src/facadeGen.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/facadeGen.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)、[src/aoBaker.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/aoBaker.js)）**：
   - 核心香樟/银杏新增分叉上枝与片段球面法线包裹（平滑过渡去除十字叶卡生硬折痕），高空云升级为半球双层视差体积云穹顶（低积云+高卷云+太阳银边散射）并加柔光太阳光晕；
   - 夜景重制：`aoBaker` 自动保护所有注册灯具/建筑夜景材质不克隆脱离；21 层图书馆点亮顶冠/裙楼金光灯带、全楼暖色自习室窗格与柱廊暖光洗墙；润溪湖八角亭点亮飞檐金环灯带、四角暖光灯笼与栈道暖光斑；全校 445 栋建筑夜晚按楼层与开间哈希呈现随机熄灯/暖黄台灯/冷白教室光与窗帘剪影；菜鸟驿站/丰巢柜夜间自发光；

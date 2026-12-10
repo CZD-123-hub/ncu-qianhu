@@ -3,23 +3,75 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#0a101d" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preload" as="image" href="./splash-hero.webp" fetchpriority="high" />
   <title>南昌大学 · 前湖校区 3D 漫游</title>
 </head>
 <body>
   <div id="app">
     <canvas id="game-canvas"></canvas>
 
-    <!-- Loading Overlay -->
-    <div id="loading-screen">
-      <div class="loading-card">
-        <div class="loading-badge">NANCHANG UNIVERSITY</div>
-        <h1>南昌大学 · 前湖校区</h1>
-        <p class="loading-sub">4260 亩实景布局 3D 校园漫游</p>
-        <div class="progress-track"><div id="loading-bar" class="progress-fill"></div></div>
-        <div id="loading-text" class="loading-text">正在加载地形与校园数据…</div>
-        <div class="loading-tips">手机：摇杆行走 · 滑动看视角 · 右侧奔跑/跳跃 &nbsp;|&nbsp; 电脑：移动鼠标转视角 · WASD 行走 · Shift 奔跑 · Space 跳跃 · V 切换视角</div>
+    <!-- Full-Bleed Cinema Editorial Splash Screen (v28.3) -->
+    <div id="loading-screen" class="splash-screen">
+      <img class="splash-bg" src="./splash-hero.webp" alt="" decoding="async" fetchpriority="high" />
+      <div class="splash-scrim" aria-hidden="true"></div>
+      <div class="splash-frame" aria-hidden="true"></div>
+
+      <div class="splash-content">
+        <header class="splash-top">
+          <div class="splash-crest">
+            <span class="splash-emblem" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="20" cy="20" r="18.2" stroke="url(#ncuGold)" stroke-width="1.2" stroke-opacity="0.92" />
+                <circle cx="20" cy="20" r="14.6" stroke="url(#ncuGold)" stroke-width="0.65" stroke-dasharray="2 2.4" stroke-opacity="0.58" />
+                <path d="M9.5 26.5H30.5M12 26.5V19.2C12 16.4 15.6 14.3 20 14.3C24.4 14.3 28 16.4 28 19.2V26.5" stroke="#FAF0DC" stroke-width="1.45" stroke-linecap="round" />
+                <path d="M15.8 26.5V20.8C15.8 19.1 17.7 17.8 20 17.8C22.3 17.8 24.2 19.1 24.2 20.8V26.5" stroke="#EAB866" stroke-width="1.15" stroke-linecap="round" />
+                <path d="M20 9.6V13.8" stroke="#EAB866" stroke-width="1.25" stroke-linecap="round" />
+                <defs>
+                  <linearGradient id="ncuGold" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FCE7B2" />
+                    <stop offset="0.55" stop-color="#D99E4E" />
+                    <stop offset="1" stop-color="#B91C1C" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </span>
+            <div class="splash-crest-text">
+              <div class="splash-en">NANCHANG UNIVERSITY &middot; EST. 1921</div>
+              <div class="splash-meta">前湖校区 &middot; 4260 亩实景 3D 校园漫游</div>
+            </div>
+          </div>
+
+          <div class="splash-status-pill" id="splash-status-pill">
+            <span class="splash-dot"></span>
+            <span id="splash-pill-label">3D 实景构建中</span>
+          </div>
+        </header>
+
+        <footer class="splash-dock">
+          <div class="splash-brand">
+            <div class="splash-motto-row">
+              <span class="splash-dash" aria-hidden="true"></span>
+              <span class="splash-motto">格物致新 &middot; 厚德泽人</span>
+            </div>
+            <h1 class="splash-title">南昌大学 &middot; 前湖校区</h1>
+            <p id="loading-tip" class="splash-tip">漫步正校门、21 层前湖图书馆与润溪湖，步入 5 座实景室内空间</p>
+          </div>
+
+          <div class="splash-telemetry">
+            <div class="splash-pct-row">
+              <span id="loading-pct" class="splash-pct">08</span><span class="splash-pct-unit">%</span>
+            </div>
+            <div id="loading-text" class="splash-stage">正在初始化前湖校园场景…</div>
+            <div class="splash-controls splash-controls-desktop">WASD 行走 &middot; 鼠标观景 &middot; F 乘小白车 &middot; R 坐长椅 &middot; P 拍照</div>
+            <div class="splash-controls splash-controls-mobile">左摇杆漫步 &middot; 滑屏环顾 &middot; 轻触打卡与拍照</div>
+          </div>
+        </footer>
+      </div>
+
+      <div class="splash-progress-track">
+        <div id="loading-bar" class="splash-progress-fill"></div>
       </div>
     </div>
 

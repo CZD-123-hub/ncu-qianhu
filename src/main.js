@@ -26,11 +26,53 @@ import { bakeArchitecturalVertexAO } from './aoBaker.js';
 import { installPhotorealAtmosphereShader } from './photoRealShader.js';
 import { PerfMonitor } from './perfHud.js';
 
+const SPLASH_TIPS_DESKTOP = [
+  '漫步正校门、21 层前湖图书馆与润溪湖，步入 5 座实景室内空间',
+  '靠近校园小白车或站台按 F 乘坐，360° 环游 4260 亩前湖校园',
+  '支持春樱、盛夏、深秋金杏、暖冬四季切换与雨天自动撑伞漫步',
+  '右上角可开启 10 大地标打卡集章，按 P 导出胶片感校园明信片',
+];
+const SPLASH_TIPS_MOBILE = [
+  '漫步正校门、21 层前湖图书馆与润溪湖，步入 5 座实景室内空间',
+  '靠近校园小白车或站台轻触上车，360° 环游 4260 亩前湖校园',
+  '支持春樱、盛夏、深秋金杏、暖冬四季切换与雨天自动撑伞漫步',
+  '右上角可开启 10 大地标打卡集章，一键导出胶片感校园明信片',
+];
+let splashTipTimer = null;
+function startSplashTips() {
+  const tipEl = document.getElementById('loading-tip');
+  if (!tipEl || splashTipTimer) return;
+  const isCompactTouch = window.matchMedia?.('(max-width: 720px), (hover: none) and (pointer: coarse)').matches;
+  const tips = isCompactTouch ? SPLASH_TIPS_MOBILE : SPLASH_TIPS_DESKTOP;
+  let idx = 0;
+  splashTipTimer = setInterval(() => {
+    if (!document.getElementById('loading-screen')) {
+      stopSplashTips();
+      return;
+    }
+    idx = (idx + 1) % tips.length;
+    tipEl.classList.add('is-swapping');
+    setTimeout(() => {
+      tipEl.textContent = tips[idx];
+      tipEl.classList.remove('is-swapping');
+    }, 280);
+  }, 2800);
+}
+function stopSplashTips() {
+  if (splashTipTimer) {
+    clearInterval(splashTipTimer);
+    splashTipTimer = null;
+  }
+}
+
 const setProgress = (pct, msg) => {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
   const bar = document.getElementById('loading-bar');
   const txt = document.getElementById('loading-text');
-  if (bar) bar.style.width = `${pct}%`;
+  const pctEl = document.getElementById('loading-pct');
+  if (bar) bar.style.width = `${clamped}%`;
   if (txt) txt.textContent = msg;
+  if (pctEl) pctEl.textContent = clamped < 10 ? `0${clamped}` : String(clamped);
 };
 
 async function fadeTransition(fn) {
@@ -43,8 +85,13 @@ async function fadeTransition(fn) {
 }
 
 async function boot() {
-  installPhotorealAtmosphereShader();
+  startSplashTips();
   const params = new URLSearchParams(window.location.search);
+  if (params.get('previewSplash') === '1') {
+    setProgress(68, '正在构建前湖图书馆、润溪湖与实景校园建筑…');
+    return;
+  }
+  installPhotorealAtmosphereShader();
   const qParam = params.get('quality');
   let quality = (qParam && QUALITY_PRESETS[qParam]) ? QUALITY_PRESETS[qParam] : detectQuality();
   const cleanMode = params.get('clean') === '1';
@@ -478,16 +525,19 @@ async function boot() {
   });
 
   setProgress(100, '欢迎来到南昌大学前湖校区！');
+  const pillLabel = document.getElementById('splash-pill-label');
+  if (pillLabel) pillLabel.textContent = '已就绪';
   if (!cleanMode) {
     document.getElementById('hud').classList.remove('hidden');
   }
   setTimeout(() => {
+    stopSplashTips();
     const ls = document.getElementById('loading-screen');
     if (ls) {
       ls.classList.add('fade-out');
-      setTimeout(() => ls.remove(), 480);
+      setTimeout(() => ls.remove(), 580);
     }
-  }, 200);
+  }, 220);
 
   if (params.get('debug') === '1') perfMonitor.setDebugVisible(true);
   const benchParam = params.get('bench');
@@ -595,6 +645,11 @@ async function boot() {
 
 boot().catch((err) => {
   console.error(err);
+  stopSplashTips();
+  const ls = document.getElementById('loading-screen');
+  if (ls) ls.classList.add('is-error');
+  const pillLabel = document.getElementById('splash-pill-label');
+  if (pillLabel) pillLabel.textContent = '加载中断';
   const reason = err?.message || (err?.target?.src ? `资源加载失败 (${err.target.src})` : (err?.type ? `网络资源中断 (${err.type})` : String(err || '未知错误')));
   setProgress(100, `加载失败：${reason}（请刷新重试）`);
 });
