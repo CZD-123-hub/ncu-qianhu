@@ -24,6 +24,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   const root = new THREE.Group();
   root.name = 'campus-landmarks';
   const animators = [];
+  const autoDoors = [];
+  const _doorWorldTmp = new THREE.Vector3();
   const byId = Object.fromEntries(landmarks.map((l) => [l.id, l]));
 
   // Coordinate-exact walkable deck & collider helpers for rotated landmarks (ZERO floor-sinking or wall-clipping!)
@@ -143,24 +145,25 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     return lobbyMatCache.get(key);
   };
   const welcomeMatMeshMat = new THREE.MeshStandardMaterial({ color: '#242930', roughness: 0.96, metalness: 0.02 });
+  const slidingGlassMat = new THREE.MeshStandardMaterial({
+    color: '#9ec5e6', transparent: true, opacity: 0.24, roughness: 0.06, metalness: 0.18, envMapIntensity: 1.5, depthWrite: false,
+  });
 
-  // Realistic recessed dark-anodized architectural automatic sliding glass vestibule with 3D illuminated lobby parallax (v19)!
+  // Realistic recessed dark-anodized architectural automatic sliding glass vestibule with HD 3D lobby parallax
+  // AND live proximity-triggered sliding glass door leaves (v22 #1)!
   function addEntryPortal(parent, x, y, z, rotY = 0, { variant = 'library', width = 4.8, height = 3.55, bays = 2 } = {}) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = rotY;
     const hw = width * 0.5;
-    // Honed granite threshold step + ribbed dark entrance welcome mat + recessed dark vestibule cavity
     const step = new THREE.Mesh(new THREE.BoxGeometry(width + 1.4, 0.16, 2.2), darkGranite);
     step.position.set(0, 0.08, 0.45); step.receiveShadow = true;
     const matPad = new THREE.Mesh(new THREE.BoxGeometry(Math.min(width - 0.6, 4.4), 0.025, 1.35), welcomeMatMeshMat);
     matPad.position.set(0, 0.17, 0.62); matPad.receiveShadow = true;
     const recessBack = new THREE.Mesh(new THREE.BoxGeometry(width, height + 0.15, 0.35), portalRecessMat);
     recessBack.position.set(0, height * 0.5 + 0.15, -0.35);
-    // 3D Parallax illuminated lobby glass (shows warm ceiling LEDs, reception desk, turnstiles & interior depth behind reflective glass!)
     const glassDoor = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.16, height - 0.1), getLobbyParallaxMat(variant, bays));
-    glassDoor.position.set(0, height * 0.5 + 0.12, 0.02);
-    // Crisp dark-bronze anodized aluminum perimeter jambs, transom, vertical mullions, infrared sensor & brushed-steel push handles
+    glassDoor.position.set(0, height * 0.5 + 0.12, -0.06);
     const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.24, height + 0.35, 0.68), portalFrameMat);
     jambL.position.set(-hw - 0.05, height * 0.5 + 0.22, -0.05); jambL.castShadow = true;
     const jambR = new THREE.Mesh(new THREE.BoxGeometry(0.24, height + 0.35, 0.68), portalFrameMat);
@@ -169,23 +172,54 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     transom.position.set(0, height * 0.78 + 0.12, 0.05);
     const sensorBox = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.09, 0.14), portalRecessMat);
     sensorBox.position.set(0, height * 0.78 + 0.24, 0.14);
+    const sensorLedMat = new THREE.MeshBasicMaterial({ color: '#ef4444' });
+    const sensorLed = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 0.04), sensorLedMat);
+    sensorLed.position.set(0, height * 0.78 + 0.24, 0.22);
+    sensorLed.userData.noBatch = true;
     for (let m = 1; m < bays; m++) {
       const mx = -hw + (m / bays) * width;
+      if (Math.abs(mx) < 0.25) continue;
       const mull = new THREE.Mesh(new THREE.BoxGeometry(0.08, height - 0.08, 0.14), portalFrameMat);
       mull.position.set(mx, height * 0.5 + 0.12, 0.05);
       g.add(mull);
     }
-    for (const hx of [-0.22, 0.22]) {
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.88, 8), brushedSteel);
-      handle.position.set(hx, 1.38, 0.11);
-      g.add(handle);
-    }
-    // Overhanging dark-bronze architectural entrance canopy + warm recessed ceiling cove strip
+
+    const leafW = Math.min(1.38, width * 0.26);
+    const leafH = height * 0.76;
+    const makeLeaf = (side) => {
+      const lg = new THREE.Group();
+      lg.userData.noBatch = true;
+      lg.position.set(side * (leafW * 0.5 + 0.02), leafH * 0.5 + 0.16, 0.09);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.06, leafH - 0.08, 0.03), slidingGlassMat);
+      const railL = new THREE.Mesh(new THREE.BoxGeometry(0.055, leafH, 0.06), portalFrameMat);
+      railL.position.x = -leafW * 0.5 + 0.028;
+      const railR = railL.clone(); railR.position.x = leafW * 0.5 - 0.028;
+      const railT = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.06, 0.06), portalFrameMat);
+      railT.position.y = leafH * 0.5 - 0.03;
+      const railB = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.12, 0.06), portalFrameMat);
+      railB.position.y = -leafH * 0.5 + 0.06;
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.86, 8), brushedSteel);
+      handle.position.set(-side * (leafW * 0.5 - 0.18), -0.08, 0.055);
+      lg.add(pane, railL, railR, railT, railB, handle);
+      return lg;
+    };
+    const leafL = makeLeaf(-1);
+    const leafR = makeLeaf(1);
+    autoDoors.push({
+      anchor: sensorLed,
+      leafL,
+      leafR,
+      baseX: leafW * 0.5 + 0.02,
+      slideMax: Math.min(leafW * 0.88, 1.15),
+      open: 0,
+      ledMat: sensorLedMat,
+    });
+
     const canopy = new THREE.Mesh(new THREE.BoxGeometry(width + 1.15, 0.24, 1.95), portalFrameMat);
     canopy.position.set(0, height + 0.40, 0.58); canopy.castShadow = true;
     const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(width - 0.25, 0.05, 0.18), entryGlow);
     lightStrip.position.set(0, height + 0.26, 0.58);
-    g.add(step, matPad, recessBack, glassDoor, jambL, jambR, transom, sensorBox, canopy, lightStrip);
+    g.add(step, matPad, recessBack, glassDoor, jambL, jambR, transom, sensorBox, sensorLed, leafL, leafR, canopy, lightStrip);
     parent.add(g);
   }
 
@@ -2107,7 +2141,43 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         g.add(padInst);
       }
 
-      // 4. Warm Jiangnan lakeside wooden lantern bollards at boardwalk corners
+      // 4. Animated white waterline foam ripple rings hugging wooden boardwalk pilings & shoreline rocks (1 single InstancedMesh DC — v22 #3!)
+      const foamSpots = [];
+      for (const px of [-11, -5.5, 0, 5.5, 11]) for (const pz of [-5.2, 5.2]) {
+        if (terrain.getHeight(lm.x + px, lm.z + pz) < 0.05) foamSpots.push([px, pz, 0.65]);
+      }
+      for (const [rx, rz, sc] of revSpots.slice(0, 14)) {
+        foamSpots.push([rx, rz, sc * 0.92]);
+      }
+      if (foamSpots.length) {
+        const ringGeo = new THREE.RingGeometry(0.55, 0.88, 16);
+        ringGeo.rotateX(-Math.PI / 2);
+        const foamMat = new THREE.MeshBasicMaterial({
+          color: '#e8f5fa', transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide,
+        });
+        const foamInst = new THREE.InstancedMesh(ringGeo, foamMat, foamSpots.length);
+        foamInst.userData.noBatch = true;
+        const fDum = new THREE.Object3D();
+        const updateFoam = (t) => {
+          for (let i = 0; i < foamSpots.length; i++) {
+            const [fx, fz, baseS] = foamSpots[i];
+            const ph = (t * 0.55 + i * 0.37) % 1.0;
+            const sc = baseS * (0.85 + ph * 0.55);
+            fDum.position.set(fx, waterLocalY + 0.025, fz);
+            fDum.rotation.set(0, ph * 0.6, 0);
+            fDum.scale.set(sc, 1, sc);
+            fDum.updateMatrix();
+            foamInst.setMatrixAt(i, fDum.matrix);
+          }
+          foamInst.instanceMatrix.needsUpdate = true;
+          foamMat.opacity = 0.18 + Math.sin(t * 2.2) * 0.06;
+        };
+        updateFoam(0);
+        animators.push(updateFoam);
+        g.add(foamInst);
+      }
+
+      // 5. Warm Jiangnan lakeside wooden lantern bollards at boardwalk corners
       const bollardGlow = new THREE.MeshStandardMaterial({
         color: '#fff6de', emissive: new THREE.Color('#ffca72'), emissiveIntensity: 0.45, roughness: 0.25,
       });
@@ -2638,10 +2708,51 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     root.add(g);
   }
 
+  // Glowing architectural night rooftop channel signs on iconic skyline landmarks (dim satin metal by day, warm LED glow at dusk/night — v22 #5!)
+  const addNightRoofSign = (lmId, text, lx, ly, lz, w, h, rotY = 0, fg = '#ff4d45') => {
+    const lm = byId[lmId];
+    if (!lm) return;
+    const tex = makeSignTexture(text, { bg: 'transparent', fg, w: 640, h: 140, fontSize: 82, shadow: false });
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      transparent: true,
+      alphaTest: 0.12,
+      color: '#e5e7eb',
+      emissive: new THREE.Color(fg),
+      emissiveMap: tex,
+      emissiveIntensity: 0.0,
+      roughness: 0.35,
+      metalness: 0.3,
+    });
+    env.registerLampMaterial(mat);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    const gy = terrain.getHeight(lm.x, lm.z);
+    mesh.position.set(lm.x + lx, gy + ly, lm.z + lz);
+    mesh.rotation.y = rotY;
+    mesh.userData.noBatch = true;
+    root.add(mesh);
+  };
+  addNightRoofSign('wisdom_eye', '智 慧 之 眼 · 主 教 楼', 16, 23.6, -16.6, 15.5, 2.8, 0, '#ff6a45');
+  addNightRoofSign('dorm_zone', '修 贤 园 · 学生公寓', 0, 21.8, 9.6, 13.5, 2.4, 0, '#ff5247');
+  addNightRoofSign('gym_arena', '白 帆 综 合 体 育 馆', 0, 24.4, 34.0, 17.5, 2.8, 0, '#fbbf24');
+
   return {
     root,
-    update(t) {
+    update(t, playerPos = null) {
       for (const fn of animators) fn(t);
+      if (playerPos && autoDoors.length) {
+        for (let i = 0; i < autoDoors.length; i++) {
+          const d = autoDoors[i];
+          d.anchor.getWorldPosition(_doorWorldTmp);
+          const dist = Math.hypot(playerPos.x - _doorWorldTmp.x, playerPos.z - _doorWorldTmp.z);
+          const targetOpen = dist < 6.8 ? 1.0 : 0.0;
+          d.open += (targetOpen - d.open) * 0.14;
+          const off = d.baseX + d.open * d.slideMax;
+          d.leafL.position.x = -off;
+          d.leafR.position.x = off;
+          d.ledMat.color.setHex(d.open > 0.25 ? 0x22c55e : 0xef4444);
+        }
+      }
     },
   };
 }

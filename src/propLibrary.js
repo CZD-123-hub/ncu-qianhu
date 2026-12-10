@@ -9,7 +9,7 @@ const PROP_MANIFEST = {
   shrub_wide: { file: 'shrub_wide.glb', targetHeight: 1.05, envInt: 0.26, isFoliage: true },
   shrub_tall: { file: 'shrub_tall.glb', targetHeight: 1.25, envInt: 0.26, isFoliage: true },
   fern: { file: 'fern.glb', targetHeight: 0.72, envInt: 0.24, isFoliage: true },
-  lake_rock: { file: 'lake_rock.glb', targetHeight: 1.35, envInt: 0.72 },
+  lake_rock: { file: 'lake_rock.glb', targetHeight: 1.35, envInt: 0.72, wetShore: true },
   street_lamp: { file: 'street_lamp.glb', targetHeight: 5.8, envInt: 1.15 },
   plaza_bench: { file: 'plaza_bench.glb', targetWidth: 2.45, envInt: 0.9 },
   park_bench: { file: 'park_bench.glb', targetHeight: 0.92, envInt: 0.85 },
@@ -109,6 +109,29 @@ export class PropLibrary {
       } else if (m.alphaTest > 0) {
         m.alphaToCoverage = true;
         m.side = THREE.DoubleSide;
+      }
+      // Realistic wave-splashed wet darkening & glossy sheen band on lakeshore rocks up to +0.42m above water (v22 #3!)
+      if (cfg.wetShore && m.isMeshStandardMaterial) {
+        m.customProgramCacheKey = () => 'wetShoreRockV22';
+        m.onBeforeCompile = (shader) => {
+          shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying float vShoreWY;')
+            .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvShoreWY = worldPosition.y;');
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying float vShoreWY;')
+            .replace(
+              '#include <map_fragment>',
+              `#include <map_fragment>
+              float wetBand = 1.0 - smoothstep(-0.08, 0.44, vShoreWY);
+              diffuseColor.rgb *= mix(1.0, 0.56, wetBand);`,
+            )
+            .replace(
+              '#include <roughnessmap_fragment>',
+              `#include <roughnessmap_fragment>
+              float wetRoughBand = 1.0 - smoothstep(-0.08, 0.44, vShoreWY);
+              roughnessFactor = mix(roughnessFactor, 0.18, wetRoughBand * 0.85);`,
+            );
+        };
       }
       m.needsUpdate = true;
       obj.material = m;

@@ -108,10 +108,37 @@ export class CharacterSystem {
   }
 
   /**
+   * Creates a lightweight realistic campus rain umbrella mounted cleanly overhead on Spine2
+   * so all walking campus students automatically open colorful umbrellas whenever weather === 'rain' (v22 #4)!
+   */
+  _createUmbrellaMesh(colorHex = '#1d4ed8') {
+    if (!this._umbCanopyGeo) {
+      const canopy = new THREE.ConeGeometry(0.56, 0.24, 8, 1, true);
+      canopy.translate(0, 0.74, 0);
+      this._umbCanopyGeo = canopy;
+      const shaft = new THREE.CylinderGeometry(0.011, 0.011, 0.78, 5);
+      shaft.translate(0, 0.38, 0);
+      this._umbShaftGeo = shaft;
+      this._umbShaftMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.65 });
+    }
+    const g = new THREE.Group();
+    g.position.set(-0.16, 0.02, 0.06);
+    g.rotation.set(0.08, 0, 0.06);
+    const canopyMat = new THREE.MeshStandardMaterial({
+      color: colorHex, roughness: 0.42, metalness: 0.06, side: THREE.DoubleSide, envMapIntensity: 0.85,
+    });
+    const canopy = new THREE.Mesh(this._umbCanopyGeo, canopyMat);
+    const shaft = new THREE.Mesh(this._umbShaftGeo, this._umbShaftMat);
+    g.add(canopy, shaft);
+    g.visible = false;
+    return g;
+  }
+
+  /**
    * Creates an independent animated human instance facing local -Z (matching PlayerController & Vehicles).
    * Tints ONLY jacket/pants outfit materials so skin, hair & face stay 100% natural!
    */
-  createInstance({ variant = 'male', topTint = null, bottomTint = null, scale = 0.98, castShadow = true, backpackColor = null } = {}) {
+  createInstance({ variant = 'male', topTint = null, bottomTint = null, scale = 0.98, castShadow = true, backpackColor = null, umbrellaColor = null } = {}) {
     const pack = this.models[variant] || this.models.male;
     if (!pack?.template) return null;
 
@@ -182,10 +209,15 @@ export class CharacterSystem {
 
     root.add(model);
 
-    // Mount realistic college canvas backpack cleanly onto Spine2 bone back (-Z in model space!)
+    // Mount realistic college canvas backpack & rain-reactive folding umbrella cleanly onto Spine2 bone!
     if (backpackColor && bones.spine2) {
       const packMesh = this._createBackpackMesh(backpackColor);
       bones.spine2.add(packMesh);
+    }
+    let umbrella = null;
+    if (umbrellaColor && bones.spine2) {
+      umbrella = this._createUmbrellaMesh(umbrellaColor);
+      bones.spine2.add(umbrella);
     }
 
     // Subtle soft ground-contact AO shadow directly beneath sneakers so character feels 100% rooted!
@@ -234,7 +266,7 @@ export class CharacterSystem {
 
     setState('Idle', 0);
 
-    return { root, model, mixer, actions, footShadow, bones, setState };
+    return { root, model, mixer, actions, footShadow, bones, umbrella, setState };
   }
 
   /**
@@ -248,6 +280,7 @@ export class CharacterSystem {
 
     const groundY = (x, z) => terrain.getWalkHeight(x, z);
     const packPalette = ['#1f2937', '#2b4560', '#4a5d4e', '#78350f', '#374151', '#5b3a4b', '#8a6b48'];
+    const umbPalette = ['#1d4ed8', '#991b1b', '#0f766e', '#334155', '#d97706', '#6d28d9', '#e2e8f0'];
 
     const routes = [
       // Main Gate Plaza lively college pairs & strollers
@@ -299,6 +332,7 @@ export class CharacterSystem {
         scale: r.scale,
         castShadow: idx % 2 === 0,
         backpackColor: hasPack ? packPalette[idx % packPalette.length] : null,
+        umbrellaColor: umbPalette[idx % umbPalette.length],
       });
       if (!inst) return;
       inst.setState('Walk', 0, r.speed / 1.45);
@@ -390,9 +424,10 @@ export class CharacterSystem {
     return [ox, oz];
   }
 
-  update(dt, playerPos, isInterior = false, timeHours = 10.2) {
+  update(dt, playerPos, isInterior = false, timeHours = 10.2, weather = 'clear') {
     if (isInterior) return;
     const cdt = Math.min(dt, 0.05);
+    const isRaining = weather === 'rain';
 
     // Time-of-day dynamic student crowd density & walking pace (class-change rush vs quiet late night!)
     const isPeak =
@@ -480,6 +515,7 @@ export class CharacterSystem {
       const wy = p.groundY(wx, wz);
       p.inst.root.position.set(wx, wy, wz);
       p.inst.root.rotation.y = Math.atan2(-p._dx, -p._dz);
+      if (p.inst.umbrella) p.inst.umbrella.visible = isRaining;
 
       // Smooth full-rate animation up close, throttled half-rate past 55m (keeps 30 lively students nearly 0ms CPU!)
       if (p._d2 < 55 * 55) {

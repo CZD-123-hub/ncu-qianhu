@@ -287,6 +287,9 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
 
         float depthNoise = 0.5 + 0.5 * sin(p.x * 0.018) * cos(p.y * 0.021);
         vec3 waterBody = mix(uDeepColor, uShallowColor, depthNoise * 0.55) * (0.92 + h0 * 0.1) * max(0.28, uBgIntensity);
+        // Subtle animated sunlit shallow-water caustic shimmer dancing beneath the surface (v22 #3!)
+        float caust = pow(max(0.0, sin(p.x * 1.9 + uTime * 1.4) * cos(p.y * 2.1 - uTime * 1.2) + 0.35 * sin((p.x + p.y) * 3.2 + uTime * 2.1)), 3.0);
+        waterBody += vec3(0.06, 0.14, 0.13) * caust * detailDamp * max(0.0, uSunDir.y);
 
         vec3 col = mix(waterBody, skyRefl, fresnel);
 

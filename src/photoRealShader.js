@@ -168,10 +168,13 @@ export function applyArchitectureWeatheringShader(mat, {
         float streak = _prNoise(vec2((vArchWPos.x + vArchWPos.z) * 0.45, vArchWPos.y * 0.08));
         float hAbove = max(0.0, vArchWPos.y - ${baseY.toFixed(2)});
         float baseAO = mix(1.0 - ${aoDarken.toFixed(3)}, 1.0, smoothstep(0.0, ${aoHeight.toFixed(2)}, hAbove));
+        // Subtle 42cm damp curb-splash & micro-moss transition at vertical-to-ground stone junctions (v22 #2!)
+        float curbGrime = mix(0.84, 1.0, smoothstep(0.0, 0.42, hAbove));
+        vec3 mossTint = mix(vec3(0.92, 0.96, 0.90), vec3(1.0), smoothstep(0.0, 0.36, hAbove));
         float underAO = mix(0.80, 1.0, smoothstep(-0.6, 0.25, vArchWNrm.y));
         float stain = mix(1.0 - ${weatherStrength.toFixed(3)}, 1.0 + ${(weatherStrength * 0.45).toFixed(3)}, wN * 0.66 + streak * 0.34);
         float archCloud = _prCloudShade(vArchWPos.xz, uCloudTime, uCloudStrength * 0.72);
-        diffuseColor.rgb *= baseAO * underAO * stain * archCloud;`,
+        diffuseColor.rgb *= baseAO * curbGrime * underAO * stain * archCloud * mossTint;`,
       );
   };
   mat.needsUpdate = true;

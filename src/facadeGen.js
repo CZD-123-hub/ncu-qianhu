@@ -269,7 +269,7 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
     const k = cellKey(x, z);
     let c = cells.get(k);
     if (!c) {
-      c = { glass: [], frames: [], sills: [], acs: [], balconies: [], accents: [] };
+      c = { glass: [], frames: [], sills: [], acs: [], balconies: [], accents: [], pipes: [] };
       cells.set(k, c);
     }
     return c;
@@ -312,8 +312,23 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
     const grille = new THREE.CylinderGeometry(0.18, 0.18, 0.04, 10);
     grille.rotateX(Math.PI / 2);
     grille.translate(-0.12, 0.0, 0.31);
-    const merged = mergeGeometries([body.toNonIndexed(), cap.toNonIndexed(), grille.toNonIndexed()], false);
-    body.dispose(); cap.dispose(); grille.dispose();
+    // Insulated copper refrigerant conduit & condensate drip pipe entering wall (v22 #2!)
+    const conduit = new THREE.CylinderGeometry(0.032, 0.032, 0.62, 6);
+    conduit.translate(0.41, -0.14, 0.11);
+    const merged = mergeGeometries([body.toNonIndexed(), cap.toNonIndexed(), grille.toNonIndexed(), conduit.toNonIndexed()], false);
+    body.dispose(); cap.dispose(); grille.dispose(); conduit.dispose();
+    return merged;
+  })();
+
+  // Corner vertical PVC rainwater downspout pipe + bottom splash elbow (v22 #2!)
+  const unitPipeGeo = (() => {
+    const shaft = new THREE.CylinderGeometry(0.068, 0.068, 1.0, 7);
+    shaft.translate(0, 0.5, 0.09);
+    const elbow = new THREE.CylinderGeometry(0.072, 0.072, 0.32, 6);
+    elbow.rotateX(Math.PI / 3);
+    elbow.translate(0, 0.06, 0.18);
+    const merged = mergeGeometries([shaft.toNonIndexed(), elbow.toNonIndexed()], false);
+    shaft.dispose(); elbow.dispose();
     return merged;
   })();
 
@@ -378,6 +393,13 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
       { len: d, off: w * 0.5, axis: 'x', sign: 1, faceRot: rotY + Math.PI / 2, isMain: false },
       { len: d, off: w * 0.5, axis: 'x', sign: -1, faceRot: rotY - Math.PI / 2, isMain: false },
     ];
+
+    // 2. Vertical PVC rainwater downspouts tucked neatly at front-left & rear-right building corners (v22 #2!)
+    const pipeColor = new THREE.Color('#c6ccd4');
+    for (const [plx, plz, prot] of [[-w * 0.5 + 0.36, d * 0.5, rotY], [w * 0.5 - 0.36, -d * 0.5, rotY + Math.PI]]) {
+      const [px, py, pz] = toWorld(plx, 0.15, plz);
+      cell.pipes.push({ x: px, y: py, z: pz, sx: 1, sy: H - 0.2, sz: 1, rotY: prot, color: pipeColor });
+    }
 
     const maxDetailFloors = Math.min(floors, 10);
     for (let fi = 0; fi < faces.length; fi++) {
@@ -507,12 +529,14 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
       const mSill = buildInst(unitSillGeo, sillMat, c.sills, detailCullDist, false);
       const mBalc = buildInst(unitBalconyGeo, sillMat, c.balconies, winCullDist, true);
       const mAc = buildInst(unitAcGeo, acMat, c.acs, Math.min(135, detailCullDist * 0.78), false);
+      const mPipe = buildInst(unitPipeGeo, acMat, c.pipes, Math.min(145, detailCullDist * 0.82), false);
       const mAcc = buildInst(unitAccentGeo, accentMat, c.accents, winCullDist + 140, true);
       if (mGlass) group.add(mGlass);
       if (mFrame) group.add(mFrame);
       if (mSill) group.add(mSill);
       if (mBalc) group.add(mBalc);
       if (mAc) group.add(mAc);
+      if (mPipe) group.add(mPipe);
       if (mAcc) group.add(mAcc);
     }
     root.add(group);

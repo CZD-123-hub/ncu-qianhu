@@ -190,10 +190,25 @@ export class CampusAudio {
     }
   }
 
-  _playFootstep(surface = 'stone', sprinting = false) {
+  _playFootstep(surface = 'stone', sprinting = false, wet = false) {
     if (!this.ctx || !this.enabled) return;
     const now = this.ctx.currentTime;
     const vol = sprinting ? 1.32 : 0.92;
+    if (wet && (surface === 'stone' || surface === 'asphalt') && this.noiseBuf) {
+      // Crisp wet puddle footstep splash (v22 #4!)
+      const sSrc = this.ctx.createBufferSource();
+      sSrc.buffer = this.noiseBuf;
+      const sFlt = this.ctx.createBiquadFilter();
+      sFlt.type = 'bandpass';
+      sFlt.frequency.setValueAtTime(2900 + Math.random() * 600, now);
+      sFlt.frequency.exponentialRampToValueAtTime(1100, now + 0.11);
+      sFlt.Q.value = 1.1;
+      const sG = this.ctx.createGain();
+      sG.gain.setValueAtTime(0.068 * vol, now);
+      sG.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+      sSrc.connect(sFlt).connect(sG).connect(this.master);
+      sSrc.start(now, Math.random() * 1.8, 0.13);
+    }
     if (surface === 'grass' && this.noiseBuf) {
       const src = this.ctx.createBufferSource();
       src.buffer = this.noiseBuf;
@@ -286,7 +301,8 @@ export class CampusAudio {
       const s = Math.sin(walkPhase) >= 0 ? 1 : -1;
       if (s !== this.lastStepSign) {
         this.lastStepSign = s;
-        this._playFootstep(isInterior ? 'interior' : surface, sprinting);
+        const isWet = !isInterior && (weather === 'rain' || weather === 'after_rain');
+        this._playFootstep(isInterior ? 'interior' : surface, sprinting, isWet);
       }
     }
   }

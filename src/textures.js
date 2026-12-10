@@ -184,6 +184,164 @@ export function makeParallaxGlassMaterial(env, {
  * backdrop — warm library bookshelves / bright teaching atrium / warm canteen counters /
  * timber gym hall / dorm lobby notice board) behind sky-mirroring low-E glass!
  */
+const _lobbyAtlasCache = new Map();
+/**
+ * 1024x512 HD Pre-Baked Architectural Interior Back-Wall Atlas for 3D Parallax Glass Vestibules (v22 #1):
+ * Crisp book spines, wooden reception counter, golden signage wall, teaching hall timber slats & stairs,
+ * canteen backlit menus, gym scoreboard, and dorm guard window — replaces blurry procedural bands!
+ */
+function getLobbyInteriorAtlas(variant = 'library') {
+  if (_lobbyAtlasCache.has(variant)) return _lobbyAtlasCache.get(variant);
+  const tex = makeCanvas(1024, 512, (ctx, w, h) => {
+    let s = variant.charCodeAt(0) * 9973 + 4129;
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#cfc8bc');
+    bg.addColorStop(0.55, '#b6aea0');
+    bg.addColorStop(1, '#847b6e');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(55,50,44,0.22)';
+    ctx.lineWidth = 2;
+    for (let x = 64; x < w; x += 128) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+
+    if (variant === 'library') {
+      const bookCols = ['#8c2323', '#1e3f6e', '#265c3b', '#9e621c', '#4a3269', '#2b5f66', '#b88a44', '#4d3a2c', '#d4cdc0'];
+      for (const bx of [24, 152, 744, 872]) {
+        ctx.fillStyle = '#5a3a22';
+        ctx.fillRect(bx, 96, 118, 360);
+        for (let row = 0; row < 6; row++) {
+          const ry = 108 + row * 56;
+          ctx.fillStyle = '#332012';
+          ctx.fillRect(bx + 6, ry, 106, 44);
+          let cx = bx + 8;
+          while (cx < bx + 106) {
+            const bw = 5 + Math.floor(rnd() * 8);
+            const bh = 28 + Math.floor(rnd() * 14);
+            ctx.fillStyle = bookCols[Math.floor(rnd() * bookCols.length)];
+            ctx.fillRect(cx, ry + (44 - bh), Math.min(bw, bx + 110 - cx), bh);
+            ctx.fillStyle = 'rgba(255,248,220,0.28)';
+            ctx.fillRect(cx + 1, ry + (44 - bh) + 4, Math.max(1, bw - 3), 2);
+            cx += bw + 1;
+          }
+          ctx.fillStyle = '#734b2c';
+          ctx.fillRect(bx + 4, ry + 44, 110, 7);
+        }
+      }
+      ctx.fillStyle = '#6c4527';
+      ctx.fillRect(298, 72, 428, 168);
+      ctx.strokeStyle = '#d4a63e';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(306, 80, 412, 152);
+      ctx.fillStyle = '#f5d276';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 42px "STKaiti", "KaiTi", "Microsoft YaHei", serif';
+      ctx.fillText('格物致新 · 厚德泽人', w / 2, 134);
+      ctx.fillStyle = '#e8dcc4';
+      ctx.font = '600 22px "Microsoft YaHei", sans-serif';
+      ctx.fillText('南昌大学前湖校区图书馆 · 服务大厅', w / 2, 188);
+
+      ctx.fillStyle = '#533520';
+      ctx.fillRect(320, 344, 384, 146);
+      ctx.fillStyle = '#ece8df';
+      ctx.fillRect(310, 332, 404, 18);
+      ctx.fillStyle = '#e0b74f';
+      ctx.fillRect(348, 378, 328, 6);
+      for (const mx of [430, 560]) {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(mx, 294, 42, 28);
+        ctx.fillStyle = '#60a5fa';
+        ctx.fillRect(mx + 3, 297, 36, 20);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(mx + 18, 322, 6, 10);
+      }
+    } else if (variant === 'teaching') {
+      for (let x = 20; x < w - 20; x += 18) {
+        ctx.fillStyle = x % 36 === 0 ? '#a9794c' : '#96683d';
+        ctx.fillRect(x, 60, 11, h - 80);
+      }
+      ctx.fillStyle = '#e8e4dc';
+      ctx.fillRect(0, 210, w, 26);
+      ctx.fillStyle = 'rgba(186,230,253,0.45)';
+      ctx.fillRect(0, 152, w, 58);
+      ctx.fillStyle = '#252c36';
+      ctx.fillRect(0, 148, w, 5);
+      ctx.fillStyle = '#162844';
+      ctx.fillRect(336, 262, 352, 150);
+      ctx.strokeStyle = '#d4a63e'; ctx.lineWidth = 4;
+      ctx.strokeRect(342, 268, 340, 138);
+      ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'center';
+      ctx.font = '700 32px "Microsoft YaHei", sans-serif';
+      ctx.fillText('主教学楼 · 智慧之眼', w / 2, 318);
+      ctx.fillStyle = '#bfdbfe'; ctx.font = '500 20px "Microsoft YaHei", sans-serif';
+      ctx.fillText('1F-5F 阶梯教室 · 学术报告厅 · 自习中庭', w / 2, 366);
+    } else if (variant === 'canteen') {
+      const stalls = ['瓦罐汤 · 拌粉', '自选快餐窗口', '风味面食水饺', '特色铁板烧'];
+      stalls.forEach((st, idx) => {
+        const sx = 32 + idx * 244;
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(sx, 96, 224, 92);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(sx + 8, 104, 208, 76);
+        ctx.fillStyle = '#991b1b';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '700 26px "Microsoft YaHei", sans-serif';
+        ctx.fillText(st, sx + 112, 142);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(sx, 336, 224, 152);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(sx, 326, 224, 12);
+      });
+    } else if (variant === 'gym') {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 0, w, 120);
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(312, 118, 400, 124);
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4;
+      ctx.strokeRect(316, 122, 392, 116);
+      ctx.fillStyle = '#facc15'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '800 46px monospace';
+      ctx.fillText('NCU  88 : 82', w / 2, 178);
+      for (const bx of [120, 210, 814, 904]) {
+        ctx.fillStyle = bx % 20 === 0 ? '#1d4ed8' : '#b91c1c';
+        ctx.fillRect(bx - 30, 86, 60, 140);
+      }
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(0, 324, w, 170);
+    } else {
+      ctx.fillStyle = '#f1ede4';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(88, 112, 310, 198);
+      ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'center';
+      ctx.font = '700 28px "Microsoft YaHei", sans-serif';
+      ctx.fillText('修贤园 · 宿管公告栏', 243, 162);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(108, 192, 270, 96);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(560, 124, 340, 220);
+      ctx.fillStyle = '#dbeafe';
+      ctx.fillRect(574, 138, 312, 192);
+      ctx.fillStyle = '#6c4527';
+      ctx.fillRect(540, 344, 380, 150);
+    }
+
+    const topGlow = ctx.createLinearGradient(0, 0, 0, 120);
+    topGlow.addColorStop(0, 'rgba(255, 242, 208, 0.42)');
+    topGlow.addColorStop(1, 'rgba(255, 242, 208, 0.0)');
+    ctx.fillStyle = topGlow;
+    ctx.fillRect(0, 0, w, 120);
+  }, true, 8);
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  _lobbyAtlasCache.set(variant, tex);
+  return tex;
+}
+
 export function makeLobbyParallaxGlassMaterial(env, {
   variant = 'library',
   baysX = 2.0,
@@ -194,6 +352,7 @@ export function makeLobbyParallaxGlassMaterial(env, {
     variant === 'teaching' ? 1.0 :
     variant === 'canteen' ? 2.0 :
     variant === 'gym' ? 3.0 : 4.0;
+  const backAtlas = getLobbyInteriorAtlas(variant);
 
   const mat = new THREE.MeshStandardMaterial({
     color: tint,
@@ -207,12 +366,13 @@ export function makeLobbyParallaxGlassMaterial(env, {
   const nightUniform = { value: 0 };
   mat.userData.nightUniform = nightUniform;
   env.registerParallaxMaterial?.(mat, nightUniform);
-  mat.customProgramCacheKey = () => `lobbyParallax_${variant}_${baysX}`;
+  mat.customProgramCacheKey = () => `lobbyParallaxHD_${variant}_${baysX}`;
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uBaysX = { value: baysX };
     shader.uniforms.uVariant = { value: variantCode };
     shader.uniforms.uNight = nightUniform;
+    shader.uniforms.uBackTex = { value: backAtlas };
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -241,6 +401,7 @@ export function makeLobbyParallaxGlassMaterial(env, {
         uniform float uBaysX;
         uniform float uVariant;
         uniform float uNight;
+        uniform sampler2D uBackTex;
         varying vec2 vLobUv;
         varying vec3 vLobWPos;
         varying vec3 vLobWNrm;`,
@@ -248,14 +409,12 @@ export function makeLobbyParallaxGlassMaterial(env, {
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-        // Door mullion grid & glass transom bars
         vec2 bayUv = vec2(fract(vLobUv.x * uBaysX), vLobUv.y);
-        float mX = smoothstep(0.018, 0.032, bayUv.x) * smoothstep(0.018, 0.032, 1.0 - bayUv.x);
-        float transomBar = 1.0 - smoothstep(0.018, 0.0, abs(vLobUv.y - 0.78));
-        float kickPlate = smoothstep(0.045, 0.06, vLobUv.y);
+        float mX = smoothstep(0.014, 0.026, bayUv.x) * smoothstep(0.014, 0.026, 1.0 - bayUv.x);
+        float transomBar = 1.0 - smoothstep(0.016, 0.0, abs(vLobUv.y - 0.80));
+        float kickPlate = smoothstep(0.04, 0.055, vLobUv.y);
         float paneMask = mX * transomBar * kickPlate;
 
-        // Orthonormal tangent basis for deep single-hallway interior ray-box projection
         vec3 N = normalize(vLobWNrm);
         vec3 upRef = abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
         vec3 T = normalize(cross(upRef, N));
@@ -263,9 +422,8 @@ export function makeLobbyParallaxGlassMaterial(env, {
         vec3 Vw = normalize(vLobWPos - cameraPosition);
         vec3 Vt = vec3(dot(Vw, T), dot(Vw, B), dot(Vw, N));
 
-        // Project INTO wide open university lobby box (+Z forward into hall: x -1.18..1.18, y -1..1, z -1..1.35)
         vec3 ro = vec3(vLobUv.x * 2.0 - 1.0, vLobUv.y * 2.0 - 1.0, -0.98);
-        vec3 rd = normalize(vec3(Vt.x * 0.68, Vt.y * 0.78, abs(Vt.z) + 0.30));
+        vec3 rd = normalize(vec3(Vt.x * 0.65, Vt.y * 0.74, abs(Vt.z) + 0.34));
         vec3 boxMax = vec3(1.18, 1.0, 1.35);
         vec3 boxMin = vec3(-1.18, -1.0, -1.05);
         vec3 tA = (boxMax - ro) / (rd + vec3(1e-4));
@@ -280,69 +438,37 @@ export function makeLobbyParallaxGlassMaterial(env, {
         float isBack = step(1.28, hit.z);
 
         if (isCeil > 0.5) {
-          // Coffered lobby ceiling with bright warm linear LED strips & downlight grid
           float stripX = smoothstep(0.24, 0.12, abs(fract(hit.x * 1.6 + 0.5) - 0.5));
           float stripZ = smoothstep(0.32, 0.18, abs(fract(hit.z * 1.35 + 0.5) - 0.5));
           float led = max(stripX * 0.65, stripX * stripZ * 1.25);
           lobCol = mix(vec3(0.62, 0.60, 0.57), vec3(1.55, 1.42, 1.18), led);
         } else if (isFloor > 0.5) {
-          // Honed warm cream granite lobby floor with subtle mirrored ceiling light pool
           float tile = 0.93 + 0.07 * step(0.04, fract(hit.x * 3.0)) * step(0.04, fract(hit.z * 3.0));
           float reflGlow = smoothstep(0.85, 0.0, abs(hit.x)) * 0.24;
           vec3 floorBase = (uVariant > 2.5 && uVariant < 3.5) ? vec3(0.58, 0.42, 0.25) : vec3(0.60, 0.56, 0.50);
           lobCol = floorBase * tile + vec3(0.32, 0.28, 0.22) * reflGlow;
         } else if (isBack > 0.5) {
-          // Variant-specific deep lobby architecture
-          if (uVariant < 0.5) {
-            // Library: warm oak reception counter, recessed golden signage header & stacked reading shelves
-            float counter = step(hit.y, -0.34) * smoothstep(0.75, 0.68, abs(hit.x));
-            float shelfBand = step(-0.22, hit.y) * step(hit.y, 0.58);
-            float books = step(0.18, fract(hit.y * 5.2)) * (0.68 + 0.32 * sin(hit.x * 26.0 + floor(hit.y * 5.2) * 3.1));
-            float headerSign = smoothstep(0.62, 0.66, hit.y) * smoothstep(0.88, 0.84, hit.y) * smoothstep(0.55, 0.48, abs(hit.x));
-            vec3 wallCol = mix(vec3(0.58, 0.53, 0.46), vec3(0.42, 0.31, 0.21) * books, shelfBand * 0.72);
-            wallCol = mix(wallCol, vec3(0.86, 0.72, 0.42), headerSign * 0.85);
-            lobCol = mix(wallCol, vec3(0.36, 0.27, 0.19), counter);
-          } else if (uVariant < 1.5) {
-            // Wisdom Eye teaching hall: crisp ivory atrium gallery + warm timber acoustic wall & stairs
-            float slat = 0.82 + 0.18 * step(0.35, fract(hit.x * 11.0));
-            float gallery = smoothstep(0.06, 0.0, abs(hit.y - 0.15));
-            lobCol = mix(vec3(0.68, 0.64, 0.58) * slat, vec3(0.28, 0.30, 0.34), gallery * 0.6);
-          } else if (uVariant < 2.5) {
-            // Student Canteen: glowing warm food-stall menu lightboxes & tiled counter
-            float menuGlow = step(0.22, hit.y) * step(hit.y, 0.66);
-            float stallDiv = smoothstep(0.04, 0.08, fract(hit.x * 2.5));
-            lobCol = mix(vec3(0.62, 0.54, 0.45), vec3(1.38, 1.08, 0.68) * stallDiv, menuGlow);
-          } else if (uVariant < 3.5) {
-            // Comprehensive Gym: high arena banner wall + sunlit court backdrop
-            float stripe = step(0.0, sin(hit.x * 9.0)) * 0.12;
-            lobCol = vec3(0.45, 0.50, 0.58) + vec3(stripe);
-          } else {
-            // Dormitory: warm tiled foyer + guard window + crimson campus notice board
-            float board = step(-0.1, hit.y) * step(hit.y, 0.52) * step(abs(hit.x), 0.58);
-            lobCol = mix(vec3(0.64, 0.60, 0.54), vec3(0.72, 0.24, 0.20), board * 0.82);
-          }
+          vec2 backUv = vec2(clamp((hit.x / 1.18) * 0.5 + 0.5, 0.002, 0.998), clamp(hit.y * 0.5 + 0.5, 0.002, 0.998));
+          lobCol = texture2D(uBackTex, backUv).rgb * 1.05;
         } else {
-          // Side marble pilasters & vertical light bounce
           float pil = 0.84 + 0.16 * step(0.2, fract(hit.z * 2.0));
           lobCol = vec3(0.56, 0.53, 0.48) * pil * (0.76 + 0.24 * (hit.y * 0.5 + 0.5));
         }
 
-        // Foreground library / building entry turnstile silhouettes & subtle green LED dots!
         if (uVariant < 1.5 && ro.y < -0.18) {
           float gateX = abs(fract((vLobUv.x - 0.08) * 4.5) - 0.5);
           float turnstilePost = smoothstep(0.11, 0.07, gateX) * smoothstep(-0.22, -0.30, ro.y);
           float ledDot = smoothstep(0.055, 0.02, length(vec2(gateX * 0.8, ro.y + 0.31)));
-          lobCol = mix(lobCol, vec3(0.28, 0.31, 0.35), turnstilePost * 0.72);
+          lobCol = mix(lobCol, vec3(0.24, 0.27, 0.31), turnstilePost * 0.72);
           lobCol += vec3(0.15, 0.95, 0.42) * ledDot * 0.85;
         }
 
-        // Soft interior depth occlusion & Fresnel glass sky-mirror blend (crisp clear warm lobby straight on, sky mirror at grazing angles!)
-        float depthFade = mix(1.0, 0.74, smoothstep(-0.6, 1.35, hit.z));
+        float depthFade = mix(1.0, 0.78, smoothstep(-0.6, 1.35, hit.z));
         vec3 Vdir = normalize(cameraPosition - vLobWPos);
-        float fresnel = pow(1.0 - max(dot(N, Vdir), 0.0), 3.2);
-        float interiorLum = mix(0.88, 1.48, uNight);
-        vec3 warmInterior = lobCol * depthFade * interiorLum * mix(vec3(0.98, 0.94, 0.86), vec3(1.10, 0.92, 0.70), uNight);
-        vec3 glassMix = mix(warmInterior, diffuseColor.rgb * 0.55, clamp(0.10 + fresnel * 0.58, 0.08, 0.72));
+        float fresnel = pow(1.0 - max(dot(N, Vdir), 0.0), 3.4);
+        float interiorLum = mix(0.92, 1.48, uNight);
+        vec3 warmInterior = lobCol * depthFade * interiorLum * mix(vec3(0.98, 0.95, 0.89), vec3(1.08, 0.92, 0.72), uNight);
+        vec3 glassMix = mix(warmInterior, diffuseColor.rgb * 0.52, clamp(0.08 + fresnel * 0.54, 0.06, 0.68));
         vec3 frameCol = vec3(0.08, 0.11, 0.15);
         diffuseColor.rgb = mix(frameCol, glassMix, paneMask);`,
       )

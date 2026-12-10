@@ -22,6 +22,7 @@ export class EnvironmentSystem {
     this.quality = quality;
     this.timeHours = 10.2;
     this.weather = 'clear';
+    this.season = 'summer'; // 'spring' | 'summer' | 'autumn' | 'winter'
 
     this.sunDir = new THREE.Vector3(0.55, 0.68, 0.48).normalize();
     this.sunColor = new THREE.Color('#fff4e2');
@@ -63,6 +64,9 @@ export class EnvironmentSystem {
     this._initCityHorizon();
     this._initStars();
     this._initRain();
+    this._initCloudLayer();
+    this._initAmbientParticles();
+    this._initSplashPool();
   }
 
   // 1-Draw-Call 360° Nanchang Honggutan City Skyline (with iconic Twin Towers & twinkling night lights) + Misty Meiling Mountains!
@@ -347,6 +351,129 @@ export class EnvironmentSystem {
     this.scene.add(this.rain);
   }
 
+  // 1-DC High-Altitude Translucent Cirrus Cloud Sheet scrolling in sync with ground cloud shadows (v22 #5!)
+  _initCloudLayer() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 512, 512);
+    let s = 319421;
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < 42; i++) {
+      const cx = rnd() * 512, cy = rnd() * 512;
+      const rx = 44 + rnd() * 86, ry = 18 + rnd() * 34;
+      const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
+      g.addColorStop(0, `rgba(255,255,255,${(0.16 + rnd() * 0.14).toFixed(3)})`);
+      g.addColorStop(0.55, `rgba(244,248,255,${(0.08 + rnd() * 0.06).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1, ry / rx);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this.cloudTex = tex;
+    this.cloudMat = new THREE.MeshBasicMaterial({
+      map: tex, color: '#ffffff', transparent: true, opacity: 0.42, depthWrite: false, fog: true, side: THREE.DoubleSide,
+    });
+    const geo = new THREE.CircleGeometry(1450, 28);
+    geo.rotateX(Math.PI / 2);
+    this.cloudMesh = new THREE.Mesh(geo, this.cloudMat);
+    this.cloudMesh.position.y = 285;
+    this.cloudMesh.frustumCulled = false;
+    this.scene.add(this.cloudMesh);
+  }
+
+  // 1-DC Drifting Seasonal Falling Leaves / Cherry Petals & Sunlit Golden Dust Motes (v22 #5 + #10!)
+  _initAmbientParticles() {
+    const N = this.quality?.id === 'low' ? 40 : 96;
+    const geo = new THREE.PlaneGeometry(0.14, 0.09);
+    this.ambientMat = new THREE.MeshBasicMaterial({
+      color: '#ffffff', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false,
+    });
+    this.ambientInst = new THREE.InstancedMesh(geo, this.ambientMat, N);
+    this.ambientInst.frustumCulled = false;
+    this._ambientData = [];
+    for (let i = 0; i < N; i++) {
+      this._ambientData.push({
+        ox: (Math.random() - 0.5) * 38,
+        oy: 0.8 + Math.random() * 11.5,
+        oz: (Math.random() - 0.5) * 38,
+        fall: 0.42 + Math.random() * 0.55,
+        drift: 0.55 + Math.random() * 0.85,
+        phase: Math.random() * Math.PI * 2,
+        isMote: i % 3 === 0,
+      });
+    }
+    this._ambDum = new THREE.Object3D();
+    this._ambTime = 0;
+    this._applyAmbientSeasonColors();
+    this.scene.add(this.ambientInst);
+  }
+
+  _applyAmbientSeasonColors() {
+    if (!this.ambientInst) return;
+    const palettes = {
+      spring: ['#fbcfe8', '#f9a8d4', '#fdf2f8', '#86efac'], // Cherry petals & fresh spring leaves
+      summer: ['#c89b32', '#65a30d', '#a3b154', '#fef08a'], // Sunlit camphor leaves & golden dust motes
+      autumn: ['#eab308', '#d97706', '#c2410c', '#fde047'], // Iconic Qianhu golden ginkgo & russet metasequoia leaves!
+      winter: ['#e2e8f0', '#cbd5e1', '#f8fafc', '#94a3b8'], // Crisp winter frost motes
+    };
+    const pal = palettes[this.season] || palettes.summer;
+    const col = new THREE.Color();
+    for (let i = 0; i < this._ambientData.length; i++) {
+      const d = this._ambientData[i];
+      col.set(d.isMote ? '#fff3c4' : pal[i % pal.length]);
+      this.ambientInst.setColorAt(i, col);
+    }
+    if (this.ambientInst.instanceColor) this.ambientInst.instanceColor.needsUpdate = true;
+  }
+
+  // 1-DC Footstep Puddle Water-Splash Droplet Pool for rain & after_rain weather (v22 #4!)
+  _initSplashPool() {
+    const N = 36;
+    const geo = new THREE.SphereGeometry(0.026, 5, 4);
+    const mat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.72, depthWrite: false });
+    this.splashInst = new THREE.InstancedMesh(geo, mat, N);
+    this.splashInst.frustumCulled = false;
+    this.splashInst.visible = false;
+    this._splashes = Array.from({ length: N }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, life: 0 }));
+    this._splashCursor = 0;
+    this._splDum = new THREE.Object3D();
+    this.scene.add(this.splashInst);
+  }
+
+  spawnFootSplash(pos, sprinting = false) {
+    if (!this.splashInst || (this.weather !== 'rain' && this.weather !== 'after_rain')) return;
+    const burst = sprinting ? 9 : 6;
+    for (let i = 0; i < burst; i++) {
+      const p = this._splashes[this._splashCursor];
+      this._splashCursor = (this._splashCursor + 1) % this._splashes.length;
+      const a = Math.random() * Math.PI * 2;
+      const spd = (0.55 + Math.random() * 0.95) * (sprinting ? 1.35 : 1.0);
+      p.x = pos.x + Math.cos(a) * 0.14;
+      p.y = pos.y + 0.06;
+      p.z = pos.z + Math.sin(a) * 0.14;
+      p.vx = Math.cos(a) * spd;
+      p.vy = (1.15 + Math.random() * 0.95) * (sprinting ? 1.25 : 1.0);
+      p.vz = Math.sin(a) * spd;
+      p.life = 0.28 + Math.random() * 0.16;
+    }
+    this.splashInst.visible = true;
+  }
+
+  setSeason(season) {
+    if (!['spring', 'summer', 'autumn', 'winter'].includes(season)) return;
+    this.season = season;
+    this._applyAmbientSeasonColors();
+    this.apply();
+  }
+
   registerBuildingMaterial(mat) { this.emissiveMaterials.push(mat); }
   registerLampMaterial(mat) { this.lampLightMeshes.push(mat); }
   registerLampPoolMaterial(mat) { this.lampPoolMaterials.push(mat); }
@@ -454,6 +581,9 @@ export class EnvironmentSystem {
     this.skyTop.set('#1c55a8').lerp(new THREE.Color('#24529e'), golden * 0.6).lerp(new THREE.Color('#2a3660'), dusk * 0.85).lerp(new THREE.Color('#070d1b'), night);
     this.skyHorizon.set('#c4dbf0').lerp(new THREE.Color('#e3ccb0'), golden * 0.62).lerp(new THREE.Color('#e69c6a'), dusk * 0.88).lerp(new THREE.Color('#131f38'), night);
     this.sunColor.set('#fff0d4').lerp(new THREE.Color('#ffdda2'), golden * 0.78).lerp(new THREE.Color('#ff9448'), dusk).lerp(new THREE.Color('#95b7ec'), night);
+    if (this.season === 'autumn' && night < 0.4) this.sunColor.lerp(new THREE.Color('#ffd08a'), 0.28);
+    else if (this.season === 'winter' && night < 0.4) this.sunColor.lerp(new THREE.Color('#dceaff'), 0.25);
+    else if (this.season === 'spring' && night < 0.4) this.sunColor.lerp(new THREE.Color('#fff4ea'), 0.18);
 
     // Rich sunlit architectural contrast: strong warm directional sun + crisp cool-blue shadow bounce!
     let sunInt = THREE.MathUtils.lerp(3.95, 0.36, night) * (1 - dusk * 0.06);
@@ -558,6 +688,62 @@ export class EnvironmentSystem {
         // Tint skyline smoothly with time-of-day sky horizon (golden amber at sunset, deep indigo silhouette at night!)
         this.cityHorizonMat.color.copy(this.skyHorizon).lerp(new THREE.Color('#ffffff'), 0.35);
       }
+    }
+    if (this.cloudMesh) {
+      this.cloudMesh.visible = !isInterior && this.weather !== 'fog';
+      if (this.cloudMesh.visible) {
+        this.cloudMesh.position.set(playerPos.x, 285, playerPos.z);
+        this.cloudTex.offset.set(GROUND_ENV_UNIFORMS.uCloudTime.value * 0.22, GROUND_ENV_UNIFORMS.uCloudTime.value * 0.12);
+        this.cloudMat.opacity = (this.weather === 'clear' || this.weather === 'after_rain') ? (0.44 * (1 - this.nightFactor * 0.7)) : 0.24;
+        this.cloudMat.color.copy(this.sunColor).lerp(new THREE.Color('#ffffff'), 0.55);
+      }
+    }
+    if (this.ambientInst) {
+      const showAmb = !isInterior && this.weather !== 'rain' && this.nightFactor < 0.65;
+      this.ambientInst.visible = showAmb;
+      if (showAmb) {
+        this._ambTime += dt;
+        const speedMult = this.season === 'autumn' ? 1.35 : 1.0;
+        for (let i = 0; i < this._ambientData.length; i++) {
+          const d = this._ambientData[i];
+          d.oy -= d.fall * speedMult * dt;
+          if (d.oy < 0.15) d.oy = 11.8;
+          const t = this._ambTime * d.drift + d.phase;
+          const x = playerPos.x + d.ox + Math.sin(t) * 1.6;
+          const y = playerPos.y + d.oy;
+          const z = playerPos.z + d.oz + Math.cos(t * 0.85) * 1.4;
+          this._ambDum.position.set(x, y, z);
+          this._ambDum.rotation.set(t * 1.7, t * 1.2, Math.sin(t) * 0.9);
+          const sc = d.isMote ? 0.36 : (this.season === 'autumn' ? 1.22 : 0.95);
+          this._ambDum.scale.setScalar(sc);
+          this._ambDum.updateMatrix();
+          this.ambientInst.setMatrixAt(i, this._ambDum.matrix);
+        }
+        this.ambientInst.instanceMatrix.needsUpdate = true;
+      }
+    }
+    if (this.splashInst && this.splashInst.visible) {
+      let alive = 0;
+      for (let i = 0; i < this._splashes.length; i++) {
+        const p = this._splashes[i];
+        if (p.life > 0) {
+          p.life -= dt;
+          p.vy -= 9.2 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+          this._splDum.position.set(p.x, p.y, p.z);
+          this._splDum.scale.setScalar(Math.max(0.01, p.life * 3.2));
+          alive++;
+        } else {
+          this._splDum.position.set(0, -99, 0);
+          this._splDum.scale.setScalar(0.001);
+        }
+        this._splDum.updateMatrix();
+        this.splashInst.setMatrixAt(i, this._splDum.matrix);
+      }
+      this.splashInst.instanceMatrix.needsUpdate = true;
+      if (alive === 0) this.splashInst.visible = false;
     }
     this.stars.position.copy(playerPos);
     if (this.sunGlow) {

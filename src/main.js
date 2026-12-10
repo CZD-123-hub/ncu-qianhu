@@ -461,6 +461,7 @@ async function boot() {
   const clock = new THREE.Clock();
   let elapsed = 0;
   let lastX = player.pos.x, lastZ = player.pos.z;
+  let lastSplashStep = 1;
   function animate() {
     requestAnimationFrame(animate);
     if (loopPaused) return;
@@ -475,19 +476,27 @@ async function boot() {
       water.update(dt, env);
       updateWaterReflectors(dt, env);
       grassField.update(elapsed);
-      landmarkGroup.update(elapsed);
+      landmarkGroup.update(elapsed, player.pos);
       worldBuilt.update(elapsed, env);
       campusLife.update(dt, elapsed);
-      characters.update(dt, player.pos, inInterior, env.timeHours);
+      characters.update(dt, player.pos, inInterior, env.timeHours, env.weather);
     }
     const moved = Math.hypot(player.pos.x - lastX, player.pos.z - lastZ) > 0.02;
     lastX = player.pos.x; lastZ = player.pos.z;
+    const surf = player.getSurfaceType();
+    if (!inInterior && moved && player.grounded && (surf === 'stone' || surf === 'asphalt') && (env.weather === 'rain' || env.weather === 'after_rain')) {
+      const stepSign = Math.sin(player.walkPhase) >= 0 ? 1 : -1;
+      if (stepSign !== lastSplashStep) {
+        lastSplashStep = stepSign;
+        env.spawnFootSplash(player.pos, player.sprinting);
+      }
+    }
     audio.update(dt, {
       playerPos: player.pos,
       walkPhase: player.walkPhase,
       moving: moved,
       sprinting: player.sprinting,
-      surface: player.getSurfaceType(),
+      surface: surf,
       grounded: player.grounded,
       weather: env.weather,
       nightFactor: env.nightFactor,
