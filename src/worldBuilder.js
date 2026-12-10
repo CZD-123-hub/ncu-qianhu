@@ -647,6 +647,10 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
   }
   facadeGen.finalize(root);
 
+  const detailGroup = new THREE.Group();
+  detailGroup.name = 'buildings-detail';
+  root.add(detailGroup);
+
   const roofMat = new THREE.MeshStandardMaterial({
     map: textures.archStone.map,
     normalMap: textures.archStone.normalMap,
@@ -659,9 +663,9 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     geo.computeBoundingBox(); geo.computeBoundingSphere();
     const m = new THREE.Mesh(geo, roofMat);
     m.receiveShadow = true;
-    m.userData.cullDist = 560;
+    m.userData.cullDist = isLow ? 420 : 560;
     m.userData.cullCenter = cellCenter(ck);
-    root.add(m);
+    detailGroup.add(m);
   }
   const trimMat = applyArchitecturalGIShader(
     new THREE.MeshStandardMaterial({
@@ -681,7 +685,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     m.castShadow = true; m.receiveShadow = true;
     m.userData.cullDist = 440;
     m.userData.cullCenter = cellCenter(ck);
-    root.add(m);
+    detailGroup.add(m);
   }
   const plinthMat = new THREE.MeshStandardMaterial({
     map: textures.sidewalkPbr.map,
@@ -698,7 +702,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     m.receiveShadow = true;
     m.userData.cullDist = 360;
     m.userData.cullCenter = cellCenter(ck);
-    root.add(m);
+    detailGroup.add(m);
   }
   if (solarGeos.length) {
     const m = new THREE.Mesh(

@@ -57,6 +57,27 @@ export class PropLibrary {
     );
   }
 
+  /**
+   * Fast progressive boot: preload ONLY active exterior props (skips 9 interior/unused GLBs = ~2.6-4.5 MB saved on first load!).
+   */
+  async preloadExterior(quality = null) {
+    const isLow = quality?.id === 'low';
+    const keys = isLow
+      ? ['lake_rock', 'street_lamp', 'plaza_bench', 'park_bench', 'planter_stone']
+      : ['tree_tall', 'shrub', 'shrub_wide', 'shrub_tall', 'fern', 'lake_rock', 'street_lamp', 'plaza_bench', 'park_bench', 'planter_stone', 'manhole', 'fire_hydrant'];
+    return this.preload(keys);
+  }
+
+  /**
+   * Lazily loads interior props on demand (or quietly in background idle time after first frame!).
+   */
+  preloadInterior() {
+    if (!this._interiorPromise) {
+      this._interiorPromise = this.preload(['potted_plant', 'school_desk', 'school_chair', 'desk_lamp', 'books_set']);
+    }
+    return this._interiorPromise;
+  }
+
   _prepareTemplate(root, cfg) {
     const inner = root.clone(true);
     if (cfg.rotYOffset) inner.rotation.y = cfg.rotYOffset;

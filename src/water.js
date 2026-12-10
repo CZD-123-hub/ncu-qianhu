@@ -144,18 +144,18 @@ export function createWaterReflector(geometry, {
     hasRenderedOnce = true;
     _renderedThisFrame = true;
     _inReflectionPass = true;
-    // Skip sub-pixel grass, pedestrians, micro-props & tiny 3D facade mullions + cap reflection far plane to 200m (cuts reflection DC/tris by ~75%!)
+    // Skip sub-pixel grass, pedestrians, micro-props, building trims/roofs & tiny 3D facade mullions + cap reflection far plane to 175m!
     const hideNodes = [];
     const extRoot = scene.getObjectByName('exterior-root');
     if (extRoot) {
-      for (const nm of ['campus-3d-grass', 'campus-pedestrians', 'campus-life', 'procedural-facades-v18']) {
+      for (const nm of ['campus-3d-grass', 'campus-pedestrians', 'campus-life', 'procedural-facades-v18', 'buildings-detail']) {
         const n = extRoot.getObjectByName(nm);
         if (n && n.visible) { n.visible = false; hideNodes.push(n); }
       }
     }
     const savedFar = camera.far;
-    if (savedFar > 205) {
-      camera.far = 205;
+    if (savedFar > 175) {
+      camera.far = 175;
       camera.updateProjectionMatrix();
     }
     try {

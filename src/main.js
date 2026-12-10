@@ -171,10 +171,10 @@ async function boot() {
   const characters = new CharacterSystem();
   const [worldRes, textures] = await Promise.all([
     fetch('./world/world.json'),
-    createTextureLibrary(renderer),
+    createTextureLibrary(renderer, quality),
     terrain.load('./world/'),
     env.init(),
-    propLib.preload(),
+    propLib.preloadExterior(quality),
     characters.load().catch((e) => console.warn('[Characters]', e.message)),
   ]);
   const world = await worldRes.json();
@@ -377,10 +377,11 @@ async function boot() {
     camera,
     renderFrame,
     modelManager,
-    onEnterInterior: (interiorId) => {
+    onEnterInterior: async (interiorId) => {
       const meta = INTERIORS_META[interiorId];
       if (!meta) return;
       savedExteriorPose = { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
+      await propLib.preloadInterior();
       fadeTransition(() => {
         exteriorRoot.visible = false;
         interiors.enter(interiorId);
@@ -431,6 +432,7 @@ async function boot() {
 
   const interiorParam = params.get('interior');
   if (interiorParam && INTERIORS_META[interiorParam]) {
+    await propLib.preloadInterior();
     const meta = INTERIORS_META[interiorParam];
     savedExteriorPose = { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
     exteriorRoot.visible = false;
@@ -439,6 +441,9 @@ async function boot() {
     player.teleport(meta.spawn[0], meta.spawn[2], meta.yaw, 0, -0.02);
     ui.setInteriorState(interiorParam);
     renderer.shadowMap.needsUpdate = true;
+  } else if (quality.id !== 'low') {
+    // Quietly stream interior props in background idle time 3.5s after first frame!
+    setTimeout(() => propLib.preloadInterior().catch(() => {}), 3500);
   }
 
   window.addEventListener('resize', () => {

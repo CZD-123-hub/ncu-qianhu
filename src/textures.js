@@ -492,9 +492,10 @@ export function makeLobbyParallaxGlassMaterial(env, {
  * Loads ALL real CC0 photographic PBR texture suites (Poly Haven) + builds
  * photo-composited road markings, architectural facades, and crisp typography plaques.
  */
-export async function createTextureLibrary(renderer) {
+export async function createTextureLibrary(renderer, quality = null) {
   const loader = new THREE.TextureLoader();
-  const maxAniso = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() || 8);
+  const isLow = quality?.id === 'low';
+  const maxAniso = isLow ? 2 : Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() || 8);
 
   const makeFallbackTex = (url, srgb) => {
     const isNorm = url.includes('_norm');
@@ -527,16 +528,34 @@ export async function createTextureLibrary(renderer) {
     else queue.push(start);
   });
 
+  const downscaleForLowVram = (tex, srgb) => {
+    const img = tex.image;
+    if (!isLow || !img || Math.max(img.width || 0, img.height || 0) <= 512) return tex;
+    const s = 512 / Math.max(img.width, img.height);
+    const cw = Math.max(64, Math.round(img.width * s));
+    const ch = Math.max(64, Math.round(img.height * s));
+    const c = document.createElement('canvas');
+    c.width = cw; c.height = ch;
+    c.getContext('2d').drawImage(img, 0, 0, cw, ch);
+    tex.dispose();
+    const out = new THREE.CanvasTexture(c);
+    out.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    out.wrapS = out.wrapT = THREE.RepeatWrapping;
+    out.minFilter = THREE.LinearMipmapLinearFilter;
+    out.anisotropy = maxAniso;
+    return out;
+  };
+
   const loadTex = (url, srgb = true) => runQueued(async () => {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const reqUrl = attempt === 0 ? url : `${url}${url.includes('?') ? '&' : '?'}r=${attempt}`;
-        const tex = await loader.loadAsync(reqUrl);
-        tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.minFilter = THREE.LinearMipmapLinearFilter;
-        tex.anisotropy = maxAniso;
-        return tex;
+        const raw = await loader.loadAsync(reqUrl);
+        raw.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        raw.wrapS = raw.wrapT = THREE.RepeatWrapping;
+        raw.minFilter = THREE.LinearMipmapLinearFilter;
+        raw.anisotropy = maxAniso;
+        return downscaleForLowVram(raw, srgb);
       } catch {
         if (attempt < 2) await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
       }

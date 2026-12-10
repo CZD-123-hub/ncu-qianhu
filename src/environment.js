@@ -3,7 +3,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { updateGroundEnvUniforms, GROUND_ENV_UNIFORMS } from './photoRealShader.js';
 
 const HDRI_FILES = {
-  day: './pbr/hdri/day_clear.hdr',
+  day: './pbr/hdri/day_clear_1k.hdr',
   sunset: './pbr/hdri/sunset.hdr',
   overcast: './pbr/hdri/overcast.hdr',
   night: './pbr/hdri/night.hdr',
