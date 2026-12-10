@@ -20,7 +20,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
   const busStops = _buildBusStopsAndWayfinding(root, terrain, textures, propLib);
   _buildCampusBikesAndScooters(root, terrain, physics, quality);
   const bannerAnim = _buildCampusLifeStructures(root, terrain, textures, env, physics);
-  const laundryAnim = _buildDormLaundryAndStreetMicroProps(root, terrain, textures, env, physics, quality);
+  _buildStreetMicroProps(root, terrain, textures, env, physics, quality);
   const wildlife = _buildSwansAndBirds(root);
   _buildFlowerbeds(root, terrain, textures, propLib);
 
@@ -75,7 +75,6 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
       for (const s of shuttles) s.update(dt);
       wildlife.update(dt, elapsed);
       bannerAnim(elapsed);
-      laundryAnim(elapsed);
     },
   };
 }
@@ -924,118 +923,14 @@ function _buildCampusLifeStructures(root, terrain, textures, env, physics) {
 
 /**
  * Phase v23 (#6 & #7): Unmistakable Chinese University Everyday Micro-Details:
- * - Wind-swaying hanging laundry (T-shirts, hoodies, towels, bedsheets) & balcony pots on Xiuxian Dorm balconies (2 DCs!)
  * - HiveBox Yellow/Black Smart Parcel Lockers (丰巢快递柜)
  * - Campus Traffic Regulatory Round Signs (限速20 / 禁止鸣笛) & Red Painted "消防通道 禁止停车" Stencils
  * - Runxi Lake "水深危险 请勿戏水" Safety Sign
  * - Outdoor Campus Basketball Hoops & 4 Green Steel Ping-Pong Tables beside Gym/Stadium!
  */
-function _buildDormLaundryAndStreetMicroProps(root, terrain, textures, env, physics, quality) {
+function _buildStreetMicroProps(root, terrain, textures, env, physics, quality) {
   const isLow = quality?.id === 'low';
   const dummy = new THREE.Object3D();
-  const col = new THREE.Color();
-  let seed = 661831;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-
-  // 1. Wind-Swaying Student Dormitory Balcony Laundry on Xiuxian Dorm (-524, -170) — 1 single InstancedMesh DC!
-  const laundryTimeU = { value: 0 };
-  {
-    const lmX = -524, lmZ = -170;
-    const gy = terrain.getHeight(lmX, lmZ);
-    const items = [];
-    const potItems = [];
-    const clothColors = ['#f8fafc', '#dbeafe', '#334155', '#fde68a', '#fecdd3', '#a7f3d0', '#cbd5e1', '#93c5fd', '#fca5a5', '#64748b'];
-    for (let fl = 1; fl <= 5; fl++) {
-      const fy = gy + 0.22 + fl * 3.25;
-      for (let bx = -24; bx <= 24; bx += 8) {
-        // Hang 1-3 garments naturally per balcony bay (skipping ~20% so balconies feel lived-in, not cloned!)
-        if (rnd() < 0.18) continue;
-        const nGarments = 1 + Math.floor(rnd() * 3);
-        for (let k = 0; k < nGarments; k++) {
-          const ox = bx - 1.9 + k * 1.45 + (rnd() - 0.5) * 0.45;
-          const isSheet = rnd() < 0.22;
-          items.push({
-            x: lmX + ox,
-            y: fy + (isSheet ? 1.05 : 1.72),
-            z: lmZ + (isSheet ? 9.40 : 8.85),
-            sx: isSheet ? (1.15 + rnd() * 0.5) : (0.54 + rnd() * 0.22),
-            sy: isSheet ? (0.85 + rnd() * 0.25) : (0.68 + rnd() * 0.24),
-            c: clothColors[Math.floor(rnd() * clothColors.length)],
-          });
-        }
-        // Small balcony potted plant / colorful washbasin tucked on concrete slab
-        if (rnd() < 0.65) {
-          potItems.push({
-            x: lmX + bx + (rnd() > 0.5 ? 2.4 : -2.4),
-            y: fy + 0.24,
-            z: lmZ + 8.95,
-            c: rnd() > 0.5 ? '#c26943' : '#3b82f6',
-          });
-        }
-      }
-    }
-
-    if (items.length) {
-      const clothGeo = new THREE.PlaneGeometry(1, 1, 2, 4);
-      clothGeo.translate(0, -0.5, 0); // Pivot at top hanger bar!
-      const clothMat = new THREE.MeshStandardMaterial({
-        color: '#ffffff', roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.35,
-      });
-      clothMat.customProgramCacheKey = () => 'dormLaundryWindV23';
-      clothMat.onBeforeCompile = (shader) => {
-        shader.uniforms.uTime = laundryTimeU;
-        shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nuniform float uTime;')
-          .replace(
-            '#include <begin_vertex>',
-            `#include <begin_vertex>
-            float hang = clamp(-position.y, 0.0, 1.0);
-            float ph = instanceMatrix[3][0] * 0.45 + instanceMatrix[3][1] * 0.31;
-            transformed.z += sin(uTime * 2.2 + ph + position.x * 2.5) * 0.14 * hang;
-            transformed.x += cos(uTime * 1.6 + ph) * 0.05 * hang;`,
-          );
-      };
-      const clothInst = new THREE.InstancedMesh(clothGeo, clothMat, items.length);
-      clothInst.userData.noBatch = true;
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        dummy.position.set(it.x, it.y, it.z);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(it.sx, it.sy, 1);
-        dummy.updateMatrix();
-        clothInst.setMatrixAt(i, dummy.matrix);
-        col.set(it.c);
-        clothInst.setColorAt(i, col);
-      }
-      clothInst.instanceMatrix.needsUpdate = true;
-      if (clothInst.instanceColor) clothInst.instanceColor.needsUpdate = true;
-      clothInst.computeBoundingBox(); clothInst.computeBoundingSphere();
-      clothInst.userData.cullDist = 220;
-      clothInst.userData.cullCenter = [lmX, lmZ];
-      root.add(clothInst);
-    }
-    if (!isLow && potItems.length) {
-      const potGeo = new THREE.CylinderGeometry(0.18, 0.13, 0.22, 8);
-      const potMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.65 });
-      const potInst = new THREE.InstancedMesh(potGeo, potMat, potItems.length);
-      potInst.userData.noBatch = true;
-      for (let i = 0; i < potItems.length; i++) {
-        const it = potItems[i];
-        dummy.position.set(it.x, it.y, it.z);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.setScalar(1);
-        dummy.updateMatrix();
-        potInst.setMatrixAt(i, dummy.matrix);
-        col.set(it.c);
-        potInst.setColorAt(i, col);
-      }
-      potInst.instanceMatrix.needsUpdate = true;
-      if (potInst.instanceColor) potInst.instanceColor.needsUpdate = true;
-      potInst.userData.cullDist = 180;
-      potInst.userData.cullCenter = [lmX, lmZ];
-      root.add(potInst);
-    }
-  }
 
   // 2. HiveBox Yellow/Black Smart Parcel Lockers ("丰巢智能快递柜") beside Dormitory & Teaching Zone!
   const lockerTex = (() => {
@@ -1287,7 +1182,4 @@ function _buildDormLaundryAndStreetMicroProps(root, terrain, textures, env, phys
     root.add(g);
   }
 
-  return (elapsed) => {
-    laundryTimeU.value = elapsed;
-  };
 }

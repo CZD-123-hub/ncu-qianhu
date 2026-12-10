@@ -502,14 +502,17 @@ export class CampusTerrain {
       { x: 481.5, z: -539.5, r: 98 },
       { x: 300, z: -990, r: 58 },
       { x: 1038, z: -831, r: 124 },
-      { x: 998, z: -512, r: 88 },
-      { x: -487, z: -250, r: 54 },
-      { x: -524, z: -170, r: 62 },
       { x: -476, z: -194, r: 19 },
+    ];
+    const pavedAprons = [
+      { x: 998, z: -510, rx: 56, rz: 76 },
+      { x: -471, z: -250, rx: 43, rz: 37 },
+      { x: -524, z: -150, rx: 44, rz: 38 },
     ];
 
     const blocked = (x, z) => {
       for (const p of plazas) if ((x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r) return true;
+      for (const p of pavedAprons) if (Math.abs(x - p.x) <= p.rx && Math.abs(z - p.z) <= p.rz) return true;
       for (let i = 0; i < roadSegs.length; i++) {
         const [x1, z1, x2, z2, pad] = roadSegs[i];
         const dx = x2 - x1, dz = z2 - z1;

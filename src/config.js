@@ -164,38 +164,38 @@ export const LANDMARKS = [
     tag: '可进室内',
     x: 998,
     z: -544,
-    spawn: { x: 998, z: -460, yaw: 0.0 },
+    spawn: { x: 1007.2, z: -460, yaw: 0.0 },
     radius: 88,
     excludeRadius: 64,
     pad: [58, 94, 2.4],
     interiorId: 'gym',
-    desc: '紧邻二号门与白帆体育场的现代化室内综合体育馆，银灰色大跨度弧形屋面极具张力，可进入室内木地板篮球场馆参观。',
+    desc: '紧邻二号门与白帆体育场。正面银檐下是蓝灰色玻璃门厅和双跑台阶，侧面可见波形屋盖与白色斜撑。',
   },
   {
     id: 'canteen',
-    name: '学生食堂（西区美食中心）',
+    name: '学生食堂（修贤广场）',
     tag: '可进室内',
     x: -487,
     z: -250,
-    spawn: { x: -442, z: -250, yaw: 1.57 },
+    spawn: { x: -435, z: -254, yaw: 1.57 },
     radius: 52,
     excludeRadius: 36,
-    pad: [46, 38, 2.35],
+    pad: [57, 39, 2.35],
     interiorId: 'canteen',
-    desc: '紧邻修贤/天健学生公寓片区的大型学生食堂，南昌拌粉、瓦罐汤与各地风味齐聚一堂，可进入用餐大厅参观。',
+    desc: '位于修贤广场一侧的三层学生食堂。浅色墙面配粉褐色窗套和竖式标牌，可进入用餐大厅。',
   },
   {
     id: 'dorm_zone',
-    name: '学生宿舍区（修贤园 / 天健园）',
+    name: '修贤园学生公寓',
     tag: '可进室内',
     x: -524,
     z: -170,
     spawn: { x: -524, z: -128, yaw: 0.0 },
     radius: 58,
     excludeRadius: 34,
-    pad: [48, 42, 2.35],
+    pad: [48, 52, 2.35],
     interiorId: 'dorm',
-    desc: '整齐排布的 6 层学生公寓组团，暖灰与砖红相间的外立面搭配成排阳台与林荫道，可进入一层公共大厅与走廊（不含寝室）参观。',
+    desc: '修贤园的一栋六层学生公寓，米白墙面搭配封闭阳台、砖红墙脚和端墙通风窗，可进入一层公共大厅与走廊。',
   },
   {
     id: 'medical_campus',
@@ -219,7 +219,7 @@ export const INTERIORS_META = {
 };
 
 /**
- * 8 deterministic comparison camera viewpoints accessible via `?cam=<id>` or `window.__setCam(id)`.
+ * Comparison camera viewpoints accessible via `?cam=<id>` or `window.__setCam(id)`.
  * Used by mobile/desktop visual regression tests and GitHub Actions CI screenshots.
  */
 export const CAM_PRESETS = {
@@ -232,9 +232,12 @@ export const CAM_PRESETS = {
   wisdom_eye: { id: 'wisdom_eye', label: '智慧之眼主楼', x: 317.0, z: -984.9, yaw: 1.05, pitch: 0.15 },
   runxi_bridge: { id: 'runxi_bridge', label: '润溪湖亭与拱桥', x: 374.5, z: -1214.0, yaw: -1.32, pitch: -0.02 },
   gym_front: { id: 'gym_front', label: '综合体育馆', x: 998.0, z: -460.0, yaw: 0.0, pitch: 0.03 },
+  gym_side: { id: 'gym_side', label: '综合体育馆侧面', x: 930.0, z: -479.0, yaw: -0.81, pitch: 0.08 },
   stadium: { id: 'stadium', label: '白帆体育场', x: 1044.0, z: -762.0, yaw: 0.80, pitch: 0.10 },
-  canteen_front: { id: 'canteen_front', label: '学生食堂正面', x: -438.0, z: -258.0, yaw: 1.85, pitch: 0.09 },
-  dorm_zone: { id: 'dorm_zone', label: '修贤园宿舍与单车区', x: -524.0, z: -128.0, yaw: 0.0, pitch: 0.02 },
+  canteen_front: { id: 'canteen_front', label: '学生食堂正面', x: -433.0, z: -254.0, yaw: 1.67, pitch: 0.07 },
+  canteen_side: { id: 'canteen_side', label: '学生食堂侧面', x: -438.0, z: -215.0, yaw: 0.95, pitch: 0.09 },
+  dorm_zone: { id: 'dorm_zone', label: '修贤园宿舍正面', x: -526.0, z: -128.0, yaw: -0.05, pitch: 0.12 },
+  dorm_side: { id: 'dorm_side', label: '修贤园宿舍端墙', x: -482.0, z: -137.0, yaw: 1.01, pitch: 0.12 },
   cainiao: { id: 'cainiao', label: '西区菜鸟驿站与食堂', x: -464.0, z: -196.0, yaw: 1.57, pitch: -0.02 },
 };
 

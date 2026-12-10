@@ -25,7 +25,7 @@ function assertDistFileSizes(dir) {
 }
 assertDistFileSizes(DIST_DIR);
 
-// 2. 14 Comprehensive Regression Shots (8 core exteriors + dorm + autumn + rain umbrellas + night + library/canteen interiors!)
+// 2. Exterior landmarks, seasonal lighting and public interiors.
 const SHOTS = [
   { file: 'gate_front', cam: 'gate_front' },
   { file: 'motto_wall', cam: 'motto_wall' },
@@ -35,7 +35,11 @@ const SHOTS = [
   { file: 'wisdom_eye', cam: 'wisdom_eye' },
   { file: 'runxi_bridge', cam: 'runxi_bridge' },
   { file: 'gym_front', cam: 'gym_front' },
+  { file: 'gym_side', cam: 'gym_side' },
+  { file: 'canteen_front', cam: 'canteen_front' },
+  { file: 'canteen_side', cam: 'canteen_side' },
   { file: 'dorm_zone', cam: 'dorm_zone' },
+  { file: 'dorm_side', cam: 'dorm_side' },
   { file: 'library_autumn', cam: 'library_front', season: 'autumn' },
   { file: 'library_rain', cam: 'library_front', weather: 'rain', season: 'summer' },
   { file: 'library_night', cam: 'library_front', weather: 'clear', time: 21.0 },

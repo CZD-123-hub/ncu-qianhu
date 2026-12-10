@@ -1169,6 +1169,7 @@ export function makeSignTexture(text, {
   w = 1024,
   h = 220,
   fontSize = 104,
+  vertical = false,
   sub = '',
   shadow = true,
 } = {}) {
@@ -1193,7 +1194,13 @@ export function makeSignTexture(text, {
     }
     ctx.fillStyle = fg;
     ctx.font = `700 ${fontSize}px "STKaiti", "KaiTi", "Songti SC", "PingFang SC", "Microsoft YaHei", serif`;
-    ctx.fillText(text, w / 2, sub ? h * 0.42 : h * 0.52);
+    if (vertical) {
+      const glyphs = Array.from(text);
+      const spacing = Math.min(fontSize * 1.35, h / (glyphs.length + 1));
+      glyphs.forEach((glyph, i) => ctx.fillText(glyph, w / 2, h / 2 + spacing * (i - (glyphs.length - 1) / 2)));
+    } else {
+      ctx.fillText(text, w / 2, sub ? h * 0.42 : h * 0.52);
+    }
     if (sub) {
       ctx.shadowBlur = 3;
       ctx.font = `500 ${Math.round(fontSize * 0.28)}px "Segoe UI", sans-serif`;
