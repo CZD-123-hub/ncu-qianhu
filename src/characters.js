@@ -42,6 +42,51 @@ export class CharacterSystem {
     this.pedGroup = new THREE.Group();
     this.pedGroup.name = 'campus-pedestrians';
     this.pedGroup.userData.noBatch = true;
+    this.maxActiveNpcs = 30;
+  }
+
+  /**
+   * Creates a lightweight realistic campus backpack mesh mounted to Spine2 bone (1 merged geometry!).
+   */
+  _createBackpackMesh(colorHex = '#2c3e50') {
+    if (!this._packGeo) {
+      const main = new THREE.BoxGeometry(0.27, 0.36, 0.14);
+      main.translate(0, 0.01, -0.175);
+      const pocket = new THREE.BoxGeometry(0.21, 0.16, 0.05);
+      pocket.translate(0, -0.07, -0.255);
+      const strapL = new THREE.BoxGeometry(0.045, 0.32, 0.12);
+      strapL.translate(0.11, 0.03, -0.06);
+      const strapR = new THREE.BoxGeometry(0.045, 0.32, 0.12);
+      strapR.translate(-0.11, 0.03, -0.06);
+      const parts = [main, pocket, strapL, strapR].map((g) => g.toNonIndexed());
+      // Merge manually into single BufferGeometry without extra imports
+      let totalVerts = 0;
+      for (const p of parts) totalVerts += p.attributes.position.count;
+      const posArr = new Float32Array(totalVerts * 3);
+      const nrmArr = new Float32Array(totalVerts * 3);
+      let off = 0;
+      for (const p of parts) {
+        posArr.set(p.attributes.position.array, off);
+        nrmArr.set(p.attributes.normal.array, off);
+        off += p.attributes.position.count * 3;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nrmArr, 3));
+      this._packGeo = geo;
+    }
+    const mat = new THREE.MeshStandardMaterial({
+      color: colorHex,
+      normalMap: getFabricNormalTex(),
+      normalScale: new THREE.Vector2(0.4, 0.4),
+      roughness: 0.90,
+      metalness: 0.04,
+      envMapIntensity: 0.25,
+    });
+    const m = new THREE.Mesh(this._packGeo, mat);
+    m.castShadow = false;
+    m.receiveShadow = true;
+    return m;
   }
 
   async load() {
@@ -65,7 +110,7 @@ export class CharacterSystem {
    * Creates an independent animated human instance facing local -Z (matching PlayerController & Vehicles).
    * Tints ONLY jacket/pants outfit materials so skin, hair & face stay 100% natural!
    */
-  createInstance({ variant = 'male', topTint = null, bottomTint = null, scale = 0.98, castShadow = true } = {}) {
+  createInstance({ variant = 'male', topTint = null, bottomTint = null, scale = 0.98, castShadow = true, backpackColor = null } = {}) {
     const pack = this.models[variant] || this.models.male;
     if (!pack?.template) return null;
 
@@ -78,7 +123,23 @@ export class CharacterSystem {
 
     const topCol = topTint ? new THREE.Color(topTint) : null;
     const botCol = bottomTint ? new THREE.Color(bottomTint) : null;
+    const bones = {};
     model.traverse((obj) => {
+      if (obj.isBone) {
+        const bn = obj.name || '';
+        if (bn === 'Hips') bones.hips = obj;
+        else if (bn === 'Spine') bones.spine = obj;
+        else if (bn === 'Spine1') bones.spine1 = obj;
+        else if (bn === 'Spine2') bones.spine2 = obj;
+        else if (bn === 'Neck') bones.neck = obj;
+        else if (bn === 'Head') bones.head = obj;
+        else if (bn === 'LeftUpLeg') bones.lUpLeg = obj;
+        else if (bn === 'LeftLeg') bones.lLeg = obj;
+        else if (bn === 'LeftFoot') bones.lFoot = obj;
+        else if (bn === 'RightUpLeg') bones.rUpLeg = obj;
+        else if (bn === 'RightLeg') bones.rLeg = obj;
+        else if (bn === 'RightFoot') bones.rFoot = obj;
+      }
       if (!obj.isMesh) return;
       obj.frustumCulled = false;
       obj.castShadow = castShadow;
@@ -119,6 +180,12 @@ export class CharacterSystem {
     });
 
     root.add(model);
+
+    // Mount realistic college canvas backpack cleanly onto Spine2 bone back (-Z in model space!)
+    if (backpackColor && bones.spine2) {
+      const packMesh = this._createBackpackMesh(backpackColor);
+      bones.spine2.add(packMesh);
+    }
 
     // Subtle soft ground-contact AO shadow directly beneath sneakers so character feels 100% rooted!
     if (!this._footAoGeo) {
@@ -166,60 +233,71 @@ export class CharacterSystem {
 
     setState('Idle', 0);
 
-    return { root, model, mixer, actions, footShadow, setState };
+    return { root, model, mixer, actions, footShadow, bones, setState };
   }
 
   /**
-   * Spawns 8 modern male & female college pedestrians strolling naturally across core campus plazas.
+   * Spawns 30 modern male & female college pedestrians (with backpacks, varied builds,
+   * time-of-day class-transition density & smooth NPC-to-NPC avoidance!) across campus.
    */
-  spawnPedestrians(parent, terrain) {
+  spawnPedestrians(parent, terrain, quality = null) {
     if (!this.models.male) return;
     parent.add(this.pedGroup);
+    this.maxActiveNpcs = quality?.id === 'low' ? 14 : 30;
 
     const groundY = (x, z) => terrain.getWalkHeight(x, z);
+    const packPalette = ['#1f2937', '#2b4560', '#4a5d4e', '#78350f', '#374151', '#5b3a4b', '#8a6b48'];
 
     const routes = [
       // Main Gate Plaza lively college pairs & strollers
-      { pts: [[138, -56], [156, -84], [142, -96], [126, -68]], speed: 1.38, variant: 'female', topTint: '#f1f5f9', bottomTint: '#475569', scale: 0.96 },
-      { pts: [[140, -54], [158, -82], [144, -94], [128, -66]], speed: 1.38, variant: 'male', topTint: '#334155', bottomTint: '#1e293b', scale: 0.99 },
-      { pts: [[164, -48], [146, -24], [134, -34], [154, -58]], speed: 1.32, variant: 'male', topTint: '#94a3b8', bottomTint: '#334155', scale: 0.97 },
-      { pts: [[176, -54], [190, -78], [174, -90], [160, -66]], speed: 1.28, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', scale: 0.95 },
+      { pts: [[138, -56], [156, -84], [142, -96], [126, -68]], speed: 1.38, variant: 'female', topTint: '#f1f5f9', bottomTint: '#475569', scale: 0.94, priority: 0.1 },
+      { pts: [[140, -54], [158, -82], [144, -94], [128, -66]], speed: 1.38, variant: 'male', topTint: '#334155', bottomTint: '#1e293b', scale: 1.02, priority: 0.2 },
+      { pts: [[164, -48], [146, -24], [134, -34], [154, -58]], speed: 1.32, variant: 'male', topTint: '#94a3b8', bottomTint: '#334155', scale: 0.98, priority: 0.5 },
+      { pts: [[176, -54], [190, -78], [174, -90], [160, -66]], speed: 1.28, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', scale: 0.93, priority: 0.7 },
       // Century Plaza & Motto Wall vibrant student flows
-      { pts: [[-82, -252], [-18, -252], [-18, -276], [-82, -276]], speed: 1.42, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', scale: 0.95 },
-      { pts: [[-80, -250], [-16, -250], [-16, -274], [-80, -274]], speed: 1.42, variant: 'female', topTint: '#fbcfe8', bottomTint: '#475569', scale: 0.94 },
-      { pts: [[10, -254], [95, -254], [95, -274], [10, -274]], speed: 1.36, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b', scale: 0.98 },
-      { pts: [[28, -264], [68, -264], [68, -282], [28, -282]], speed: 1.24, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.95 },
-      { pts: [[30, -262], [70, -262], [70, -280], [30, -280]], speed: 1.24, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.98 },
-      // Library reflecting pool promenade
-      { pts: [[-94, -244], [-42, -244], [-42, -284], [-94, -284]], speed: 1.30, variant: 'male', topTint: '#a7f3d0', bottomTint: '#334155', scale: 0.97 },
-      { pts: [[-66, -240], [-20, -240], [-20, -250], [-66, -250]], speed: 1.35, variant: 'female', topTint: '#fed7aa', bottomTint: '#475569', scale: 0.95 },
+      { pts: [[-82, -252], [-18, -252], [-18, -276], [-82, -276]], speed: 1.42, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', scale: 0.94, priority: 0.15 },
+      { pts: [[-80, -250], [-16, -250], [-16, -274], [-80, -274]], speed: 1.42, variant: 'female', topTint: '#fbcfe8', bottomTint: '#475569', scale: 0.92, priority: 0.35 },
+      { pts: [[10, -254], [95, -254], [95, -274], [10, -274]], speed: 1.36, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b', scale: 1.03, priority: 0.25 },
+      { pts: [[28, -264], [68, -264], [68, -282], [28, -282]], speed: 1.24, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.95, priority: 0.6 },
+      { pts: [[30, -262], [70, -262], [70, -280], [30, -280]], speed: 1.24, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.8 },
+      // Library reflecting pool promenade & entrance rush
+      { pts: [[-94, -244], [-42, -244], [-42, -284], [-94, -284]], speed: 1.30, variant: 'male', topTint: '#a7f3d0', bottomTint: '#334155', scale: 0.97, priority: 0.12 },
+      { pts: [[-66, -240], [-20, -240], [-20, -250], [-66, -250]], speed: 1.35, variant: 'female', topTint: '#fed7aa', bottomTint: '#475569', scale: 0.95, priority: 0.45 },
+      { pts: [[-108, -254], [-96, -254], [-96, -274], [-108, -274]], speed: 1.36, variant: 'female', topTint: '#e2e8f0', bottomTint: '#334155', scale: 0.96, priority: 0.82 },
       // Peace Plaza promenade
-      { pts: [[172, -236], [208, -236], [208, -292], [172, -292]], speed: 1.34, variant: 'female', topTint: '#fecdd3', bottomTint: '#475569', scale: 0.95 },
-      { pts: [[206, -238], [174, -238], [174, -290], [206, -290]], speed: 1.30, variant: 'male', topTint: '#e2e8f0', bottomTint: '#1e293b', scale: 0.98 },
+      { pts: [[172, -236], [208, -236], [208, -292], [172, -292]], speed: 1.34, variant: 'female', topTint: '#fecdd3', bottomTint: '#475569', scale: 0.94, priority: 0.28 },
+      { pts: [[206, -238], [174, -238], [174, -290], [206, -290]], speed: 1.30, variant: 'male', topTint: '#e2e8f0', bottomTint: '#1e293b', scale: 1.01, priority: 0.65 },
       // Zhengqi Plaza rim
-      { pts: [[454, -478], [508, -478], [520, -510], [442, -510]], speed: 1.40, variant: 'male', topTint: '#cbd5e1', bottomTint: '#334155', scale: 0.98 },
-      { pts: [[456, -480], [506, -480], [518, -512], [444, -512]], speed: 1.40, variant: 'female', topTint: '#ddd6fe', bottomTint: '#334155', scale: 0.95 },
-      { pts: [[448, -568], [512, -568], [516, -592], [444, -592]], speed: 1.32, variant: 'male', topTint: '#bfdbfe', bottomTint: '#1e293b', scale: 0.97 },
-      // Wisdom Eye south plaza
-      { pts: [[274, -956], [326, -956], [326, -942], [274, -942]], speed: 1.44, variant: 'female', topTint: '#bfdbfe', bottomTint: '#1e293b', scale: 0.96 },
-      { pts: [[276, -954], [324, -954], [324, -940], [276, -940]], speed: 1.44, variant: 'male', topTint: '#fef08a', bottomTint: '#334155', scale: 0.98 },
-      { pts: [[268, -972], [332, -972], [332, -964], [268, -964]], speed: 1.28, variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155', scale: 0.95 },
+      { pts: [[454, -478], [508, -478], [520, -510], [442, -510]], speed: 1.40, variant: 'male', topTint: '#cbd5e1', bottomTint: '#334155', scale: 0.98, priority: 0.18 },
+      { pts: [[456, -480], [506, -480], [518, -512], [444, -512]], speed: 1.40, variant: 'female', topTint: '#ddd6fe', bottomTint: '#334155', scale: 0.95, priority: 0.55 },
+      { pts: [[448, -568], [512, -568], [516, -592], [444, -592]], speed: 1.32, variant: 'male', topTint: '#bfdbfe', bottomTint: '#1e293b', scale: 1.00, priority: 0.85 },
+      // Wisdom Eye south plaza (busy between-class student crowd!)
+      { pts: [[274, -956], [326, -956], [326, -942], [274, -942]], speed: 1.44, variant: 'female', topTint: '#bfdbfe', bottomTint: '#1e293b', scale: 0.96, priority: 0.14 },
+      { pts: [[276, -954], [324, -954], [324, -940], [276, -940]], speed: 1.44, variant: 'male', topTint: '#fef08a', bottomTint: '#334155', scale: 1.02, priority: 0.38 },
+      { pts: [[268, -972], [332, -972], [332, -964], [268, -964]], speed: 1.28, variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155', scale: 0.93, priority: 0.68 },
+      { pts: [[284, -970], [316, -970], [316, -948], [284, -948]], speed: 1.48, variant: 'male', topTint: '#94a3b8', bottomTint: '#1e293b', scale: 0.99, priority: 0.88 },
       // Runxi Lake lakeside boardwalk & arched bridge stroll (cleanly centered inside bridge balustrades!)
-      { pts: [[346, -1217.0], [381, -1217.0], [381, -1219.0], [346, -1219.0]], speed: 1.24, variant: 'male', topTint: '#d1fae5', bottomTint: '#334155', scale: 0.96 },
-      { pts: [[380, -1217.2], [348, -1217.2], [348, -1219.2], [380, -1219.2]], speed: 1.20, variant: 'female', topTint: '#fde68a', bottomTint: '#475569', scale: 0.94 },
-      // Gym Arena & Dorm Courtyard students
-      { pts: [[978, -464], [1018, -464], [1018, -448], [978, -448]], speed: 1.42, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b', scale: 0.99 },
-      { pts: [[-544, -158], [-504, -158], [-504, -144], [-544, -144]], speed: 1.32, variant: 'female', topTint: '#fecdd3', bottomTint: '#334155', scale: 0.95 },
-      { pts: [[-506, -146], [-542, -146], [-542, -160], [-506, -160]], speed: 1.35, variant: 'male', topTint: '#e2e8f0', bottomTint: '#334155', scale: 0.98 },
+      { pts: [[346, -1217.0], [381, -1217.0], [381, -1219.0], [346, -1219.0]], speed: 1.24, variant: 'male', topTint: '#d1fae5', bottomTint: '#334155', scale: 0.97, priority: 0.16 },
+      { pts: [[380, -1217.2], [348, -1217.2], [348, -1219.2], [380, -1219.2]], speed: 1.20, variant: 'female', topTint: '#fde68a', bottomTint: '#475569', scale: 0.94, priority: 0.42 },
+      // Gym Arena, Canteen & Dorm Courtyard students
+      { pts: [[978, -464], [1018, -464], [1018, -448], [978, -448]], speed: 1.42, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b', scale: 1.04, priority: 0.22 },
+      { pts: [[984, -482], [1014, -482], [1014, -468], [984, -468]], speed: 1.36, variant: 'female', topTint: '#fed7aa', bottomTint: '#334155', scale: 0.95, priority: 0.78 },
+      { pts: [[-544, -158], [-504, -158], [-504, -144], [-544, -144]], speed: 1.32, variant: 'female', topTint: '#fecdd3', bottomTint: '#334155', scale: 0.93, priority: 0.20 },
+      { pts: [[-506, -146], [-542, -146], [-542, -160], [-506, -160]], speed: 1.35, variant: 'male', topTint: '#e2e8f0', bottomTint: '#334155', scale: 1.00, priority: 0.52 },
+      { pts: [[-452, -262], [-434, -262], [-434, -238], [-452, -238]], speed: 1.38, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.98, priority: 0.30 },
+      { pts: [[-436, -240], [-454, -240], [-454, -260], [-436, -260]], speed: 1.34, variant: 'female', topTint: '#fde68a', bottomTint: '#475569', scale: 0.95, priority: 0.74 },
+      { pts: [[-492, -196], [-470, -196], [-470, -178], [-492, -178]], speed: 1.28, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.96, priority: 0.90 },
     ];
 
-    routes.forEach((r, idx) => {
+    routes.slice(0, this.maxActiveNpcs).forEach((r, idx) => {
+      const hasPack = idx % 3 !== 2; // ~67% of campus students carry a realistic backpack!
       const inst = this.createInstance({
         variant: r.variant,
         topTint: r.topTint,
         bottomTint: r.bottomTint,
         scale: r.scale,
         castShadow: idx % 2 === 0,
+        backpackColor: hasPack ? packPalette[idx % packPalette.length] : null,
       });
       if (!inst) return;
       inst.setState('Walk', 0, r.speed / 1.45);
@@ -243,9 +321,12 @@ export class CharacterSystem {
         total,
         dist: (idx * 0.29 * total) % total,
         speed: r.speed,
+        priority: r.priority ?? 0.5,
         groundY,
         wx: pts[0][0],
         wz: pts[0][1],
+        avoidX: 0,
+        avoidZ: 0,
       });
     });
 
@@ -308,11 +389,29 @@ export class CharacterSystem {
     return [ox, oz];
   }
 
-  update(dt, playerPos, isInterior = false) {
+  update(dt, playerPos, isInterior = false, timeHours = 10.2) {
     if (isInterior) return;
     const cdt = Math.min(dt, 0.05);
+
+    // Time-of-day dynamic student crowd density & walking pace (class-change rush vs quiet late night!)
+    const isPeak =
+      (timeHours >= 7.5 && timeHours <= 8.4) ||
+      (timeHours >= 9.7 && timeHours <= 10.35) ||
+      (timeHours >= 11.7 && timeHours <= 12.6) ||
+      (timeHours >= 13.7 && timeHours <= 14.3) ||
+      (timeHours >= 17.4 && timeHours <= 18.6);
+    const isLateNight = timeHours >= 22.3 || timeHours < 6.4;
+    const densityThreshold = isLateNight ? 0.30 : isPeak ? 1.0 : 0.78;
+    const paceMult = isLateNight ? 0.86 : isPeak ? 1.12 : 1.0;
+
+    // Pass 1: advance path coordinates & compute visibility
+    const visiblePeds = [];
     for (const p of this.pedestrians) {
-      p.dist = (p.dist + p.speed * cdt) % p.total;
+      if (p.priority > densityThreshold) {
+        p.inst.root.visible = false;
+        continue;
+      }
+      p.dist = (p.dist + p.speed * paceMult * cdt) % p.total;
       let rem = p.dist;
       let seg = 0;
       while (seg < p.lens.length - 1 && rem > p.lens[seg]) {
@@ -322,34 +421,80 @@ export class CharacterSystem {
       const a = p.pts[seg];
       const b = p.pts[(seg + 1) % p.pts.length];
       const t = rem / Math.max(0.001, p.lens[seg]);
-      const wx = a[0] + (b[0] - a[0]) * t;
-      const wz = a[1] + (b[1] - a[1]) * t;
-      p.wx = wx; p.wz = wz;
-
-      const d2 = (wx - playerPos.x) ** 2 + (wz - playerPos.z) ** 2;
+      const baseX = a[0] + (b[0] - a[0]) * t;
+      const baseZ = a[1] + (b[1] - a[1]) * t;
+      const d2 = (baseX - playerPos.x) ** 2 + (baseZ - playerPos.z) ** 2;
       const vis = d2 < 125 * 125;
       p.inst.root.visible = vis;
-      if (!vis) continue;
+      if (!vis) {
+        p.wx = baseX; p.wz = baseZ;
+        continue;
+      }
+      p._baseX = baseX;
+      p._baseZ = baseZ;
+      p._dx = b[0] - a[0];
+      p._dz = b[1] - a[1];
+      p._d2 = d2;
+      visiblePeds.push(p);
+    }
 
+    // Pass 2: lightweight smooth lateral avoidance against nearby students & player (prevents walk-through ghosts!)
+    const steerDecay = Math.exp(-5.0 * cdt);
+    for (let i = 0; i < visiblePeds.length; i++) {
+      const p = visiblePeds[i];
+      let pushX = 0, pushZ = 0;
+      // Avoid player smoothly
+      const pdx = p.wx - playerPos.x, pdz = p.wz - playerPos.z;
+      const pd2 = pdx * pdx + pdz * pdz;
+      if (pd2 > 1e-4 && pd2 < 1.35 * 1.35) {
+        const pd = Math.sqrt(pd2);
+        const f = (1.35 - pd) * 0.72;
+        pushX += (pdx / pd) * f;
+        pushZ += (pdz / pd) * f;
+      }
+      // Avoid sibling students smoothly
+      for (let j = 0; j < visiblePeds.length; j++) {
+        if (i === j) continue;
+        const q = visiblePeds[j];
+        const ndx = p.wx - q.wx, ndz = p.wz - q.wz;
+        const nd2 = ndx * ndx + ndz * ndz;
+        if (nd2 > 1e-4 && nd2 < 1.15 * 1.15) {
+          const nd = Math.sqrt(nd2);
+          const f = (1.15 - nd) * 0.45;
+          pushX += (ndx / nd) * f;
+          pushZ += (ndz / nd) * f;
+        }
+      }
+      p.avoidX = p.avoidX * steerDecay + pushX * (1 - steerDecay);
+      p.avoidZ = p.avoidZ * steerDecay + pushZ * (1 - steerDecay);
+      const avoidMag = Math.hypot(p.avoidX, p.avoidZ);
+      if (avoidMag > 1.1) {
+        p.avoidX = (p.avoidX / avoidMag) * 1.1;
+        p.avoidZ = (p.avoidZ / avoidMag) * 1.1;
+      }
+
+      const wx = p._baseX + p.avoidX;
+      const wz = p._baseZ + p.avoidZ;
+      p.wx = wx; p.wz = wz;
       const wy = p.groundY(wx, wz);
       p.inst.root.position.set(wx, wy, wz);
-      const dx = b[0] - a[0], dz = b[1] - a[1];
-      p.inst.root.rotation.y = Math.atan2(-dx, -dz);
+      p.inst.root.rotation.y = Math.atan2(-p._dx, -p._dz);
 
-      // Smooth full-rate animation up close, throttled half-rate past 55m (keeps 24 lively students nearly 0ms CPU!)
-      if (d2 < 55 * 55) {
-        p.inst.mixer.update(cdt);
-      } else if (d2 < 105 * 105) {
-        p._accum = (p._accum || 0) + cdt;
+      // Smooth full-rate animation up close, throttled half-rate past 55m (keeps 30 lively students nearly 0ms CPU!)
+      if (p._d2 < 55 * 55) {
+        p.inst.mixer.update(cdt * paceMult);
+      } else if (p._d2 < 105 * 105) {
+        p._accum = (p._accum || 0) + cdt * paceMult;
         if (p._accum >= 0.065) {
           p.inst.mixer.update(p._accum);
           p._accum = 0;
         }
       }
     }
+
     for (const s of this.staticNpcs || []) {
       const d2 = (s.x - playerPos.x) ** 2 + (s.z - playerPos.z) ** 2;
-      const vis = d2 < 110 * 110;
+      const vis = !isLateNight && d2 < 110 * 110;
       s.inst.root.visible = vis;
       if (vis && d2 < 50 * 50) s.inst.mixer.update(cdt);
     }

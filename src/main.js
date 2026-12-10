@@ -222,7 +222,7 @@ async function boot() {
   exteriorRoot.add(landmarkGroup.root);
   await modelManager.applyAllEnabled();
 
-  const campusLife = buildCampusLife({ world, terrain, textures, env, propLib });
+  const campusLife = buildCampusLife({ world, terrain, textures, env, propLib, physics, quality });
   exteriorRoot.add(campusLife.root);
 
   // Bake zero-runtime-cost geometric architectural vertex AO (corners, plinths, stairs, soffits) BEFORE static batching!
@@ -241,8 +241,8 @@ async function boot() {
     };
   }
 
-  // Spawn lively animated campus pedestrians (walking pairs + seated bench readers + viewers!)
-  characters.spawnPedestrians(exteriorRoot, terrain);
+  // Spawn lively animated campus pedestrians (walking pairs + backpacks + seated bench readers + viewers!)
+  characters.spawnPedestrians(exteriorRoot, terrain, quality);
 
   const culler = new DistanceCuller();
   culler.collectFromScene(exteriorRoot);
@@ -478,7 +478,7 @@ async function boot() {
       landmarkGroup.update(elapsed);
       worldBuilt.update(elapsed, env);
       campusLife.update(dt, elapsed);
-      characters.update(dt, player.pos, inInterior);
+      characters.update(dt, player.pos, inInterior, env.timeHours);
     }
     const moved = Math.hypot(player.pos.x - lastX, player.pos.z - lastZ) > 0.02;
     lastX = player.pos.x; lastZ = player.pos.z;

@@ -19,6 +19,8 @@ export class CampusAudio {
     this.engineOsc2 = null;
     this.engineFilter = null;
     this.birdTimer = 2.5;
+    this.chimeTimer = 18.0;
+    this.cricketTimer = 1.8;
     this.lastStepSign = 1;
   }
 
@@ -145,6 +147,49 @@ export class CampusAudio {
     }
   }
 
+  _playCampusChime(attenuation = 0.55) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    // Soft distant NCU campus tower/PA pentatonic class-bell chime (C5-E5-G5-C6, warm low-pass filtered!)
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1450;
+    lp.connect(this.master);
+    notes.forEach((freq, idx) => {
+      const t0 = now + idx * 0.42;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.022 * attenuation, t0 + 0.035);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.35);
+      osc.connect(g).connect(lp);
+      osc.start(t0);
+      osc.stop(t0 + 1.4);
+    });
+  }
+
+  _playCricketTrill() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const baseF = 4150 + Math.random() * 480;
+    for (let i = 0; i < 4; i++) {
+      const t0 = now + i * 0.075;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseF, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.011, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.055);
+      osc.connect(g).connect(this.master);
+      osc.start(t0);
+      osc.stop(t0 + 0.06);
+    }
+  }
+
   _playFootstep(surface = 'stone', sprinting = false) {
     if (!this.ctx || !this.enabled) return;
     const now = this.ctx.currentTime;
@@ -166,7 +211,7 @@ export class CampusAudio {
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     osc.type = surface === 'wood' ? 'sine' : 'triangle';
-    const f = surface === 'wood' ? 148 : surface === 'interior' ? 185 : 132;
+    const f = surface === 'wood' ? 148 : surface === 'interior' ? 195 : surface === 'asphalt' ? 114 : 138;
     osc.frequency.setValueAtTime(f + Math.random() * 28, now);
     osc.frequency.exponentialRampToValueAtTime(surface === 'wood' ? 62 : 46, now + 0.058);
     g.gain.setValueAtTime(0.048 * vol, now);
@@ -174,6 +219,21 @@ export class CampusAudio {
     osc.connect(g).connect(this.master);
     osc.start(now);
     osc.stop(now + 0.072);
+
+    // Subtle crisp grit scuff transient on asphalt & granite sneakers (breaks sterile synth thump!)
+    if ((surface === 'asphalt' || surface === 'stone') && this.noiseBuf) {
+      const nSrc = this.ctx.createBufferSource();
+      nSrc.buffer = this.noiseBuf;
+      const nFlt = this.ctx.createBiquadFilter();
+      nFlt.type = 'bandpass';
+      nFlt.frequency.value = surface === 'asphalt' ? 2400 : 1650;
+      nFlt.Q.value = 1.4;
+      const nG = this.ctx.createGain();
+      nG.gain.setValueAtTime((surface === 'asphalt' ? 0.036 : 0.022) * vol, now + 0.012);
+      nG.gain.exponentialRampToValueAtTime(0.0001, now + 0.052);
+      nSrc.connect(nFlt).connect(nG).connect(this.master);
+      nSrc.start(now + 0.012, Math.random() * 2.0, 0.055);
+    }
   }
 
   update(dt, { playerPos, walkPhase, moving, sprinting = false, surface = 'stone', grounded, weather, nightFactor, isInterior, fountainPos }) {
@@ -196,12 +256,28 @@ export class CampusAudio {
     }
     this.fountainGain.gain.setTargetAtTime(targetFountain, now, 0.25);
 
-    // Occasional natural birdsong during daytime clear/overcast weather outdoors
+    // Occasional natural birdsong & distant melodic campus chime during daytime clear/overcast weather outdoors
     if (!isInterior && nightFactor < 0.35 && weather !== 'rain') {
       this.birdTimer -= dt;
       if (this.birdTimer <= 0) {
         this._playBirdChirp();
         this.birdTimer = 4.5 + Math.random() * 6.5;
+      }
+      this.chimeTimer -= dt;
+      if (this.chimeTimer <= 0) {
+        const dLib = Math.hypot(playerPos.x + 133, playerPos.z + 264);
+        const dTeach = Math.hypot(playerPos.x - 300, playerPos.z + 990);
+        const nearDist = Math.min(dLib, dTeach);
+        const att = Math.max(0.28, 1.0 - nearDist / 900);
+        this._playCampusChime(att);
+        this.chimeTimer = 48 + Math.random() * 28;
+      }
+    } else if (!isInterior && nightFactor >= 0.35 && weather !== 'rain') {
+      // Soft Jiangnan summer evening crickets outdoors at dusk/night!
+      this.cricketTimer -= dt;
+      if (this.cricketTimer <= 0) {
+        this._playCricketTrill();
+        this.cricketTimer = 2.6 + Math.random() * 4.2;
       }
     }
 

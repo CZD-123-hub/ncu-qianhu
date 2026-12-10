@@ -1,20 +1,25 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeSignTexture } from './textures.js';
 import { batchStaticContainer } from './perfOptimizer.js';
 
 /**
- * Photorealistic campus life & atmosphere (ZERO clunky capsule stick-figure NPCs!):
+ * Photorealistic campus life & atmosphere (v21):
  * - 5 detailed white NCU Campus Shuttles ("校园小白车") cruising real OSM Wusi Ave & Yinke Rd
- * - Modern steel-and-glass shuttle stop shelters & architectural wayfinding totems
+ * - Modern steel-and-glass shuttle stop shelters with illuminated route maps & wayfinding totems
+ * - Instanced rows of Chinese campus shared bikes (美团黄/哈啰蓝/青桔青) & student e-scooters (~6 DCs total!)
+ * - Wind-rippling crimson campus banners, West Campus CaiNiao Parcel Station (菜鸟驿站) & 4-color sorted trash kiosks
  * - Graceful white swans gliding on Runxi Lake + circling white egrets overhead
  * - Stone-curbed landscaped campus flowerbeds with organic layered botanical foliage
  */
-export function buildCampusLife({ world, terrain, textures, env, propLib }) {
+export function buildCampusLife({ world, terrain, textures, env, propLib, physics, quality }) {
   const root = new THREE.Group();
   root.name = 'campus-life';
 
   const shuttles = _buildShuttleBuses(root, world.roads || [], terrain, env);
   _buildBusStopsAndWayfinding(root, terrain, textures, propLib);
+  _buildCampusBikesAndScooters(root, terrain, physics, quality);
+  const bannerAnim = _buildCampusLifeStructures(root, terrain, textures, env, physics);
   const wildlife = _buildSwansAndBirds(root);
   _buildFlowerbeds(root, terrain, textures, propLib);
 
@@ -23,6 +28,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib }) {
     update(dt, elapsed) {
       for (const s of shuttles) s.update(dt);
       wildlife.update(dt, elapsed);
+      bannerAnim(elapsed);
     },
   };
 }
@@ -287,7 +293,17 @@ function _buildBusStopsAndWayfinding(root, terrain, textures, propLib) {
       new THREE.MeshBasicMaterial({ map: makeSignTexture(st.name, { bg: '#1e3a8a', fg: '#ffffff', border: '#60a5fa', w: 512, h: 64, fontSize: 28, shadow: false }) }),
     );
     header.position.set(0, 2.75, 0.88);
-    g.add(canopy, backGlass, header);
+    // Illuminated campus shuttle loop route-map board mounted neatly on shelter side post
+    const mapBox = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.38, 0.10), steel);
+    mapBox.position.set(1.95, 1.48, 0.08);
+    const mapFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.84, 1.24),
+      new THREE.MeshBasicMaterial({
+        map: makeSignTexture('前湖小白车', { bg: '#f8fafc', fg: '#1e3a8a', border: '#2563eb', w: 256, h: 384, fontSize: 34, sub: '1号线: 正门↔图书馆↔主教↔东区', shadow: false }),
+      }),
+    );
+    mapFace.position.set(1.95, 1.48, 0.14);
+    g.add(canopy, backGlass, header, mapBox, mapFace);
     root.add(g);
   }
 
@@ -453,4 +469,355 @@ function _buildFlowerbeds(root, terrain, textures, propLib) {
     }
     root.add(g);
   });
+}
+
+/**
+ * Phase 5 (v21): High-density Instanced Chinese University Shared Bikes (美团黄/哈啰蓝/青桔青)
+ * & Student E-Scooters parked neatly outside Library, Wisdom Eye, Canteen, Dorms & Gym!
+ * Uses 3 merged material parts per vehicle type -> ONLY 6 Draw Calls campus-wide!
+ */
+function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
+  const isLow = quality?.id === 'low';
+  const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
+  let seed = 20261210;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+  const addTube = (arr, x1, y1, z1, x2, y2, z2, r = 0.022, segs = 6) => {
+    const p1 = new THREE.Vector3(x1, y1, z1);
+    const p2 = new THREE.Vector3(x2, y2, z2);
+    const dir = p2.clone().sub(p1);
+    const len = dir.length();
+    if (len < 1e-4) return;
+    const g = new THREE.CylinderGeometry(r, r, len, segs);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    g.applyQuaternion(q);
+    g.translate((x1 + x2) * 0.5, (y1 + y2) * 0.5, (z1 + z2) * 0.5);
+    arr.push(g.toNonIndexed());
+  };
+
+  // --- 1. Shared Campus Bicycle merged 3-material template (Dark Rubber/Saddle, Chrome, Painted Frame+Basket) ---
+  const bDark = [];
+  const bChrome = [];
+  const bPaint = [];
+  for (const wz of [-0.52, 0.52]) {
+    const tire = new THREE.TorusGeometry(0.30, 0.036, 7, 16);
+    tire.rotateY(Math.PI / 2);
+    tire.translate(0, 0.33, wz);
+    bDark.push(tire.toNonIndexed());
+    const rim = new THREE.TorusGeometry(0.25, 0.015, 5, 14);
+    rim.rotateY(Math.PI / 2);
+    rim.translate(0, 0.33, wz);
+    bChrome.push(rim.toNonIndexed());
+    const hub = new THREE.CylinderGeometry(0.032, 0.032, 0.10, 6);
+    hub.rotateZ(Math.PI / 2);
+    hub.translate(0, 0.33, wz);
+    bChrome.push(hub.toNonIndexed());
+  }
+  // Diamond bike frame + fork + rear stays + front basket (painted per-instance in Meituan/Hello/Qingju colors!)
+  addTube(bPaint, 0, 0.33, -0.52, 0, 0.80, -0.18, 0.022); // rear seat stay
+  addTube(bPaint, 0, 0.33, -0.52, 0, 0.34, -0.04, 0.020); // chain stay
+  addTube(bPaint, 0, 0.34, -0.04, 0, 0.84, -0.18, 0.025); // seat tube
+  addTube(bPaint, 0, 0.34, -0.04, 0, 0.78, 0.42, 0.026);  // down tube
+  addTube(bPaint, 0, 0.78, -0.16, 0, 0.80, 0.42, 0.022);  // top tube
+  addTube(bPaint, 0, 0.33, 0.52, 0, 0.88, 0.41, 0.024);   // front fork
+  const basket = new THREE.BoxGeometry(0.32, 0.22, 0.26);
+  basket.translate(0, 0.86, 0.56);
+  bPaint.push(basket.toNonIndexed());
+  // Handlebar, stem, seatpost & kickstand (chrome)
+  addTube(bChrome, 0, 0.86, 0.41, 0, 1.02, 0.38, 0.018);
+  addTube(bChrome, -0.28, 1.02, 0.36, 0.28, 1.02, 0.36, 0.016);
+  addTube(bChrome, 0, 0.33, -0.08, -0.18, 0.02, -0.14, 0.012);
+  // Saddle & grips (dark)
+  const saddle = new THREE.BoxGeometry(0.15, 0.06, 0.26);
+  saddle.translate(0, 0.90, -0.20);
+  bDark.push(saddle.toNonIndexed());
+  for (const gx of [-0.26, 0.26]) {
+    const grip = new THREE.CylinderGeometry(0.022, 0.022, 0.11, 6);
+    grip.rotateZ(Math.PI / 2);
+    grip.translate(gx, 1.02, 0.36);
+    bDark.push(grip.toNonIndexed());
+  }
+
+  const bikeDarkGeo = mergeGeometries(bDark, false);
+  const bikeChromeGeo = mergeGeometries(bChrome, false);
+  const bikePaintGeo = mergeGeometries(bPaint, false);
+
+  // --- 2. Student Campus E-Scooter merged 3-material template (Dark Tires/Seat, Chrome, Painted Fairing/Box) ---
+  const sDark = [];
+  const sChrome = [];
+  const sPaint = [];
+  for (const wz of [-0.56, 0.56]) {
+    const tire = new THREE.TorusGeometry(0.22, 0.065, 8, 14);
+    tire.rotateY(Math.PI / 2);
+    tire.translate(0, 0.27, wz);
+    sDark.push(tire.toNonIndexed());
+    const hub = new THREE.CylinderGeometry(0.14, 0.14, 0.12, 10);
+    hub.rotateZ(Math.PI / 2);
+    hub.translate(0, 0.27, wz);
+    sChrome.push(hub.toNonIndexed());
+  }
+  const deck = new THREE.BoxGeometry(0.42, 0.12, 0.72);
+  deck.translate(0, 0.34, 0.02);
+  sDark.push(deck.toNonIndexed());
+  const seat = new THREE.BoxGeometry(0.32, 0.16, 0.62);
+  seat.translate(0, 0.80, -0.24);
+  sDark.push(seat.toNonIndexed());
+  // Front leg-shield cowl, rear side fairing, fender & rear helmet box (painted per-instance!)
+  const frontCowl = new THREE.BoxGeometry(0.42, 0.62, 0.24);
+  frontCowl.rotateX(-0.18);
+  frontCowl.translate(0, 0.68, 0.44);
+  sPaint.push(frontCowl.toNonIndexed());
+  const rearBody = new THREE.BoxGeometry(0.38, 0.36, 0.70);
+  rearBody.translate(0, 0.56, -0.28);
+  sPaint.push(rearBody.toNonIndexed());
+  const topBox = new THREE.BoxGeometry(0.34, 0.28, 0.32);
+  topBox.translate(0, 0.94, -0.68);
+  sPaint.push(topBox.toNonIndexed());
+  // Handlebar, front fork & mirrors (chrome)
+  addTube(sChrome, -0.10, 0.28, 0.56, -0.10, 0.98, 0.42, 0.022);
+  addTube(sChrome, 0.10, 0.28, 0.56, 0.10, 0.98, 0.42, 0.022);
+  addTube(sChrome, -0.34, 1.02, 0.38, 0.34, 1.02, 0.38, 0.020);
+  for (const mx of [-0.26, 0.26]) {
+    addTube(sChrome, mx, 1.02, 0.38, mx * 1.18, 1.18, 0.38, 0.010);
+    const mir = new THREE.BoxGeometry(0.11, 0.06, 0.03);
+    mir.translate(mx * 1.2, 1.20, 0.38);
+    sDark.push(mir.toNonIndexed());
+  }
+
+  const scootDarkGeo = mergeGeometries(sDark, false);
+  const scootChromeGeo = mergeGeometries(sChrome, false);
+  const scootPaintGeo = mergeGeometries(sPaint, false);
+
+  const darkMat = new THREE.MeshStandardMaterial({ color: '#1b2028', roughness: 0.88, metalness: 0.08 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.26, metalness: 0.82 });
+  const paintMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.34, metalness: 0.22, envMapIntensity: 1.2 });
+
+  // Authentic Chinese campus shared-bike brand colors (美团黄, 哈啰蓝, 青桔青, 学生自备单车)
+  const bikePalette = ['#eab308', '#eab308', '#2563eb', '#2563eb', '#14b8a6', '#14b8a6', '#475569', '#b91c1c'];
+  const scootPalette = ['#e5e7eb', '#263850', '#4f7368', '#a83630', '#dcd3c0', '#3b4252'];
+
+  const bikeItems = [];
+  const scootItems = [];
+
+  const addRow = (targetArr, cx, cz, dirX, dirZ, count, spacing, faceYaw, isScooter = false) => {
+    const actualCount = isLow ? Math.max(3, Math.ceil(count * 0.5)) : count;
+    const len = (actualCount - 1) * spacing + 1.1;
+    const midY = terrain.getWalkHeight(cx, cz);
+    // Single clean row box collider so protagonist never clips through parked bikes/scooters!
+    const rowAng = Math.atan2(dirX, dirZ);
+    physics?.addBox(cx, midY + 0.55, cz, 0.95, 0.55, len * 0.5, rowAng, 'exterior');
+    for (let i = 0; i < actualCount; i++) {
+      const off = (i - (actualCount - 1) * 0.5) * spacing;
+      const x = cx + dirX * off + (rnd() - 0.5) * 0.08;
+      const z = cz + dirZ * off + (rnd() - 0.5) * 0.08;
+      const y = terrain.getWalkHeight(x, z);
+      const jitterYaw = faceYaw + (rnd() - 0.5) * 0.22;
+      const leanZ = (rnd() - 0.5) * 0.14 + (isScooter ? 0.05 : 0.08);
+      targetArr.push({ x, y, z, yaw: jitterYaw, leanZ, cIdx: Math.floor(rnd() * (isScooter ? scootPalette.length : bikePalette.length)) });
+    }
+  };
+
+  // 1. Qianhu Library painted bicycle bays (world coords aligned with Phase 3 U-racks at local lx=±21, lz=28..41!)
+  addRow(bikeItems, -98.5, -285.0, 1, 0, 14, 0.88, 0, false);
+  addRow(bikeItems, -98.5, -243.0, 1, 0, 14, 0.88, Math.PI, false);
+  // 2. Wisdom Eye (Main Teaching Building) south flanking bays (clear of reflecting pools & entry path!)
+  addRow(bikeItems, 270.0, -962.5, 1, 0, 13, 0.88, Math.PI, false);
+  addRow(scootItems, 330.0, -962.5, 1, 0, 8, 1.15, Math.PI, true);
+  // 3. Student Canteen dining plaza north & south flanks
+  addRow(bikeItems, -448.0, -269.0, 1, 0, 12, 0.88, 0, false);
+  addRow(scootItems, -448.0, -231.0, 1, 0, 9, 1.15, Math.PI, true);
+  // 4. Xiuxian Dormitory courtyard flanks (iconic packed student e-scooter & shared-bike rows!)
+  addRow(bikeItems, -542.5, -153.5, 1, 0, 13, 0.88, 0, false);
+  addRow(scootItems, -505.5, -153.5, 1, 0, 10, 1.12, 0, true);
+  addRow(scootItems, -542.5, -141.5, 1, 0, 8, 1.15, Math.PI, true);
+  // 5. Comprehensive Gym front apron wings
+  addRow(bikeItems, 971.5, -496.0, 1, 0, 12, 0.88, Math.PI, false);
+  addRow(scootItems, 1024.0, -496.0, 1, 0, 7, 1.15, Math.PI, true);
+  // 6. Peace Plaza perimeter & Zhengqi Plaza approach bike stands
+  addRow(bikeItems, 162.0, -222.5, 1, 0, 10, 0.88, Math.PI, false);
+  addRow(bikeItems, 444.0, -476.0, 1, 0, 10, 0.88, Math.PI, false);
+
+  const emitGroup = (items, dGeo, cGeo, pGeo, palette, cullDist) => {
+    if (!items.length) return;
+    const dInst = new THREE.InstancedMesh(dGeo, darkMat, items.length);
+    const cInst = new THREE.InstancedMesh(cGeo, chromeMat, items.length);
+    const pInst = new THREE.InstancedMesh(pGeo, paintMat, items.length);
+    dInst.castShadow = !isLow; dInst.receiveShadow = true;
+    pInst.castShadow = !isLow; pInst.receiveShadow = true;
+    dInst.userData.noBatch = true; cInst.userData.noBatch = true; pInst.userData.noBatch = true;
+
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      dummy.position.set(it.x, it.y, it.z);
+      dummy.rotation.set(0, it.yaw, it.leanZ);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      dInst.setMatrixAt(i, dummy.matrix);
+      cInst.setMatrixAt(i, dummy.matrix);
+      pInst.setMatrixAt(i, dummy.matrix);
+      tint.set(palette[it.cIdx % palette.length]);
+      pInst.setColorAt(i, tint);
+    }
+    dInst.instanceMatrix.needsUpdate = true;
+    cInst.instanceMatrix.needsUpdate = true;
+    pInst.instanceMatrix.needsUpdate = true;
+    if (pInst.instanceColor) pInst.instanceColor.needsUpdate = true;
+    dInst.computeBoundingBox(); dInst.computeBoundingSphere();
+    cInst.computeBoundingBox(); cInst.computeBoundingSphere();
+    pInst.computeBoundingBox(); pInst.computeBoundingSphere();
+    if (cullDist) {
+      // Only 3 DCs total across entire campus — frustum culling handles per-mesh visibility cleanly
+    }
+    root.add(dInst, cInst, pInst);
+  };
+
+  emitGroup(bikeItems, bikeDarkGeo, bikeChromeGeo, bikePaintGeo, bikePalette, 0);
+  emitGroup(scootItems, scootDarkGeo, scootChromeGeo, scootPaintGeo, scootPalette, 0);
+}
+
+/**
+ * Phase 5 (v21): Authentic Chinese University Campus Life Micro-Architecture:
+ * - Wind-rippling crimson campus banners strung cleanly over walkways (clear walk height 3.3m)
+ * - West Campus CaiNiao Parcel Pickup Station (菜鸟驿站) with yellow parcel racks & stacked boxes
+ * - 4-Color Covered Campus Sorted Trash Kiosks (四分类环保垃圾亭)
+ */
+function _buildCampusLifeStructures(root, terrain, textures, env, physics) {
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#27303c', metalness: 0.72, roughness: 0.34 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.62 });
+  const cainiaoBlue = new THREE.MeshStandardMaterial({ color: '#1d66d6', roughness: 0.38, metalness: 0.18 });
+  const rackYellow = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.48, metalness: 0.25 });
+  const boxCardboard = new THREE.MeshStandardMaterial({ color: '#c49a6c', roughness: 0.86 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#c8e4f8', transparent: true, opacity: 0.36, roughness: 0.08, metalness: 0.2 });
+
+  // 1. Wind-rippling Campus Red Banners (校园红色横幅)
+  const bannerAnimList = [];
+  const banners = [
+    { x: 274, z: -946, rotY: 0, text: '格物致新 厚德泽人 · 青春逐梦前湖新征程' },
+    { x: -450, z: -222, rotY: Math.PI / 2, text: '光盘行动从我做起 · 文明用餐共建和谐校园' },
+    { x: -536, z: -136, rotY: 0, text: '文明骑行 · 请将共享单车与电动车规范停放至线内' },
+  ];
+  for (const b of banners) {
+    const gy = terrain.getWalkHeight(b.x, b.z);
+    const g = new THREE.Group();
+    g.position.set(b.x, gy, b.z);
+    g.rotation.y = b.rotY;
+    const span = 7.4;
+    for (const px of [-span * 0.5, span * 0.5]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 4.3, 8), steelMat);
+      pole.position.set(px, 2.15, 0); pole.castShadow = true;
+      g.add(pole);
+    }
+    const clothGeo = new THREE.PlaneGeometry(span - 0.16, 0.82, 16, 2);
+    const basePos = new Float32Array(clothGeo.attributes.position.array);
+    const clothMat = new THREE.MeshStandardMaterial({
+      map: makeSignTexture(b.text, { bg: '#b91c1c', fg: '#fef08a', w: 1024, h: 120, fontSize: 44, shadow: false }),
+      roughness: 0.72,
+      side: THREE.DoubleSide,
+    });
+    const cloth = new THREE.Mesh(clothGeo, clothMat);
+    cloth.position.set(0, 3.68, 0);
+    cloth.userData.noBatch = true;
+    g.add(cloth);
+    root.add(g);
+    bannerAnimList.push({ geo: clothGeo, base: basePos, phase: b.x * 0.13 });
+  }
+
+  // 2. West Campus CaiNiao Parcel Pickup Station ("菜鸟驿站 · 西区快递服务中心") between Canteen & Xiuxian Dorm!
+  {
+    const px = -476, pz = -194;
+    const py = terrain.getWalkHeight(px, pz);
+    const g = new THREE.Group();
+    g.position.set(px, py, pz);
+    g.rotation.y = Math.PI / 2;
+
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.24, 5.2), steelMat);
+    plinth.position.set(0, 0.12, 0); plinth.receiveShadow = true;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.2, 4.2), whiteMat);
+    body.position.set(0, 1.84, -0.2); body.castShadow = true; body.receiveShadow = true;
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.92, 4.9), cainiaoBlue);
+    fascia.position.set(0, 3.68, 0.1); fascia.castShadow = true;
+    const header = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.4, 0.78),
+      new THREE.MeshBasicMaterial({
+        map: makeSignTexture('菜鸟驿站 · 前湖西区快递服务中心', { bg: '#1d66d6', fg: '#ffffff', border: '#93c5fd', w: 920, h: 96, fontSize: 44, shadow: false }),
+      }),
+    );
+    header.position.set(0, 3.68, 2.57);
+    const winGlass = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.75, 0.12), glassMat);
+    winGlass.position.set(0, 2.05, 1.92);
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.14, 0.72), steelMat);
+    counter.position.set(0, 1.15, 2.15);
+    g.add(plinth, body, fascia, header, winGlass, counter);
+    // Yellow pickup shelf & neatly stacked cardboard parcels sitting on outdoor self-pickup counter!
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.65, 0.55), rackYellow);
+    shelf.position.set(-3.4, 1.06, 2.08); shelf.castShadow = true;
+    g.add(shelf);
+    for (const [bx, by, bz, bw, bh, bd] of [
+      [-1.1, 1.36, 2.12, 0.42, 0.28, 0.34], [-0.5, 1.33, 2.10, 0.32, 0.22, 0.28],
+      [0.4, 1.40, 2.14, 0.48, 0.36, 0.38], [1.2, 1.34, 2.12, 0.36, 0.24, 0.32],
+      [2.1, 1.38, 2.10, 0.40, 0.32, 0.34], [2.1, 1.66, 2.10, 0.28, 0.22, 0.26],
+    ]) {
+      const pkg = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), boxCardboard);
+      pkg.position.set(bx, by, bz); pkg.rotation.y = bx * 0.4; pkg.castShadow = true;
+      g.add(pkg);
+    }
+    root.add(g);
+    physics?.addBox(px, py + 1.8, pz, 2.6, 1.8, 5.2, 0, 'exterior');
+  }
+
+  // 3. 4-Color Covered Campus Sorted Trash Kiosks ("四分类环保垃圾亭": 可回收/厨余/有害/其他)
+  const binColors = [
+    new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.46 }), // Recyclable Blue
+    new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.46 }), // Kitchen Green
+    new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.46 }), // Hazardous Red
+    new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.52 }), // Other Grey
+  ];
+  const kioskSignMat = new THREE.MeshBasicMaterial({
+    map: makeSignTexture('垃圾分类 · 共建绿色前湖', { bg: '#0f766e', fg: '#ffffff', border: '#5eead4', w: 512, h: 72, fontSize: 32, shadow: false }),
+  });
+  const kiosks = [
+    [-86, -242, 0],
+    [264, -953, 0],
+    [-456, -238, Math.PI / 2],
+    [-504, -158, Math.PI],
+  ];
+  for (const [kx, kz, krot] of kiosks) {
+    const ky = terrain.getWalkHeight(kx, kz);
+    const kg = new THREE.Group();
+    kg.position.set(kx, ky, kz);
+    kg.rotation.y = krot;
+    for (const sx of [-1.45, 1.45]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.25, 0.10), steelMat);
+      post.position.set(sx, 1.12, -0.35); post.castShadow = true;
+      kg.add(post);
+    }
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.14, 1.25), steelMat);
+    roof.position.set(0, 2.28, 0); roof.rotation.x = 0.08; roof.castShadow = true;
+    const kSign = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.36), kioskSignMat);
+    kSign.position.set(0, 2.02, 0.58);
+    kg.add(roof, kSign);
+    for (let i = 0; i < 4; i++) {
+      const bx = -1.05 + i * 0.70;
+      const bin = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.92, 0.54), binColors[i]);
+      bin.position.set(bx, 0.46, 0); bin.castShadow = true; bin.receiveShadow = true;
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.10, 0.58), steelMat);
+      lid.position.set(bx, 0.96, 0);
+      kg.add(bin, lid);
+    }
+    root.add(kg);
+    physics?.addBox(kx, ky + 1.1, kz, 1.65, 1.1, 0.62, krot, 'exterior');
+  }
+
+  return (elapsed) => {
+    for (const b of bannerAnimList) {
+      const pos = b.geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = b.base[i * 3];
+        const edge = 1 - Math.abs(x) / 3.7;
+        pos.setZ(i, Math.sin(x * 1.4 + elapsed * 3.2 + b.phase) * 0.085 * edge);
+      }
+      pos.needsUpdate = true;
+    }
+  };
 }

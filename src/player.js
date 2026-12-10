@@ -44,6 +44,16 @@ export class PlayerController {
     this.sprinting = false;
     this.avatarBank = 0;
     this.avatarLean = 0;
+    this.ikPelvisOffset = 0;
+    this.ikLiftL = 0;
+    this.ikLiftR = 0;
+    this.idleTurning = false;
+    this.lookHeadYaw = 0;
+    this._tmpVecA = new THREE.Vector3();
+    this._tmpVecB = new THREE.Vector3();
+    this._tmpQuat = new THREE.Quaternion();
+    this._axisX = new THREE.Vector3(1, 0, 0);
+    this._axisY = new THREE.Vector3(0, 1, 0);
     this.onJump = null;
     this.onLand = null;
     this.characters = null;
@@ -314,7 +324,7 @@ export class PlayerController {
     const x = this.pos.x, z = this.pos.z;
     // Runxi Lake wooden boardwalk deck
     if (x > 372 && x < 398 && z > -1225 && z < -1211) return 'wood';
-    // Hardscaped stone/granite plazas & core boulevards
+    // Hardscaped stone/granite plazas & core monuments
     if (
       Math.hypot(x - 172, z + 16) < 95 ||
       (x > -128 && x < 235 && z > -306 && z < -226) ||
@@ -325,7 +335,104 @@ export class PlayerController {
     ) {
       return 'stone';
     }
+    // Campus asphalt boulevards (Wusi Ave, Yinke Rd, entrance avenues & inner loops)
+    if (
+      (Math.abs(z + 215) < 10 && x > -520 && x < 1020) ||
+      (Math.abs(x - 180) < 10 && z > -1180 && z < 40) ||
+      (Math.abs(z + 950) < 12 && x > -200 && x < 680) ||
+      (Math.abs(x + 455) < 10 && z > -420 && z < 60)
+    ) {
+      return 'asphalt';
+    }
     return 'grass';
+  }
+
+  /**
+   * Phase 5 (v21): Analytical 2-Bone Leg IK for stairs, slopes & Runxi arched bridge + Head/Torso gaze tracking!
+   * Runs strictly AFTER AnimationMixer.update() so flat ground stays 100% crisp animation while stairs & slopes
+   * bend the raised leg via exact cosine law (L1 = 0.458m thigh, L2 = 0.444m shin) and drop Hips smoothly!
+   */
+  _applyProceduralPosePostProcess(dt, horizSpeed, lookDiff) {
+    const bones = this.avatar?.bones;
+    if (!bones || !bones.hips) return;
+
+    // 1. Subtle natural Head & Spine2 gaze tracking toward camera direction when idling or walking slowly
+    const targetHeadYaw = horizSpeed < 1.2 && this.grounded
+      ? THREE.MathUtils.clamp(lookDiff, -0.62, 0.62)
+      : 0;
+    this.lookHeadYaw += (targetHeadYaw - this.lookHeadYaw) * (1 - Math.exp(-8.5 * dt));
+    if (Math.abs(this.lookHeadYaw) > 0.005) {
+      if (bones.spine2) {
+        this._tmpQuat.setFromAxisAngle(this._axisY, this.lookHeadYaw * 0.34);
+        bones.spine2.quaternion.multiply(this._tmpQuat);
+      }
+      if (bones.head) {
+        this._tmpQuat.setFromAxisAngle(this._axisY, this.lookHeadYaw * 0.62);
+        bones.head.quaternion.multiply(this._tmpQuat);
+      }
+    }
+
+    // 2. Analytical 2-Bone Stair & Slope Foot IK (only when grounded & on stairs/ramps/bridges!)
+    const terrain = this.physics.terrain;
+    if (!terrain || !bones.lFoot || !bones.rFoot || !bones.lUpLeg || !bones.lLeg || !bones.rUpLeg || !bones.rLeg) return;
+
+    let targetDrop = 0;
+    let targetLiftL = 0;
+    let targetLiftR = 0;
+
+    if (this.grounded && !this.driving && !this.physics.isInterior && horizSpeed < 3.4) {
+      this.avatar.root.updateMatrixWorld(true);
+      bones.lFoot.getWorldPosition(this._tmpVecA);
+      bones.rFoot.getWorldPosition(this._tmpVecB);
+      const hL = terrain.getWalkHeight(this._tmpVecA.x, this._tmpVecA.z);
+      const hR = terrain.getWalkHeight(this._tmpVecB.x, this._tmpVecB.z);
+      const diff = THREE.MathUtils.clamp(hL - hR, -0.34, 0.34);
+      const absDiff = Math.abs(diff);
+
+      // Engage smoothly past 3.5cm elevation delta (stairs, arched bridge, sloped curbs)
+      if (absDiff > 0.035) {
+        const speedFade = THREE.MathUtils.clamp(1.0 - (horizSpeed - 1.2) / 2.2, 0.35, 1.0);
+        const eff = (absDiff - 0.035) * speedFade;
+        // Drop pelvis half-way toward lower step so trailing foot reaches without stretching, bend upper knee!
+        targetDrop = Math.min(0.16, eff * 0.48);
+        if (diff > 0) {
+          targetLiftL = Math.min(0.32, eff + targetDrop * 0.5);
+        } else {
+          targetLiftR = Math.min(0.32, eff + targetDrop * 0.5);
+        }
+      }
+    }
+
+    const ikRate = 1 - Math.exp(-15 * dt);
+    this.ikPelvisOffset += (targetDrop - this.ikPelvisOffset) * ikRate;
+    this.ikLiftL += (targetLiftL - this.ikLiftL) * ikRate;
+    this.ikLiftR += (targetLiftR - this.ikLiftR) * ikRate;
+
+    if (this.ikPelvisOffset > 0.002) {
+      bones.hips.position.y -= this.ikPelvisOffset;
+    }
+
+    // Cosine-law 2-bone analytical flexion: +theta around UpLeg +X raises thigh forward; -phi around Leg +X bends knee back!
+    const L1 = 0.458;
+    const L2 = 0.444;
+    const applyLegIK = (upLeg, leg, foot, lift) => {
+      if (lift < 0.004) return;
+      const maxLen = L1 + L2 - 0.008;
+      const targetLen = THREE.MathUtils.clamp(maxLen - lift, 0.46, maxLen);
+      const cosHip = THREE.MathUtils.clamp((L1 * L1 + targetLen * targetLen - L2 * L2) / (2 * L1 * targetLen), -1, 1);
+      const cosKnee = THREE.MathUtils.clamp((L1 * L1 + L2 * L2 - targetLen * targetLen) / (2 * L1 * L2), -1, 1);
+      const hipFlex = Math.acos(cosHip);
+      const kneeBend = Math.PI - Math.acos(cosKnee);
+      this._tmpQuat.setFromAxisAngle(this._axisX, hipFlex);
+      upLeg.quaternion.multiply(this._tmpQuat);
+      this._tmpQuat.setFromAxisAngle(this._axisX, -kneeBend);
+      leg.quaternion.multiply(this._tmpQuat);
+      this._tmpQuat.setFromAxisAngle(this._axisX, (kneeBend - hipFlex) * 0.85);
+      foot.quaternion.multiply(this._tmpQuat);
+    };
+
+    applyLegIK(bones.lUpLeg, bones.lLeg, bones.lFoot, this.ikLiftL);
+    applyLegIK(bones.rUpLeg, bones.rLeg, bones.rFoot, this.ikLiftR);
   }
 
   update(dt) {
@@ -448,14 +555,28 @@ export class PlayerController {
     const footY = this._visualFootY();
     if (this.avatar && useThird) {
       let yawDelta = 0;
+      let camLookDiff = ((this.yaw - this.avatarYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (camLookDiff < -Math.PI) camLookDiff += Math.PI * 2;
+
       if (horizSpeed > 0.28) {
+        this.idleTurning = false;
         const moveHeading = Math.atan2(-this.velX, -this.velZ);
         let diff = ((moveHeading - this.avatarYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
         if (diff < -Math.PI) diff += Math.PI * 2;
         yawDelta = diff;
         const turnRate = this.grounded ? 12 : 4.5;
         this.avatarYaw += diff * (1 - Math.exp(-turnRate * clampedDt));
+      } else if (this.grounded && !this.photoMode) {
+        // Smooth GTA-style idle turn-in-place when orbiting camera past 62° away from torso facing!
+        if (Math.abs(camLookDiff) > 1.08) this.idleTurning = true;
+        if (this.idleTurning) {
+          this.avatarYaw += camLookDiff * (1 - Math.exp(-6.2 * clampedDt));
+          if (Math.abs(camLookDiff) < 0.08) this.idleTurning = false;
+        }
+      } else {
+        this.idleTurning = false;
       }
+
       // Subtle athletic forward sprint lean & turn banking for natural physical weight!
       const targetLean = this.grounded && horizSpeed > 2.8 ? THREE.MathUtils.clamp((horizSpeed - 2.6) * 0.025, 0, 0.09) : 0;
       const targetBank = this.grounded && horizSpeed > 1.8 ? THREE.MathUtils.clamp(-yawDelta * 0.16, -0.11, 0.11) : 0;
@@ -493,14 +614,17 @@ export class PlayerController {
         this.avatar.setState('Run', 0.16, THREE.MathUtils.clamp(horizSpeed / 4.4, 0.78, 1.32));
       } else if (horizSpeed > 0.25) {
         this.avatar.setState('Walk', 0.16, THREE.MathUtils.clamp(horizSpeed / 1.85, 0.65, 1.45));
+      } else if (this.idleTurning) {
+        this.avatar.setState('Walk', 0.18, 0.56);
       } else {
         this.avatar.setState('Idle', 0.22, 1.0);
       }
       this.avatar.mixer.update(clampedDt);
+      this._applyProceduralPosePostProcess(clampedDt, horizSpeed, camLookDiff);
     }
 
     if (useThird) {
-      // Classic GTA 5 over-the-shoulder camera (slight right shoulder offset + smooth wall pullback!)
+      // Classic GTA 5 over-the-shoulder camera with 3-whisker padded spring collision (zero pillar snapping!)
       const shoulderX = this.pos.x + rightX * 0.44;
       const shoulderY = footY + 1.52;
       const shoulderZ = this.pos.z + rightZ * 0.44;
@@ -511,8 +635,11 @@ export class PlayerController {
       const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
 
       const desiredDist = sprinting && moving ? 3.85 : 3.45;
-      const safeDist = this.physics.raycastCamera(shoulderX, shoulderY, shoulderZ, dirX, dirY, dirZ, desiredDist);
-      const distRate = safeDist < this.camDistSmooth ? 22 : 9;
+      const safeC = this.physics.raycastCamera(shoulderX, shoulderY, shoulderZ, dirX, dirY, dirZ, desiredDist);
+      const safeL = this.physics.raycastCamera(shoulderX - rightX * 0.24, shoulderY, shoulderZ - rightZ * 0.24, dirX, dirY, dirZ, desiredDist);
+      const safeR = this.physics.raycastCamera(shoulderX + rightX * 0.24, shoulderY, shoulderZ + rightZ * 0.24, dirX, dirY, dirZ, desiredDist);
+      const safeDist = Math.max(0.78, Math.min(safeC, safeL, safeR) - 0.08);
+      const distRate = safeDist < this.camDistSmooth ? 16.5 : 6.2;
       this.camDistSmooth += (safeDist - this.camDistSmooth) * (1 - Math.exp(-distRate * clampedDt));
 
       const camX = shoulderX + dirX * this.camDistSmooth;
