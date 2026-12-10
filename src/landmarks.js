@@ -1685,7 +1685,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }),
       { baseY: 2.2, aoHeight: 2.6, aoDarken: 0.24, weatherStrength: 0.12 },
     );
-    const eyeGlass = makeRealFacadeMat('glass_curtain', 2.4, 1.1, '#bdd9f2');
+    const eyeGlass = new THREE.MeshStandardMaterial({
+      color: '#657c86', roughness: 0.23, metalness: 0.38, envMapIntensity: 1.28,
+    });
     const eyeLouverMat = new THREE.MeshStandardMaterial({ color: '#3b332d', metalness: 0.62, roughness: 0.36 });
     const eyeRailGlass = new THREE.MeshStandardMaterial({ color: '#b8d8ee', transparent: true, opacity: 0.34, roughness: 0.08, metalness: 0.25 });
 
@@ -1750,8 +1752,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
 
     // 3. Right Interlocking Terracotta-Framed Modernist Pavilion Wing with exterior vertical sunshade fins!
-    const rightGlass = new THREE.Mesh(new THREE.BoxGeometry(24, 12.6, 14), eyeGlass);
-    rightGlass.position.set(18, 6.6, -9); rightGlass.castShadow = true;
+    const rightCore = new THREE.Mesh(new THREE.BoxGeometry(24, 12.6, 13.7), orangeWall);
+    rightCore.position.set(18, 6.6, -9);
+    rightCore.castShadow = rightCore.receiveShadow = true;
+    for (const y of [4.05, 10.38]) {
+      const glazing = new THREE.Mesh(new THREE.BoxGeometry(21.8, 3.35, 0.14), eyeGlass);
+      glazing.position.set(18, y, -2.11);
+      eyeFallback.add(glazing);
+    }
     const rightTop = new THREE.Mesh(createBeveledBoxGeometry(26.6, 1.25, 16.4, 0.07, { uTile: 8.0, vTile: 4.0 }), orangeWall);
     rightTop.position.set(18, 13.4, -9); rightTop.castShadow = true; rightTop.receiveShadow = true;
     const rightSlab = new THREE.Mesh(createBeveledBoxGeometry(26.4, 0.68, 16.2, 0.05, { uTile: 8.0, vTile: 4.0 }), orangeWall);
@@ -1759,7 +1767,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const rightPierL = new THREE.Mesh(createBeveledBoxGeometry(1.8, 13.8, 16.0, 0.06, { uTile: 4.0, vTile: 6.0 }), orangeWall);
     rightPierL.position.set(5.8, 7.1, -9); rightPierL.castShadow = true;
     const rightPierR = rightPierL.clone(); rightPierR.position.x = 30.2;
-    eyeFallback.add(rightGlass, rightTop, rightSlab, rightPierL, rightPierR);
+    eyeFallback.add(rightCore, rightTop, rightSlab, rightPierL, rightPierR);
     // Vertical architectural sun-shading louver blades framing right pavilion windows
     for (let lx = 8.4; lx <= 27.6; lx += 2.4) {
       const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 11.8, 0.68), eyeLouverMat);

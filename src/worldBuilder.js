@@ -597,7 +597,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
         roughnessMap: f.roughnessMap,
         roughness: 0.94,
         metalnessMap: f.metalnessMap,
-        metalness: pal.metal,
+        metalness: f.metalnessMap ? pal.metal : 0.025,
         color: pal.color,
         vertexColors: true,
         emissive: new THREE.Color('#ffdca2'),

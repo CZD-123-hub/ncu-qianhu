@@ -581,7 +581,7 @@ export async function createTextureLibrary(renderer, quality = null) {
 
   const pbr = {};
   const campusSurfaces = {};
-  const facadeKeys = ['brick_dorm', 'stone_teach', 'white_modern', 'warm_lab', 'glass_curtain'];
+  const facadeKeys = ['brick_dorm', 'white_modern', 'warm_lab', 'glass_curtain'];
   const facadePbr = {};
   const foliagePbr = {};
   await Promise.all([
@@ -985,16 +985,64 @@ export async function createTextureLibrary(renderer, quality = null) {
   }, true, maxAniso);
   lib.roadBridge.wrapS = lib.roadBridge.wrapT = THREE.RepeatWrapping;
 
-  // Real DSLR CC0 Photographic Architectural Facade PBR Suites (AmbientCG: real Color + NormalGL + Roughness + Metalness + Night Emission!)
+  // A four-floor tile for buildings without detailed window geometry.
+  const drawWindowBays = (ctx, w, h, emissive) => {
+    const stride = w / 8;
+    for (let floor = 0; floor < 4; floor++) {
+      const y = floor * h / 4 + h * 0.057;
+      const height = h * 0.103;
+      for (let bay = 0; bay < 8; bay++) {
+        const x = bay * stride + stride * 0.045;
+        const width = stride * 0.91;
+        if (emissive) {
+          if ((floor * 5 + bay * 7) % 11 > 2) continue;
+          ctx.fillStyle = (floor + bay) % 3 ? '#806b50' : '#65819e';
+          ctx.fillRect(x + 2, y + 2, width - 4, height - 4);
+          continue;
+        }
+        const tintShift = ((bay * 3 + floor) % 5) * 4;
+        const glass = ctx.createLinearGradient(0, y, 0, y + height);
+        glass.addColorStop(0, '#435563');
+        glass.addColorStop(0.40, `rgb(${111 + tintShift}, ${132 + tintShift}, ${146 + tintShift})`);
+        glass.addColorStop(1, '#576672');
+        ctx.fillStyle = '#45535a';
+        ctx.fillRect(x, y - 1, width, height + 2);
+        ctx.fillStyle = glass;
+        ctx.fillRect(x + 2, y + 2, width - 4, height - 4);
+        ctx.fillStyle = '#9ba8af';
+        ctx.fillRect(x + width / 2, y + 1, 1.8, height - 2);
+        ctx.fillStyle = '#e7e5df';
+        ctx.fillRect(x, y + height + 1, width, 2.5);
+      }
+    }
+  };
+  const campusWall = makeCanvas(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#eeeae2';
+    ctx.fillRect(0, 0, w, h);
+    if (campusSurfaces.whiteRender) {
+      ctx.globalAlpha = 0.70;
+      ctx.drawImage(campusSurfaces.whiteRender.image, 0, 0, w, h);
+      ctx.globalAlpha = 1.0;
+    }
+    drawWindowBays(ctx, w, h, false);
+  }, true, maxAniso);
+  const campusWindows = makeCanvas(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, w, h);
+    drawWindowBays(ctx, w, h, true);
+  }, true, maxAniso);
+  for (const tex of [campusWall, campusWindows]) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  const plasterFacade = { map: campusWall, normalMap: null, roughnessMap: null, metalnessMap: null, emissiveMap: campusWindows };
+
   lib.facades = {
     library: facadePbr.white_modern,
-    teaching: facadePbr.stone_teach,
-    lab: facadePbr.warm_lab,
+    teaching: plasterFacade,
+    lab: plasterFacade,
     dorm: facadePbr.brick_dorm,
     canteen: facadePbr.warm_lab,
-    admin: facadePbr.white_modern,
+    admin: plasterFacade,
     gym: facadePbr.glass_curtain,
-    other: facadePbr.stone_teach,
+    other: plasterFacade,
   };
 
   lib.roof = pbr.arch_stone.map;
