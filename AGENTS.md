@@ -2,7 +2,7 @@
 
 This repository is the **Nanchang University Qianhu Campus (南昌大学前湖校区) 3D Photorealistic Web Campus Explorer**, permanently hosted on Cloudflare Pages at **`https://ncu-qianhu.pages.dev/`**.
 
-Every AI coding agent (desktop, cloud, or mobile chat) working on this repo MUST read this file and [DEVELOPMENT.md](./DEVELOPMENT.md) before making changes.
+Every AI coding agent (desktop, cloud, or mobile chat) working on this repo MUST read this file, [DEVELOPMENT.md](./DEVELOPMENT.md), and [ROADMAP.md](./ROADMAP.md) before making changes.
 
 ---
 
@@ -33,7 +33,9 @@ npm run gen                         # Regenerate public/world/world.json from da
 ## 3. Architecture Quick Map
 
 - `src/main.js` — App bootstrap, WebGL2 renderer, build order (`terrain` → `worldBuilder` → `landmarks` → `campusLife` → `characters` → `interiors` → `player` → `physics.syncWorld()`), render loop.
-- `src/config.js` — Quality presets (`low`/`medium`/`high`) and all 12 `LANDMARKS` coordinates, spawns, pads, and `INTERIORS_META`.
+- `src/perfOptimizer.js` & `src/aoBaker.js` — Static geometry batching, 5Hz distance culling, and zero-runtime-cost architectural vertex AO baking.
+- `src/perfHud.js` — `?debug=1` real-device GPU/FPS/1%-low HUD, `?bench=1` 6-landmark benchmark scorecard, and adaptive dynamic DPR scaling.
+- `src/config.js` — Quality presets (`low`/`medium`/`high`), 12 `LANDMARKS`, `INTERIORS_META`, and 8 fixed `?cam=` comparison presets (`CAM_PRESETS`).
 - `src/terrain.js` — DEM terrain heightmap + walkable surface registry (`addFlatDeck` with `rotY`, `addCircleDeck`, `addBridgeDeck` with parabolic `archHeight`).
 - `src/physics.js` — Rapier3D WASM character controller (`autostep = 0.28m`), `syncWorld()` BVH sync, horizontal sub-stepping (`<= 0.14m`), 2D OBB hard push-out `_resolveHardBoxes`, stair step-down snapping (`<= 0.34m`), and `addInteriorDeck`.
 - `src/player.js` — Dual 3rd/1st-person controller, 6-state human walk/run/jump/land physics, `smoothFootY` stair smoothing, surface-type detection.
@@ -76,8 +78,9 @@ Whenever you modify files in this repository, **editing code locally is NOT enou
    ```
    - Never commit `node_modules/`, `dist/`, `.env`, or any Cloudflare/GitHub tokens.
 4. **Deploy to Cloudflare Pages (`ncu-qianhu` -> `https://ncu-qianhu.pages.dev/`)**:
-   - **Path A (Automatic via GitHub Actions — default once `CLOUDFLARE_API_TOKEN` secret is set)**:
-     Pushing to `main` automatically runs `.github/workflows/deploy-pages.yml` (`npm ci` → `npm run build` → `wrangler pages deploy dist --project-name=ncu-qianhu --branch=main`). Check workflow run status (`gh run list -L 3`) and wait until it succeeds.
+   - **Path A (Automatic via GitHub Actions — default)**:
+     - Pushing to `main` automatically deploys to production (`https://ncu-qianhu.pages.dev/`) AND runs `.github/workflows/screenshots.yml` to capture 8 fixed `?cam=` regression screenshots into the `ci-shots` branch + Actions Job Summary.
+     - Pushing to any feature branch (e.g. `feat-v18`) automatically deploys to a branch preview URL (`https://<branch>.ncu-qianhu.pages.dev/`) without affecting production! Check `gh run list -L 3`.
    - **Path B (Direct Wrangler CLI — if running in an environment with `CLOUDFLARE_API_TOKEN` or `wrangler login`)**:
      ```bash
      CLOUDFLARE_ACCOUNT_ID=a741f0ec4d2dd12f174703f84974c57c npx wrangler pages deploy dist --project-name=ncu-qianhu --branch=main

@@ -590,7 +590,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       map: textures.barkPbr.map, normalMap: textures.barkPbr.normalMap, color: '#947d62', roughness: 0.9,
     });
     const palmFrondMat = new THREE.MeshStandardMaterial({
-      map: textures.palmFrond, alphaTest: 0.32, color: '#8ab86a', roughness: 0.72, side: THREE.DoubleSide, envMapIntensity: 0.45,
+      map: textures.palmFrond, alphaTest: 0.32, alphaToCoverage: true, color: '#8ab86a', roughness: 0.72, side: THREE.DoubleSide, envMapIntensity: 0.45,
     });
     for (const pz of [-R - 6, -R - 14, -R - 22]) {
       for (const px of [-14.2, 14.2]) {
@@ -909,6 +909,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const cypressFoliageMat = new THREE.MeshStandardMaterial({
       map: cypressTex,
       alphaTest: 0.38,
+      alphaToCoverage: true,
       side: THREE.DoubleSide,
       roughness: 0.96,
       metalness: 0.0,

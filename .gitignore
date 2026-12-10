@@ -2,6 +2,7 @@
 node_modules/
 dist/
 .cf-pages-manifest.json
+.ci-shots/
 .env
 .env.*
 *.log

@@ -2,8 +2,8 @@ name: Build & Deploy to Cloudflare Pages
 
 on:
   push:
-    branches:
-      - main
+    branches-ignore:
+      - ci-shots
   workflow_dispatch:
 
 jobs:
@@ -37,29 +37,43 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::CLOUDFLARE_API_TOKEN secret is not set yet. Build succeeded; add CLOUDFLARE_API_TOKEN in GitHub Repository Settings -> Secrets -> Actions to enable automatic deployment to https://ncu-qianhu.pages.dev/."
+            echo "::notice::CLOUDFLARE_API_TOKEN secret is not set yet. Build succeeded; add CLOUDFLARE_API_TOKEN in GitHub Repository Settings -> Secrets -> Actions to enable automatic deployment."
           fi
 
-      - name: Deploy dist/ to Cloudflare Pages (ncu-qianhu)
+      - name: Deploy dist/ to Cloudflare Pages (Production or Branch Preview)
         if: steps.cf_check.outputs.enabled == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'a741f0ec4d2dd12f174703f84974c57c' }}
-          command: pages deploy dist --project-name=ncu-qianhu --branch=main
+          command: pages deploy dist --project-name=ncu-qianhu --branch=${{ github.ref_name }}
 
-      - name: Verify live production site
+      - name: Verify live URL & publish summary
         if: steps.cf_check.outputs.enabled == 'true'
         run: |
           BUNDLE=$(grep -oE 'index-[A-Za-z0-9_-]+\.js' dist/index.html | head -n 1)
-          echo "Expected bundle: $BUNDLE"
+          BRANCH="${{ github.ref_name }}"
+          if [ "$BRANCH" = "main" ]; then
+            TARGET_URL="https://ncu-qianhu.pages.dev/"
+          else
+            SLUG=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+|-+$//g' | cut -c1-28)
+            TARGET_URL="https://${SLUG}.ncu-qianhu.pages.dev/"
+          fi
+          echo "Expected bundle: $BUNDLE on $TARGET_URL"
+          CODE="000"
           for i in 1 2 3 4 5; do
-            CODE=$(curl -s -o /tmp/live.html -w "%{http_code}" https://ncu-qianhu.pages.dev/)
+            CODE=$(curl -s -o /tmp/live.html -w "%{http_code}" "$TARGET_URL")
             if [ "$CODE" = "200" ] && grep -q "$BUNDLE" /tmp/live.html; then
               echo "Verified live HTTP 200 with $BUNDLE"
-              exit 0
+              break
             fi
-            echo "Attempt $i: HTTP=$CODE, waiting for CDN propagation..."
             sleep 4
           done
-          echo "::warning::Live page responded HTTP $CODE; check Cloudflare Pages dashboard."
+          {
+            echo "### 🚀 Cloudflare Pages 部署完成"
+            echo "- **分支**：\`$BRANCH\`"
+            echo "- **访问地址**：$TARGET_URL"
+            echo "- **最新脚本**：\`$BUNDLE\`（HTTP \`$CODE\`）"
+            echo "- **真机跑分直达**：${TARGET_URL}?bench=1"
+            echo "- **性能监控直达**：${TARGET_URL}?debug=1"
+          } >> "$GITHUB_STEP_SUMMARY"

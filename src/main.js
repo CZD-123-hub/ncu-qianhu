@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import './style.css';
-import { detectQuality, LANDMARKS, INTERIORS_META } from './config.js';
+import { detectQuality, QUALITY_PRESETS, LANDMARKS, INTERIORS_META, CAM_PRESETS } from './config.js';
 import { createTextureLibrary } from './textures.js';
 import { CampusTerrain } from './terrain.js';
 import { buildCampusWater, setWaterReflectorsEnabled, updateWaterReflectors } from './water.js';
@@ -22,7 +22,9 @@ import { PlayerController } from './player.js';
 import { UIManager } from './ui.js';
 import { CharacterSystem } from './characters.js';
 import { batchStaticContainer, DistanceCuller } from './perfOptimizer.js';
+import { bakeArchitecturalVertexAO } from './aoBaker.js';
 import { installPhotorealAtmosphereShader } from './photoRealShader.js';
+import { PerfMonitor } from './perfHud.js';
 
 const setProgress = (pct, msg) => {
   const bar = document.getElementById('loading-bar');
@@ -42,7 +44,12 @@ async function fadeTransition(fn) {
 
 async function boot() {
   installPhotorealAtmosphereShader();
-  let quality = detectQuality();
+  const params = new URLSearchParams(window.location.search);
+  const qParam = params.get('quality');
+  let quality = (qParam && QUALITY_PRESETS[qParam]) ? QUALITY_PRESETS[qParam] : detectQuality();
+  const cleanMode = params.get('clean') === '1';
+  const aoParam = params.get('ao');
+  let aoEnabled = aoParam === '1' ? true : aoParam === '0' ? false : quality.id === 'high';
 
   setProgress(8, '初始化 AgX 电影级渲染管线…');
   const canvas = document.getElementById('game-canvas');
@@ -56,66 +63,105 @@ async function boot() {
   // On-demand shadow map updates eliminate redundant full-scene shadow re-renders when panning camera!
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
+  renderer.info.autoReset = false;
 
   const scene = new THREE.Scene();
   // 55° architectural lens: natural monumentality & realistic proportions (zero fisheye distortion)
   const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.25, quality.viewDist + 180);
 
-  // Lazily create WebGL2 4x MSAA HDR EffectComposer ONLY if user picks 'high' tier (saves ~40MB VRAM on laptops & phones!)
+  // Lazily create Desktop Half-Res N8AO + HDR Bloom + AgX + SMAA EffectComposer ONLY when High tier or N8AO toggle is active!
+  // Zero extra bundle download or GPU overhead on mobile low/medium tiers.
   let composer = null;
+  let composerLoading = false;
+  let n8aoPass = null;
+  let smaaPass = null;
   let bloomPass = null;
   let filmicPass = null;
-  const ensureComposer = () => {
-    if (composer) return composer;
-    const isWebGL2 = renderer.capabilities.isWebGL2;
-    const composerRT = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
-      type: THREE.HalfFloatType,
-      samples: isWebGL2 ? 4 : 0,
-    });
-    composer = new EffectComposer(renderer, composerRT);
-    composer.setPixelRatio(renderer.getPixelRatio());
-    composer.setSize(window.innerWidth, window.innerHeight);
-    composer.addPass(new RenderPass(scene, camera));
-    bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.15,
-      0.36,
-      1.08,
-    );
-    composer.addPass(bloomPass);
-    composer.addPass(new OutputPass());
-    filmicPass = new ShaderPass({
-      uniforms: {
-        tDiffuse: { value: null },
-        uNight: { value: 0.0 },
-        uDusk: { value: 0.0 },
-      },
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  const ensureComposerAsync = () => {
+    if (composer || composerLoading) return;
+    composerLoading = true;
+    Promise.all([
+      import('n8ao').catch(() => null),
+      import('three/examples/jsm/postprocessing/SMAAPass.js').catch(() => null),
+    ]).then(([n8Mod, smaaMod]) => {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const dpr = renderer.getPixelRatio();
+      const hasN8 = Boolean(n8Mod?.N8AOPass);
+      const rt = new THREE.WebGLRenderTarget(W, H, {
+        type: THREE.HalfFloatType,
+        samples: hasN8 ? 0 : (renderer.capabilities.isWebGL2 ? 4 : 0),
+      });
+      const comp = new EffectComposer(renderer, rt);
+      comp.setPixelRatio(dpr);
+      comp.setSize(W, H);
+
+      if (hasN8) {
+        try {
+          // N8AOPass replaces RenderPass, rendering beauty + half-res denoised sky-tinted AO in one pass!
+          n8aoPass = new n8Mod.N8AOPass(scene, camera, W, H);
+          n8aoPass.configuration.gammaCorrection = false;
+          n8aoPass.configuration.halfRes = true;
+          n8aoPass.configuration.aoRadius = 2.4;
+          n8aoPass.configuration.distanceFalloff = 0.85;
+          n8aoPass.configuration.intensity = 2.15;
+          n8aoPass.configuration.aoSamples = 8;
+          n8aoPass.configuration.denoiseSamples = 4;
+          n8aoPass.configuration.color = new THREE.Color('#0c1628');
+          comp.addPass(n8aoPass);
+        } catch (err) {
+          console.warn('[N8AO] Fallback to RenderPass:', err.message);
+          n8aoPass = null;
+          comp.addPass(new RenderPass(scene, camera));
         }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform sampler2D tDiffuse;
-        uniform float uNight;
-        uniform float uDusk;
-        varying vec2 vUv;
-        void main() {
-          vec4 texel = texture2D(tDiffuse, vUv);
-          vec3 col = clamp(texel.rgb, 0.0, 1.0);
-          // Zero-pass filmic S-curve & split-tone already applied in colorspace_fragment; apply subtle 35mm optical vignette + dither here!
-          vec2 cUv = vUv * 2.0 - 1.0;
-          float vig = 1.0 - smoothstep(0.58, 1.52, dot(cUv, cUv)) * mix(0.09, 0.16, uNight);
-          col *= vig;
-          float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
-          gl_FragColor = vec4(clamp(col + dither, 0.0, 1.0), texel.a);
-        }
-      `,
+      } else {
+        comp.addPass(new RenderPass(scene, camera));
+      }
+
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.15, 0.36, 1.08);
+      comp.addPass(bloomPass);
+      comp.addPass(new OutputPass());
+
+      if (smaaMod?.SMAAPass) {
+        smaaPass = new smaaMod.SMAAPass(Math.round(W * dpr), Math.round(H * dpr));
+        comp.addPass(smaaPass);
+      }
+
+      filmicPass = new ShaderPass({
+        uniforms: {
+          tDiffuse: { value: null },
+          uNight: { value: 0.0 },
+          uDusk: { value: 0.0 },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D tDiffuse;
+          uniform float uNight;
+          uniform float uDusk;
+          varying vec2 vUv;
+          void main() {
+            vec4 texel = texture2D(tDiffuse, vUv);
+            vec3 col = clamp(texel.rgb, 0.0, 1.0);
+            vec2 cUv = vUv * 2.0 - 1.0;
+            float vig = 1.0 - smoothstep(0.58, 1.52, dot(cUv, cUv)) * mix(0.08, 0.15, uNight);
+            col *= vig;
+            float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+            gl_FragColor = vec4(clamp(col + dither, 0.0, 1.0), texel.a);
+          }
+        `,
+      });
+      comp.addPass(filmicPass);
+      composer = comp;
+      composerLoading = false;
+    }).catch(() => {
+      composerLoading = false;
     });
-    composer.addPass(filmicPass);
-    return composer;
   };
 
   setProgress(22, '加载实拍 HDRI 天空、摄影扫描 3D 植被与骨骼人物资产…');
@@ -179,6 +225,9 @@ async function boot() {
   const campusLife = buildCampusLife({ world, terrain, textures, env, propLib });
   exteriorRoot.add(campusLife.root);
 
+  // Bake zero-runtime-cost geometric architectural vertex AO (corners, plinths, stairs, soffits) BEFORE static batching!
+  bakeArchitecturalVertexAO(landmarkGroup.root);
+
   // Batch static landmark & campus-life geometry by material (slashes ~650 draw calls -> ~65!)
   batchStaticContainer(landmarkGroup.root);
   batchStaticContainer(campusLife.root);
@@ -208,27 +257,90 @@ async function boot() {
   // Sync Rapier3D spatial collision BVH right after all exterior colliders are created (ZERO wall clipping!)
   physics.syncWorld();
 
-  // Spawn on Main Gate warm granite plaza in GTA 3rd-person view facing the gate & gleaming crimson Ferrari 458!
+  // Apply optional URL overrides (?weather=, ?time=, ?cam=) for instant visual comparison & CI screenshots!
+  const weatherParam = params.get('weather');
+  if (weatherParam && ['clear', 'after_rain', 'overcast', 'rain', 'fog'].includes(weatherParam)) {
+    env.setWeather(weatherParam);
+  }
+  const timeParam = parseFloat(params.get('time'));
+  if (Number.isFinite(timeParam)) {
+    env.setTime(timeParam);
+  }
+
+  const applyCameraPreset = (presetOrId) => {
+    const p = typeof presetOrId === 'string' ? CAM_PRESETS[presetOrId] : presetOrId;
+    if (!p) return false;
+    if (interiors.activeId) {
+      interiors.exit();
+      exteriorRoot.visible = true;
+      physics.syncWorld();
+      ui?.setInteriorState(null);
+    }
+    player.teleport(p.x, p.z, p.yaw, undefined, p.pitch ?? -0.03);
+    culler.update(1, player.pos, true);
+    env._lastShadowSx = 1e9;
+    env._lastMacroSx = 1e9;
+    env._lastEnvX = 1e9;
+    renderer.shadowMap.needsUpdate = true;
+    return true;
+  };
+
   const gate = landmarks.find((l) => l.id === 'main_gate') || landmarks[0];
-  player.teleport(gate.spawn.x, gate.spawn.z, gate.spawn.yaw, undefined, -0.05);
-  culler.update(1, player.pos, true);
+  const camParam = params.get('cam');
+  if (camParam && CAM_PRESETS[camParam]) {
+    applyCameraPreset(CAM_PRESETS[camParam]);
+  } else {
+    player.teleport(gate.spawn.x, gate.spawn.z, gate.spawn.yaw, undefined, -0.05);
+    culler.update(1, player.pos, true);
+  }
+  window.__setCam = (id) => applyCameraPreset(id);
+  window.__camPresets = CAM_PRESETS;
 
   let savedExteriorPose = null;
 
+  const resizeComposer = (dpr = renderer.getPixelRatio()) => {
+    if (!composer) return;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    composer.setPixelRatio(dpr);
+    composer.setSize(W, H);
+    if (n8aoPass?.setSize) n8aoPass.setSize(W, H);
+    if (smaaPass?.setSize) smaaPass.setSize(Math.round(W * dpr), Math.round(H * dpr));
+  };
+
+  const perfMonitor = new PerfMonitor({
+    renderer,
+    getQuality: () => quality,
+    getEnv: () => env,
+    onDprChange: (nextDpr) => {
+      renderer.setPixelRatio(nextDpr);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      resizeComposer(nextDpr);
+    },
+    teleportToCam: (preset) => applyCameraPreset(preset),
+  });
+  if (cleanMode) perfMonitor.setDynamicDprEnabled(false);
+
   const renderFrame = () => {
-    // Default Medium & Low tiers run direct hardware-MSAA + native AgX tone mapping (2-3x faster on Iris Xe & phones!).
-    // High tier engages 4x MSAA HalfFloat HDR Bloom + FilmicGradePass for discrete GPUs.
-    const useComposer = quality.id === 'high' && !interiors.activeId;
+    renderer.info.reset();
+    // Default Medium & Low tiers run direct hardware-MSAA + baked vertex AO + native AgX (fast on phones & laptops!).
+    // High tier (or user-enabled N8AO toggle) engages lazy Half-Res N8AO + Bloom + AgX + SMAA.
+    const useComposer = (quality.id === 'high' || aoEnabled) && !interiors.activeId;
     if (useComposer) {
-      const comp = ensureComposer();
+      if (!composer) {
+        ensureComposerAsync();
+        renderer.render(scene, camera);
+        return;
+      }
       const sunAngle = ((env.timeHours - 6) / 12) * Math.PI;
       const elev = Math.sin(sunAngle);
       const dusk = Math.max(0, 1 - Math.abs(elev - 0.06) / 0.28);
+      if (n8aoPass) n8aoPass.enabled = aoEnabled;
       bloomPass.strength = THREE.MathUtils.lerp(0.14 + dusk * 0.06, 0.28, env.nightFactor);
       bloomPass.threshold = THREE.MathUtils.lerp(1.08, 0.92, env.nightFactor);
       filmicPass.uniforms.uNight.value = env.nightFactor;
       filmicPass.uniforms.uDusk.value = dusk;
-      comp.render();
+      composer.render();
     } else {
       renderer.render(scene, camera);
     }
@@ -238,6 +350,8 @@ async function boot() {
     triangles: renderer.info.render.triangles,
     quality: quality.id,
     dpr: renderer.getPixelRatio(),
+    ao: aoEnabled,
+    gpu: perfMonitor.gpuName,
   });
 
   const ui = new UIManager({
@@ -278,17 +392,25 @@ async function boot() {
     },
     onQualityChange: (preset) => {
       quality = preset;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.dpr));
+      const nextDpr = Math.min(window.devicePixelRatio || 1, preset.dpr);
+      renderer.setPixelRatio(nextDpr);
+      perfMonitor.resetDprBaseline(nextDpr);
       renderer.shadowMap.enabled = preset.shadows;
       renderer.shadowMap.needsUpdate = true;
       camera.far = preset.viewDist + 180;
       camera.updateProjectionMatrix();
-      if (composer) {
-        composer.setPixelRatio(renderer.getPixelRatio());
-        composer.setSize(window.innerWidth, window.innerHeight);
-      }
+      if (preset.id === 'high') aoEnabled = true;
+      else if (preset.id === 'low') aoEnabled = false;
+      resizeComposer(nextDpr);
       env.setQuality(preset);
       setWaterReflectorsEnabled(preset.id !== 'low');
+    },
+    perfMonitor,
+    getAoEnabled: () => aoEnabled,
+    onToggleAo: () => {
+      aoEnabled = !aoEnabled;
+      if (aoEnabled && !composer) ensureComposerAsync();
+      return aoEnabled;
     },
   });
   ui.syncQualityUI(quality);
@@ -297,28 +419,37 @@ async function boot() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    if (composer) {
-      composer.setPixelRatio(renderer.getPixelRatio());
-      composer.setSize(window.innerWidth, window.innerHeight);
-    }
+    resizeComposer(renderer.getPixelRatio());
   });
 
   setProgress(100, '欢迎来到南昌大学前湖校区！');
-  document.getElementById('hud').classList.remove('hidden');
+  if (!cleanMode) {
+    document.getElementById('hud').classList.remove('hidden');
+  }
   setTimeout(() => {
     const ls = document.getElementById('loading-screen');
-    ls.classList.add('fade-out');
-    setTimeout(() => ls.remove(), 480);
+    if (ls) {
+      ls.classList.add('fade-out');
+      setTimeout(() => ls.remove(), 480);
+    }
   }, 200);
 
-  window.__gta = { player, characters, ui, env, physics };
+  if (params.get('debug') === '1') perfMonitor.setDebugVisible(true);
+  const benchParam = params.get('bench');
+  if (benchParam) {
+    const secs = parseInt(benchParam, 10);
+    setTimeout(() => perfMonitor.startBenchmark(Number.isFinite(secs) && secs >= 12 ? secs : 36), 900);
+  }
+
+  window.__gta = { player, characters, ui, env, physics, perfMonitor };
 
   const clock = new THREE.Clock();
   let elapsed = 0;
   let lastX = player.pos.x, lastZ = player.pos.z;
   function animate() {
     requestAnimationFrame(animate);
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const rawDt = clock.getDelta();
+    const dt = Math.min(rawDt, 0.05);
     elapsed += dt;
     const inInterior = Boolean(interiors.activeId);
     player.update(dt);
@@ -348,6 +479,7 @@ async function boot() {
       fountainPos: zq,
     });
     ui.update(dt);
+    perfMonitor.update(rawDt, player);
     // Smooth optical Auto-Exposure Eye Adaptation (gently tightens looking at sunlit sky, lifts in shaded colonnades!)
     const targetExp = inInterior
       ? 1.04

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GROUND_ENV_UNIFORMS } from './photoRealShader.js';
 
 /**
  * Architectural-grade campus terrain:
@@ -297,6 +298,8 @@ export class CampusTerrain {
       shader.uniforms.uOrthoMap = { value: orthoTex };
       shader.uniforms.uBankMap = { value: bank.map };
       shader.uniforms.uBounds = { value: new THREE.Vector4(x0, z0, width, depth) };
+      shader.uniforms.uCloudTime = GROUND_ENV_UNIFORMS.uCloudTime;
+      shader.uniforms.uCloudStrength = GROUND_ENV_UNIFORMS.uCloudStrength;
 
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -319,6 +322,8 @@ export class CampusTerrain {
           uniform sampler2D uOrthoMap;
           uniform sampler2D uBankMap;
           uniform vec4 uBounds;
+          uniform float uCloudTime;
+          uniform float uCloudStrength;
           varying vec3 vGroundWorld;
           varying vec3 vGroundNorm;`,
         )
@@ -368,7 +373,11 @@ export class CampusTerrain {
             blended = mix(blended, masonry, bankMask * 0.96);
           }
 
-          diffuseColor.rgb = blended;`,
+          // Subtle drifting overhead cloud shadows synchronized across lawns, plazas & buildings!
+          float gCl1 = 0.5 + 0.5 * sin(vGroundWorld.x * 0.011 + uCloudTime * 0.42 + cos(vGroundWorld.z * 0.009 + uCloudTime * 0.19) * 1.4);
+          float gCl2 = 0.5 + 0.5 * cos(vGroundWorld.x * 0.021 - uCloudTime * 0.26 + sin(vGroundWorld.z * 0.018 + uCloudTime * 0.15) * 1.3);
+          float gCloudShade = 1.0 - smoothstep(0.45, 0.80, gCl1 * 0.65 + gCl2 * 0.35) * uCloudStrength;
+          diffuseColor.rgb = blended * gCloudShade;`,
         );
     };
 

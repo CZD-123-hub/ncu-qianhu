@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+import { updateGroundEnvUniforms, GROUND_ENV_UNIFORMS } from './photoRealShader.js';
 
 const HDRI_FILES = {
   day: './pbr/hdri/day_clear.hdr',
@@ -462,7 +463,11 @@ export class EnvironmentSystem {
     let fogDensity = 0.00040;
     let fogNear = 240, fogFar = this.quality.viewDist;
 
-    if (this.weather === 'overcast') {
+    if (this.weather === 'after_rain') {
+      // Crisp sunlit post-rain Jiangnan air: fresh sky clarity + mirror stone puddles!
+      sunInt *= 0.96; envInt *= 1.06;
+      fogDensity = 0.00048;
+    } else if (this.weather === 'overcast') {
       this.skyHorizon.lerp(new THREE.Color(night > 0.5 ? '#182030' : '#b2bcc6'), 0.82);
       sunInt *= 0.38; hemiInt *= 1.2; envInt *= 0.78; bgInt *= 0.82;
       fogDensity = 0.0011;
@@ -513,21 +518,27 @@ export class EnvironmentSystem {
     this.scene.fog.color.copy(this.fogColor);
     this.scene.fog.density = fogDensity;
 
-    this.starsMat.opacity = this.weather === 'clear' ? Math.max(0, (night - 0.3) * 1.4) : 0;
+    this.starsMat.opacity = (this.weather === 'clear' || this.weather === 'after_rain') ? Math.max(0, (night - 0.3) * 1.4) : 0;
     if (this.sunGlow) {
-      const sunVis = this.weather === 'clear' && night < 0.35;
+      const sunVis = (this.weather === 'clear' || this.weather === 'after_rain') && night < 0.35;
       this.sunGlow.visible = sunVis;
       this.sunGlowMat.opacity = sunVis ? THREE.MathUtils.clamp((1 - night * 2.8) * (0.78 + dusk * 0.22), 0, 0.95) : 0;
       this.sunGlowMat.color.copy(this.sunColor);
     }
     this.rain.visible = this.weather === 'rain';
 
+    // Drive weather-coherent ground wetness (ZERO illogical puddles in dry sunny weather!) & cloud shadow strength
+    const targetWet = this.weather === 'rain' ? 1.0 : this.weather === 'after_rain' ? 0.85 : this.weather === 'overcast' ? 0.16 : this.weather === 'fog' ? 0.14 : 0.0;
+    const dayFactor = Math.max(0, 1 - night * 1.8);
+    const targetCloud = (this.weather === 'clear' || this.weather === 'after_rain') ? 0.17 * dayFactor : this.weather === 'overcast' ? 0.07 * dayFactor : 0.0;
+    updateGroundEnvUniforms({ wetness: targetWet, cloudStrength: targetCloud });
+
     const lampStrength = night + dusk * 0.45 > 0.22 ? THREE.MathUtils.clamp((night + dusk * 0.55) * 1.35, 0, 1.5) : 0;
     for (const m of this.emissiveMaterials) m.emissiveIntensity = lampStrength * 1.1;
     for (const m of this.lampLightMeshes) m.emissiveIntensity = lampStrength * 2.5;
     for (const m of this.lampPoolMaterials) m.opacity = lampStrength > 0 ? THREE.MathUtils.clamp(lampStrength * 0.45, 0, 0.55) : 0;
     for (const u of this.parallaxUniforms) u.value = THREE.MathUtils.clamp(night + dusk * 0.45, 0, 1);
-    const beamOp = this.weather === 'clear' ? Math.max(0, (golden * 0.85 + dusk * 0.95) * (1 - night * 2.5)) : 0;
+    const beamOp = (this.weather === 'clear' || this.weather === 'after_rain') ? Math.max(0, (golden * 0.85 + dusk * 0.95) * (1 - night * 2.5)) : 0;
     for (const bm of this.volumetricBeams) {
       bm.opacity = beamOp * 0.13;
       bm.color.copy(this.sunColor);
@@ -539,6 +550,7 @@ export class EnvironmentSystem {
   }
 
   update(dt, playerPos, isInterior = false, avatarRoot = null) {
+    if (!isInterior) GROUND_ENV_UNIFORMS.uCloudTime.value += dt * 0.055;
     if (this.cityHorizon) {
       this.cityHorizon.visible = !isInterior;
       if (!isInterior) {
@@ -549,7 +561,7 @@ export class EnvironmentSystem {
     }
     this.stars.position.copy(playerPos);
     if (this.sunGlow) {
-      this.sunGlow.visible = !isInterior && this.weather === 'clear' && this.nightFactor < 0.35;
+      this.sunGlow.visible = !isInterior && (this.weather === 'clear' || this.weather === 'after_rain') && this.nightFactor < 0.35;
       if (this.sunGlow.visible) {
         this.sunGlow.position.set(
           playerPos.x + this.sunDir.x * 1350,

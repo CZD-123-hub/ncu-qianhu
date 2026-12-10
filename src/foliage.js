@@ -457,6 +457,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       normalMap: normTex,
       normalScale: new THREE.Vector2(1.15, 1.15),
       alphaTest: 0.42,
+      alphaToCoverage: true,
       side: THREE.DoubleSide,
       vertexColors: true,
       roughness: 0.94,

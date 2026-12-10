@@ -1,0 +1,82 @@
+name: Visual Regression Screenshots (8 Views)
+
+on:
+  push:
+    branches-ignore:
+      - ci-shots
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'tools/ci-screenshots.mjs'
+  workflow_dispatch:
+
+jobs:
+  capture-8-views:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright@1.52.0
+          npx playwright install chromium
+
+      - name: Capture 8 fixed campus viewpoints
+        run: node tools/ci-screenshots.mjs
+
+      - name: Publish screenshots to ci-shots branch
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BRANCH_SLUG=$(echo "${GITHUB_REF_NAME}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g')
+          SHOT_DIR="shots/${BRANCH_SLUG}-${SHORT_SHA}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          TMP_REPO=$(mktemp -d)
+          if git ls-remote --exit-code --heads origin ci-shots >/dev/null 2>&1; then
+            git clone --depth=1 --branch ci-shots "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" "$TMP_REPO"
+          else
+            git init "$TMP_REPO"
+            git -C "$TMP_REPO" checkout --orphan ci-shots
+            git -C "$TMP_REPO" remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git"
+          fi
+          mkdir -p "$TMP_REPO/$SHOT_DIR"
+          cp -r .ci-shots/*.jpg "$TMP_REPO/$SHOT_DIR/"
+          git -C "$TMP_REPO" add -A
+          git -C "$TMP_REPO" commit -m "ci-shots: ${GITHUB_REF_NAME}@${SHORT_SHA}" || true
+          git -C "$TMP_REPO" push -u origin ci-shots
+          RAW_BASE="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/ci-shots/${SHOT_DIR}"
+          {
+            echo "## 📸 8 固定机位自动视觉回归截图（\`${GITHUB_REF_NAME}@${SHORT_SHA}\`）"
+            echo ""
+            echo "| 正校门 (\`gate_front\`) | 校训文化墙 (\`motto_wall\`) |"
+            echo "| :---: | :---: |"
+            echo "| ![gate_front](${RAW_BASE}/gate_front.jpg) | ![motto_wall](${RAW_BASE}/motto_wall.jpg) |"
+            echo ""
+            echo "| 前湖图书馆全景 (\`library_front\`) | 图书馆门前台阶 (\`library_door\`) |"
+            echo "| :---: | :---: |"
+            echo "| ![library_front](${RAW_BASE}/library_front.jpg) | ![library_door](${RAW_BASE}/library_door.jpg) |"
+            echo ""
+            echo "| 正气广场 (\`zhengqi\`) | 智慧之眼主楼 (\`wisdom_eye\`) |"
+            echo "| :---: | :---: |"
+            echo "| ![zhengqi](${RAW_BASE}/zhengqi.jpg) | ![wisdom_eye](${RAW_BASE}/wisdom_eye.jpg) |"
+            echo ""
+            echo "| 润溪湖亭与拱桥 (\`runxi_bridge\`) | 综合体育馆 (\`gym_front\`) |"
+            echo "| :---: | :---: |"
+            echo "| ![runxi_bridge](${RAW_BASE}/runxi_bridge.jpg) | ![gym_front](${RAW_BASE}/gym_front.jpg) |"
+          } >> "$GITHUB_STEP_SUMMARY"

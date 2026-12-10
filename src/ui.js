@@ -5,7 +5,7 @@ import { QUALITY_PRESETS, INTERIORS_META } from './config.js';
  * proximity landmark guide cards, time/weather controls, quality settings, and Photo Mode.
  */
 export class UIManager {
-  constructor({ world, landmarks, player, vehicles, audio, env, renderer, camera, renderFrame, modelManager, onEnterInterior, onExitInterior, onQualityChange }) {
+  constructor({ world, landmarks, player, vehicles, audio, env, renderer, camera, renderFrame, modelManager, onEnterInterior, onExitInterior, onQualityChange, perfMonitor, getAoEnabled, onToggleAo }) {
     this.world = world;
     this.landmarks = landmarks;
     this.player = player;
@@ -19,6 +19,9 @@ export class UIManager {
     this.onEnterInterior = onEnterInterior;
     this.onExitInterior = onExitInterior;
     this.onQualityChange = onQualityChange;
+    this.perfMonitor = perfMonitor;
+    this.getAoEnabled = getAoEnabled;
+    this.onToggleAo = onToggleAo;
 
     this.activeLandmark = null;
     this.dismissedId = null;
@@ -220,14 +223,53 @@ export class UIManager {
     });
 
     // Quality tier
+    const syncAoBtn = () => {
+      const btn = document.getElementById('btn-toggle-ao');
+      if (!btn || !this.getAoEnabled) return;
+      const on = this.getAoEnabled();
+      btn.textContent = on ? '🌑 实时 N8AO：开' : '🌑 实时 N8AO：关';
+      btn.classList.toggle('active', on);
+    };
     document.querySelectorAll('[data-quality]').forEach((btn) => {
       btn.onclick = () => {
         const preset = QUALITY_PRESETS[btn.dataset.quality];
         if (!preset) return;
         this.onQualityChange(preset);
         this.syncQualityUI(preset);
+        syncAoBtn();
       };
     });
+    const btnAo = document.getElementById('btn-toggle-ao');
+    if (btnAo && this.onToggleAo) {
+      btnAo.onclick = () => {
+        this.onToggleAo();
+        syncAoBtn();
+      };
+      syncAoBtn();
+    }
+    const btnDynDpr = document.getElementById('btn-toggle-dyn-dpr');
+    if (btnDynDpr && this.perfMonitor) {
+      btnDynDpr.onclick = () => {
+        const next = !this.perfMonitor.dynamicDprEnabled;
+        this.perfMonitor.setDynamicDprEnabled(next);
+        btnDynDpr.textContent = next ? '⚡ 动态分辨率：开' : '⚡ 动态分辨率：关';
+        btnDynDpr.classList.toggle('active', next);
+      };
+    }
+    const btnDbg = document.getElementById('btn-toggle-debug');
+    if (btnDbg && this.perfMonitor) {
+      btnDbg.onclick = () => {
+        const on = this.perfMonitor.toggleDebug();
+        btnDbg.classList.toggle('active', on);
+      };
+    }
+    const btnBench = document.getElementById('btn-run-bench');
+    if (btnBench && this.perfMonitor) {
+      btnBench.onclick = () => {
+        document.getElementById('panel-settings')?.classList.add('hidden');
+        this.perfMonitor.startBenchmark(36);
+      };
+    }
 
     // Sensitivity & walk speed
     const sensSlider = document.getElementById('slider-sens');

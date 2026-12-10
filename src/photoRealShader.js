@@ -28,7 +28,26 @@ const WORLD_NOISE_GLSL = /* glsl */ `
     v += 0.16 * _prNoise(p * 7.33 + vec2(29.1, 19.4));
     return v;
   }
+  float _prCloudShade(vec2 xz, float cTime, float cStrength) {
+    if (cStrength <= 0.001) return 1.0;
+    float c1 = _prNoise(xz * 0.0085 + vec2(cTime * 0.42, cTime * 0.19));
+    float c2 = _prNoise(xz * 0.019 - vec2(cTime * 0.26, -cTime * 0.15));
+    float mask = smoothstep(0.44, 0.78, c1 * 0.65 + c2 * 0.35);
+    return 1.0 - mask * cStrength;
+  }
 `;
+
+export const GROUND_ENV_UNIFORMS = {
+  uWetness: { value: 0.0 },
+  uCloudTime: { value: 0.0 },
+  uCloudStrength: { value: 0.17 },
+};
+
+export function updateGroundEnvUniforms({ wetness, cloudTime, cloudStrength } = {}) {
+  if (wetness !== undefined) GROUND_ENV_UNIFORMS.uWetness.value = wetness;
+  if (cloudTime !== undefined) GROUND_ENV_UNIFORMS.uCloudTime.value = cloudTime;
+  if (cloudStrength !== undefined) GROUND_ENV_UNIFORMS.uCloudStrength.value = cloudStrength;
+}
 
 /**
  * NaturalVision-style ground/plaza/asphalt shader:
@@ -51,6 +70,9 @@ export function applyGroundMacroShader(mat, {
   if ('envMapIntensity' in mat) mat.envMapIntensity = Math.max(mat.envMapIntensity ?? 1.0, 1.85);
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
+    shader.uniforms.uWetness = GROUND_ENV_UNIFORMS.uWetness;
+    shader.uniforms.uCloudTime = GROUND_ENV_UNIFORMS.uCloudTime;
+    shader.uniforms.uCloudStrength = GROUND_ENV_UNIFORMS.uCloudStrength;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPrWPos;')
       .replace(
@@ -59,18 +81,19 @@ export function applyGroundMacroShader(mat, {
         vPrWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vPrWPos;\n${WORLD_NOISE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nuniform float uWetness;\nuniform float uCloudTime;\nuniform float uCloudStrength;\nvarying vec3 vPrWPos;\n${WORLD_NOISE_GLSL}`)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-        // Lean 3-tap shared noise (3x faster per pixel than 10-octave FBM, identical NaturalVision wet puddle mirror!)
+        // Weather-coherent stone & asphalt shader: dry sunlit multi-tone granite in clear weather, mirror puddles ONLY in rain/after_rain!
         float prN1 = _prNoise(vPrWPos.xz * ${macroScale.toFixed(4)});
         float prN2 = _prNoise(vPrWPos.xz * ${(puddleScale * 2.1).toFixed(4)} + vec2(7.4, 23.1));
         float prN3 = _prNoise(vPrWPos.xz * ${(macroScale * 7.2).toFixed(4)} + vec2(5.1, 11.7));
         float prMacro = prN1 * 0.68 + prN2 * 0.32;
         float prPuddleN = prN1 * 0.56 + prN2 * 0.44;
-        float prDamp = smoothstep(0.47, 0.62, prPuddleN) * ${puddleStrength.toFixed(3)};
-        float prPuddle = smoothstep(0.58, 0.71, prPuddleN) * ${puddleStrength.toFixed(3)};
+        float prWet = clamp(uWetness, 0.0, 1.0);
+        float prDamp = smoothstep(0.45, 0.62, prPuddleN) * ${puddleStrength.toFixed(3)} * prWet;
+        float prPuddle = smoothstep(0.58, 0.72, prPuddleN) * ${puddleStrength.toFixed(3)} * smoothstep(0.32, 0.82, prWet);
         // Per-slab natural granite quarry tone variation + crisp recessed slab expansion joints (breaks flat uniform grey grid!)
         vec2 prSlabUv = vPrWPos.xz * 0.65;
         vec2 prSlabId = floor(prSlabUv);
@@ -80,8 +103,9 @@ export function applyGroundMacroShader(mat, {
         float prJointAO = mix(0.82, 1.0, prJoint);
         vec3 prTint = mix(vec3(${coolTint.join(',')}), vec3(${warmTint.join(',')}), prMacro);
         float prGrime = mix(1.0 - ${colorStrength.toFixed(3)}, 1.0 + ${(colorStrength * 0.55).toFixed(3)}, prMacro * 0.72 + prN3 * 0.28);
-        float prWetDark = mix(1.0, 0.54, prDamp * 0.75 + prPuddle * 0.25);
-        diffuseColor.rgb *= prTint * prGrime * prWetDark * prSlabVar * prJointAO;`,
+        float prWetDark = mix(1.0, 0.56, prDamp * 0.65 + prPuddle * 0.35 + max(0.0, prWet - 0.85) * 0.55);
+        float prCloudLit = _prCloudShade(vPrWPos.xz, uCloudTime, uCloudStrength);
+        diffuseColor.rgb *= prTint * prGrime * prWetDark * prSlabVar * prJointAO * prCloudLit;`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
@@ -124,6 +148,8 @@ export function applyArchitectureWeatheringShader(mat, {
   mat.customProgramCacheKey = () => `archWeatherNV_${baseY}_${aoHeight}_${aoDarken}_${weatherStrength}`;
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
+    shader.uniforms.uCloudTime = GROUND_ENV_UNIFORMS.uCloudTime;
+    shader.uniforms.uCloudStrength = GROUND_ENV_UNIFORMS.uCloudStrength;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vArchWPos;\nvarying vec3 vArchWNrm;')
       .replace(
@@ -133,7 +159,7 @@ export function applyArchitectureWeatheringShader(mat, {
         vArchWNrm = normalize(mat3(modelMatrix) * objectNormal);`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vArchWPos;\nvarying vec3 vArchWNrm;\n${WORLD_NOISE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nuniform float uCloudTime;\nuniform float uCloudStrength;\nvarying vec3 vArchWPos;\nvarying vec3 vArchWNrm;\n${WORLD_NOISE_GLSL}`)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -144,7 +170,8 @@ export function applyArchitectureWeatheringShader(mat, {
         float baseAO = mix(1.0 - ${aoDarken.toFixed(3)}, 1.0, smoothstep(0.0, ${aoHeight.toFixed(2)}, hAbove));
         float underAO = mix(0.80, 1.0, smoothstep(-0.6, 0.25, vArchWNrm.y));
         float stain = mix(1.0 - ${weatherStrength.toFixed(3)}, 1.0 + ${(weatherStrength * 0.45).toFixed(3)}, wN * 0.66 + streak * 0.34);
-        diffuseColor.rgb *= baseAO * underAO * stain;`,
+        float archCloud = _prCloudShade(vArchWPos.xz, uCloudTime, uCloudStrength * 0.72);
+        diffuseColor.rgb *= baseAO * underAO * stain * archCloud;`,
       );
   };
   mat.needsUpdate = true;
@@ -169,6 +196,8 @@ export function applyArchitecturalGIShader(mat, {
   mat.customProgramCacheKey = () => `archGI_${baseY}_${aoHeight}_${aoDarken}_${underDarken}_${fresnelBoost}`;
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
+    shader.uniforms.uCloudTime = GROUND_ENV_UNIFORMS.uCloudTime;
+    shader.uniforms.uCloudStrength = GROUND_ENV_UNIFORMS.uCloudStrength;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGiWPos;\nvarying vec3 vGiWNrm;')
       .replace(
@@ -178,7 +207,7 @@ export function applyArchitecturalGIShader(mat, {
         vGiWNrm = normalize(mat3(modelMatrix) * objectNormal);`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGiWPos;\nvarying vec3 vGiWNrm;')
+      .replace('#include <common>', `#include <common>\nuniform float uCloudTime;\nuniform float uCloudStrength;\nvarying vec3 vGiWPos;\nvarying vec3 vGiWNrm;\n${WORLD_NOISE_GLSL}`)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -190,7 +219,8 @@ export function applyArchitecturalGIShader(mat, {
         // Subtle vertical architectural corner/edge grazing Fresnel sheen (breaks matte plastic flatness)
         vec3 giV = normalize(cameraPosition - vGiWPos);
         float giFres = pow(1.0 - abs(dot(normalize(vGiWNrm), giV)), 3.2) * ${fresnelBoost.toFixed(3)};
-        diffuseColor.rgb = diffuseColor.rgb * (giBaseAO * giUnderAO) * giSkyGrad + vec3(giFres * 0.72, giFres * 0.80, giFres * 0.92);`,
+        float giCloud = _prCloudShade(vGiWPos.xz, uCloudTime, uCloudStrength * 0.72);
+        diffuseColor.rgb = diffuseColor.rgb * (giBaseAO * giUnderAO * giCloud) * giSkyGrad + vec3(giFres * 0.72, giFres * 0.80, giFres * 0.92);`,
       );
   };
   mat.needsUpdate = true;
@@ -272,13 +302,13 @@ export function installPhotorealAtmosphereShader() {
       {
         vec3 _fc = clamp( gl_FragColor.rgb, 0.0, 1.0 );
         vec3 _sc = _fc * _fc * ( 3.0 - 2.0 * _fc );
-        _fc = mix( _fc, _sc, 0.085 );
+        _fc = mix( _fc, _sc, 0.095 );
         float _fl = dot( _fc, vec3( 0.2126, 0.7152, 0.0722 ) );
-        // Subtle cinema cool-cobalt shadows & sunlit warm-gold highlights across ALL quality tiers (0 extra passes!)
-        _fc *= mix( vec3( 0.960, 0.986, 1.042 ), vec3( 1.032, 1.007, 0.964 ), smoothstep( 0.14, 0.80, _fl ) );
+        // Photo-calibrated NCU campus filmic grading (clean neutral architectural whites, cool sky shadows, subtle warm highlights!)
+        _fc *= mix( vec3( 0.955, 0.985, 1.045 ), vec3( 1.022, 1.006, 0.976 ), smoothstep( 0.16, 0.82, _fl ) );
         float _fmax = max( _fc.r, max( _fc.g, _fc.b ) );
         float _fmin = min( _fc.r, min( _fc.g, _fc.b ) );
-        float _fvib = ( 1.0 - ( _fmax - _fmin ) ) * 0.10;
+        float _fvib = ( 1.0 - ( _fmax - _fmin ) ) * 0.08;
         _fc = mix( vec3( dot( _fc, vec3( 0.2126, 0.7152, 0.0722 ) ) ), _fc, 1.0 + _fvib );
         gl_FragColor.rgb = clamp( _fc, 0.0, 1.0 );
       }

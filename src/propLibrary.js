@@ -104,8 +104,10 @@ export class PropLibrary {
       if (cfg.isFoliage && (m.transparent || m.alphaTest > 0 || m.alphaMap != null)) {
         m.transparent = false;
         m.alphaTest = Math.max(m.alphaTest || 0, 0.42);
+        m.alphaToCoverage = true;
         m.side = THREE.DoubleSide;
       } else if (m.alphaTest > 0) {
+        m.alphaToCoverage = true;
         m.side = THREE.DoubleSide;
       }
       m.needsUpdate = true;

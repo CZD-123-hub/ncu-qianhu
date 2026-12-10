@@ -1,14 +1,24 @@
-# 工作交接文档（v16.1 全校台阶/台基/拱桥落脚全景排查修复版 + v16.0 视觉精修）
+# 工作交接文档（v17.1 阶段 0+1 里程碑：真机跑分/CI 8视角截图 + 零开销烘焙 AO + 桌面 N8AO/SMAA + 云影与晴雨逻辑统一）
 
 ## 1. 项目概况
 
 - **项目目录**：`C:\Users\ZDCHEN\.gemini\antigravity\scratch\ncu-qianhu`
-- **产品定位**：南昌大学前湖校区 **纯步行写实 3D 校园漫游网页应用**（朋友点击永久链接即开即玩、零安装零费用，手机/电脑全端适配，`dist/` 总大小 **36.69 MB**，单文件最大 `5.2 MB`）。
-- **线上永久公网地址（Cloudflare Pages，v16.1 已同步覆盖更新）**：`https://ncu-qianhu.pages.dev/`（项目名 `ncu-qianhu`，生产部署 `293bc7e1`，最新脚本 `index-BE2X0Opp.js`）。
-- **本地实时预览地址**：本机 `http://localhost:4173/?v=v161`，局域网手机 `http://172.20.10.4:4173/?v=v161`。
-- **核心性能与实测指标（默认 `均衡流畅`，0 控制台/着色器/网络报错，50/50 HTTP 200）**：前湖图书馆台阶与门槛实测 **20–24 FPS（71.9 万面 / 274 DC）**；图书馆/体育馆/食堂/校训墙台阶、润溪湖八角亭与抛物线拱桥、室内讲台全部 100% 实踩零陷地。
+- **GitHub 仓库**：`https://github.com/CZD-123-hub/ncu-qianhu`（已接通 GitHub Actions 自动部署至 Cloudflare Pages 与 8 视角自动截图）
+- **开发路线图**：见根目录 [ROADMAP.md](./ROADMAP.md)（阶段 0、1 已完成，阶段 2–6 按序推进）
+- **线上永久公网地址（Cloudflare Pages）**：`https://ncu-qianhu.pages.dev/`（推到 `main` 自动上线，推到非 `main` 分支自动生成 `https://<branch>.ncu-qianhu.pages.dev` 预览地址）。
+- **核心性能与实测指标（0 控制台/着色器/网络报错）**：默认 `均衡流畅`（烘焙顶点 AO + 自适应 DPR + 晴天干燥石材）在 Intel 核显实测 **46–57 FPS**（图书馆 `271 DC`）；开启桌面实时 `N8AO + SMAA` 后稳跑 **24–25 FPS**，角隅/檐下/柱础阴影深度显著提升。
 
-### 本轮 v16.1 全校高台/台阶/拱桥陷地与漏碰撞系统性排查修复
+### 本轮 v17.0 + v17.1（阶段 0 + 阶段 1）核心升级亮点
+- **阶段 0 基础设施（[src/perfHud.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/perfHud.js)、[src/config.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/config.js)、[.github/workflows/deploy-pages.yml](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/.github/workflows/deploy-pages.yml)、[.github/workflows/screenshots.yml](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/.github/workflows/screenshots.yml)、[tools/ci-screenshots.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/ci-screenshots.mjs)）**：
+  - 新增 `?debug=1` 实时真机性能监控面板（中位 FPS、1% 低帧、帧耗时、Draw Call、三角面、DPR、GPU 型号）与 `?bench=1` 6 地标自动跑分成绩卡（支持一键复制报告，设置面板内亦可直接点击触发）；
+  - 新增 8 个固定对比机位 `?cam=gate_front|motto_wall|library_front|library_door|zhengqi|wisdom_eye|runxi_bridge|gym_front`（支持 `?weather=`、`?time=`、`?quality=`、`?clean=1`）；
+  - 升级 GitHub Actions 支持**非 `main` 分支自动部署独立预览网址**，新增 `screenshots.yml` 自动抓取 8 机位对比图写入 `ci-shots` 分支并直接渲染到 Actions Job Summary（手机端 GitHub App 可直接查看 8 张图）。
+- **阶段 1 光照、环境遮蔽与画质升级（[src/aoBaker.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/aoBaker.js)、[src/main.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/main.js)、[src/photoRealShader.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/photoRealShader.js)、[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[src/terrain.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/terrain.js)、[src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)、[src/propLibrary.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/propLibrary.js)）**：
+  - **零运行时开销几何角隅烘焙顶点 AO**：启动期自动细分大尺寸建筑石材盒体并基于邻接包围盒烘焙墙角、柱础、台阶立面、门框与挑檐底面的天光色顶点 AO（移动端与桌面端全档 0ms/帧享受）；
+  - **桌面端按需懒加载 `N8AO + SMAA`**：仅在高画质或设置中开启「实时 N8AO」时动态拉取独立分包（`N8AO-*.js`），手机端默认 0 KB 额外下载，实现半分辨率双边去噪实时 SSAO + SMAA 边缘抗锯齿；
+  - **天气与水洼逻辑统一 + 动态云影 + `alphaToCoverage` + 自适应动态分辨率**：晴天默认干燥多色块花岗岩（彻底消除大晴天镜面水洼穿帮），新增「🌦️ 雨后初晴 (`after_rain`)」与下雨联动呈现湿润水洼反光；地面/草坪/建筑全校同步叠加缓慢移动的云影明暗；全部树冠/龙柏/棕榈/灌木启用 `alphaToCoverage` 消除锯齿闪烁；内置带迟滞保护的动态 DPR 调节保护手机 30+ FPS 底线。
+
+### v16.1 全校台阶/台基/拱桥落脚全景排查修复版
 - **地形与物理引擎底层升级（[src/terrain.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/terrain.js)、[src/physics.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/physics.js)、[src/player.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/player.js)）**：
   - `terrain.js` 扩展支持旋转矩形可行走台面（`addFlatDeck(..., rotY)`）、圆形/环形台阶（`addCircleDeck(cx, cz, rMax, y, rMin)`）与精确抛物线拱桥曲面（`addBridgeDeck(..., archHeight)`）；
   - `physics.js` 新增下楼梯 `<= 0.34m` 自动贴地吸附（杜绝走下台阶每步触发坠落顿挫）及室内高台支持（`addInteriorDeck`）；`player.js` 移除旧版正校门/图书馆硬编码补丁，加入接地台阶 `smoothFootY` 丝滑过渡；

@@ -217,3 +217,20 @@ export const INTERIORS_META = {
   gym: { id: 'gym', name: '综合体育馆 · 室内篮球场', spawn: [0, 0, 6.4], yaw: 0 },
   dorm: { id: 'dorm', name: '学生宿舍楼 · 公共大厅与走廊', spawn: [-4.6, 0, 1.4], yaw: -1.48 },
 };
+
+/**
+ * 8 deterministic comparison camera viewpoints accessible via `?cam=<id>` or `window.__setCam(id)`.
+ * Used by mobile/desktop visual regression tests and GitHub Actions CI screenshots.
+ */
+export const CAM_PRESETS = {
+  gate_front: { id: 'gate_front', label: '正校门', x: 149.0, z: -53.5, yaw: 0.55, pitch: -0.04 },
+  motto_wall: { id: 'motto_wall', label: '校训文化墙', x: 48.0, z: -273.0, yaw: 0.0, pitch: -0.03 },
+  library_front: { id: 'library_front', label: '前湖图书馆全景', x: -58.0, z: -248.0, yaw: 1.35, pitch: 0.04 },
+  library_door: { id: 'library_door', label: '图书馆门前台阶', x: -115.6, z: -264.0, yaw: 1.57, pitch: -0.02 },
+  zhengqi: { id: 'zhengqi', label: '正气广场', x: 481.5, z: -492.0, yaw: 0.0, pitch: 0.02 },
+  wisdom_eye: { id: 'wisdom_eye', label: '智慧之眼主楼', x: 300.0, z: -960.0, yaw: 0.0, pitch: 0.02 },
+  runxi_bridge: { id: 'runxi_bridge', label: '润溪湖亭与拱桥', x: 374.5, z: -1214.0, yaw: -1.32, pitch: -0.02 },
+  gym_front: { id: 'gym_front', label: '综合体育馆', x: 998.0, z: -460.0, yaw: 0.0, pitch: 0.03 },
+};
+
+export const BENCH_STOPS = ['gate_front', 'motto_wall', 'library_front', 'zhengqi', 'wisdom_eye', 'runxi_bridge'];
