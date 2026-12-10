@@ -445,6 +445,7 @@ async function boot() {
   });
   ui.syncQualityUI(quality);
   if (seasonParam) ui.syncSeasonUI(seasonParam);
+  if (Number.isFinite(timeParam)) ui.syncTimeUI(timeParam);
 
   const interiorParam = params.get('interior');
   if (interiorParam && INTERIORS_META[interiorParam]) {

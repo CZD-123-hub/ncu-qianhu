@@ -364,7 +364,9 @@ export class PlayerController {
     this._syncAvatarVisibility();
     if (this.avatar) {
       this.avatar.root.position.set(this.pos.x, this._visualFootY(), this.pos.z);
-      this.avatar.root.rotation.y = this.avatarYaw;
+      this.avatar.root.rotation.set(0, this.avatarYaw, 0);
+      this.avatar.setState('Idle', 0.0, 1.0, true);
+      this.avatar.mixer.update(0.05);
     }
   }
 

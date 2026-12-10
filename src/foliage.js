@@ -464,7 +464,7 @@ function buildTreeTemplates(species = 'camphor') {
     return { trunkGeo, crownGeo: mergeGeometries(cardParts, false) };
   }
 
-  const count = 22;
+  const count = 16;
   for (let i = 0; i < count; i++) {
     const phi = Math.acos(1 - (2 * (i + 0.5)) / count);
     const theta = Math.PI * (1 + Math.sqrt(5)) * i;
@@ -473,7 +473,7 @@ function buildTreeTemplates(species = 'camphor') {
     const cy = crownCenterY + Math.cos(phi) * 2.12;
     const cz = Math.sin(phi) * Math.sin(theta) * rad * (0.56 + ((i + 1) % 3) * 0.18);
 
-    const cardSize = 4.65;
+    const cardSize = 4.92;
     const card = new THREE.PlaneGeometry(cardSize, cardSize, 1, 1);
     card.rotateX((Math.random() - 0.5) * 0.85);
     card.rotateY(theta + (Math.random() - 0.5) * 0.8);

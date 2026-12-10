@@ -482,7 +482,7 @@ export class EnvironmentSystem {
     for (let i = 0; i < N; i++) {
       this._ambientData.push({
         ox: (Math.random() - 0.5) * 38,
-        oy: 0.8 + Math.random() * 11.5,
+        oy: 2.4 + Math.random() * 10.5,
         oz: (Math.random() - 0.5) * 38,
         fall: 0.42 + Math.random() * 0.55,
         drift: 0.55 + Math.random() * 0.85,
@@ -554,9 +554,18 @@ export class EnvironmentSystem {
     this.apply();
   }
 
-  registerBuildingMaterial(mat) { this.emissiveMaterials.push(mat); }
-  registerLampMaterial(mat) { this.lampLightMeshes.push(mat); }
-  registerLampPoolMaterial(mat) { this.lampPoolMaterials.push(mat); }
+  registerBuildingMaterial(mat) {
+    if (mat?.userData) mat.userData.noAoClone = true;
+    this.emissiveMaterials.push(mat);
+  }
+  registerLampMaterial(mat) {
+    if (mat?.userData) mat.userData.noAoClone = true;
+    this.lampLightMeshes.push(mat);
+  }
+  registerLampPoolMaterial(mat) {
+    if (mat?.userData) mat.userData.noAoClone = true;
+    this.lampPoolMaterials.push(mat);
+  }
   registerParallaxMaterial(_mat, nightUniform) { this.parallaxUniforms.push(nightUniform); }
   registerVolumetricBeam(mat) { this.volumetricBeams.push(mat); }
 
@@ -658,8 +667,8 @@ export class EnvironmentSystem {
     const night = THREE.MathUtils.clamp((-elev + 0.04) / 0.26, 0, 1);
     this.nightFactor = night;
 
-    this.skyTop.set('#1c55a8').lerp(new THREE.Color('#24529e'), golden * 0.6).lerp(new THREE.Color('#2a3660'), dusk * 0.85).lerp(new THREE.Color('#070d1b'), night);
-    this.skyHorizon.set('#c4dbf0').lerp(new THREE.Color('#e3ccb0'), golden * 0.62).lerp(new THREE.Color('#e69c6a'), dusk * 0.88).lerp(new THREE.Color('#131f38'), night);
+    this.skyTop.set('#1c55a8').lerp(new THREE.Color('#24529e'), golden * 0.6).lerp(new THREE.Color('#2a3660'), dusk * 0.85).lerp(new THREE.Color('#040a18'), night);
+    this.skyHorizon.set('#c4dbf0').lerp(new THREE.Color('#e3ccb0'), golden * 0.62).lerp(new THREE.Color('#e69c6a'), dusk * 0.88).lerp(new THREE.Color('#0b1730'), night);
     this.sunColor.set('#fff0d4').lerp(new THREE.Color('#ffdda2'), golden * 0.78).lerp(new THREE.Color('#ff9448'), dusk).lerp(new THREE.Color('#95b7ec'), night);
     if (this.season === 'autumn' && night < 0.4) this.sunColor.lerp(new THREE.Color('#ffd08a'), 0.28);
     else if (this.season === 'winter' && night < 0.4) this.sunColor.lerp(new THREE.Color('#dceaff'), 0.25);
@@ -669,7 +678,7 @@ export class EnvironmentSystem {
     let sunInt = THREE.MathUtils.lerp(3.95, 0.36, night) * (1 - dusk * 0.06);
     let hemiInt = THREE.MathUtils.lerp(0.42, 0.16, night);
     let envInt = THREE.MathUtils.lerp(0.95, 0.36, night) * (1 + dusk * 0.14);
-    let bgInt = THREE.MathUtils.lerp(1.06, 0.45, night);
+    let bgInt = THREE.MathUtils.lerp(1.06, 0.28, night);
     if (this.season === 'autumn' && this.weather === 'clear' && night < 0.3) {
       sunInt *= 1.12; envInt *= 1.10; bgInt *= 1.06;
     }
@@ -747,9 +756,9 @@ export class EnvironmentSystem {
     updateGroundEnvUniforms({ wetness: targetWet, cloudStrength: targetCloud });
 
     const lampStrength = night + dusk * 0.45 > 0.22 ? THREE.MathUtils.clamp((night + dusk * 0.55) * 1.35, 0, 1.5) : 0;
-    for (const m of this.emissiveMaterials) m.emissiveIntensity = lampStrength * 1.1;
-    for (const m of this.lampLightMeshes) m.emissiveIntensity = lampStrength * 2.5;
-    for (const m of this.lampPoolMaterials) m.opacity = lampStrength > 0 ? THREE.MathUtils.clamp(lampStrength * 0.45, 0, 0.55) : 0;
+    for (const m of this.emissiveMaterials) m.emissiveIntensity = lampStrength * 1.25;
+    for (const m of this.lampLightMeshes) m.emissiveIntensity = lampStrength * 3.1;
+    for (const m of this.lampPoolMaterials) m.opacity = lampStrength > 0 ? THREE.MathUtils.clamp(lampStrength * 0.52, 0, 0.64) : 0;
     for (const u of this.parallaxUniforms) u.value = THREE.MathUtils.clamp(night + dusk * 0.45, 0, 1);
     const beamOp = (this.weather === 'clear' || this.weather === 'after_rain') ? Math.max(0, (golden * 0.85 + dusk * 0.95) * (1 - night * 2.5)) : 0;
     for (const bm of this.volumetricBeams) {
@@ -779,7 +788,7 @@ export class EnvironmentSystem {
         this.cloudUniforms.uTime.value = GROUND_ENV_UNIFORMS.uCloudTime.value;
         this.cloudUniforms.uSunDir.value.copy(this.sunDir);
         this.cloudUniforms.uSunColor.value.copy(this.sunColor);
-        this.cloudUniforms.uSkyTint.value.copy(this.sunColor).lerp(new THREE.Color('#f4f8ff'), 0.58).multiplyScalar(1 - this.nightFactor * 0.72);
+        this.cloudUniforms.uSkyTint.value.copy(this.sunColor).lerp(new THREE.Color('#f4f8ff'), 0.58).lerp(new THREE.Color('#1c3056'), this.nightFactor * 0.88);
         this.cloudUniforms.uOpacity.value = (this.weather === 'clear' || this.weather === 'after_rain')
           ? (0.56 * (1 - this.nightFactor * 0.65))
           : 0.34;
@@ -803,7 +812,7 @@ export class EnvironmentSystem {
         for (let i = 0; i < this._ambientData.length; i++) {
           const d = this._ambientData[i];
           d.oy -= d.fall * speedMult * dt;
-          if (d.oy < 0.15) d.oy = 11.8;
+          if (d.oy < 2.2) d.oy = 12.6;
           const t = this._ambTime * d.drift + d.phase;
           const x = playerPos.x + d.ox + Math.sin(t) * 1.6;
           const y = playerPos.y + d.oy;

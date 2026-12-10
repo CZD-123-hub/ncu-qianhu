@@ -660,6 +660,18 @@ export class UIManager {
     document.querySelectorAll('[data-season]').forEach((b) => b.classList.toggle('active', b.dataset.season === season));
   }
 
+  syncTimeUI(h) {
+    const sl = document.getElementById('slider-time');
+    const rd = document.getElementById('time-readout');
+    if (sl) sl.value = h;
+    if (rd) {
+      const hh = String(Math.floor(h)).padStart(2, '0');
+      const mm = String(Math.round((h % 1) * 60) % 60).padStart(2, '0');
+      rd.textContent = `${hh}:${mm}`;
+    }
+    document.querySelectorAll('[data-time]').forEach((c) => c.classList.toggle('active', Math.abs(+c.dataset.time - h) < 0.3));
+  }
+
   _syncPassportBadge() {
     const n = this.collectedStamps.size;
     const lbl = document.getElementById('passport-lbl');
@@ -977,9 +989,9 @@ export class UIManager {
         const dirIdx = Math.round(normYaw / (Math.PI / 4)) % 8;
         compassDir.textContent = dirs[dirIdx];
         if (this.player.ridingShuttle) {
-          compassTarget.textContent = `🚌 正在乘坐校园小白车（${this.player.ridingShuttle.routeName}）`;
+          compassTarget.textContent = `🚌 小白车 · ${this.player.ridingShuttle.routeName}`;
         } else if (this.player.sittingBench) {
-          compassTarget.textContent = `🪑 正在「${this.player.sittingBench.name}」休憩观景`;
+          compassTarget.textContent = `🪑 ${this.player.sittingBench.name}`;
         } else if (nearestTarget) {
           const bearing = Math.atan2(-(nearestTarget.x - this.player.pos.x), -(nearestTarget.z - this.player.pos.z));
           let rel = ((bearing - this.player.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;

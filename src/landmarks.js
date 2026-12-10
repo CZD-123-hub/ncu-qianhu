@@ -1134,7 +1134,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const poolRim = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.44, 26.8), paleGranite);
     poolRim.position.set(0, 0.36, 49); poolRim.receiveShadow = true; poolRim.castShadow = true;
     const poolWater = createWaterReflector(new THREE.PlaneGeometry(18.0, 25.2), {
-      maxDist: 150, waterTint: '#133a47', texSize: 320, rippleAmp: 0.005,
+      maxDist: 96, waterTint: '#133a47', texSize: 288, rippleAmp: 0.005,
     });
     poolWater.rotation.x = -Math.PI / 2; poolWater.position.set(0, 0.60, 49);
     g.add(poolRim, poolWater);
@@ -1156,13 +1156,38 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }),
       { baseY: 2.35, aoHeight: 3.2, aoDarken: 0.24, underDarken: 0.42, fresnelBoost: 0.07 },
     );
+    // Crisp procedural warm-lit 21F Library study-room emissive map for unmistakable night landmark glow (v28.1!)
+    const libNightC = document.createElement('canvas');
+    libNightC.width = 256; libNightC.height = 512;
+    const lnCtx = libNightC.getContext('2d');
+    lnCtx.fillStyle = '#000000';
+    lnCtx.fillRect(0, 0, 256, 512);
+    let lSeed = 212109;
+    const lRnd = () => { lSeed = (lSeed * 1664525 + 1013904223) >>> 0; return lSeed / 4294967296; };
+    for (let fl = 0; fl < 20; fl++) {
+      const y = 8 + fl * 25;
+      for (let col = 0; col < 8; col++) {
+        const r = lRnd();
+        if (r < 0.26) continue;
+        lnCtx.fillStyle = r > 0.72 ? '#cbe6ff' : '#ffd285';
+        lnCtx.fillRect(6 + col * 31, y, 24, 14);
+      }
+    }
+    const libNightTex = new THREE.CanvasTexture(libNightC);
+    libNightTex.colorSpace = THREE.SRGBColorSpace;
     const towerGlass = makeRealFacadeMat('glass_curtain', 1.8, 5.2, '#d8ebff');
     towerGlass.roughness = 0.14;
     towerGlass.metalness = 0.82;
     towerGlass.envMapIntensity = 2.45;
+    towerGlass.emissive.set('#ffd282');
+    towerGlass.emissiveMap = libNightTex;
+    env.registerBuildingMaterial(towerGlass);
     const podiumGlass = makeRealFacadeMat('glass_curtain', 4.6, 0.72, '#d6e9fc');
     podiumGlass.roughness = 0.16;
     podiumGlass.metalness = 0.78;
+    podiumGlass.emissive.set('#ffd282');
+    podiumGlass.emissiveMap = libNightTex;
+    env.registerBuildingMaterial(podiumGlass);
     podiumGlass.envMapIntensity = 2.25;
 
     // Wide pure snow-white 3-story horizontal minimalist reading wings (recessed dark ribbon glass behind proud white floor slabs & white bays!)
@@ -1228,28 +1253,46 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.8 }),
     );
     beacon.position.set(10, 77.5, -2);
-    // 21F Library Iconic Night Architectural Crown LED Contour Strips & Colonnade Uplight Washes (v25 #2!)
+    // 21F Library Iconic Night Architectural Crown LED Contour Strips & Warm Additive Colonnade Uplight Washes (v28.1!)
+    const warmGlowTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g2 = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g2.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+      g2.addColorStop(0.45, 'rgba(255, 240, 200, 0.42)');
+      g2.addColorStop(1, 'rgba(255, 220, 150, 0.0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
     const libCrownLed = new THREE.MeshStandardMaterial({
       color: '#fff4d6', emissive: '#ffbe62', emissiveIntensity: 0, roughness: 0.25,
     });
     env.registerLampMaterial(libCrownLed);
-    const crownStripT = new THREE.Mesh(new THREE.BoxGeometry(28.4, 0.36, 0.45), libCrownLed);
-    crownStripT.position.set(0, 71.2, 13.8);
-    const crownStripM = new THREE.Mesh(new THREE.BoxGeometry(44.2, 0.26, 0.42), libCrownLed);
-    crownStripM.position.set(0, 14.3, 15.25);
+    const crownStripT = new THREE.Mesh(new THREE.BoxGeometry(36.8, 0.52, 0.42), libCrownLed);
+    crownStripT.position.set(0.5, 71.8, 15.05);
+    const crownStripM = new THREE.Mesh(new THREE.BoxGeometry(44.2, 0.34, 0.38), libCrownLed);
+    crownStripM.position.set(0, 14.3, 15.65);
     const uplightMat = new THREE.MeshBasicMaterial({
-      map: getSoftContactAoTexture(), color: '#ffca78', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      map: warmGlowTex, color: '#ffca72', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     });
     env.registerLampPoolMaterial(uplightMat);
     for (const ux of [-9.5, -4.2, 4.2, 9.5]) {
-      const wash = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 8.6), uplightMat);
-      wash.position.set(ux, 5.5, 23.15);
+      const wash = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 8.8), uplightMat);
+      wash.position.set(ux, 5.4, 23.25);
       wash.userData.noBatch = true;
+      wash.userData.cullDist = 300;
+      wash.userData.cullCenter = [lm.x, lm.z];
       libFallback.add(wash);
     }
-    const towerWash = new THREE.Mesh(new THREE.PlaneGeometry(18, 42), uplightMat);
-    towerWash.position.set(11.5, 45, 14.4);
+    const towerWash = new THREE.Mesh(new THREE.PlaneGeometry(20, 48), uplightMat);
+    towerWash.position.set(10.5, 44, 14.6);
     towerWash.userData.noBatch = true;
+    towerWash.userData.cullDist = 380;
+    towerWash.userData.cullCenter = [lm.x, lm.z];
     libFallback.add(towerGlassHalf, towerWhiteHalf, skyCutout, skyCutoutFrameT, skyCutoutFrameB, vertSlot, towerFrameTop, towerFrameSide, libPenthouse, beacon, crownStripT, crownStripM, towerWash);
 
     // Signature vertical gold "图 书 馆" calligraphy down the pure-white stepped right fin (matching ref/ncu_library.jpg!)
@@ -1933,22 +1976,42 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     finialBase.position.y = 8.48;
     const finial = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), brushedGold);
     finial.position.y = 8.85;
-    // Runxi Lake Night Architectural Lighting: warm golden pavilion under-eave LED halo + water-hugging boardwalk deck lights (v25 #2!)
+    // Runxi Lake Night Architectural Lighting: warm golden pavilion under-eave LED halo + corner lanterns + additive warm boardwalk pools (v28.1!)
     const lakeWarmLed = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffb84d', emissiveIntensity: 0, roughness: 0.25 });
     env.registerLampMaterial(lakeWarmLed);
-    const eaveHalo = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.06, 6, 16), lakeWarmLed);
+    const eaveHalo = new THREE.Mesh(new THREE.TorusGeometry(4.55, 0.08, 6, 16), lakeWarmLed);
     eaveHalo.rotation.x = Math.PI / 2;
-    eaveHalo.position.y = 4.62;
+    eaveHalo.position.y = 4.58;
+    const lakeGlowTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g2 = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g2.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      g2.addColorStop(0.5, 'rgba(255, 232, 180, 0.45)');
+      g2.addColorStop(1, 'rgba(255, 210, 120, 0.0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
     const deckGlowMat = new THREE.MeshBasicMaterial({
-      map: getSoftContactAoTexture(), color: '#ffbe5c', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+      map: lakeGlowTex, color: '#ffbe58', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
     });
     env.registerLampPoolMaterial(deckGlowMat);
+    for (let li = 0; li < 4; li++) {
+      const la = (li / 4) * Math.PI * 2 + Math.PI / 4;
+      const lnt = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), lakeWarmLed);
+      lnt.position.set(Math.cos(la) * 4.2, 4.18, Math.sin(la) * 4.2);
+      pav.add(lnt);
+    }
     for (let bx = -10; bx <= 10; bx += 5) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, 0.10), lakeWarmLed);
-      strip.position.set(bx, 0.56, 3.15);
-      const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), deckGlowMat);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.12), lakeWarmLed);
+      strip.position.set(bx, 0.58, 3.15);
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), deckGlowMat);
       pool.rotation.x = -Math.PI / 2;
-      pool.position.set(bx, 0.48, 1.8);
+      pool.position.set(bx, 0.56, 1.8);
       pool.userData.noBatch = true;
       g.add(strip, pool);
     }

@@ -516,7 +516,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
           const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
           plaque.position.set(cx + lx * cosR + lz * sinR, ly, cz - lx * sinR + lz * cosR);
           plaque.rotation.y = rotY;
-          plaque.userData.cullDist = 165;
+          plaque.userData.cullDist = 115;
           plaque.userData.cullCenter = [plaque.position.x, plaque.position.z];
           root.add(plaque);
         }

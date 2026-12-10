@@ -24,9 +24,9 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
   const wildlife = _buildSwansAndBirds(root);
   _buildFlowerbeds(root, terrain, textures, propLib);
 
-  // Curated scenic benches & Runxi Pavilion Meirenkao for "🪑 坐下看风景" interaction (v27 #8!)
+  // Curated scenic benches & Runxi Pavilion Meirenkao (exact midpoint between pillars — zero pillar clipping or floating!)
   const scenicBenches = [
-    { name: '润溪湖八角亭美人靠', x: 386.6, z: -1218.0, yaw: Math.PI / 2, yOff: 0.56 },
+    { name: '润溪湖八角亭美人靠', x: 393.22, z: -1216.66, yaw: 1.18, yOff: 0.0 },
     { name: '润溪湖栈道湖畔长椅', x: 376.5, z: -1215.5, yaw: -1.1, yOff: 0.0 },
     { name: '世纪广场图书馆观景椅', x: -72.0, z: -245.5, yaw: Math.PI, yOff: 0.0 },
     { name: '校训文化墙广场长椅', x: 40.0, z: -272.0, yaw: 0.0, yOff: 0.0 },
@@ -289,8 +289,9 @@ function _buildShuttleBuses(root, roads, terrain, env) {
         const lx = 0.36, lz = -0.35;
         const wx = g.position.x + lx * cos + lz * sin;
         const wz = g.position.z - lx * sin + lz * cos;
-        const ex = g.position.x + 2.15 * cos;
-        const ez = g.position.z - 2.15 * sin;
+        // Step cleanly onto right-hand roadside sidewalk curb on dismount
+        const ex = g.position.x - 2.55 * cos;
+        const ez = g.position.z + 2.55 * sin;
         return { x: wx, y: g.position.y + 0.38, z: wz, yaw: rot + Math.PI, exitX: ex, exitZ: ez };
       },
       update(dt) {

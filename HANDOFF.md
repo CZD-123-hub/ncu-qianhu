@@ -1,16 +1,31 @@
-# 工作交接文档（v24.2 十大细节深度写实里程碑：感应玻璃门 + 建筑管线/湖岸波纹 + 雨伞/飘叶/卷云 + 宿舍晾衣/丰巢/活态 NPC + 五大精细室内 + 实时四季 & 拍照 2.0）
+# 工作交接文档（v28.2 全栈写实、零 WASM 极速首屏、乘坐小白车/打卡明信片与 14 视角 CI 门禁里程碑）
 
 ## 1. 项目概况
 
 - **项目目录**：`C:\Users\ZDCHEN\.gemini\antigravity\scratch\ncu-qianhu`
-- **GitHub 仓库**：`https://github.com/CZD-123-hub/ncu-qianhu`（已接通 GitHub Actions 自动部署至 Cloudflare Pages 与 8 视角自动截图）
-- **开发路线图**：见根目录 [ROADMAP.md](./ROADMAP.md)（阶段 0–5 与 v22–v24 十大细节深度升级已全部完成上线，下一步为阶段 6：KTX2/Basis 纹理压缩）
-- **线上永久公网地址（Cloudflare Pages）**：`https://ncu-qianhu.pages.dev/`（推到 `main` 自动上线，推到非 `main` 分支自动生成 `https://<branch>.ncu-qianhu.pages.dev` 预览地址；支持 `?cam=...`、`?weather=clear|after_rain|overcast|rain|fog`、`?season=spring|summer|autumn|winter`、`?interior=library|classroom|canteen|gym|dorm` 与 `?debug=1`）。
-- **核心性能与实测指标（全部 12 个室外/天气/四季/室内视角 0 控制台/着色器报错、0 网络请求失败）**：
-  - 桌面均衡档（`medium`）：正校门 **≤ 350 DC / 72.2 万面**、图书馆门口 **274 DC / 72.6 万面**、图书馆深秋含水面反射 **349 DC / 139 万面**（反射 Pass 跳过微件并限 205m 视距，较优化前降载约 50%）、宿舍区 **246–269 DC / 94 万面**、润溪湖 **164–252 DC / 67–81 万面**、体育馆 **289 DC / 62 万面**；五大室内场景 **46–235 DC / 2.7–43.6 万面**；
-  - 移动端省电档（`quality=low`）：图书馆全景三角面 **41.8 万面**，单文件始终 `< 25 MB`。
+- **GitHub 仓库**：`https://github.com/CZD-123-hub/ncu-qianhu`（已接通 GitHub Actions 自动部署至 Cloudflare Pages 与 14 视角自动截图+零报错硬门禁）
+- **开发路线图**：见根目录 [ROADMAP.md](./ROADMAP.md)（阶段 0–5、`v22–v24` 十大细节与 `v25–v28` 十大全栈优化已全部完成上线）
+- **线上永久公网地址（Cloudflare Pages）**：`https://ncu-qianhu.pages.dev/`（推到 `main` 自动上线，推到非 `main` 分支自动生成 `https://<branch>.ncu-qianhu.pages.dev` 预览地址；支持 `?cam=...`、`?weather=...`、`?season=...`、`?time=...`、`?interior=library|classroom|canteen|gym|dorm`、`?shuttle=1`、`?sit=0`、`?quality=low|medium|high` 与 `?debug=1`）。
+- **核心性能与实测指标（全部室外/夜景/雨天/小白车/长椅/室内/低画质场景 0 控制台报错、0 网络失败、0 Rapier WASM 加载）**：
+  - **首屏极致瘦身**：彻底移除 4.13 MB `rapier` WASM、压缩 `day_clear_1k.hdr`（`-3.9 MB`）、室内道具改为按需/空闲流式加载（`-2.6~4.5 MB`），**首屏初始下载累计立省约 10.6 MB**；
+  - 桌面均衡档（`medium`）：正校门 **349 DC / 73.6 万面**、图书馆夜景 **297 DC**、润溪湖夜景含反射 **165–252 DC / 67–81 万面**、综合体育馆 **185–313 DC / 30–46 万面**、小白车观光 **249 DC / 66.6 万面**、图书馆室内 **235 DC / 34.2 万面（30 FPS）**；
+  - 移动端省电档（`quality=low`）：512px 自动显存降采样 + 精简外景道具，图书馆全景降至 **39.2 万面**（较均衡档直降 71%）。
 
-### 本轮 v22.0 – v24.2（十大校园细节深度写实升级）核心交付亮点
+### 本轮 v25.0 – v28.2（全栈写实、首屏提速、沉浸互动与 CI 门禁）核心交付亮点
+- **v25.0（画质精修与电影级夜景 — [src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)、[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[src/facadeGen.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/facadeGen.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)、[src/aoBaker.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/aoBaker.js)）**：
+  - 核心香樟/银杏新增分叉上枝与片段球面法线包裹（平滑过渡去除十字叶卡生硬折痕），高空云升级为半球双层视差体积云穹顶（低积云+高卷云+太阳银边散射）并加柔光太阳光晕；
+  - 夜景重制：`aoBaker` 自动保护所有注册灯具/建筑夜景材质不克隆脱离；21 层图书馆点亮顶冠/裙楼金光灯带、全楼暖色自习室窗格与柱廊暖光洗墙；润溪湖八角亭点亮飞檐金环灯带、四角暖光灯笼与栈道暖光斑；全校 445 栋建筑夜晚按楼层与开间哈希呈现随机熄灯/暖黄台灯/冷白教室光与窗帘剪影；菜鸟驿站/丰巢柜夜间自发光；
+  - 为 `data/building-overrides.json` 中 34 栋真实学院楼（智华科技楼、人文楼、建工楼、慧源楼、外经楼、理生楼、机电楼、法学院等）挂牌，综合体育馆收窄檐口彻底与邻楼分离并补齐西立面三跨玻璃幕墙与竖向龙骨。
+- **v26.0（零 WASM 物理与首屏瘦身 — [src/physics.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/physics.js)、[vite.config.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/vite.config.js)、[tools/downsample-hdri.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/downsample-hdri.mjs)、[src/propLibrary.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/propLibrary.js)、[src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[src/water.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/water.js)）**：
+  - 用 4 KB 零依赖 16m 空间哈希网格 + 精确 OBB 胶囊防穿墙 + 3D OBB 射线相机防穿墙求解器彻底替代 4.13 MB `rapier` WASM；
+  - 生成 1.4 MB `day_clear_1k.hdr`（原 5.32 MB），将室内道具拆分为按需/空闲流式加载，并在低画质档启用 512px 显存降采样；水面反射 Pass 跳过屋顶/腰线微细节并限制 175m 反射视距。
+- **v27.0 – v28.2（小白车环校、撑伞坐椅、集章明信片与 14 视角 CI 门禁 — [src/campusLife.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/campusLife.js)、[src/player.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/player.js)、[src/ui.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/ui.js)、[index.html](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/index.html)、[src/style.css](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/style.css)、[tools/ci-screenshots.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/ci-screenshots.mjs)、[.github/workflows/screenshots.yml](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/.github/workflows/screenshots.yml)）**：
+  - 靠近校园小白车或 6 座站台按 `F`（或点击按钮）可坐上观光车 360° 自由环游前湖校园，随时按 `F` 直立下车至路缘；
+  - 主角雨天自动撑起南大红校园伞；全校 7 处风景长椅与润溪湖八角亭美人靠支持按 `R` 坐下休憩观景；
+  - 顶部新增极简防遮挡寻路罗盘与最近地标方向/距离指引；右上角新增「🏅 打卡 0/10」护照集章弹窗（支持 `localStorage` 持久化、一键传送未打卡地标与一键导出 1280×900「南昌大学 · 前湖校区云游打卡明信片」）；
+  - CI 回归流水线升级为 **14 视角自动截图**（含深秋金杏、雨天撑伞、图书馆夜景、图书馆室内、食堂室内），内置 `0 console error`、`0 失败请求` 与 `dist/` 单文件 `< 25 MB` 强制门禁。
+
+### v22.0 – v24.2（十大校园细节深度写实升级）核心交付亮点
 - **v22.0（第 1–5 项：材质微细节、水际与气候互动 — [src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/facadeGen.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/facadeGen.js)、[src/photoRealShader.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/photoRealShader.js)、[src/propLibrary.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/propLibrary.js)、[src/water.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/water.js)、[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)、[src/audio.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/audio.js)）**：
   - **#1 1024px 高清 3D 视差大堂 + 靠近自动感应推拉门**：为 5 大门厅烘焙 1024×512 高清室内背墙贴图（图书馆满架彩脊书墙/书法牌匾/服务台电脑、教学楼展廊、食堂灯箱、体育馆计分板、宿舍值班室），并在门厅实装双扇玻璃移门与红→绿红外感应灯，步行靠近 `6.8m` 内丝滑向两侧滑开；
   - **#2 建筑 MEP 管线与墙脚污渍**：为全校建筑外立面补齐空调保温铜管、拐角竖向 PVC 雨水落水管与排水弯头，深化建筑 0–0.42m 墙脚溅水暗渍与微青苔过渡；
