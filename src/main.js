@@ -306,6 +306,21 @@ async function boot() {
   }
   window.__setCam = (id) => applyCameraPreset(id);
   window.__setSeason = (s) => { applySeason(s); ui?.syncSeasonUI(s); };
+  window.__setWeather = (w) => { if (['clear', 'after_rain', 'overcast', 'rain', 'fog'].includes(w)) env.setWeather(w); };
+  window.__setTime = (h) => { if (Number.isFinite(h)) env.setTime(h); };
+  window.__enterInterior = async (id) => {
+    const meta = INTERIORS_META[id];
+    if (!meta) return false;
+    await propLib.preloadInterior();
+    savedExteriorPose = { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
+    exteriorRoot.visible = false;
+    interiors.enter(id);
+    physics.syncWorld();
+    player.teleport(meta.spawn[0], meta.spawn[2], meta.yaw, 0, -0.02);
+    ui?.setInteriorState(id);
+    renderer.shadowMap.needsUpdate = true;
+    return true;
+  };
   window.__camPresets = CAM_PRESETS;
 
   let savedExteriorPose = null;
@@ -442,6 +457,13 @@ async function boot() {
     player.teleport(meta.spawn[0], meta.spawn[2], meta.yaw, 0, -0.02);
     ui.setInteriorState(interiorParam);
     renderer.shadowMap.needsUpdate = true;
+  } else if (params.get('shuttle') === '1') {
+    const s = campusLife.shuttles?.[0];
+    if (s) player.boardShuttle(s);
+  } else if (params.get('sit') !== null) {
+    const idx = parseInt(params.get('sit'), 10);
+    const b = campusLife.scenicBenches?.[Number.isFinite(idx) ? idx : 0];
+    if (b) player.sitOnBench(b);
   } else if (quality.id !== 'low') {
     // Quietly stream interior props in background idle time 3.5s after first frame!
     setTimeout(() => propLib.preloadInterior().catch(() => {}), 3500);
@@ -478,11 +500,17 @@ async function boot() {
   window.__captureJpeg = (q = 0.85) => {
     const inInterior = Boolean(interiors.activeId);
     player.update(0.016);
+    if (player.avatar?.umbrella) {
+      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle;
+    }
     env.update(0.016, player.pos, inInterior, player.avatar?.root || null);
     if (!inInterior) {
       culler.update(1, player.pos, true);
       water.update(0.016, env);
       updateWaterReflectors(0.016, env);
+      characters.update(0.016, player.pos, false, env.timeHours, env.weather);
+    } else {
+      interiors.update(0.016, 1.2);
     }
     renderFrame();
     renderFrame();

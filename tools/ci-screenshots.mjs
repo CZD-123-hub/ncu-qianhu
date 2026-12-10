@@ -3,17 +3,44 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const OUT_DIR = path.resolve(process.cwd(), '.ci-shots');
+const DIST_DIR = path.resolve(process.cwd(), 'dist');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-const VIEWS = [
-  'gate_front',
-  'motto_wall',
-  'library_front',
-  'library_door',
-  'zhengqi',
-  'wisdom_eye',
-  'runxi_bridge',
-  'gym_front',
+// 1. Strict Cloudflare Pages 25 MB Single-File Guardrail (v28 #10!)
+function assertDistFileSizes(dir) {
+  const MAX_BYTES = 25 * 1024 * 1024;
+  const walk = (d) => {
+    for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else {
+        const st = fs.statSync(full);
+        if (st.size >= MAX_BYTES) {
+          throw new Error(`Cloudflare Pages 25 MB limit exceeded: ${full} (${(st.size / 1048576).toFixed(2)} MB)`);
+        }
+      }
+    }
+  };
+  if (fs.existsSync(dir)) walk(dir);
+}
+assertDistFileSizes(DIST_DIR);
+
+// 2. 14 Comprehensive Regression Shots (8 core exteriors + dorm + autumn + rain umbrellas + night + library/canteen interiors!)
+const SHOTS = [
+  { file: 'gate_front', cam: 'gate_front' },
+  { file: 'motto_wall', cam: 'motto_wall' },
+  { file: 'library_front', cam: 'library_front' },
+  { file: 'library_door', cam: 'library_door' },
+  { file: 'zhengqi', cam: 'zhengqi' },
+  { file: 'wisdom_eye', cam: 'wisdom_eye' },
+  { file: 'runxi_bridge', cam: 'runxi_bridge' },
+  { file: 'gym_front', cam: 'gym_front' },
+  { file: 'dorm_zone', cam: 'dorm_zone' },
+  { file: 'library_autumn', cam: 'library_front', season: 'autumn' },
+  { file: 'library_rain', cam: 'library_front', weather: 'rain', season: 'summer' },
+  { file: 'library_night', cam: 'library_front', weather: 'clear', time: 21.0 },
+  { file: 'interior_library', interior: 'library', time: 10.2 },
+  { file: 'interior_canteen', interior: 'canteen', time: 10.2 },
 ];
 
 async function waitForServer(url, timeoutMs = 20000) {
@@ -49,34 +76,50 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 1024, height: 576 } });
   const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  const failedReqs = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text());
+    if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+  });
+  page.on('requestfailed', (req) => failedReqs.push(`FAILED ${req.url()} (${req.failure()?.errorText || 'err'})`));
+  page.on('response', (res) => {
+    if (res.status() >= 400) failedReqs.push(`HTTP ${res.status()} ${res.url()}`);
   });
 
-  await page.goto(`${baseUrl}/?cam=${VIEWS[0]}&clean=1&quality=medium`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(`${baseUrl}/?cam=gate_front&clean=1&quality=medium`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => Boolean(window.__captureJpeg) && !document.getElementById('loading-screen'), { timeout: 90000 });
-  // Pause continuous rAF loop so SwiftShader software WebGL renders deterministic frames synchronously without CPU starvation!
   await page.evaluate(() => window.__setPaused(true));
   await page.waitForTimeout(300);
 
-  for (const view of VIEWS) {
-    const dataUrl = await page.evaluate((v) => {
-      window.__setCam(v);
-      return window.__captureJpeg(0.84);
-    }, view);
+  for (const shot of SHOTS) {
+    if (shot.season) await page.evaluate((s) => window.__setSeason?.(s), shot.season);
+    if (shot.weather) await page.evaluate((w) => window.__setWeather?.(w), shot.weather);
+    if (shot.time !== undefined) await page.evaluate((h) => window.__setTime?.(h), shot.time);
+    if (shot.interior) {
+      await page.evaluate((id) => window.__enterInterior?.(id), shot.interior);
+      await page.waitForTimeout(300);
+    } else if (shot.cam) {
+      await page.evaluate((c) => window.__setCam?.(c), shot.cam);
+      if (shot.time !== undefined || shot.weather) await page.waitForTimeout(450);
+    }
+    const dataUrl = await page.evaluate(() => window.__captureJpeg(0.84));
     const b64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
     const buf = Buffer.from(b64, 'base64');
-    const outPath = path.join(OUT_DIR, `${view}.jpg`);
-    fs.writeFileSync(outPath, buf);
+    fs.writeFileSync(path.join(OUT_DIR, `${shot.file}.jpg`), buf);
     const stats = await page.evaluate(() => (window.__perfStats ? window.__perfStats() : {}));
-    console.log(`Captured ${view}.jpg (${(buf.length / 1024).toFixed(1)} KB) | calls=${stats.calls} tris=${stats.triangles}`);
+    console.log(`Captured ${shot.file}.jpg (${(buf.length / 1024).toFixed(1)} KB) | calls=${stats.calls} tris=${stats.triangles}`);
   }
 
   await browser.close();
-  if (errors.length) {
-    console.warn(`Console/Page warnings (${errors.length}):`, errors.slice(0, 5));
+
+  // Strict CI zero-error & zero-404 gates!
+  if (failedReqs.length) {
+    throw new Error(`Failed network requests (${failedReqs.length}):\n${failedReqs.slice(0, 8).join('\n')}`);
   }
+  if (errors.length) {
+    throw new Error(`Console/Page errors (${errors.length}):\n${errors.slice(0, 8).join('\n')}`);
+  }
+  console.log(`CI QA PASS: ${SHOTS.length} views captured, 0 console errors, 0 failed network requests, all dist files < 25 MB.`);
 } finally {
   server.kill();
 }

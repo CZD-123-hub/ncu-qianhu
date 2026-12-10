@@ -1,4 +1,4 @@
-name: Visual Regression Screenshots (8 Views)
+name: Visual Regression Screenshots (14 Views & QA Gate)
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install chromium
 
-      - name: Capture 8 fixed campus viewpoints
+      - name: Capture 14 campus viewpoints (exterior, autumn, rain, night & interiors) + QA gate
         run: node tools/ci-screenshots.mjs
 
       - name: Publish screenshots to ci-shots branch
@@ -64,7 +64,7 @@ jobs:
           git -C "$TMP_REPO" push -u origin ci-shots
           RAW_BASE="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/ci-shots/${SHOT_DIR}"
           {
-            echo "## 📸 8 固定机位自动视觉回归截图（\`${GITHUB_REF_NAME}@${SHORT_SHA}\`）"
+            echo "## 📸 14 视角自动视觉回归截图与零报错门禁（\`${GITHUB_REF_NAME}@${SHORT_SHA}\`）"
             echo ""
             echo "| 正校门 (\`gate_front\`) | 校训文化墙 (\`motto_wall\`) |"
             echo "| :---: | :---: |"
@@ -81,4 +81,16 @@ jobs:
             echo "| 润溪湖亭与拱桥 (\`runxi_bridge\`) | 综合体育馆 (\`gym_front\`) |"
             echo "| :---: | :---: |"
             echo "| ![runxi_bridge](${RAW_BASE}/runxi_bridge.jpg) | ![gym_front](${RAW_BASE}/gym_front.jpg) |"
+            echo ""
+            echo "| 修贤园宿舍区 (\`dorm_zone\`) | 深秋金杏 (\`library_autumn\`) |"
+            echo "| :---: | :---: |"
+            echo "| ![dorm_zone](${RAW_BASE}/dorm_zone.jpg) | ![library_autumn](${RAW_BASE}/library_autumn.jpg) |"
+            echo ""
+            echo "| 雨天撑伞与水洼 (\`library_rain\`) | 图书馆夜景泛光 (\`library_night\`) |"
+            echo "| :---: | :---: |"
+            echo "| ![library_rain](${RAW_BASE}/library_rain.jpg) | ![library_night](${RAW_BASE}/library_night.jpg) |"
+            echo ""
+            echo "| 图书馆室内 (\`interior_library\`) | 食堂室内 (\`interior_canteen\`) |"
+            echo "| :---: | :---: |"
+            echo "| ![interior_library](${RAW_BASE}/interior_library.jpg) | ![interior_canteen](${RAW_BASE}/interior_canteen.jpg) |"
           } >> "$GITHUB_STEP_SUMMARY"
