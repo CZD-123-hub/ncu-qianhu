@@ -308,3 +308,9 @@ node tools/fetch-cc0-props.mjs                                              # �
 npm run build                                                               # 打包生产版本到 dist/
 npx vite preview --port 4173 --host                                         # 本机 + 局域网手机实机预览
 ```
+
+## v36.0 校训文化墙重构
+- 烘焙脚本 tools/bake-v36-motto.mjs -> public/pbr/v36/ + v31/motto_*（青花瓷樟树校徽、行楷贴金八字、红花岗岩、绿篱、红花、浅米石矮墙）。
+- src/landmarks.js 校训墙：54.5m 山峦折线红花岗岩长墙 + 校徽 + 四层椭圆花坛 + 汀步草坪 + 前侧双车道与 T 型路灯 + 背山柏树/树林。
+- 预设 ?cam=motto_wall / motto_close。Nano Banana 当时 503，贴图由已有 Nano Banana 底图本地合成；容量恢复后可用 AI 图替换。
+

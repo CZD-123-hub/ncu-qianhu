@@ -594,9 +594,9 @@ export class CharacterSystem {
       { x: 172.05, z: -238, yaw: Math.PI / 2, mode: 'Sit', propMode: 'sit_study', variant: 'male', topTint: '#e2e8f0', bottomTint: '#334155' },
       // Runxi Lake boardwalk wooden benches
       { x: 378.5, z: -1214.4, yaw: Math.PI, mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#d1fae5', bottomTint: '#334155' },
-      // Motto Wall photo-taking student pair!
-      { x: 42.5, z: -284.5, yaw: Math.PI, mode: 'Idle', propMode: 'photo_pose', variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155' },
-      { x: 44.0, z: -284.2, yaw: Math.PI - 0.18, mode: 'Idle', propMode: null, variant: 'male', topTint: '#475569', bottomTint: '#1e293b' },
+      // Motto Wall photo-taking student pair standing on lawn stepping-stone footpath!
+      { x: 40.2, z: -282.8, yaw: Math.PI - 0.16, mode: 'Idle', propMode: 'photo_pose', variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155' },
+      { x: 41.6, z: -282.4, yaw: Math.PI - 0.30, mode: 'Idle', propMode: null, variant: 'male', topTint: '#475569', bottomTint: '#1e293b' },
       // Main Gate plaza photo-taking tourist/student pair!
       { x: 141.5, z: -59.5, yaw: 0.55, mode: 'Idle', propMode: 'photo_pose', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
       { x: 143.2, z: -58.6, yaw: 0.55 + 0.22, mode: 'Idle', propMode: null, variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },

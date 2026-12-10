@@ -564,10 +564,10 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   const ginkgos = [];
   const metasequoias = [];
 
-  const pushCurated = (arr, x, z, scaleBase = 1.15) => {
-    const y = terrain.getHeight(x, z);
+  const pushCurated = (arr, x, z, scaleBase = 1.15, opts = null) => {
+    const y = terrain.getHeight(x, z) + (opts?.yBoost || 0);
     if (y < 0.72) return;
-    arr.push({ x, y, z, scale: scaleBase + rand() * 0.35, rot: rand() * Math.PI * 2 });
+    arr.push({ x, y, z, scale: scaleBase + rand() * 0.35, rot: rand() * Math.PI * 2, noPit: !!opts?.noPit });
   };
 
   // 1. CURATED CORE SIGHTSEEING AXIS CAMPHOR AVENUES & LAKESIDE WILLOWS (lush, framed views everywhere!)
@@ -597,15 +597,19 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   // Century Plaza <-> Peace Plaza lush double-row Camphor & Golden Ginkgo avenue framing the 21-story Library & Motto Wall!
   for (let x = -98; x <= 148; x += 18) {
     pushCurated(camphors, x, -230, 1.24);
-    if (x < 24 || x > 72) pushCurated(camphors, x, -298, 1.24);
+    if (x < 12 || x > 84) pushCurated(camphors, x, -298, 1.24);
     if (x % 36 === 0) {
       pushCurated(ginkgos, x + 6, -219, 1.12);
-      if (x < 18 || x > 74) pushCurated(ginkgos, x + 6, -308, 1.12);
+      if (x < 10 || x > 86) pushCurated(ginkgos, x + 6, -308, 1.12);
     }
   }
-  // Golden Ginkgo accents flanking Main Gate outer boulevard, Motto Wall edges & Wisdom Eye avenue!
+  // Lush natural wooded hillside forest rising directly BEHIND the 54.5m Motto Wall cypress phalanx (matching NCU 360°!)
+  for (let hx = 22; hx <= 74; hx += 6.5) {
+    pushCurated(camphors, hx, -311.5 - ((hx * 3) % 5), 0.82, { yBoost: 1.2, noPit: true });
+  }
+  // Golden Ginkgo accents flanking Main Gate outer boulevard, Motto Wall outer flanks & Wisdom Eye avenue!
   for (const [gx, gz] of [
-    [118, -76], [220, -64], [27, -301], [69, -301], [19, -296], [77, -296],
+    [118, -76], [220, -64], [12, -296], [84, -296],
     [262, -942], [338, -942], [412, -504], [548, -504],
     [438, -612], [526, -612], [-108, -242], [-108, -288],
   ]) {
@@ -1031,7 +1035,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   }
 
   // Add realistic carved granite square tree pits (树池) + dark soil bed under curated plaza & avenue trees (1 Draw Call!)
-  const pitTrees = camphors.slice(0, 165).filter((p) => p.x > -600 && p.x < 1060 && p.z > -1150 && p.z < 60);
+  const pitTrees = camphors.slice(0, 165).filter((p) => !p.noPit && p.x > -600 && p.x < 1060 && p.z > -1150 && p.z < 60);
   if (pitTrees.length) {
     const curbOuter = new THREE.BoxGeometry(2.15, 0.22, 2.15);
     curbOuter.translate(0, 0.11, 0);

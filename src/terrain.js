@@ -497,7 +497,6 @@ export class CampusTerrain {
     const plazas = [
       { x: 172, z: -16, r: 98 },
       { x: 190, z: -266, r: 48 },
-      { x: 48, z: -286, r: 28 },
       { x: -72, z: -264, r: 76 },
       { x: 481.5, z: -539.5, r: 98 },
       { x: 300, z: -990, r: 58 },
@@ -505,6 +504,8 @@ export class CampusTerrain {
       { x: -476, z: -194, r: 19 },
     ];
     const pavedAprons = [
+      { x: 48, z: -272.6, rx: 38, rz: 5.8 },
+      { x: 48, z: -295.0, rx: 30, rz: 4.5 },
       { x: 998, z: -510, rx: 56, rz: 76 },
       { x: -471, z: -250, rx: 43, rz: 37 },
       { x: -524, z: -150, rx: 44, rz: 38 },

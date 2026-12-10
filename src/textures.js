@@ -603,6 +603,7 @@ export async function createTextureLibrary(renderer, quality = null) {
   const campusSurfaces = {};
   const v31 = {};
   const v33 = {};
+  const v36 = {};
   const facadeKeys = Object.keys(facadeV31Map);
   const facadePbr = {};
   const foliagePbr = {};
@@ -637,9 +638,32 @@ export async function createTextureLibrary(renderer, quality = null) {
       v31[prop] = { map, normalMap, roughnessMap };
     }),
     (async () => {
-      const crest = await loadTex('./pbr/v31/motto_crest.webp', true);
-      crest.wrapS = crest.wrapT = THREE.ClampToEdgeWrapping;
+      const [crest, crestNorm, mottoChars, mottoCharsNorm] = await Promise.all([
+        loadTex('./pbr/v31/motto_crest.webp', true),
+        loadTex('./pbr/v36/motto_crest_norm.webp', false),
+        loadTex('./pbr/v36/motto_chars.webp', true),
+        loadTex('./pbr/v36/motto_chars_norm.webp', false),
+      ]);
+      for (const t of [crest, crestNorm, mottoChars, mottoCharsNorm]) {
+        t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      }
       v31.mottoCrest = crest;
+      v36.mottoCrestNorm = crestNorm;
+      v36.mottoChars = mottoChars;
+      v36.mottoCharsNorm = mottoCharsNorm;
+
+      const [curbD, curbN, curbR, hedgeD, hedgeN, flowerD, flowerN] = await Promise.all([
+        loadTex('./pbr/v36/motto_curb_diff.webp', true),
+        loadTex('./pbr/v36/motto_curb_norm.webp', false),
+        loadTex('./pbr/v36/motto_curb_rough.webp', false),
+        loadTex('./pbr/v36/motto_hedge_diff.webp', true),
+        loadTex('./pbr/v36/motto_hedge_norm.webp', false),
+        loadTex('./pbr/v36/motto_flowers_diff.webp', true),
+        loadTex('./pbr/v36/motto_flowers_norm.webp', false),
+      ]);
+      v36.mottoCurb = { map: curbD, normalMap: curbN, roughnessMap: curbR };
+      v36.mottoHedge = { map: hedgeD, normalMap: hedgeN };
+      v36.mottoFlowers = { map: flowerD, normalMap: flowerN };
     })(),
     ...lobbyVariants.map(async (variant) => {
       const tex = await loadTex(`./pbr/v31/lobby_${variant}.webp`, true);
@@ -721,7 +745,7 @@ export async function createTextureLibrary(renderer, quality = null) {
     campusSurfaces.plazaGranite?.dispose?.();
     campusSurfaces.plazaGranite = pbr.granite_paving.map;
   }
-  const lib = { pbr, facadePbr, foliagePbr, campusSurfaces, v31, v33 };
+  const lib = { pbr, facadePbr, foliagePbr, campusSurfaces, v31, v33, v36 };
 
   // Convenience aliases pointing straight to real photographic PBR maps
   lib.granite = pbr.granite_paving.map;

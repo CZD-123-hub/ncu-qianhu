@@ -957,7 +957,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   }
 
   // ---------------------------------------------------------
-  // 2b. 校训文化墙（严格对照实拍 ref/wiki_2.jpg：暖红砂岩弧墙 + 居中 3D 金色圆形校徽 + “格物致新 · 厚德泽人” + 柏树墙 + 暖金洗墙射灯）
+  // 2b. 校训文化墙（严格 1:1 对照南大官方 360° 实景：54.5m 山峦起伏折线斜顶印度红干挂花岗岩长墙 + 突出墙顶的青花白底蓝樟树 1921 圆形校徽 + 华文行楷立体贴金八字校训 + 四层同心椭圆蘑菇石绿篱红花坛 + 青石汀步草坪 + 双车道黄虚线校道与现代 T 字双头路灯 + 背山密植铅笔柏阵）
   // ---------------------------------------------------------
   if (byId.motto_wall) {
     const lm = byId.motto_wall;
@@ -965,222 +965,552 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
     g.userData.batchBoundary = true;
-    g.userData.cullDist = isLow ? 190 : 240;
-    g.userData.cullCenter = [lm.x, lm.z];
+    g.userData.cullDist = isLow ? 230 : 310;
+    g.userData.cullCenter = [lm.x, lm.z + 8];
 
-    // Wet-granite ceremonial plaza terrace + 3 wide dark-granite dais steps matching ref/wiki_2.jpg!
-    const mwPlazaMat = applyGroundMacroShader(
-      makeStoneMat(plazaPbr, 14, 14, '#eee9e5', 0.74, 0.55),
-      { macroScale: 0.052, colorStrength: 0.15, roughMin: 0.40, roughMax: 0.84, puddleStrength: 0.74, puddleScale: 0.058 },
+    const v36 = textures.v36 || {};
+    const cloneRepeatTex = (tex, rx, ry) => {
+      if (!tex) return null;
+      const c = tex.clone();
+      c.wrapS = c.wrapT = THREE.RepeatWrapping;
+      c.repeat.set(rx, ry);
+      c.needsUpdate = true;
+      return c;
+    };
+
+    // Helper: assign clean architectural world-space planar UVs (uScale x vScale meters per tile) onto ExtrudeGeometry
+    const applyPlanarWallUVs = (geo, uMeters = 2.35, vMeters = 2.45) => {
+      const pos = geo.attributes.position;
+      const nrm = geo.attributes.normal;
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+        const nz = Math.abs(nrm.getZ(i));
+        if (nz > 0.5) {
+          uv.setXY(i, (px + 28.0) / uMeters, Math.max(0, py) / vMeters);
+        } else {
+          uv.setXY(i, (px + pz + 28.0) / uMeters, Math.max(0, py) / vMeters);
+        }
+      }
+      uv.needsUpdate = true;
+      return geo;
+    };
+
+    // 1. Foreground Manicured Sunlit Campus Lawn + Orthogonal Grey Granite Stepping-Stone Footpath Grid (matching NCU 360°!)
+    const lawnTurfMat = applyGroundMacroShader(
+      new THREE.MeshStandardMaterial({
+        map: cloneRepeatTex(textures.grassPbr.map, 18, 6),
+        normalMap: cloneRepeatTex(textures.grassPbr.normalMap, 18, 6),
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        color: '#c9d44c', // Warm sunlit Jiangxi campus turf matching real 360° photo!
+        roughness: 0.92,
+        metalness: 0.0,
+        envMapIntensity: 0.35,
+      }),
+      { macroScale: 0.065, colorStrength: 0.16, roughMin: 0.78, roughMax: 0.96, puddleStrength: 0.18, puddleScale: 0.06 },
     );
-    const mwPlaza = new THREE.Mesh(new THREE.BoxGeometry(44, 0.56, 36), mwPlazaMat);
-    mwPlaza.position.set(0, -0.06, 10); mwPlaza.receiveShadow = true;
-    g.add(mwPlaza);
-    terrain.addFlatDeck(lm.x, lm.z + 10, 22, 18, gy + 0.22);
+    const lawnBed = new THREE.Mesh(new THREE.BoxGeometry(66, 0.24, 18.8), lawnTurfMat);
+    lawnBed.position.set(0, -0.09, 9.2);
+    lawnBed.receiveShadow = true;
+    g.add(lawnBed);
 
-    // Subtle dark axial stone inlays radiating toward the motto wall (seen in ref/wiki_2.jpg foreground!)
-    for (const sx of [-7.5, -2.5, 2.5, 7.5]) {
-      const inlay = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 22), darkGranite);
-      inlay.position.set(sx, 0.24, 14); inlay.receiveShadow = true;
-      g.add(inlay);
+    // Flush inlaid grey slate/granite stepping-stone strips forming neat rectangular lawn bays
+    const steppingMat = makeStoneMat(plazaPbr, 6, 1.2, '#b9b5ab', 0.80, 0.50);
+    const stepParts = [];
+    for (const sx of [-22.5, -15.0, -7.8, 7.8, 15.0, 22.5]) {
+      const strip = new THREE.BoxGeometry(0.58, 0.045, 16.4);
+      strip.translate(sx, 0.042, 9.8);
+      stepParts.push(strip.toNonIndexed());
+    }
+    for (const sz of [7.6, 13.4]) {
+      const cross = new THREE.BoxGeometry(54.0, 0.045, 0.54);
+      cross.translate(0, 0.040, sz);
+      stepParts.push(cross.toNonIndexed());
+    }
+    const stepGridMesh = new THREE.Mesh(mergeGeometries(stepParts, false), steppingMat);
+    stepGridMesh.receiveShadow = true;
+    g.add(stepGridMesh);
+
+    // 2. Front Two-Lane Campus Asphalt Avenue + Raised Concrete Curbs + Yellow Dashed Center Stripes (lz = +18.4..+28.4)
+    const roadAsphaltMat = applyGroundMacroShader(
+      makeStoneMat(textures.asphaltPbr || plazaPbr, 18, 3, '#6c6e72', 0.84, 0.45),
+      { macroScale: 0.05, colorStrength: 0.11, roughMin: 0.48, roughMax: 0.88, puddleStrength: 0.65, puddleScale: 0.055 },
+    );
+    const frontRoad = new THREE.Mesh(new THREE.BoxGeometry(74, 0.26, 10.2), roadAsphaltMat);
+    frontRoad.position.set(0, -0.10, 23.4);
+    frontRoad.receiveShadow = true;
+    g.add(frontRoad);
+    terrain.addFlatDeck(lm.x, lm.z + 18.0, 36, 19.5, gy + 0.03);
+
+    const roadCurbMat = makeStoneMat(textures.graniteWall, 22, 1, '#d6d2c7', 0.76, 0.55);
+    for (const cz of [18.25, 28.55]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(74, 0.15, 0.34), roadCurbMat);
+      curb.position.set(0, 0.075, cz);
+      curb.receiveShadow = true;
+      curb.castShadow = true;
+      g.add(curb);
+    }
+    const whiteLineMat = new THREE.MeshStandardMaterial({ color: '#e7e5df', roughness: 0.72 });
+    for (const lzLine of [18.72, 28.08]) {
+      const wLine = new THREE.Mesh(new THREE.PlaneGeometry(73.5, 0.14), whiteLineMat);
+      wLine.rotation.x = -Math.PI / 2;
+      wLine.position.set(0, 0.038, lzLine);
+      g.add(wLine);
+    }
+    const yellowDashMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.64 });
+    const dashParts = [];
+    for (let dx = -33; dx <= 33; dx += 4.6) {
+      const dGeo = new THREE.PlaneGeometry(2.05, 0.17);
+      dGeo.rotateX(-Math.PI / 2);
+      dGeo.translate(dx, 0.04, 23.4);
+      dashParts.push(dGeo);
+    }
+    const yellowDashes = new THREE.Mesh(mergeGeometries(dashParts, false), yellowDashMat);
+    yellowDashes.receiveShadow = true;
+    g.add(yellowDashes);
+
+    // Modern Dark-Charcoal Double-Head T-Bar Campus Streetlamps along the Motto Wall lawn curb (exact match to NCU 360°!)
+    const tLampPoleMat = new THREE.MeshStandardMaterial({ color: '#2b322e', metalness: 0.62, roughness: 0.38 });
+    const tLampGlowMat = new THREE.MeshStandardMaterial({
+      color: '#fff4dc', emissive: new THREE.Color('#ffcf7c'), emissiveIntensity: 0.32, roughness: 0.22,
+    });
+    env.registerLampMaterial(tLampGlowMat);
+    for (const lxLamp of [-11.8, 14.2, 27.6]) {
+      const lzLamp = 17.55;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.088, 4.55, 10), tLampPoleMat);
+      pole.position.set(lxLamp, 2.275, lzLamp);
+      pole.castShadow = true;
+      const baseCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.28, 10), tLampPoleMat);
+      baseCollar.position.set(lxLamp, 0.14, lzLamp);
+      const tBar = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.065, 0.065), tLampPoleMat);
+      tBar.position.set(lxLamp, 4.52, lzLamp);
+      tBar.castShadow = true;
+      g.add(pole, baseCollar, tBar);
+      for (const side of [-0.46, 0.46]) {
+        const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.21, 0.11, 14), tLampPoleMat);
+        hood.position.set(lxLamp + side, 4.46, lzLamp);
+        hood.castShadow = true;
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.17, 14), tLampGlowMat);
+        lens.rotation.x = Math.PI / 2;
+        lens.position.set(lxLamp + side, 4.40, lzLamp);
+        g.add(hood, lens);
+      }
+      env.registerLampAnchor?.(lm.x + lxLamp, gy + 0.05, lm.z + lzLamp);
+      addLocalBoxCollider(lm, gy, 0, lxLamp, 1.6, lzLamp, 0.24, 3.2, 0.24);
     }
 
-    for (let st = 0; st < 3; st++) {
-      const stepW = 28 - st * 1.4;
-      const stepD = 6.2 - st * 1.2;
-      const stepZ = 1.8 - st * 0.5;
-      const step = new THREE.Mesh(createBeveledBoxGeometry(stepW, 0.24, stepD, 0.03, { uTile: 8.0, vTile: 2.0 }), darkGranite);
-      step.position.set(0, 0.34 + st * 0.22, stepZ); step.receiveShadow = true; step.castShadow = true;
-      g.add(step);
-      addLocalDeck(lm, gy, 0, 0, stepZ, stepW, stepD, 0.46 + st * 0.22);
+    // 3. Sweeping 54.5-Meter Mountain-Ridge Continuous Sloped Imperial Terracotta-Red Dry-Hung Granite Motto Wall!
+    // Exact polygonal ridge silhouette traced from official NCU 360° VR (`step_14_shot_1_ncu360_motto_wall.png`):
+    // - Secondary left peak (-18m, 2.86m) -> shallow dip -> MAIN PEAK above "格" (-9.2m, 4.54m)
+    // - Long continuous downward diagonal slope behind "格 物 致 新", center NCU Crest (3.56m), and "厚 德 泽 人" (2.84m -> 1.96m)
+    // - Subtle stepped-back far-right tail wing (+13.4m..+26.6m) tapering cleanly down into the lawn (0.34m)!
+    const redGraniteMat = applyArchitecturalGIShader(
+      makeStoneMat(v31.mottoGranite || withSurface(textures.archStone, surfaces.mottoSandstone), 1, 1,
+        v31.mottoGranite ? '#e8dcd6' : '#943f2c', 0.68, 0.92),
+      { baseY: gy, aoHeight: 1.15, aoDarken: 0.20, underDarken: 0.24, fresnelBoost: 0.05 },
+    );
+
+    const mainWallShape = new THREE.Shape();
+    mainWallShape.moveTo(-28.0, -0.18);
+    mainWallShape.lineTo(13.65, -0.18);
+    mainWallShape.lineTo(13.65, 1.98);
+    mainWallShape.lineTo(10.1, 2.84);
+    mainWallShape.lineTo(0.0, 3.56);
+    mainWallShape.lineTo(-8.0, 4.54);
+    mainWallShape.lineTo(-9.5, 4.54);
+    mainWallShape.lineTo(-15.0, 2.64);
+    mainWallShape.lineTo(-16.8, 2.86);
+    mainWallShape.lineTo(-19.2, 2.86);
+    mainWallShape.lineTo(-28.0, 0.36);
+    mainWallShape.closePath();
+
+    const mainWallGeo = applyPlanarWallUVs(
+      new THREE.ExtrudeGeometry(mainWallShape, {
+        depth: 0.96,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.022,
+        bevelSegments: 1,
+      }),
+      2.25,
+      2.42,
+    );
+    mainWallGeo.translate(0, 0, -0.48); // Front face cleanly at lz = +0.48
+    const mainWallMesh = new THREE.Mesh(mainWallGeo, redGraniteMat);
+    mainWallMesh.castShadow = true;
+    mainWallMesh.receiveShadow = true;
+    g.add(mainWallMesh);
+
+    // Subtle stepped-back far-right tail wing (+13.3..+26.6, recessed 0.24m to cast crisp vertical shadow break right of "人"!)
+    const rightTailShape = new THREE.Shape();
+    rightTailShape.moveTo(13.25, -0.18);
+    rightTailShape.lineTo(26.6, -0.18);
+    rightTailShape.lineTo(26.6, 0.34);
+    rightTailShape.lineTo(16.4, 1.90);
+    rightTailShape.lineTo(13.25, 2.02);
+    rightTailShape.closePath();
+
+    const rightTailGeo = applyPlanarWallUVs(
+      new THREE.ExtrudeGeometry(rightTailShape, {
+        depth: 0.84,
+        bevelEnabled: true,
+        bevelThickness: 0.02,
+        bevelSize: 0.02,
+        bevelSegments: 1,
+      }),
+      2.25,
+      2.42,
+    );
+    rightTailGeo.translate(0, 0, -0.60); // Front face at lz = +0.24
+    const rightTailMesh = new THREE.Mesh(rightTailGeo, redGraniteMat);
+    rightTailMesh.castShadow = true;
+    rightTailMesh.receiveShadow = true;
+    g.add(rightTailMesh);
+
+    // Tight zero-clipping wall colliders along full 54.5m span
+    for (const [cxCol, hwCol, hCol] of [
+      [-23.5, 4.5, 1.8], [-15.0, 4.2, 3.2], [-6.0, 5.0, 4.4],
+      [4.5, 5.5, 3.5], [13.0, 3.2, 2.3], [21.0, 5.4, 1.4],
+    ]) {
+      physics.addBox(lm.x + cxCol, gy + hCol * 0.5, lm.z, hwCol, hCol * 0.5, 0.68, 0, 'exterior');
     }
-    // Carved granite historical motto inscription lectern flanking the left dais edge
-    {
-      const lecBase = new THREE.Mesh(createBeveledBoxGeometry(1.05, 0.92, 0.68, 0.04), darkGranite);
-      lecBase.position.set(-12.2, 0.68, 5.2); lecBase.castShadow = true; lecBase.receiveShadow = true;
-      const lecFace = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.92, 0.54),
-        new THREE.MeshStandardMaterial({
-          map: makeSignTexture('校训释义', { bg: '#261e18', fg: '#f6d16a', border: '#c99b2e', w: 420, h: 240, fontSize: 44, sub: '格物致新 · 厚德泽人 (1921)', shadow: false }),
-          metalness: 0.45, roughness: 0.35,
-        }),
+
+    // 4. Center Projecting 3.88m Blue-and-White Porcelain NCU Crest Medallion (rising 2.14m boldly ABOVE the red wall crest!)
+    const crestTex = (v31.mottoCrest && !v31.mottoCrest.isDataTexture) ? v31.mottoCrest : makeSignTexture('南昌大学 1921', { bg: '#f5f7fa', fg: '#173266', w: 512, h: 512, fontSize: 64 });
+    const crestCenterY = 3.76;
+    const crestR = 1.94;
+    const porcelainRimMat = new THREE.MeshStandardMaterial({
+      color: '#eef2f7', metalness: 0.14, roughness: 0.28, envMapIntensity: 1.15,
+    });
+    const crestDrum = new THREE.Mesh(new THREE.CylinderGeometry(crestR + 0.03, crestR + 0.05, 0.26, 48), porcelainRimMat);
+    crestDrum.rotation.x = Math.PI / 2;
+    crestDrum.position.set(0, crestCenterY, 0.52);
+    crestDrum.castShadow = true;
+    crestDrum.receiveShadow = true;
+
+    const crestFaceMat = new THREE.MeshStandardMaterial({
+      map: crestTex,
+      normalMap: (v36.mottoCrestNorm && !v36.mottoCrestNorm.isDataTexture) ? v36.mottoCrestNorm : null,
+      normalScale: new THREE.Vector2(1.45, 1.45),
+      transparent: true,
+      alphaTest: 0.25,
+      metalness: 0.06,
+      roughness: 0.28,
+      envMapIntensity: 1.12,
+    });
+    const crestFace = new THREE.Mesh(new THREE.CircleGeometry(crestR, 48), crestFaceMat);
+    crestFace.position.set(0, crestCenterY, 0.66);
+
+    const crestBack = new THREE.Mesh(new THREE.CircleGeometry(crestR + 0.03, 36), porcelainRimMat);
+    crestBack.rotation.y = Math.PI;
+    crestBack.position.set(0, crestCenterY, 0.38);
+    g.add(crestDrum, crestFace, crestBack);
+
+    // 5. Authentic 3D-Extruded Forged-Gold Running-Script Calligraphy: "格 物 致 新" (left) & "厚 德 泽 人" (right)!
+    if (v36.mottoChars && !v36.mottoChars.isDataTexture) {
+      const makeCharCellGeo = (size, col, row) => {
+        const geo = new THREE.PlaneGeometry(size, size);
+        const uv = geo.attributes.uv;
+        const u0 = col * 0.25 + 0.005, u1 = (col + 1) * 0.25 - 0.005;
+        const v1 = 1.0 - row * 0.5 - 0.008, v0 = 1.0 - (row + 1) * 0.5 + 0.008;
+        uv.setXY(0, u0, v1);
+        uv.setXY(1, u1, v1);
+        uv.setXY(2, u0, v0);
+        uv.setXY(3, u1, v0);
+        uv.needsUpdate = true;
+        return geo;
+      };
+
+      const charPlacements = [
+        // Left wing ("格 物 致 新" — monumental ~1.68m tall under the high main peak!)
+        { col: 0, row: 0, x: -14.8, y: 2.82, sz: 1.72 },
+        { col: 1, row: 0, x: -11.1, y: 2.78, sz: 1.68 },
+        { col: 2, row: 0, x: -7.5,  y: 2.72, sz: 1.66 },
+        { col: 3, row: 0, x: -4.1,  y: 2.66, sz: 1.66 },
+        // Right wing ("厚 德 泽 人" — balanced ~1.26m tall matching lower right slope!)
+        { col: 0, row: 1, x: 4.35,  y: 2.16, sz: 1.28 },
+        { col: 1, row: 1, x: 7.05,  y: 2.10, sz: 1.26 },
+        { col: 2, row: 1, x: 9.75,  y: 2.02, sz: 1.26 },
+        { col: 3, row: 1, x: 12.35, y: 1.92, sz: 1.24 },
+      ];
+
+      const goldParts = [];
+      const shadowParts = [];
+      for (const cp of charPlacements) {
+        const front = makeCharCellGeo(cp.sz, cp.col, cp.row);
+        front.translate(cp.x, cp.y, 0.545);
+        goldParts.push(front);
+
+        const midExtrude = makeCharCellGeo(cp.sz, cp.col, cp.row);
+        midExtrude.translate(cp.x + 0.016, cp.y - 0.016, 0.526);
+        goldParts.push(midExtrude);
+
+        const dropShadow = makeCharCellGeo(cp.sz, cp.col, cp.row);
+        dropShadow.translate(cp.x + 0.048, cp.y - 0.052, 0.506);
+        shadowParts.push(dropShadow);
+      }
+
+      const goldMat = new THREE.MeshStandardMaterial({
+        map: v36.mottoChars,
+        normalMap: (v36.mottoCharsNorm && !v36.mottoCharsNorm.isDataTexture) ? v36.mottoCharsNorm : null,
+        normalScale: new THREE.Vector2(1.6, 1.6),
+        transparent: true,
+        alphaTest: 0.18,
+        color: '#ffe89c',
+        emissive: new THREE.Color('#ffb347'),
+        emissiveIntensity: 0,
+        emissiveMap: v36.mottoChars,
+        metalness: 0.76,
+        roughness: 0.24,
+        envMapIntensity: 1.65,
+      });
+      env.registerLampMaterial(goldMat);
+      const shadowMat = new THREE.MeshBasicMaterial({
+        map: v36.mottoChars,
+        color: '#220b06',
+        transparent: true,
+        opacity: 0.68,
+        alphaTest: 0.12,
+        depthWrite: false,
+      });
+
+      const goldCalligraphyMesh = new THREE.Mesh(mergeGeometries(goldParts, false), goldMat);
+      goldCalligraphyMesh.castShadow = true;
+      const shadowCalligraphyMesh = new THREE.Mesh(mergeGeometries(shadowParts, false), shadowMat);
+      g.add(shadowCalligraphyMesh, goldCalligraphyMesh);
+    }
+
+    // 6. Four-Tier Concentric Elliptical Parterre (浅米白蘑菇石弧形矮墙 + 三层修剪绿篱台 + 顶层鲜红花带 + 黑色洗墙投光灯)
+    const rusticCurbMat = v36.mottoCurb
+      ? makeStoneMat(v36.mottoCurb, 9, 0.85, '#e8dfc9', 0.86, 1.35)
+      : warmGranite;
+    const trimmedHedgeMat = new THREE.MeshStandardMaterial({
+      map: v36.mottoHedge ? cloneRepeatTex(v36.mottoHedge.map, 7, 2) : textures.grassPbr.map,
+      normalMap: v36.mottoHedge ? cloneRepeatTex(v36.mottoHedge.normalMap, 7, 2) : textures.grassPbr.normalMap,
+      normalScale: new THREE.Vector2(1.25, 1.25),
+      color: '#93aa34',
+      roughness: 0.90,
+      metalness: 0.0,
+      envMapIntensity: 0.28,
+    });
+    const trimmedHedgeTopMat = new THREE.MeshStandardMaterial({
+      map: v36.mottoHedge ? cloneRepeatTex(v36.mottoHedge.map, 6, 4) : textures.grassPbr.map,
+      normalMap: v36.mottoHedge ? cloneRepeatTex(v36.mottoHedge.normalMap, 6, 4) : textures.grassPbr.normalMap,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      color: '#a5bd3c',
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.30,
+    });
+    const crimsonFlowerMat = new THREE.MeshStandardMaterial({
+      map: v36.mottoFlowers ? cloneRepeatTex(v36.mottoFlowers.map, 4, 2.5) : textures.grassPbr.map,
+      normalMap: v36.mottoFlowers ? cloneRepeatTex(v36.mottoFlowers.normalMap, 4, 2.5) : null,
+      normalScale: new THREE.Vector2(1.35, 1.35),
+      color: '#e84338',
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.26,
+    });
+
+    const parterreZ = 1.05;
+    // Tier 0: Pale warm-beige rusticated split-face stone retaining curb wall (elliptical rx=7.85m, rz=4.35m)
+    const curbTier = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.02, 0.44, 44), rusticCurbMat);
+    curbTier.scale.set(7.85, 1, 4.35);
+    curbTier.position.set(0, 0.22, parterreZ);
+    curbTier.castShadow = true;
+    curbTier.receiveShadow = true;
+    const curbCoping = new THREE.Mesh(new THREE.CylinderGeometry(1.012, 1.012, 0.06, 44), rusticCurbMat);
+    curbCoping.scale.set(7.88, 1, 4.38);
+    curbCoping.position.set(0, 0.45, parterreZ);
+    curbCoping.receiveShadow = true;
+    g.add(curbTier, curbCoping);
+
+    // Tiers 1, 2, 3: Concentric stepped trimmed boxwood hedge rings
+    for (const [rx, rz, y0, th] of [
+      [7.55, 4.10, 0.46, 0.42],
+      [5.75, 3.12, 0.88, 0.38],
+      [4.28, 2.24, 1.26, 0.34],
+    ]) {
+      const hRing = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.985, 1.0, th, 40),
+        [trimmedHedgeMat, trimmedHedgeTopMat, trimmedHedgeMat],
       );
-      lecFace.position.set(-12.2, 1.18, 5.24);
-      lecFace.rotation.x = -0.58;
-      g.add(lecBase, lecFace);
-      addLocalBoxCollider(lm, gy, 0, -12.2, 0.68, 5.2, 1.15, 1.35, 0.78);
+      hRing.scale.set(rx, 1, rz);
+      hRing.position.set(0, y0 + th * 0.5, parterreZ - (7.55 - rx) * 0.08);
+      hRing.castShadow = true;
+      hRing.receiveShadow = true;
+      g.add(hRing);
     }
 
-    // Sweeping gently curved dark reddish-brown dressed granite-sandstone motto wall (v31 Nano Banana PBR matching NCU 360°!)
-    const sandstoneMat = applyArchitecturalGIShader(
-      makeStoneMat(v31.mottoGranite || withSurface(textures.archStone, surfaces.mottoSandstone), 2.6, 1.1,
-        v31.mottoGranite ? '#f4e6de' : '#c45224', 0.74, 0.95),
-      { baseY: 2.35, aoHeight: 1.4, aoDarken: 0.22, underDarken: 0.3, fresnelBoost: 0.05 },
-    );
+    // Subtle dark central pruning groove dividing the hedge tiers at x=0 (seen in zoomed 360° reference!)
+    const hedgeCreaseMat = new THREE.MeshStandardMaterial({ color: '#243a10', roughness: 0.96 });
+    const crease = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.12, 4.25), hedgeCreaseMat);
+    crease.position.set(0, 1.04, parterreZ + 1.05);
+    g.add(crease);
+
+    // Tier 4: Lush Crimson-Red Loropetalum & Salvia Floral Crown kissing beneath the NCU Crest!
+    const flowerBase = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 1.0, 0.32, 36), crimsonFlowerMat);
+    flowerBase.scale.set(3.45, 1, 1.58);
+    flowerBase.position.set(0, 1.74, parterreZ - 0.25);
+    flowerBase.castShadow = true;
+    flowerBase.receiveShadow = true;
+    g.add(flowerBase);
+
+    const tuftParts = [];
+    for (let k = 0; k < 15; k++) {
+      const t = k / 14 - 0.5; // -0.5..+0.5 across floral arc
+      const ang = t * Math.PI * 0.92;
+      const fx = Math.sin(ang) * 3.05;
+      const fz = (parterreZ - 0.25) + Math.cos(ang) * 1.15 * 0.72;
+      const dome = new THREE.DodecahedronGeometry(0.42 + (k % 3) * 0.06, 1);
+      dome.scale(1.35, 0.56, 1.05);
+      dome.translate(fx, 1.90 + ((k + 1) % 2) * 0.04, fz);
+      tuftParts.push(dome.toNonIndexed());
+    }
+    const floralCrown = new THREE.Mesh(mergeGeometries(tuftParts, false), crimsonFlowerMat);
+    floralCrown.castShadow = true;
+    floralCrown.receiveShadow = true;
+    g.add(floralCrown);
+
+    // Solid collider covering the raised elliptical parterre so player walks cleanly around the stone curb
+    for (const [pxCol, pzCol, hwCol, hdCol] of [
+      [0, 2.5, 5.4, 2.7], [-5.2, 1.8, 2.5, 2.0], [5.2, 1.8, 2.5, 2.0],
+    ]) {
+      physics.addBox(lm.x + pxCol, gy + 1.0, lm.z + pzCol, hwCol, 1.0, hdCol, 0, 'exterior');
+    }
+
+    // 7. Continuous Low Trimmed Hedge Skirt + Sculpted Spherical Topiary Bushes (海桐球) along Left & Right Wings!
+    for (const [wx, wLen] of [[-17.6, 20.6], [17.0, 19.6]]) {
+      const skirt = new THREE.Mesh(
+        createBeveledBoxGeometry(wLen, 0.56, 1.32, 0.08, { uTile: 7.0, vTile: 1.2 }),
+        trimmedHedgeMat,
+      );
+      skirt.position.set(wx, 0.28, 1.18);
+      skirt.castShadow = true;
+      skirt.receiveShadow = true;
+      g.add(skirt);
+    }
+    // Round pruned green ball shrubs & small conical evergreens nestled along the wall base (exact match to NCU 360°!)
+    const ballParts = [];
+    for (const [bx, bz, br] of [
+      [-9.35, 2.05, 0.48], [-8.15, 2.15, 0.44], [-15.8, 2.05, 0.46],
+      [8.25, 2.12, 0.44], [9.45, 2.02, 0.46], [15.4, 1.95, 0.42],
+    ]) {
+      const sp = new THREE.DodecahedronGeometry(br, 2);
+      sp.scale(1.12, 0.88, 1.12);
+      sp.translate(bx, br * 0.82, bz);
+      ballParts.push(sp.toNonIndexed());
+    }
+    const topiaryBalls = new THREE.Mesh(mergeGeometries(ballParts, false), trimmedHedgeTopMat);
+    topiaryBalls.castShadow = true;
+    topiaryBalls.receiveShadow = true;
+    g.add(topiaryBalls);
+
+    // Matte-black outdoor architectural floodlight pods perched on hedge tiers & base skirt (warm gold wall-wash at night!)
+    const floodBodyMat = new THREE.MeshStandardMaterial({ color: '#1b1f22', metalness: 0.65, roughness: 0.40 });
     const wallWarmGlow = new THREE.MeshStandardMaterial({
-      color: '#ffcf7d', emissive: new THREE.Color('#ff9d38'), emissiveIntensity: 0.35, roughness: 0.2,
+      color: '#ffcf7d', emissive: new THREE.Color('#ff9d38'), emissiveIntensity: 0.38, roughness: 0.2,
     });
     env.registerLampMaterial(wallWarmGlow);
-
-    const segs = 9;
-    const arcR = 38;
-    for (let i = 0; i < segs; i++) {
-      const t = (i + 0.5) / segs - 0.5; // -0.5..+0.5
-      const ang = t * 0.68;
-      const wx = Math.sin(ang) * arcR;
-      const wz = -Math.cos(ang) * arcR + arcR - 1.5;
-      const h = 4.25 - Math.abs(t) * 2.1; // Graceful sloping crest highest at center emblem (matching ref/wiki_2.jpg!)
-      const segW = (arcR * 0.68) / segs + 0.28;
-      const block = new THREE.Mesh(createBeveledBoxGeometry(segW, h, 1.15, 0.06, { uTile: 3.5, vTile: 3.5 }), sandstoneMat);
-      block.position.set(wx, 0.72 + h * 0.5, wz);
-      block.rotation.y = -ang;
-      block.castShadow = true; block.receiveShadow = true;
-      const cap = new THREE.Mesh(createBeveledBoxGeometry(segW + 0.08, 0.16, 1.32, 0.03, { uTile: 3.0, vTile: 2.0 }), darkGranite);
-      cap.position.set(wx, 0.72 + h + 0.08, wz);
-      cap.rotation.y = -ang;
-      g.add(block, cap);
-      // Exact oriented per-segment curved wall collider so ZERO corners of the Motto Wall can be penetrated!
-      physics.addBox(lm.x + wx, gy + 0.72 + h * 0.5, lm.z + wz, segW * 0.5, h * 0.5, 0.65, -ang, 'exterior');
+    for (const [fx, fy, fz] of [
+      [-13.5, 0.62, 1.45], [-8.8, 0.62, 1.45],
+      [-3.8, 1.32, 2.65], [-1.5, 1.66, 1.85], [1.5, 1.66, 1.85], [3.8, 1.32, 2.65],
+      [8.5, 0.62, 1.45], [12.4, 0.62, 1.45],
+    ]) {
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.22), floodBodyMat);
+      pod.position.set(fx, fy, fz);
+      pod.rotation.x = 0.48;
+      const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.20, 0.13), wallWarmGlow);
+      lens.position.set(fx, fy + 0.05, fz - 0.11);
+      lens.rotation.y = Math.PI;
+      lens.rotation.x = -0.48;
+      g.add(pod, lens);
     }
 
-    // Authentic Iconic Royal-Blue & White Circular NCU Crest Medallion mounted center on Motto Wall (matching NCU 360° Motto Wall!)
-    const crestTex = (v31.mottoCrest && !v31.mottoCrest.isDataTexture) ? v31.mottoCrest : (() => {
-      const crestCanvas = document.createElement('canvas');
-      crestCanvas.width = 512; crestCanvas.height = 512;
-      const cctx = crestCanvas.getContext('2d');
-      cctx.fillStyle = '#1b478e';
-      cctx.beginPath(); cctx.arc(256, 256, 246, 0, Math.PI * 2); cctx.fill();
-      cctx.strokeStyle = '#f8fafc'; cctx.lineWidth = 14;
-      cctx.beginPath(); cctx.arc(256, 256, 224, 0, Math.PI * 2); cctx.stroke();
-      cctx.beginPath(); cctx.arc(256, 256, 148, 0, Math.PI * 2); cctx.stroke();
-      cctx.fillStyle = '#ffffff';
-      cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
-      cctx.font = '800 54px "STKaiti", "KaiTi", serif';
-      cctx.fillText('南 昌 大 学', 256, 110);
-      cctx.font = '700 30px sans-serif';
-      cctx.fillText('NANCHANG UNIVERSITY', 256, 405);
-      cctx.font = '800 88px "STKaiti", "KaiTi", serif';
-      cctx.fillText('1921', 256, 258);
-      const t = new THREE.CanvasTexture(crestCanvas);
-      t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    })();
-    const crestRim = new THREE.Mesh(new THREE.CylinderGeometry(1.92, 1.98, 0.36, 32), brushedSteel);
-    crestRim.rotation.x = Math.PI / 2; crestRim.position.set(0, 4.15, -0.82); crestRim.castShadow = true;
-    const crestFace = new THREE.Mesh(
-      new THREE.CircleGeometry(1.82, 32),
-      new THREE.MeshStandardMaterial({ map: crestTex, metalness: 0.18, roughness: 0.34, envMapIntensity: 1.25 }),
-    );
-    crestFace.position.set(0, 4.15, -0.62);
-    g.add(crestRim, crestFace);
+    // 8. Dense Shoulder-to-Shoulder Columnar Pencil Cypress Phalanx + Wooded Green Hillside Berm Backdrop!
+    // Gentle wooded earth berm rising behind the wall (`lz = -9.5m`) so background trees tower naturally like NCU's real wooded hill!
+    const hillBerm = new THREE.Mesh(new THREE.CylinderGeometry(24, 32, 3.8, 24), lawnTurfMat);
+    hillBerm.scale.set(1.05, 1.0, 0.36);
+    hillBerm.position.set(-1.5, 1.65, -9.8);
+    hillBerm.receiveShadow = true;
+    g.add(hillBerm);
 
-    // Tiered circular stone-curbed hedge & red-flower planter directly in front of the Motto Wall crest (matching NCU 360°!)
-    {
-      const fCurb = new THREE.Mesh(new THREE.CylinderGeometry(3.25, 3.5, 0.42, 24), darkGranite);
-      fCurb.position.set(0, 1.08, 1.55); fCurb.castShadow = true; fCurb.receiveShadow = true;
-      const fSoil = new THREE.Mesh(
-        new THREE.CylinderGeometry(3.05, 3.1, 0.14, 24),
-        new THREE.MeshStandardMaterial({ map: textures.barkPbr.map, color: '#3b2f24', roughness: 0.96 }),
-      );
-      fSoil.position.set(0, 1.24, 1.55);
-      g.add(fCurb, fSoil);
-      if (!isLow && (propLib?.has('shrub_wide') || propLib?.has('fern'))) {
-        for (let k = 0; k < 10; k++) {
-          const a = (k / 10) * Math.PI * 2;
-          const key = (k % 3 === 0 && propLib.has('fern')) ? 'fern' : (propLib.has('shrub_wide') ? 'shrub_wide' : 'fern');
-          const pl = propLib.cloneProp(key, {
-            x: Math.cos(a) * 2.15,
-            y: 1.26,
-            z: 1.55 + Math.sin(a) * 2.15,
-            rotY: a * 1.7,
-            scale: key === 'fern' ? 0.92 : 0.78,
-          });
-          if (pl) g.add(pl);
-        }
-        // Subtle organic red blossom foliage clusters crowning the planter center
-        const blossomMat = new THREE.MeshStandardMaterial({ map: textures.grassPbr.map, color: '#a82b2e', roughness: 0.92 });
-        for (let k = 0; k < 7; k++) {
-          const a = (k / 7) * Math.PI * 2;
-          const r = k === 0 ? 0 : 0.85;
-          const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(k === 0 ? 0.56 : 0.42, 1), blossomMat);
-          tuft.scale.set(1.2, 0.58, 1.2);
-          tuft.position.set(Math.cos(a) * r, 1.52 + (k === 0 ? 0.14 : 0), 1.55 + Math.sin(a) * r);
-          g.add(tuft);
-        }
-      } else {
-        const fHedge = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.75, 2.95, 0.42, 20),
-          new THREE.MeshStandardMaterial({ map: textures.grassPbr.map, color: '#295124', roughness: 0.92 }),
-        );
-        fHedge.position.set(0, 1.44, 1.55);
-        g.add(fHedge);
-      }
-    }
-
-    // Bold raised golden calligraphy curving seamlessly along the terracotta arc: "格 物 致 新" (left) & "厚 德 泽 人" (right)!
-    const placeMottoChar = (ch, t) => {
-      const ang = t * 0.68;
-      const r = arcR - 0.65;
-      const tex = makeSignTexture(ch, { bg: 'transparent', fg: '#f8d26a', w: 220, h: 220, fontSize: 152 });
-      const mesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.95, 1.95),
-        new THREE.MeshStandardMaterial({
-          map: tex,
-          transparent: true,
-          alphaTest: 0.08,
-          metalness: 0.68,
-          roughness: 0.26,
-        }),
-      );
-      mesh.position.set(Math.sin(ang) * r, 2.72, -Math.cos(ang) * r + arcR - 1.5);
-      mesh.rotation.y = -ang;
-      g.add(mesh);
-    };
-    const leftChars = ['格', '物', '致', '新'];
-    const rightChars = ['厚', '德', '泽', '人'];
-    leftChars.forEach((ch, idx) => placeMottoChar(ch, -0.375 + idx * 0.082));
-    rightChars.forEach((ch, idx) => placeMottoChar(ch, 0.129 + idx * 0.082));
-
-    // Recessed warm amber wall-washer uplight fixtures along the dais base (glowing gold at dusk/night like ref/wiki_2.jpg!)
-    for (let ux = -11; ux <= 11; ux += 4.4) {
-      const fix = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.28), wallWarmGlow);
-      fix.position.set(ux, 0.94, 0.85);
-      g.add(fix);
-    }
-
-    // Lush sculpted evergreen Chinese Cypresses (龙柏) using v33 Nano Banana photoreal botanical foliage cutouts!
     const cypressTex = (textures.v33?.cypressSpray && !textures.v33.cypressSpray.isDataTexture)
       ? textures.v33.cypressSpray
       : makeCypressSprayTexture();
     const cypressFoliageMat = new THREE.MeshStandardMaterial({
       map: cypressTex,
-      alphaTest: 0.38,
+      color: '#c8d6a8',
+      alphaTest: 0.36,
       alphaToCoverage: true,
       side: THREE.DoubleSide,
-      roughness: 0.96,
+      roughness: 0.94,
       metalness: 0.0,
-      envMapIntensity: 0.14,
+      envMapIntensity: 0.16,
     });
-    const cypressTrunkMat = new THREE.MeshStandardMaterial({
-      map: textures.barkPbr.map, color: '#4c3b2c', roughness: 0.95,
-    });
-    for (let cx = -13.5; cx <= 13.5; cx += 2.7) {
-      const ch = 6.2 + (Math.abs(cx * 1.7) % 1.4);
-      const cz = -3.6 - Math.abs(cx) * 0.08;
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.18, ch * 0.72, 6), cypressTrunkMat);
-      trunk.position.set(cx, ch * 0.36, cz);
-      g.add(trunk);
-      for (let k = 0; k < 4; k++) {
-        const rot = (k / 4) * Math.PI + (cx * 0.31);
-        const card = new THREE.Mesh(new THREE.PlaneGeometry(3.15, ch), cypressFoliageMat);
-        card.position.set(cx, ch * 0.5 + 0.35, cz);
-        card.rotation.y = rot;
-        card.castShadow = true; card.receiveShadow = true;
-        g.add(card);
+
+    // Helper for wall crest height at x so every columnar cypress rises 1.9m..3.3m cleanly above the sloped red granite ridge!
+    const wallCrestAt = (x) => {
+      if (x < -19.2) return 0.36 + ((x + 28.0) / 8.8) * 2.50;
+      if (x < -9.5) return 2.86 + ((x + 19.2) / 9.7) * 1.68;
+      if (x < 0.0) return 4.54 - ((x + 9.5) / 9.5) * 0.98;
+      if (x < 13.5) return 3.56 - (x / 13.5) * 1.58;
+      return Math.max(0.4, 1.96 - ((x - 13.5) / 13.1) * 1.62);
+    };
+
+    const cypressCards = [];
+    const cypressCount = isLow ? 22 : 42;
+    for (let idx = 0; idx < cypressCount; idx++) {
+      const t = idx / (cypressCount - 1);
+      const cx = -25.5 + t * 50.0;
+      const rowOff = (idx % 2) * 0.72;
+      const cz = -1.35 - rowOff;
+      const crestH = wallCrestAt(cx);
+      const ch = Math.max(3.6, crestH + 2.15 + ((idx * 37) % 11) * 0.12);
+      const cw = 2.45 + ((idx * 17) % 5) * 0.14;
+      for (let k = 0; k < (isLow ? 2 : 3); k++) {
+        const rot = (k / (isLow ? 2 : 3)) * Math.PI + idx * 0.43;
+        const card = new THREE.PlaneGeometry(cw, ch);
+        card.rotateY(rot);
+        card.translate(cx, ch * 0.48 + 0.15, cz);
+        cypressCards.push(card);
       }
     }
+    const cypressPhalanx = new THREE.Mesh(mergeGeometries(cypressCards, false), cypressFoliageMat);
+    cypressPhalanx.castShadow = !isLow;
+    cypressPhalanx.receiveShadow = true;
+    g.add(cypressPhalanx);
 
-    physics.addBox(lm.x, gy + 2.5, lm.z - 1.2, 13.5, 2.5, 1.4, 0, 'exterior');
+    // Upper hillside forest canopy ridge using Nano Banana Camphor Tree Impostors (`lz = -7.5..-13.5m`)!
+    if (textures.v33?.impostorCamphor && !textures.v33.impostorCamphor.isDataTexture) {
+      const hillForestMat = new THREE.MeshStandardMaterial({
+        map: textures.v33.impostorCamphor,
+        color: '#dbe2b8',
+        alphaTest: 0.38,
+        alphaToCoverage: true,
+        side: THREE.DoubleSide,
+        roughness: 0.93,
+        metalness: 0.0,
+        envMapIntensity: 0.18,
+      });
+      const forestCards = [];
+      for (let fx = -26; fx <= 22; fx += (isLow ? 6.0 : 3.8)) {
+        const fh = 8.4 + (Math.abs(fx * 1.9) % 2.6);
+        const fw = fh * 0.96;
+        const fz = -6.8 - ((Math.abs(Math.round(fx)) % 3) * 2.1);
+        const fy = 2.2 + (fx < 4 ? 1.15 : 0.45);
+        for (const ry of [-0.22, 0.34]) {
+          const fc = new THREE.PlaneGeometry(fw, fh);
+          fc.rotateY(ry);
+          fc.translate(fx, fy + fh * 0.44, fz);
+          forestCards.push(fc);
+        }
+      }
+      const hillForestMesh = new THREE.Mesh(mergeGeometries(forestCards, false), hillForestMat);
+      hillForestMesh.receiveShadow = true;
+      g.add(hillForestMesh);
+    }
+
     root.add(g);
   }
 

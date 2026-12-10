@@ -934,7 +934,7 @@ function _buildReal3DCoreNature(root, world, terrain, propLib, physics, quality 
 function _buildStreetlights(root, roads, terrain, textures, env, propLib) {
   const pts = [];
   const plazaLamps = [
-    [-95, -242], [-95, -286], [-62, -242], [-62, -286], [-28, -242], [-28, -286], [12, -242], [12, -286], [56, -242], [56, -286], [105, -242], [105, -286],
+    [-95, -242], [-95, -286], [-62, -242], [-62, -286], [-28, -242], [-28, -286], [12, -242], [56, -242], [105, -242], [105, -286],
     [168, -220], [212, -220], [168, -264], [212, -264], [125, -45], [176, -75], [139, -18], [189, -48],
     [481.5, -450], [481.5, -628], [392, -539.5], [571, -539.5], [418, -476], [545, -476], [418, -603], [545, -603],
     [275, -955], [325, -955], [-442, -230], [-442, -270], [-472, -150], [-472, -190],
@@ -1087,7 +1087,6 @@ function _buildCampusProps(root, terrain, textures, propLib, physics, quality = 
     const planterFerns = [];
     const stonePlanters = [
       [sp1x, sp1z, 0.55], [sp2x, sp2z, 0.55],
-      [35.5, -288.5, 0], [60.5, -288.5, 0],
       [-46, -252, Math.PI / 2], [-46, -276, Math.PI / 2],
       [278, -966, 0], [322, -966, 0],
     ].map(([x, z, rot]) => {
@@ -1307,14 +1306,14 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
 
   // 1. REAL Photo-Scanned 3D Botanical Shrub & Fern Borders seated inside Granite Curbs (ZERO green BoxGeometry bricks!)
   const hedgeRuns = [
-    // Century Plaza South border & North border (with grand open bay around Motto Wall x=22..74!)
-    { x: -34, z: -237.5, len: 108, rot: 0 },
-    { x: 78, z: -237.5, len: 86, rot: 0 },
-    { x: -34, z: -291.5, len: 102, rot: 0 },
-    { x: 106, z: -291.5, len: 56, rot: 0 },
-    // Flanking Motto Wall terrace outer sides cleanly
-    { x: 24.5, z: -282, len: 18, rot: Math.PI / 2 },
-    { x: 71.5, z: -282, len: 18, rot: Math.PI / 2 },
+    // Century Plaza South border & North border (with wide 68m open panorama bay across Motto Wall x=14..82!)
+    { x: -35, z: -237.5, len: 106, rot: 0 },
+    { x: 96, z: -237.5, len: 68, rot: 0 },
+    { x: -36, z: -291.5, len: 98, rot: 0 },
+    { x: 110, z: -291.5, len: 52, rot: 0 },
+    // Flanking Motto Wall outer lawn sides cleanly beyond the 54.5m wall wings
+    { x: 14.5, z: -285, len: 14, rot: Math.PI / 2 },
+    { x: 81.5, z: -285, len: 14, rot: Math.PI / 2 },
     // Wisdom Eye approach wings
     { x: 266, z: -956, len: 24, rot: 0 },
     { x: 334, z: -956, len: 24, rot: 0 },
@@ -1462,8 +1461,8 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
     ['→ 和平广场 · 校训文化墙', 'Peace Plaza / Motto Wall'],
     ['↗ 润溪湖 · 白帆体育馆', 'Runxi Lake / Baifan Gym'],
   ]);
-  makeCampusSignpost(62.5, -286, -0.32, [
-    ['↑ 校训文化墙（格物致新）', 'NCU Motto Wall (1921)'],
+  makeCampusSignpost(83.5, -276.5, -0.32, [
+    ['↖ 校训文化墙（格物致新）', 'NCU Motto Wall (1921)'],
     ['← 前湖校区图书馆', 'Qianhu Library 120m'],
     ['→ 和平广场 · 正校门', 'Peace Plaza / Main Gate'],
   ]);
@@ -1510,7 +1509,7 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
     physics?.addBox(x, ny + 1.4, z, 2.2, 1.4, 0.35, rotY, 'exterior');
     root.add(ng);
   };
-  makeNoticeBoard(32.5, -287, 0.28);
+  makeNoticeBoard(12.5, -277.0, 0.22);
   makeNoticeBoard(-498, -162, -0.2);
 
   // 3. REAL Photo-Scanned CC0 3D Cast-Iron Manhole Covers, Roadside Gutter Storm Grates (雨水箅子) & Speed Bumps (v20)!

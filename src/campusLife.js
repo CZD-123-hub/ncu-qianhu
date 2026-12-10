@@ -29,7 +29,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
     { name: '润溪湖八角亭美人靠', x: 393.22, z: -1216.66, yaw: 1.18, yOff: 0.0 },
     { name: '润溪湖栈道湖畔长椅', x: 376.5, z: -1215.5, yaw: -1.1, yOff: 0.0 },
     { name: '世纪广场图书馆观景椅', x: -72.0, z: -245.5, yaw: Math.PI, yOff: 0.0 },
-    { name: '校训文化墙广场长椅', x: 40.0, z: -272.0, yaw: 0.0, yOff: 0.0 },
+    { name: '校训文化墙林荫长椅', x: 23.5, z: -278.5, yaw: -0.25, yOff: 0.0 },
     { name: '和平女神广场喷泉椅', x: 174.0, z: -252.0, yaw: -0.75, yOff: 0.0 },
     { name: '正气广场水池观景椅', x: 465.0, z: -522.0, yaw: -0.7, yOff: 0.0 },
     { name: '智慧之眼临湖长椅', x: 288.0, z: -962.0, yaw: 0.0, yOff: 0.0 },
