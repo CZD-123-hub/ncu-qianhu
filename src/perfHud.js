@@ -285,7 +285,7 @@ export class PerfMonitor {
         const fpsCls = stats.medianFps >= 30 ? 'ok' : stats.medianFps >= 20 ? 'warn' : 'bad';
         this.hudEl.innerHTML =
           `<div class="perf-row"><span class="perf-fps ${fpsCls}">${stats.medianFps} FPS</span><span>1%低 ${stats.low1Fps}</span><span>${stats.avgMs}ms</span></div>` +
-          `<div class="perf-row"><span>DC ${info.calls}</span><span>${(info.triangles / 10000).toFixed(1)}万面</span><span>DPR ${dpr}${this.dynamicDprEnabled ? '↻' : ''}</span></div>` +
+          `<div class="perf-row"><span>DC ${info.calls}</span><span>${(info.triangles / 10000).toFixed(1)}万面</span><span>DPR ${dpr}${this.dynamicDprEnabled ? ' ↻' : ''}</span></div>` +
           `<div class="perf-sub">${q.id} · ${env.weather} · ${this.gpuName}</div>`;
       }
     }

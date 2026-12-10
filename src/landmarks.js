@@ -176,6 +176,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const sensorLed = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 0.04), sensorLedMat);
     sensorLed.position.set(0, height * 0.78 + 0.24, 0.22);
     sensorLed.userData.noBatch = true;
+    sensorLed.userData.cullDist = 95;
     for (let m = 1; m < bays; m++) {
       const mx = -hw + (m / bays) * width;
       if (Math.abs(mx) < 0.25) continue;
@@ -189,18 +190,17 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const makeLeaf = (side) => {
       const lg = new THREE.Group();
       lg.userData.noBatch = true;
+      lg.userData.cullDist = 95;
       lg.position.set(side * (leafW * 0.5 + 0.02), leafH * 0.5 + 0.16, 0.09);
       const pane = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.06, leafH - 0.08, 0.03), slidingGlassMat);
-      const railL = new THREE.Mesh(new THREE.BoxGeometry(0.055, leafH, 0.06), portalFrameMat);
-      railL.position.x = -leafW * 0.5 + 0.028;
-      const railR = railL.clone(); railR.position.x = leafW * 0.5 - 0.028;
-      const railT = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.06, 0.06), portalFrameMat);
-      railT.position.y = leafH * 0.5 - 0.03;
-      const railB = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.12, 0.06), portalFrameMat);
-      railB.position.y = -leafH * 0.5 + 0.06;
+      const rL = new THREE.BoxGeometry(0.055, leafH, 0.06); rL.translate(-leafW * 0.5 + 0.028, 0, 0);
+      const rR = new THREE.BoxGeometry(0.055, leafH, 0.06); rR.translate(leafW * 0.5 - 0.028, 0, 0);
+      const rT = new THREE.BoxGeometry(leafW, 0.06, 0.06); rT.translate(0, leafH * 0.5 - 0.03, 0);
+      const rB = new THREE.BoxGeometry(leafW, 0.12, 0.06); rB.translate(0, -leafH * 0.5 + 0.06, 0);
+      const frameMesh = new THREE.Mesh(mergeGeometries([rL, rR, rT, rB].map((b) => b.toNonIndexed()), false), portalFrameMat);
       const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.86, 8), brushedSteel);
       handle.position.set(-side * (leafW * 0.5 - 0.18), -0.08, 0.055);
-      lg.add(pane, railL, railR, railT, railB, handle);
+      lg.add(pane, frameMesh, handle);
       return lg;
     };
     const leafL = makeLeaf(-1);
@@ -896,7 +896,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
     g.userData.batchBoundary = true;
-    g.userData.cullDist = isLow ? 380 : 580;
+    g.userData.cullDist = isLow ? 190 : 240;
     g.userData.cullCenter = [lm.x, lm.z];
 
     // Wet-granite ceremonial plaza terrace + 3 wide dark-granite dais steps matching ref/wiki_2.jpg!
@@ -1425,7 +1425,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const centerY = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, centerY, lm.z);
     g.userData.batchBoundary = true;
-    g.userData.cullDist = isLow ? 440 : 680;
+    g.userData.cullDist = isLow ? 360 : 520;
     g.userData.cullCenter = [lm.x, lm.z];
 
     const floorMat = applyGroundMacroShader(
@@ -2712,7 +2712,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   const addNightRoofSign = (lmId, text, lx, ly, lz, w, h, rotY = 0, fg = '#ff4d45') => {
     const lm = byId[lmId];
     if (!lm) return;
-    const tex = makeSignTexture(text, { bg: 'transparent', fg, w: 640, h: 140, fontSize: 82, shadow: false });
+    const tex = makeSignTexture(text, { bg: 'transparent', fg, w: 920, h: 148, fontSize: 64, shadow: false });
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
       transparent: true,
@@ -2730,11 +2730,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     mesh.position.set(lm.x + lx, gy + ly, lm.z + lz);
     mesh.rotation.y = rotY;
     mesh.userData.noBatch = true;
+    mesh.userData.cullDist = 420;
+    mesh.userData.cullCenter = [lm.x + lx, lm.z + lz];
     root.add(mesh);
   };
-  addNightRoofSign('wisdom_eye', '智 慧 之 眼 · 主 教 楼', 16, 23.6, -16.6, 15.5, 2.8, 0, '#ff6a45');
-  addNightRoofSign('dorm_zone', '修 贤 园 · 学生公寓', 0, 21.8, 9.6, 13.5, 2.4, 0, '#ff5247');
-  addNightRoofSign('gym_arena', '白 帆 综 合 体 育 馆', 0, 24.4, 34.0, 17.5, 2.8, 0, '#fbbf24');
+  addNightRoofSign('wisdom_eye', '智慧之眼 · 主教学楼', 16, 23.6, -16.6, 16.5, 2.7, 0, '#ff6a45');
+  addNightRoofSign('dorm_zone', '修贤园 · 学生公寓', 0, 21.8, 9.6, 14.5, 2.4, 0, '#ff5247');
+  addNightRoofSign('gym_arena', '白帆 · 综合体育馆', 0, 24.4, 34.0, 17.5, 2.8, 0, '#fbbf24');
 
   return {
     root,

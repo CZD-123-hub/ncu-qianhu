@@ -641,7 +641,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     geo.computeBoundingBox(); geo.computeBoundingSphere();
     const m = new THREE.Mesh(geo, roofMat);
     m.receiveShadow = true;
-    m.userData.cullDist = 760;
+    m.userData.cullDist = 560;
     m.userData.cullCenter = cellCenter(ck);
     root.add(m);
   }
@@ -661,7 +661,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     geo.computeBoundingBox(); geo.computeBoundingSphere();
     const m = new THREE.Mesh(geo, trimMat);
     m.castShadow = true; m.receiveShadow = true;
-    m.userData.cullDist = 620;
+    m.userData.cullDist = 440;
     m.userData.cullCenter = cellCenter(ck);
     root.add(m);
   }
@@ -678,7 +678,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     geo.computeBoundingBox(); geo.computeBoundingSphere();
     const m = new THREE.Mesh(geo, plinthMat);
     m.receiveShadow = true;
-    m.userData.cullDist = 520;
+    m.userData.cullDist = 360;
     m.userData.cullCenter = cellCenter(ck);
     root.add(m);
   }

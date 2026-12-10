@@ -230,6 +230,79 @@ export class InteriorManager {
     return tex;
   }
 
+  _getClockFaceTex() {
+    if (this._clockFaceTex) return this._clockFaceTex;
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fcfcfd';
+    ctx.beginPath(); ctx.arc(128, 128, 122, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.arc(128, 128, 118, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+      const major = i % 3 === 0;
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = major ? 6 : 3;
+      ctx.beginPath();
+      ctx.moveTo(128 + Math.cos(a) * (major ? 86 : 95), 128 + Math.sin(a) * (major ? 86 : 95));
+      ctx.lineTo(128 + Math.cos(a) * 108, 128 + Math.sin(a) * 108);
+      ctx.stroke();
+    }
+    // Hour hand (10:12)
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(128, 128); ctx.lineTo(82, 92); ctx.stroke();
+    // Minute hand
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(128, 128); ctx.lineTo(182, 72); ctx.stroke();
+    // Red second hand
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(128, 146); ctx.lineTo(148, 52); ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(128, 128, 7, 0, Math.PI * 2); ctx.fill();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this._clockFaceTex = tex;
+    return tex;
+  }
+
+  _getSteamWispTex() {
+    if (this._steamWispTex) return this._steamWispTex;
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+    for (const [cx, cy, r, a] of [[64, 72, 42, 0.58], [52, 54, 34, 0.45], [76, 56, 30, 0.40], [64, 38, 26, 0.34]]) {
+      const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+      g.addColorStop(0, `rgba(255, 255, 255, ${a})`);
+      g.addColorStop(0.6, `rgba(248, 250, 252, ${(a * 0.45).toFixed(2)})`);
+      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this._steamWispTex = tex;
+    return tex;
+  }
+
+  _getBasketballTex() {
+    if (this._ballTex) return this._ballTex;
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, 64); ctx.lineTo(256, 64); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(64, 0); ctx.lineTo(64, 128); ctx.moveTo(192, 0); ctx.lineTo(192, 128); ctx.stroke();
+    ctx.beginPath(); ctx.arc(128, 0, 56, 0, Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(128, 128, 56, Math.PI, Math.PI * 2); ctx.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this._ballTex = tex;
+    return tex;
+  }
+
   _addWindowSunPatch(x, z, w, d, rotY = 0) {
     const mat = new THREE.MeshBasicMaterial({
       map: this._getSunPatchTex(),
@@ -422,17 +495,25 @@ export class InteriorManager {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     g.rotation.y = rotY;
-    const steel = new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.65, roughness: 0.3 });
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.75, 0.22), steel);
-    frame.position.y = 1.375;
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.45, 0.1), new THREE.MeshStandardMaterial({ color: '#bae6fd', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.55 }));
-    glass.position.y = 1.25;
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.65, roughness: 0.32 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.85, roughness: 0.2 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: '#cfe8f9', roughness: 0.12, metalness: 0.18, transparent: true, opacity: 0.45 });
+    // Outer jambs + header + kickplate + center mullion dividing twin glass leaves!
+    const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.75, 0.24), frameMat); jambL.position.set(-1.32, 1.375, 0);
+    const jambR = jambL.clone(); jambR.position.x = 1.32;
+    const header = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.18, 0.24), frameMat); header.position.set(0, 2.66, 0);
+    const midBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.52, 0.16), frameMat); midBar.position.set(0, 1.31, 0.02);
+    const kick = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.28, 0.12), frameMat); kick.position.set(0, 0.14, 0.02);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(2.48, 2.28, 0.08), glassMat); glass.position.set(0, 1.42, 0);
+    // Stainless vertical push handles on both leaves
+    const hL = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.72, 8), chromeMat); hL.position.set(-0.22, 1.18, 0.12);
+    const hR = hL.clone(); hR.position.x = 0.22;
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(1.4, 0.38),
       new THREE.MeshBasicMaterial({ map: makeSignTexture('EXIT 出口', { bg: '#15803d', fg: '#ffffff', border: '#86efac', w: 256, h: 72, fontSize: 32, shadow: false }) }),
     );
     sign.position.set(0, 2.98, 0.13);
-    g.add(frame, glass, sign);
+    g.add(jambL, jambR, header, midBar, kick, glass, hL, hR, sign);
     this.root.add(g);
   }
 
@@ -504,9 +585,10 @@ export class InteriorManager {
     this._box(0.56, 0.34, 0.02, 5.8, 1.28, 6.39, screenMat, false);
     this._spawnInteriorNpc({ x: 6.2, z: 7.45, yaw: 0.25, variant: 'female', topTint: '#e2e8f0', bottomTint: '#1e293b', state: 'Idle' });
 
-    // Digital Self-Checkout Kiosk (自助借还书机) & Brushed-Steel Entry Security Turnstiles (入馆闸机)
+    // Digital Self-Checkout Kiosk (自助借还书机) & Paired Brushed-Steel Dual-Lane Security Turnstiles (入馆闸机)
     const steelGate = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.72, roughness: 0.26 });
-    const gateGreen = new THREE.MeshStandardMaterial({ color: '#22c55e', emissive: '#22c55e', emissiveIntensity: 0.8 });
+    const flapGlass = new THREE.MeshStandardMaterial({ color: '#38bdf8', transparent: true, opacity: 0.42, roughness: 0.12, metalness: 0.1 });
+    const gateGreen = new THREE.MeshStandardMaterial({ color: '#22c55e', emissive: '#22c55e', emissiveIntensity: 0.85 });
     this._box(0.75, 1.68, 0.55, -5.8, 0.84, 5.4, new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.4 }), true);
     const kioskScr = new THREE.Mesh(
       new THREE.PlaneGeometry(0.58, 0.44),
@@ -514,10 +596,13 @@ export class InteriorManager {
     );
     kioskScr.position.set(-5.8, 1.36, 5.69);
     this.root.add(kioskScr);
-    for (const gx of [-2.2, 2.2]) {
-      this._box(0.24, 0.98, 1.25, gx, 0.49, 8.2, steelGate, true);
-      this._box(0.18, 0.06, 0.18, gx, 1.0, 8.65, gateGreen, false);
+    for (const gx of [-2.8, -1.45, 1.45, 2.8]) {
+      this._box(0.24, 0.96, 1.28, gx, 0.48, 8.2, steelGate, true);
+      this._box(0.16, 0.05, 0.20, gx, 0.985, 8.65, gateGreen, false);
     }
+    // Translucent acrylic barrier wing flaps inside left & right turnstile lanes (leaving center exit lane open!)
+    this._box(0.95, 0.62, 0.04, -2.12, 0.58, 8.2, flapGlass, false);
+    this._box(0.95, 0.62, 0.04, 2.12, 0.58, 8.2, flapGlass, false);
 
     this._addPottedPlant(-6.6, 6.6, 1.35);
     this._addPottedPlant(9.6, 6.6, 1.35);
@@ -529,70 +614,64 @@ export class InteriorManager {
       this._box(0.96, 0.35, 0.96, cx, 0.18, cz, walnut, false);
     }
 
-    // Towering walnut bookshelves stocked with procedural HD multi-colored book-spine textures!
+    // Towering walnut bookshelves stocked with procedural HD multi-colored book-spine textures (clear of x=±8 structural columns!)
     const bookTex = this._getBookSpineTex();
     const bookMat = new THREE.MeshStandardMaterial({ map: bookTex, roughness: 0.72, metalness: 0.04 });
     for (const side of [-1, 1]) {
       for (let r = 0; r < 4; r++) {
-        const bx = side * 10.7, bz = -7.5 + r * 3.8;
-        this._box(4.2, 2.4, 0.62, bx, 1.2, bz, walnut, true);
+        const bx = side * 11.4, bz = -7.5 + r * 3.8;
+        this._box(3.6, 2.4, 0.60, bx, 1.2, bz, walnut, true);
         for (let lv = 0; lv < 4; lv++) {
-          this._box(3.92, 0.36, 0.66, bx, 0.42 + lv * 0.52, bz, bookMat, false);
+          this._box(3.38, 0.36, 0.64, bx, 0.42 + lv * 0.52, bz, bookMat, false);
         }
       }
     }
 
-    // Real photo-scanned CC0 3D wooden reading tables, chairs, articulated glowing desk lamps, books & studying students!
-    const tblScale = 1.08;
-    const tblSize = this.propLib?.getSize('library_table');
-    const tblTopY = (tblSize ? tblSize.y : 0.78) * tblScale;
+    // Clean architectural oak-and-walnut reading tables (zero drooping tablecloths!) + CC0 chairs, glowing banker lamps & books!
+    const tblTopY = 0.78;
     const studyStudents = [
-      { tx: -3.4, r: 0, ox: -0.66, side: -1, variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
-      { tx: 3.4, r: 0, ox: 0.66, side: 1, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
-      { tx: -3.4, r: 1, ox: 0.66, side: 1, variant: 'male', topTint: '#cbd5e1', bottomTint: '#334155' },
-      { tx: 3.4, r: 2, ox: -0.66, side: -1, variant: 'female', topTint: '#fbcfe8', bottomTint: '#475569' },
+      { tx: -3.4, r: 0, ox: -0.78, side: -1, variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
+      { tx: 3.4, r: 0, ox: 0.78, side: 1, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
+      { tx: -3.4, r: 1, ox: 0.78, side: 1, variant: 'male', topTint: '#cbd5e1', bottomTint: '#334155' },
+      { tx: 3.4, r: 2, ox: -0.78, side: -1, variant: 'female', topTint: '#fbcfe8', bottomTint: '#475569' },
     ];
+    const libChairs = [];
+    const libLamps = [];
+    const libBooks = [];
     for (let r = 0; r < 3; r++) {
       for (const tx of [-3.4, 3.4]) {
         const tz = -6.5 + r * 3.4;
-        if (this.propLib?.has('library_table')) {
-          const tbl = this.propLib.cloneProp('library_table', { x: tx, y: 0, z: tz, rotY: 0, scale: tblScale });
-          if (tbl) this.root.add(tbl);
-          this.physics.addBox(tx, tblTopY * 0.5, tz, 1.15, tblTopY * 0.5, 0.72, 0, 'interior');
-          for (const lx of [-0.68, 0.68]) {
-            const lamp = this.propLib.cloneProp('desk_lamp', { x: tx + lx, y: tblTopY - 0.01, z: tz, rotY: lx > 0 ? -0.6 : 0.6, scale: 0.95 });
-            if (lamp) this.root.add(lamp);
-            // Warm glowing bulb accent on desk lamp
-            this._box(0.14, 0.08, 0.14, tx + lx, tblTopY + 0.34, tz, lampShade, false);
+        this._box(3.2, 0.07, 1.38, tx, tblTopY - 0.035, tz, oak, true);
+        this._box(3.24, 0.04, 1.42, tx, tblTopY - 0.06, tz, walnut, false);
+        this._box(0.10, 0.72, 1.14, tx - 1.38, 0.36, tz, walnut, false);
+        this._box(0.10, 0.72, 1.14, tx + 1.38, 0.36, tz, walnut, false);
+        this._box(2.7, 0.06, 0.06, tx, 0.24, tz, brass, false);
+        for (const lx of [-0.78, 0.78]) {
+          if (this.propLib?.has('desk_lamp')) {
+            libLamps.push({ x: tx + lx, y: tblTopY, z: tz, rotY: lx > 0 ? -0.6 : 0.6, scale: 0.92 });
+          } else {
+            this._box(0.14, 0.04, 0.14, tx + lx, tblTopY + 0.02, tz, brass, false);
+            this._box(0.04, 0.24, 0.04, tx + lx, tblTopY + 0.15, tz, brass, false);
           }
-          const bks = this.propLib.cloneProp('books_set', { x: tx, y: tblTopY - 0.01, z: tz + 0.14, rotY: r * 0.8, scale: 1.05 });
-          if (bks) this.root.add(bks);
-          for (const ox of [-0.66, 0.66]) {
-            const c1 = this.propLib.cloneProp('school_chair', { x: tx + ox, y: 0, z: tz - 0.96, rotY: 0, scale: 1.0 });
-            const c2 = this.propLib.cloneProp('school_chair', { x: tx + ox, y: 0, z: tz + 0.96, rotY: Math.PI, scale: 1.0 });
-            if (c1) this.root.add(c1);
-            if (c2) this.root.add(c2);
-          }
-        } else {
-          this._box(4.2, 0.08, 1.45, tx, 0.76, tz, oak, true);
-          this._box(0.12, 0.74, 1.2, tx - 1.8, 0.37, tz, walnut, false);
-          this._box(0.12, 0.74, 1.2, tx + 1.8, 0.37, tz, walnut, false);
-          for (const lx of [-1.05, 1.05]) {
-            this._box(0.15, 0.04, 0.15, tx + lx, 0.82, tz, brass, false);
-            this._box(0.05, 0.22, 0.05, tx + lx, 0.94, tz, brass, false);
-            this._box(0.42, 0.14, 0.22, tx + lx, 1.07, tz, lampShade, false);
-          }
-          if ((r + (tx > 0 ? 1 : 0)) % 2 === 0) {
-            this._box(0.36, 0.02, 0.26, tx - 0.2, 0.81, tz + 0.3, laptopMat, false);
-            this._box(0.36, 0.24, 0.02, tx - 0.2, 0.93, tz + 0.17, screenMat, false);
-          }
-          for (let c = -1.4; c <= 1.4; c += 1.4) {
-            this._box(0.44, 0.45, 0.44, tx + c, 0.225, tz - 0.95, chairMat, false);
-            this._box(0.44, 0.45, 0.44, tx + c, 0.225, tz + 0.95, chairMat, false);
+          this._box(0.30, 0.10, 0.16, tx + lx, tblTopY + 0.31, tz, lampShade, false);
+        }
+        if (this.propLib?.has('books_set')) {
+          libBooks.push({ x: tx, y: tblTopY, z: tz + 0.14, rotY: r * 0.8, scale: 1.0 });
+        }
+        for (const ox of [-0.78, 0.78]) {
+          if (this.propLib?.has('school_chair')) {
+            libChairs.push({ x: tx + ox, y: 0, z: tz - 0.94, rotY: 0, scale: 1.0 });
+            libChairs.push({ x: tx + ox, y: 0, z: tz + 0.94, rotY: Math.PI, scale: 1.0 });
+          } else {
+            this._box(0.44, 0.45, 0.44, tx + ox, 0.225, tz - 0.94, chairMat, false);
+            this._box(0.44, 0.45, 0.44, tx + ox, 0.225, tz + 0.94, chairMat, false);
           }
         }
       }
     }
+    if (libChairs.length) this.root.add(this.propLib.createInstanced('school_chair', libChairs));
+    if (libLamps.length) this.root.add(this.propLib.createInstanced('desk_lamp', libLamps));
+    if (libBooks.length) this.root.add(this.propLib.createInstanced('books_set', libBooks));
     for (const s of studyStudents) {
       const tz = -6.5 + s.r * 3.4;
       this._spawnInteriorNpc({
@@ -651,10 +730,12 @@ export class InteriorManager {
     projScr.position.set(7.7, 2.65, -7.72);
     this.root.add(projScr);
     this._box(3.55, 0.12, 0.14, 7.7, 3.76, -7.74, darkMat, false);
-    const clk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 20), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.3 }));
-    clk.rotation.x = Math.PI / 2;
-    clk.position.set(-3.4, 3.65, -7.88);
-    this.root.add(clk);
+    const clkBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 24), new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.4 }));
+    clkBody.rotation.x = Math.PI / 2;
+    clkBody.position.set(-3.4, 3.65, -7.88);
+    const clkFace = new THREE.Mesh(new THREE.CircleGeometry(0.26, 24), new THREE.MeshBasicMaterial({ map: this._getClockFaceTex() }));
+    clkFace.position.set(-3.4, 3.65, -7.85);
+    this.root.add(clkBody, clkFace);
     for (let bz = -5.5; bz <= 4.5; bz += 2.5) {
       this._box(13.5, 0.16, 0.18, 2.6, 4.78, bz, woodSlat, false);
     }
@@ -740,18 +821,17 @@ export class InteriorManager {
       this._box(1.38, 0.08, 0.58, tx, 1.14, -7.75, new THREE.MeshStandardMaterial({ color: dishColors[i % dishColors.length], roughness: 0.52 }), false);
     }
 
-    // 1-DC Animated Rising Warm Steam Wisps floating gently above hot-food stalls!
-    const steamTex = this._getSunPatchTex();
+    // 1-DC Animated Rising Warm Steam Wisps clearly floating above hot-food stalls!
     const steamMat = new THREE.MeshBasicMaterial({
-      map: steamTex, color: '#ffffff', transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide,
+      map: this._getSteamWispTex(), color: '#ffffff', transparent: true, opacity: 0.56, depthWrite: false, side: THREE.DoubleSide,
     });
-    const steamCount = 24;
-    const steamInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.65, 0.65), steamMat, steamCount);
+    const steamCount = 28;
+    const steamInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.95, 0.95), steamMat, steamCount);
     const steamData = Array.from({ length: steamCount }, (_, i) => ({
       x: -9.5 + (i % 10) * 2.1 + ((i % 3) - 1) * 0.22,
-      z: -7.7 + ((i % 2) - 0.5) * 0.2,
+      z: -7.65 + ((i % 2) - 0.5) * 0.16,
       phase: (i * 0.37) % 1,
-      speed: 0.26 + (i % 4) * 0.05,
+      speed: 0.28 + (i % 4) * 0.05,
     }));
     const sDum = new THREE.Object3D();
     this.root.add(steamInst);
@@ -759,9 +839,9 @@ export class InteriorManager {
       for (let i = 0; i < steamCount; i++) {
         const sd = steamData[i];
         const t = (elapsed * sd.speed + sd.phase) % 1;
-        const sc = (0.45 + t * 0.95) * Math.sin(t * Math.PI);
-        sDum.position.set(sd.x + Math.sin(elapsed * 1.4 + i) * 0.14, 1.24 + t * 1.15, sd.z);
-        sDum.rotation.set(0, 0, elapsed * 0.35 + i);
+        const sc = (0.55 + t * 0.95) * Math.sin(t * Math.PI);
+        sDum.position.set(sd.x + Math.sin(elapsed * 1.4 + i) * 0.14, 1.32 + t * 1.25, sd.z);
+        sDum.rotation.set(0, 0, elapsed * 0.32 + i);
         sDum.scale.set(sc, sc, 1);
         sDum.updateMatrix();
         steamInst.setMatrixAt(i, sDum.matrix);
@@ -796,44 +876,38 @@ export class InteriorManager {
     this._spawnInteriorNpc({ x: -4.2, z: -8.95, yaw: Math.PI, variant: 'female', topTint: '#f8fafc', bottomTint: '#334155', state: 'Idle' });
     this._spawnInteriorNpc({ x: 4.4, z: -8.95, yaw: Math.PI, variant: 'male', topTint: '#f8fafc', bottomTint: '#1e293b', state: 'Idle' });
 
-    if (this.propLib?.has('library_table') && this.propLib?.has('school_chair')) {
-      const tbls = [];
-      const chrs = [];
-      for (let row = 0; row < 3; row++) {
-        for (let col = 0; col < 4; col++) {
-          const tx = -8.4 + col * 5.6, tz = -3.2 + row * 4.0;
-          tbls.push({ x: tx, y: 0, z: tz, rotY: 0, scale: 1.05 });
-          this.physics.addBox(tx, 0.4, tz, 1.15, 0.4, 0.52, 0, 'interior');
-          // Colorful student dining trays on selected tables
-          if ((row + col) % 2 === 0) {
-            this._box(0.42, 0.03, 0.30, tx - 0.4, 0.84, tz + 0.12, new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.4 }), false);
-            this._box(0.42, 0.03, 0.30, tx + 0.45, 0.84, tz - 0.14, new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.4 }), false);
-          }
-          for (const ox of [-0.62, 0.62]) {
+    // Crisp clean melamine campus cafeteria tables (zero drooping tablecloths!) + ceramic bowls & CC0 chairs!
+    const bowlMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.22 });
+    const trayOrange = new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.42 });
+    const trayBlue = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.42 });
+    const chrs = [];
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 4; col++) {
+        const tx = -8.4 + col * 5.6, tz = -3.2 + row * 4.0;
+        this._box(2.35, 0.06, 1.02, tx, 0.75, tz, tableTop, true);
+        this._box(0.08, 0.72, 0.82, tx - 0.94, 0.36, tz, steel, false);
+        this._box(0.08, 0.72, 0.82, tx + 0.94, 0.36, tz, steel, false);
+        if ((row + col) % 2 === 0) {
+          this._box(0.42, 0.025, 0.30, tx - 0.44, 0.79, tz + 0.18, trayOrange, false);
+          const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.06, 10), bowlMat);
+          b1.position.set(tx - 0.50, 0.83, tz + 0.18); this.root.add(b1);
+          this._box(0.42, 0.025, 0.30, tx + 0.46, 0.79, tz - 0.18, trayBlue, false);
+          const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.06, 10), bowlMat);
+          b2.position.set(tx + 0.50, 0.83, tz - 0.18); this.root.add(b2);
+        }
+        for (const ox of [-0.62, 0.62]) {
+          if (this.propLib?.has('school_chair')) {
             chrs.push({ x: tx + ox, y: 0, z: tz - 0.78, rotY: 0, scale: 0.98 });
             chrs.push({ x: tx + ox, y: 0, z: tz + 0.78, rotY: Math.PI, scale: 0.98 });
-          }
-        }
-      }
-      this.root.add(
-        this.propLib.createInstanced('library_table', tbls),
-        this.propLib.createInstanced('school_chair', chrs),
-      );
-    } else {
-      for (let row = 0; row < 3; row++) {
-        for (let col = 0; col < 4; col++) {
-          const tx = -8.4 + col * 5.6, tz = -3.2 + row * 4.0;
-          const sMat = new THREE.MeshStandardMaterial({ color: warmSeat[(row + col) % warmSeat.length], roughness: 0.45 });
-          this._box(2.4, 0.08, 1.0, tx, 0.76, tz, tableTop, true);
-          this._box(0.12, 0.74, 0.8, tx - 0.9, 0.37, tz, steel, false);
-          this._box(0.12, 0.74, 0.8, tx + 0.9, 0.37, tz, steel, false);
-          for (const ox of [-0.7, 0.7]) {
+          } else {
+            const sMat = new THREE.MeshStandardMaterial({ color: warmSeat[(row + col) % warmSeat.length], roughness: 0.45 });
             this._box(0.45, 0.42, 0.36, tx + ox, 0.21, tz - 0.78, sMat, false);
             this._box(0.45, 0.42, 0.36, tx + ox, 0.21, tz + 0.78, sMat, false);
           }
         }
       }
     }
+    if (chrs.length) this.root.add(this.propLib.createInstanced('school_chair', chrs));
     const diners = [
       { x: -8.4 - 0.62, z: -3.2 + 0.78, yaw: 0, variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
       { x: -2.8 + 0.62, z: -3.2 - 0.78, yaw: Math.PI, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
@@ -894,7 +968,8 @@ export class InteriorManager {
     score.position.set(0, 7.2, -11.8);
     this.root.add(score);
 
-    // Hanging NCU Championship Banners suspended from steel roof trusses!
+    // Hanging NCU Championship Banners suspended cleanly via steel cables from ceiling trusses!
+    const cableMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.8, roughness: 0.3 });
     const banners = [
       { txt: 'CUBA 江西冠军', bg: '#7f1d1d', x: -10.5 },
       { txt: '前湖杯男篮冠军', bg: '#1e3a8a', x: -3.5 },
@@ -903,28 +978,46 @@ export class InteriorManager {
     ];
     for (const b of banners) {
       const bm = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.75, 2.75),
+        new THREE.PlaneGeometry(1.75, 2.55),
         new THREE.MeshBasicMaterial({ map: makeSignTexture(b.txt, { bg: b.bg, fg: '#fde68a', border: '#f59e0b', w: 256, h: 384, fontSize: 32, sub: 'NANCHANG UNIV', shadow: false }), side: THREE.DoubleSide }),
       );
-      bm.position.set(b.x, 8.6, -5.6);
+      bm.position.set(b.x, 7.45, -5.6);
       this.root.add(bm);
+      // Top steel cross-bar + twin vertical steel suspension wires up to truss at y=10.2!
+      this._box(1.9, 0.06, 0.06, b.x, 8.75, -5.6, cableMat, false);
+      this._box(0.03, 1.5, 0.03, b.x - 0.78, 9.5, -5.6, cableMat, false);
+      this._box(0.03, 1.5, 0.03, b.x + 0.78, 9.5, -5.6, cableMat, false);
     }
 
-    // Steel Basketball Ball Rack stocked with orange basketballs + Courtside Team Bench!
-    const ballMat = new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.62 });
-    const ballGeo = new THREE.SphereGeometry(0.14, 12, 10);
-    this._box(1.5, 0.96, 0.48, -10.2, 0.48, 8.6, poleMat, true);
+    // Open-Frame Tubular Steel Basketball Rack holding 6 seam-textured basketballs + Legged Courtside Team Bench!
+    const ballMat = new THREE.MeshStandardMaterial({ map: this._getBasketballTex(), roughness: 0.56 });
+    const ballGeo = new THREE.SphereGeometry(0.145, 14, 12);
+    const rx = -10.2, rz = 8.6;
+    for (const dx of [-0.82, 0.82]) for (const dz of [-0.22, 0.22]) {
+      this._box(0.045, 1.02, 0.045, rx + dx, 0.51, rz + dz, poleMat, false);
+    }
+    for (const ry of [0.36, 0.84]) for (const dz of [-0.16, 0.16]) {
+      this._box(1.68, 0.04, 0.04, rx, ry, rz + dz, poleMat, false);
+    }
+    this.physics.addBox(rx, 0.52, rz, 0.86, 0.52, 0.28, 0, 'interior');
     for (let bi = 0; bi < 6; bi++) {
       const bMesh = new THREE.Mesh(ballGeo, ballMat);
-      bMesh.position.set(-10.75 + (bi % 3) * 0.55, bi < 3 ? 0.45 : 1.06, 8.6);
+      bMesh.position.set(rx - 0.52 + (bi % 3) * 0.52, bi < 3 ? 0.50 : 0.98, rz);
+      bMesh.rotation.set(bi * 0.7, bi * 1.1, 0);
       this.root.add(bMesh);
     }
-    this._box(4.8, 0.46, 0.55, 8.2, 0.23, 8.8, new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.45 }), true);
+    // Slatted wooden courtside bench with steel legs & backrest
+    const benchWood = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.45 });
+    this._box(4.8, 0.06, 0.48, 8.2, 0.45, 8.85, benchWood, true);
+    this._box(4.8, 0.36, 0.06, 8.2, 0.74, 9.08, benchWood, false);
+    for (const lx of [6.1, 8.2, 10.3]) {
+      this._box(0.08, 0.44, 0.42, lx, 0.22, 8.85, poleMat, false);
+    }
 
-    // 3 Sporty Campus Students on court & courtside!
+    // 3 Sporty Campus Students on court & cleanly seated on courtside bench!
     this._spawnInteriorNpc({ x: -3.8, z: -0.8, yaw: -1.1, variant: 'male', topTint: '#dc2626', bottomTint: '#0f172a', state: 'Idle' });
     this._spawnInteriorNpc({ x: -1.8, z: -1.4, yaw: 1.8, variant: 'male', topTint: '#f8fafc', bottomTint: '#1e3a8a', state: 'Idle' });
-    this._spawnInteriorNpc({ x: 8.2, z: 8.5, yaw: 0, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', state: 'Sit' });
+    this._spawnInteriorNpc({ x: 8.2, z: 8.82, yaw: 0, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', state: 'Sit' });
 
     for (let x = -14; x <= 14; x += 5.6) this._box(0.35, 0.55, 24, x, 10.2, 0, trussMat, false);
   }
@@ -936,15 +1029,27 @@ export class InteriorManager {
     const ceilMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.9 });
     const wood = new THREE.MeshStandardMaterial({ map: this.textures.woodFloor, color: '#8f5a32', roughness: 0.58 });
     const steel = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.72, roughness: 0.28 });
-    const glass = new THREE.MeshStandardMaterial({ color: '#dbeafe', transparent: true, opacity: 0.45, roughness: 0.08 });
+    const darkMetal = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.55, roughness: 0.35 });
+    const glass = new THREE.MeshStandardMaterial({ color: '#dbeafe', transparent: true, opacity: 0.32, roughness: 0.08 });
+    const flapGlass = new THREE.MeshStandardMaterial({ color: '#38bdf8', transparent: true, opacity: 0.42, roughness: 0.12 });
 
     this._addRoomShell(22, 3.85, 10, floorMat, wallMat, ceilMat);
     this._addExitDoor(-10.8, 2.5, Math.PI / 2);
 
-    // Duty office window + LIVE Dorm Auntie (宿管阿姨) inside behind glass!
-    this._box(4.2, 1.1, 2.4, -7.2, 0.55, -3.2, wood, true);
-    this._box(4.2, 1.5, 0.1, -7.2, 1.85, -2.05, glass, false);
-    this._spawnInteriorNpc({ x: -7.2, z: -3.2, yaw: Math.PI, variant: 'female', topTint: '#b91c1c', bottomTint: '#1e293b', state: 'Idle' });
+    // Duty office framed window + sleek 0.72m reception counter + LIVE Dorm Auntie standing cleanly BEHIND counter (zero clipping!)
+    this._box(4.2, 1.02, 0.72, -7.2, 0.51, -2.32, wood, true);
+    this._box(4.36, 0.08, 0.86, -7.2, 1.04, -2.30, new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.35 }), false);
+    // Side partition walls enclosing duty office cleanly
+    this._box(0.18, 3.85, 2.8, -9.3, 1.925, -3.5, wallMat, true);
+    this._box(0.18, 3.85, 2.8, -5.1, 1.925, -3.5, wallMat, true);
+    // Framed duty glass pane with dark aluminum frame & open center service pass-through gap!
+    this._box(4.2, 0.10, 0.12, -7.2, 2.66, -2.05, darkMetal, false);
+    this._box(1.55, 1.56, 0.06, -8.52, 1.84, -2.05, glass, false);
+    this._box(1.55, 1.56, 0.06, -5.88, 1.84, -2.05, glass, false);
+    this._box(1.10, 0.78, 0.06, -7.2, 2.23, -2.05, glass, false);
+    this._box(0.07, 1.58, 0.10, -7.75, 1.84, -2.05, darkMetal, false);
+    this._box(0.07, 1.58, 0.10, -6.65, 1.84, -2.05, darkMetal, false);
+    this._spawnInteriorNpc({ x: -7.2, z: -3.38, yaw: Math.PI, variant: 'female', topTint: '#b91c1c', bottomTint: '#1e293b', state: 'Idle' });
     const dutySign = new THREE.Mesh(
       new THREE.PlaneGeometry(2.6, 0.58),
       new THREE.MeshBasicMaterial({ map: makeSignTexture('宿管值班室', { bg: '#7f1d1d', fg: '#fef3c7', border: '#f59e0b', w: 384, h: 96, fontSize: 38, shadow: false }) }),
@@ -952,13 +1057,17 @@ export class InteriorManager {
     dutySign.position.set(-7.2, 3.05, -1.98);
     this.root.add(dutySign);
 
-    // Facial-recognition Entry Turnstiles (人脸识别门禁) near dorm lobby entrance (clear of spawn [-4.6, 1.4]!)
+    // Paired Facial-Recognition Entry Turnstiles (人脸识别门禁) with stainless mounting pole & acrylic wing flaps!
     const faceGreen = new THREE.MeshStandardMaterial({ color: '#22c55e', emissive: '#22c55e', emissiveIntensity: 0.85 });
-    for (const gz of [0.9, 4.1]) {
-      this._box(1.15, 0.95, 0.24, -8.3, 0.475, gz, steel, true);
-      this._box(0.08, 0.26, 0.18, -8.82, 1.24, gz, new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.3 }), false);
+    for (const gz of [0.85, 4.15]) {
+      this._box(1.18, 0.95, 0.24, -8.3, 0.475, gz, steel, true);
+      // Stainless neck post connecting pedestal top (y=0.95) directly into scanner terminal (zero floating gap!)
+      this._box(0.06, 0.24, 0.06, -8.82, 1.05, gz, steel, false);
+      this._box(0.08, 0.26, 0.18, -8.82, 1.24, gz, darkMetal, false);
       this._box(0.02, 0.18, 0.14, -8.87, 1.24, gz, faceGreen, false);
     }
+    this._box(0.04, 0.58, 0.85, -8.3, 0.58, 1.42, flapGlass, false);
+    this._box(0.04, 0.58, 0.85, -8.3, 0.58, 3.58, flapGlass, false);
 
     const board = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 1.3),
@@ -969,17 +1078,30 @@ export class InteriorManager {
 
     // Campus Stainless Hot-Water Dispenser (直饮水机) with glowing red/blue water indicator LEDs!
     this._box(0.62, 1.42, 0.56, -4.4, 0.71, -4.5, steel, true);
-    this._box(0.46, 0.28, 0.08, -4.4, 0.96, -4.2, new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.4 }), false);
+    this._box(0.46, 0.28, 0.08, -4.4, 0.96, -4.2, darkMetal, false);
     this._box(0.08, 0.05, 0.04, -4.52, 1.22, -4.21, new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 0.9 }), false);
     this._box(0.08, 0.05, 0.04, -4.28, 1.22, -4.21, new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 0.9 }), false);
     this._addPottedPlant(-9.4, -3.8, 1.0);
 
-    // Parcel Pickup Shelf (快递暂存架) with stacked cardboard packages along south wall
+    // Open 3-Tier Steel Parcel Pickup Rack (快递暂存架) loaded with taped cardboard packages & white shipping labels!
     const parcelMat = new THREE.MeshStandardMaterial({ color: '#c49a6c', roughness: 0.88 });
-    this._box(2.2, 1.45, 0.55, -3.2, 0.725, 4.45, steel, true);
-    this._box(0.38, 0.28, 0.34, -3.7, 0.98, 4.45, parcelMat, false);
-    this._box(0.44, 0.32, 0.36, -3.1, 1.0, 4.45, parcelMat, false);
-    this._box(0.34, 0.24, 0.30, -2.55, 1.56, 4.45, parcelMat, false);
+    const labelMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.6 });
+    const px0 = -3.2, pz0 = 4.42;
+    for (const dx of [-1.06, 1.06]) for (const dz of [-0.25, 0.25]) {
+      this._box(0.05, 1.56, 0.05, px0 + dx, 0.78, pz0 + dz, steel, false);
+    }
+    for (const sy of [0.22, 0.78, 1.34]) {
+      this._box(2.16, 0.04, 0.54, px0, sy, pz0, steel, false);
+    }
+    this.physics.addBox(px0, 0.78, pz0, 1.1, 0.78, 0.30, 0, 'interior');
+    for (const [ox, sy, bw, bh, bd] of [
+      [-0.65, 0.24, 0.42, 0.32, 0.36], [0.05, 0.24, 0.48, 0.28, 0.34], [0.68, 0.24, 0.36, 0.34, 0.32],
+      [-0.48, 0.80, 0.44, 0.30, 0.34], [0.28, 0.80, 0.38, 0.26, 0.32],
+      [-0.18, 1.36, 0.36, 0.24, 0.30], [0.46, 1.36, 0.42, 0.26, 0.34],
+    ]) {
+      this._box(bw, bh, bd, px0 + ox, sy + bh * 0.5, pz0, parcelMat, false);
+      this._box(bw * 0.42, 0.01, bd * 0.36, px0 + ox, sy + bh + 0.008, pz0 - 0.04, labelMat, false);
+    }
 
     // Resident student chatting in corridor
     this._spawnInteriorNpc({ x: 2.2, z: -0.7, yaw: 1.55, variant: 'male', topTint: '#93c5fd', bottomTint: '#334155', state: 'Idle', propMode: 'phone_walk', lookDown: true });

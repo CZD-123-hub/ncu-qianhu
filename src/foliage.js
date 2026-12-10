@@ -509,6 +509,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     uTime: { value: 0 },
     uSunDir: { value: new THREE.Vector3(0.55, 0.68, 0.48).normalize() },
     uSunColor: { value: new THREE.Color('#fff4e0') },
+    uAutumnMix: { value: 0 },
+    uSpringMix: { value: 0 },
   };
 
   const roadSegs = [];
@@ -706,11 +708,13 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       metalness: 0.0,
       envMapIntensity: 0.16,
     });
-    mat.customProgramCacheKey = () => `foliageWind_${species}`;
+    mat.customProgramCacheKey = () => `foliageWind_${species}_v24`;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = foliageUniforms.uTime;
       shader.uniforms.uSunDir = foliageUniforms.uSunDir;
       shader.uniforms.uSunColor = foliageUniforms.uSunColor;
+      shader.uniforms.uAutumnMix = foliageUniforms.uAutumnMix;
+      shader.uniforms.uSpringMix = foliageUniforms.uSpringMix;
 
       const swayExpr = isWillow
         ? `float drape = 1.0 - smoothstep(1.5, 5.6, position.y);
@@ -749,12 +753,24 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         ? `#include <normal_fragment_maps>
           normal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.72));`
         : '#include <normal_fragment_maps>';
+      const autumnCol =
+        species === 'ginkgo' ? 'vec3(1.05, 0.80, 0.14)' :
+        species === 'metasequoia' ? 'vec3(0.90, 0.34, 0.11)' :
+        species === 'willow' ? 'vec3(0.88, 0.74, 0.22)' :
+        'vec3(0.82, 0.64, 0.18)';
+      const autumnAmt =
+        species === 'ginkgo' ? '0.92' :
+        species === 'metasequoia' ? '0.90' :
+        species === 'willow' ? '0.78' :
+        '0.62';
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
           `#include <common>
           uniform vec3 uSunDir;
           uniform vec3 uSunColor;
+          uniform float uAutumnMix;
+          uniform float uSpringMix;
           varying vec3 vLeafWorldPos;
           varying float vLeafHeight;`,
         )
@@ -763,6 +779,14 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           '#include <map_fragment>',
           `#include <map_fragment>
           float crownDepthAO = mix(0.68, 1.02, smoothstep(2.4, 6.8, vLeafHeight));
+          if (uAutumnMix > 0.01) {
+            float luma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            float patchVar = 0.78 + 0.42 * sin(vLeafWorldPos.x * 0.09 + vLeafWorldPos.z * 0.07);
+            vec3 autTone = ${autumnCol} * (0.44 + luma * 1.85) * patchVar;
+            diffuseColor.rgb = mix(diffuseColor.rgb, autTone, uAutumnMix * ${autumnAmt});
+          } else if (uSpringMix > 0.01) {
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, 1.24, 0.82) + vec3(0.03, 0.07, 0.01), uSpringMix * 0.68);
+          }
           diffuseColor.rgb *= crownDepthAO;`,
         )
         .replace(
@@ -1016,15 +1040,17 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     group.add(aoInst);
   }
 
-  // Live 4-Season botanical foliage palette switcher (v24 #10!)
+  // Live 4-Season botanical foliage palette switcher (v24 #10 — vibrant radiant Golden Autumn & tender Spring!)
   const seasonTints = {
-    spring: { camphor: '#b8f09c', willow: '#cff584', ginkgo: '#c2ed88', metasequoia: '#a8e288', impostor: '#cde8b0' },
+    spring: { camphor: '#c6f4a8', willow: '#d8f896', ginkgo: '#cbf096', metasequoia: '#b4e698', impostor: '#d4ecb8' },
     summer: { camphor: '#ffffff', willow: '#ffffff', ginkgo: '#ffffff', metasequoia: '#ffffff', impostor: '#ffffff' },
-    autumn: { camphor: '#b8a55d', willow: '#d9be52', ginkgo: '#ffcf38', metasequoia: '#d85f30', impostor: '#d4a65a' },
+    autumn: { camphor: '#ffe4a8', willow: '#ffe088', ginkgo: '#ffdf66', metasequoia: '#f29064', impostor: '#e8bd68' },
     winter: { camphor: '#8ea086', willow: '#a49c7c', ginkgo: '#b8a67c', metasequoia: '#8e6246', impostor: '#8f9b8c' },
   };
   const setSeason = (season) => {
     const pal = seasonTints[season] || seasonTints.summer;
+    foliageUniforms.uAutumnMix.value = season === 'autumn' ? 1.0 : 0.0;
+    foliageUniforms.uSpringMix.value = season === 'spring' ? 1.0 : 0.0;
     for (const [sp, mat] of Object.entries(speciesMaterials)) {
       if (pal[sp]) mat.color.set(pal[sp]);
     }

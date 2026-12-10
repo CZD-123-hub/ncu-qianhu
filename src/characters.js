@@ -481,7 +481,7 @@ export class CharacterSystem {
         scale: s.variant === 'female' ? 0.95 : 0.98,
         castShadow: true,
         propMode: s.propMode,
-        umbrellaColor: s.mode === 'Idle' ? '#334155' : null,
+        umbrellaColor: s.mode === 'Idle' ? '#334155' : '#1d4ed8',
       });
       if (!inst) continue;
       const y = s.mode === 'Sit' ? terrain.getWalkHeight(s.x, s.z) : groundY(s.x, s.z);
@@ -555,7 +555,7 @@ export class CharacterSystem {
       const baseX = a[0] + (b[0] - a[0]) * t;
       const baseZ = a[1] + (b[1] - a[1]) * t;
       const d2 = (baseX - playerPos.x) ** 2 + (baseZ - playerPos.z) ** 2;
-      const vis = d2 < 125 * 125;
+      const vis = d2 < 95 * 95;
       p.inst.root.visible = vis;
       if (!vis) {
         p.wx = baseX; p.wz = baseZ;

@@ -590,6 +590,9 @@ export class EnvironmentSystem {
     let hemiInt = THREE.MathUtils.lerp(0.42, 0.16, night);
     let envInt = THREE.MathUtils.lerp(0.95, 0.36, night) * (1 + dusk * 0.14);
     let bgInt = THREE.MathUtils.lerp(1.06, 0.45, night);
+    if (this.season === 'autumn' && this.weather === 'clear' && night < 0.3) {
+      sunInt *= 1.12; envInt *= 1.10; bgInt *= 1.06;
+    }
     let fogDensity = 0.00040;
     let fogNear = 240, fogFar = this.quality.viewDist;
 

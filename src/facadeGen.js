@@ -526,10 +526,10 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
     for (const c of cells.values()) {
       const mGlass = buildInst(unitGlassGeo, glassMat, c.glass, winCullDist, false);
       const mFrame = buildInst(unitFrameGeo, frameMat, c.frames, winCullDist, false);
-      const mSill = buildInst(unitSillGeo, sillMat, c.sills, detailCullDist, false);
+      const mSill = buildInst(unitSillGeo, sillMat, c.sills, Math.min(180, detailCullDist), false);
       const mBalc = buildInst(unitBalconyGeo, sillMat, c.balconies, winCullDist, true);
-      const mAc = buildInst(unitAcGeo, acMat, c.acs, Math.min(135, detailCullDist * 0.78), false);
-      const mPipe = buildInst(unitPipeGeo, acMat, c.pipes, Math.min(145, detailCullDist * 0.82), false);
+      const mAc = buildInst(unitAcGeo, acMat, c.acs, Math.min(115, detailCullDist * 0.72), false);
+      const mPipe = buildInst(unitPipeGeo, acMat, c.pipes, Math.min(115, detailCullDist * 0.74), false);
       const mAcc = buildInst(unitAccentGeo, accentMat, c.accents, winCullDist + 140, true);
       if (mGlass) group.add(mGlass);
       if (mFrame) group.add(mFrame);

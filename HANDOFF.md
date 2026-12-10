@@ -1,16 +1,36 @@
-# 工作交接文档（v21.0 阶段 3–5 里程碑：5 大地标精修 + 水杉/垂柳/远景替身/磨损路面 + 共享单车/菜鸟驿站/双骨骼台阶 IK/校园声景）
+# 工作交接文档（v24.2 十大细节深度写实里程碑：感应玻璃门 + 建筑管线/湖岸波纹 + 雨伞/飘叶/卷云 + 宿舍晾衣/丰巢/活态 NPC + 五大精细室内 + 实时四季 & 拍照 2.0）
 
 ## 1. 项目概况
 
 - **项目目录**：`C:\Users\ZDCHEN\.gemini\antigravity\scratch\ncu-qianhu`
 - **GitHub 仓库**：`https://github.com/CZD-123-hub/ncu-qianhu`（已接通 GitHub Actions 自动部署至 Cloudflare Pages 与 8 视角自动截图）
-- **开发路线图**：见根目录 [ROADMAP.md](./ROADMAP.md)（阶段 0–5 已全部完成上线，下一步为阶段 6：KTX2/Basis 纹理压缩与移动端低画质进一步减 DC）
-- **线上永久公网地址（Cloudflare Pages）**：`https://ncu-qianhu.pages.dev/`（推到 `main` 自动上线，推到非 `main` 分支自动生成 `https://<branch>.ncu-qianhu.pages.dev` 预览地址；支持 `?cam=gate_front|motto_wall|library_front|library_door|zhengqi|wisdom_eye|runxi_bridge|gym_front|dorm_zone|cainiao` 与 `?debug=1`）。
-- **核心性能与实测指标（0 控制台/着色器/网络报错，50/50 HTTP 200）**：
-  - 桌面均衡档（`medium`）：正校门 **342 DC / 70.3 万面**、图书馆门口 **261 DC / 71.6 万面**、智慧之眼 **183 DC / 59.5 万面**、润溪湖 **155 DC / 67.2 万面**、综合体育馆 **166 DC / 27.9 万面**、西区菜鸟驿站 **184 DC / 89.7 万面**（全部满足桌面端 `DC ≤ 350 / 面数 ≤ 100 万` 预算）；
-  - 移动端省电档（`quality=low`）：图书馆全景三角面由 90.3 万骤降至 **41.8 万面**，Draw Call 降至 **267**（后续阶段 6 可通过 KTX2 与地标跨材质合批进一步压向 150 DC）。
+- **开发路线图**：见根目录 [ROADMAP.md](./ROADMAP.md)（阶段 0–5 与 v22–v24 十大细节深度升级已全部完成上线，下一步为阶段 6：KTX2/Basis 纹理压缩）
+- **线上永久公网地址（Cloudflare Pages）**：`https://ncu-qianhu.pages.dev/`（推到 `main` 自动上线，推到非 `main` 分支自动生成 `https://<branch>.ncu-qianhu.pages.dev` 预览地址；支持 `?cam=...`、`?weather=clear|after_rain|overcast|rain|fog`、`?season=spring|summer|autumn|winter`、`?interior=library|classroom|canteen|gym|dorm` 与 `?debug=1`）。
+- **核心性能与实测指标（全部 12 个室外/天气/四季/室内视角 0 控制台/着色器报错、0 网络请求失败）**：
+  - 桌面均衡档（`medium`）：正校门 **≤ 350 DC / 72.2 万面**、图书馆门口 **274 DC / 72.6 万面**、图书馆深秋含水面反射 **349 DC / 139 万面**（反射 Pass 跳过微件并限 205m 视距，较优化前降载约 50%）、宿舍区 **246–269 DC / 94 万面**、润溪湖 **164–252 DC / 67–81 万面**、体育馆 **289 DC / 62 万面**；五大室内场景 **46–235 DC / 2.7–43.6 万面**；
+  - 移动端省电档（`quality=low`）：图书馆全景三角面 **41.8 万面**，单文件始终 `< 25 MB`。
 
-### 本轮 v19.0–v21.0（阶段 3 + 阶段 4 + 阶段 5 连贯交付）核心升级亮点
+### 本轮 v22.0 – v24.2（十大校园细节深度写实升级）核心交付亮点
+- **v22.0（第 1–5 项：材质微细节、水际与气候互动 — [src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/facadeGen.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/facadeGen.js)、[src/photoRealShader.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/photoRealShader.js)、[src/propLibrary.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/propLibrary.js)、[src/water.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/water.js)、[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)、[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)、[src/audio.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/audio.js)）**：
+  - **#1 1024px 高清 3D 视差大堂 + 靠近自动感应推拉门**：为 5 大门厅烘焙 1024×512 高清室内背墙贴图（图书馆满架彩脊书墙/书法牌匾/服务台电脑、教学楼展廊、食堂灯箱、体育馆计分板、宿舍值班室），并在门厅实装双扇玻璃移门与红→绿红外感应灯，步行靠近 `6.8m` 内丝滑向两侧滑开；
+  - **#2 建筑 MEP 管线与墙脚污渍**：为全校建筑外立面补齐空调保温铜管、拐角竖向 PVC 雨水落水管与排水弯头，深化建筑 0–0.42m 墙脚溅水暗渍与微青苔过渡；
+  - **#3 润溪湖水际细节**：湖岸石注入世界空间 `y < 0.44m` 浸水变深提亮着色器（0 额外 DC），新增 1-DC 栈道木桩与岸石周圈动态白色水沫波纹及浅水微焦散；
+  - **#4 雨天师生雨伞 + 踩水花**：全校步行与长椅师生在 `rain` 天气自动撑起彩色雨伞；主角在雨天/雨后石砖与柏油路面行走时脚下溅起水花粒子并触发真实踩水音效；
+  - **#5 空气飘落树叶/光尘 + 高空卷云 + 夜间楼顶发光字**：新增 1-DC 随四季变色的飘落银杏/樱花瓣与光尘微粒、与地面云影同步漂移的高空卷云层，以及智慧之眼/修贤园/白帆体育馆夜间发光楼顶招牌。
+- **v23.0（第 6–8 项：高校烟火气与活态校园人群 — [src/campusLife.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/campusLife.js)、[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)）**：
+  - **#6 宿舍阳台风吹晾衣与盆栽**：修贤园 1–5 层阳台新增 1-DC 随风摇曳的 T 恤/卫衣/床单晾衣与 1-DC 彩色盆栽脸盆；
+  - **#7 高频中国高校街头微细节**：新增修贤园与教学区 2 座「丰巢 HiveBox 24 小时智能快递柜」、8 处路口「限速 20 / 禁鸣」圆形交通标志、高对比度红色「消防通道 · 禁止停车」地面喷漆、润溪湖栈道「水深危险 · 请勿戏水」警示牌，以及体育馆西侧带标准白线与油漆区的室外篮球场 + 4 张绿色钢制室外乒乓球台；
+  - **#8 非机器人化活态师生 NPC**：新增戴鸭舌帽学生、低头看发光手机走路学生、白帆体育场 400m 跑道 4 名慢跑学生、菜鸟驿站附近抱纸箱学生、校训墙与正校门举手机合影双人组、以及长椅打开笔记本自习的学生。
+- **v24.0 – v24.2（第 9–10 项：五大精细室内、四季切换与拍照 2.0 — [src/interiors.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/interiors.js)、[src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)、[src/terrain.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/terrain.js)、[src/ui.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/ui.js)、[index.html](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/index.html)、[src/style.css](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/style.css)、[src/main.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/main.js)、[src/water.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/water.js)）**：
+  - **#9 五大可进室内精细化重制**：全室内新增墙脚柔和 AO 阴影条、窗下地面暖阳光斑、双扇铝框玻璃推手出口门与实时动画室内人物，进入室内自动隐藏空白室外小地图：
+    - 图书馆：高清彩脊书墙、实例化台灯/书本、橡木自习桌、自助借还书机、双通道亚克力翼门闸机、前台馆员 + 4 名自习学生；
+    - 智慧之眼教室：手写高数/线代粉笔黑板 + 粉笔槽、发光投影幕布课件、带表盘指针挂钟、吸音木格栅吊顶、讲台教师 + 5 名听课学生；
+    - 学生食堂：10 盆彩菜保温菜盆、1-DC 袅袅上升热气动画、含实价菜牌、餐具自取柜与洗手池、亮洁餐桌与米饭碗托盘、2 名打菜师傅 + 4 名用餐学生；
+    - 综合体育馆：高光清漆枫木地板、4 面钢索悬吊南大冠军旗帜、开放式双层钢管篮球架配 6 颗纹路篮球、带钢腿场边长凳与 3 名运动学生；
+    - 学生宿舍大厅：宿管阿姨于玻璃窗后值班台执勤（零穿模）、带不锈钢立柱与亚克力翼门的人脸识别门禁、红蓝灯直饮水机、开放三层快递暂存架与走廊学生；
+  - **#10 全校实时四季切换 & 拍照模式 2.0**：天气面板与 URL `?season=` 支持一键切换「🌸 春樱 / 🌿 盛夏 / 🍂 深秋金杏 / ❄️ 暖冬」，同步驱动香樟/银杏/水杉/垂柳着色器、远景替身、3D 草坪、地形草皮与飘落花叶；拍照模式 2.0 升级九宫格三分构图线（`📐 构图线`）、等效焦距（`mm`）与曝光滑块、6 款胶片滤镜（原色/日系/富士胶片/暖调/深秋电影/黑白），以及可选「拍立得/徕卡白边 EXIF 相框」或「极简底栏」水印导出。
+
+### v19.0–v21.0（阶段 3 + 阶段 4 + 阶段 5 连贯交付）核心升级亮点
 - **阶段 3（v19.0：5 大核心地标逐栋对照实拍精修 — [src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/aoBaker.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/aoBaker.js)）**：
   - **3D 视差室内大堂玻璃门厅（`makeLobbyParallaxGlassMaterial`）**：淘汰平板深蓝假镜门，为前湖图书馆（4 跨宽廊大堂）、智慧之眼（3 跨教学大厅）、体育馆、食堂与修贤园门厅换装带天花 LED 灯带、大理石地面、服务台/书架/闸机绿灯纵深的 3D 室内视差玻璃、红外感应器、门口地垫与对称不锈钢台阶扶手，同时图书馆增设世纪广场双校旗杆、入馆须知导视牌与划线自行车停放区；
   - **正校门 & 校训墙细节增强**：合成对齐 128px 干挂石材网格的 1024px 凹缝法线贴图（`whiteGateStoneNorm`）与强化檐口雨痕/柱脚风化，细化红白反光道闸杆、蓝顶车牌识别柱、减速带与右侧玻璃「保卫处·一号门执勤岗亭」，校训墙台阶微倒角并加设石质校训释义碑；

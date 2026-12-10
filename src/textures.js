@@ -411,6 +411,8 @@ export function makeLobbyParallaxGlassMaterial(env, {
         `#include <map_fragment>
         vec2 bayUv = vec2(fract(vLobUv.x * uBaysX), vLobUv.y);
         float mX = smoothstep(0.014, 0.026, bayUv.x) * smoothstep(0.014, 0.026, 1.0 - bayUv.x);
+        float centerDoorClear = smoothstep(0.11, 0.14, abs(vLobUv.x - 0.5));
+        mX = mix(1.0, mX, centerDoorClear);
         float transomBar = 1.0 - smoothstep(0.016, 0.0, abs(vLobUv.y - 0.80));
         float kickPlate = smoothstep(0.04, 0.055, vLobUv.y);
         float paneMask = mX * transomBar * kickPlate;

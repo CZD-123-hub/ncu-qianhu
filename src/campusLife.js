@@ -720,6 +720,8 @@ function _buildCampusLifeStructures(root, terrain, textures, env, physics) {
     const cloth = new THREE.Mesh(clothGeo, clothMat);
     cloth.position.set(0, 3.68, 0);
     cloth.userData.noBatch = true;
+    cloth.userData.cullDist = 180;
+    cloth.userData.cullCenter = [b.x, b.z];
     g.add(cloth);
     root.add(g);
     bannerAnimList.push({ geo: clothGeo, base: basePos, phase: b.x * 0.13 });
@@ -732,6 +734,9 @@ function _buildCampusLifeStructures(root, terrain, textures, env, physics) {
     const g = new THREE.Group();
     g.position.set(px, py, pz);
     g.rotation.y = Math.PI / 2;
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = 260;
+    g.userData.cullCenter = [px, pz];
 
     // Paved raised concrete courtyard apron pad cleanly above surrounding lawn (zero grass bleed!)
     const apronMat = new THREE.MeshStandardMaterial({
@@ -813,6 +818,9 @@ function _buildCampusLifeStructures(root, terrain, textures, env, physics) {
     const kg = new THREE.Group();
     kg.position.set(kx, ky, kz);
     kg.rotation.y = krot;
+    kg.userData.batchBoundary = true;
+    kg.userData.cullDist = 220;
+    kg.userData.cullCenter = [kx, kz];
     for (const sx of [-1.45, 1.45]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.25, 0.10), steelMat);
       post.position.set(sx, 1.12, -0.35); post.castShadow = true;
@@ -1002,6 +1010,9 @@ function _buildDormLaundryAndStreetMicroProps(root, terrain, textures, physics, 
     const lg = new THREE.Group();
     lg.position.set(lx, ly, lz);
     lg.rotation.y = lrot;
+    lg.userData.batchBoundary = true;
+    lg.userData.cullDist = 220;
+    lg.userData.cullCenter = [lx, lz];
     const cab = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.25, 0.68), lockerBodyMat);
     cab.position.set(0, 1.125, 0); cab.castShadow = true; cab.receiveShadow = true;
     const roof = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.14, 1.15), lockerBodyMat);
@@ -1055,23 +1066,28 @@ function _buildDormLaundryAndStreetMicroProps(root, terrain, textures, physics, 
     root.add(pole, disc);
   }
 
-  // 4. Red Painted Ground Stencils ("消防通道 禁止停车") — 1 single InstancedMesh DC!
+  // 4. Red Painted Ground Stencils ("消防通道 · 禁止停车") — crisp high-contrast traffic red!
   if (!isLow) {
     const fc = document.createElement('canvas');
     fc.width = 512; fc.height = 192;
     const fctx = fc.getContext('2d');
     fctx.clearRect(0, 0, 512, 192);
-    fctx.strokeStyle = 'rgba(215, 38, 38, 0.76)';
-    fctx.lineWidth = 10;
+    fctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
+    fctx.fillRect(10, 10, 492, 172);
+    fctx.strokeStyle = 'rgba(220, 38, 38, 0.96)';
+    fctx.lineWidth = 14;
     fctx.strokeRect(10, 10, 492, 172);
-    fctx.fillStyle = 'rgba(215, 38, 38, 0.78)';
     fctx.font = '900 54px "Microsoft YaHei", sans-serif';
     fctx.textAlign = 'center'; fctx.textBaseline = 'middle';
+    fctx.lineWidth = 6;
+    fctx.strokeStyle = 'rgba(255, 250, 240, 0.88)';
+    fctx.strokeText('消防通道 · 禁止停车', 256, 98);
+    fctx.fillStyle = '#dc2626';
     fctx.fillText('消防通道 · 禁止停车', 256, 98);
     const fireTex = new THREE.CanvasTexture(fc);
     fireTex.colorSpace = THREE.SRGBColorSpace;
     const fireMat = new THREE.MeshStandardMaterial({
-      map: fireTex, transparent: true, roughness: 0.88, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5,
+      map: fireTex, transparent: true, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6,
     });
     const fireSpots = [
       [-94, -236.5, 0],
@@ -1079,12 +1095,12 @@ function _buildDormLaundryAndStreetMicroProps(root, terrain, textures, physics, 
       [-446, -248.0, Math.PI / 2],
       [984, -482.0, 0],
     ];
-    const fireGeo = new THREE.PlaneGeometry(4.6, 1.65);
+    const fireGeo = new THREE.PlaneGeometry(4.8, 1.75);
     fireGeo.rotateX(-Math.PI / 2);
     const fireInst = new THREE.InstancedMesh(fireGeo, fireMat, fireSpots.length);
     fireInst.userData.noBatch = true;
     fireSpots.forEach(([fx, fz, rot], i) => {
-      dummy.position.set(fx, terrain.getWalkHeight(fx, fz) + 0.035, fz);
+      dummy.position.set(fx, terrain.getWalkHeight(fx, fz) + 0.055, fz);
       dummy.rotation.set(0, rot, 0);
       dummy.scale.setScalar(1);
       dummy.updateMatrix();
@@ -1094,57 +1110,93 @@ function _buildDormLaundryAndStreetMicroProps(root, terrain, textures, physics, 
     root.add(fireInst);
   }
 
-  // 5. Runxi Lake "水深危险 · 请勿戏水" Lakeside Safety Sign beside the wooden boardwalk
+  // 5. Runxi Lake "水深危险 · 请勿戏水" Lakeside Safety Sign facing directly toward the boardwalk visitor!
   {
     const sx = 371.6, sz = -1213.8;
     const sy = terrain.getWalkHeight(sx, sz);
     const sg = new THREE.Group();
     sg.position.set(sx, sy, sz);
-    sg.rotation.y = -0.52;
+    sg.rotation.y = 1.32;
+    sg.userData.batchBoundary = true;
+    sg.userData.cullDist = 140;
+    sg.userData.cullCenter = [sx, sz];
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.38, 0.08), lockerBodyMat);
     post.position.y = 0.69; post.castShadow = true;
+    const backPlate = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.60, 0.03), lockerBodyMat);
+    backPlate.position.set(0, 1.24, 0.045);
     const board = new THREE.Mesh(
       new THREE.PlaneGeometry(0.88, 0.56),
       new THREE.MeshStandardMaterial({
         map: makeSignTexture('水深危险 · 请勿戏水', { bg: '#facc15', fg: '#991b1b', border: '#18181b', w: 420, h: 256, fontSize: 40, sub: '润溪湖生态水域 · 爱护天鹅与水生植物', shadow: false }),
-        roughness: 0.36, side: THREE.DoubleSide,
+        roughness: 0.36,
       }),
     );
-    board.position.set(0, 1.24, 0.05);
-    sg.add(post, board);
+    board.position.set(0, 1.24, 0.065);
+    sg.add(post, backPlate, board);
     root.add(sg);
   }
 
-  // 6. Outdoor Campus Basketball Hoops & 4 Green Steel Ping-Pong Tables beside Gym/Stadium (954, -510)!
+  // 6. Outdoor Campus Basketball Court (with painted court lines!) & 4 Green Steel Ping-Pong Tables beside Gym/Stadium (954, -510)!
   {
     const cx = 954, cz = -510;
     const cy = terrain.getWalkHeight(cx, cz);
     const g = new THREE.Group();
     g.position.set(cx, cy, cz);
-    const courtMat = new THREE.MeshStandardMaterial({ color: '#276749', roughness: 0.84 });
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = 260;
+    g.userData.cullCenter = [cx, cz];
+    const courtTex = (() => {
+      const cc = document.createElement('canvas');
+      cc.width = 512; cc.height = 896;
+      const ctx = cc.getContext('2d');
+      ctx.fillStyle = '#256347';
+      ctx.fillRect(0, 0, 512, 896);
+      // Reddish-terracotta paint keys on east half (basketball lane, leaving west strip for ping-pong tables!)
+      ctx.fillStyle = '#9a3412';
+      ctx.fillRect(228, 42, 114, 152);
+      ctx.fillRect(228, 702, 114, 152);
+      // Crisp white court lines
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(138, 42, 294, 812);
+      ctx.beginPath(); ctx.moveTo(138, 448); ctx.lineTo(432, 448); ctx.stroke();
+      ctx.beginPath(); ctx.arc(285, 448, 52, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeRect(228, 42, 114, 152);
+      ctx.strokeRect(228, 702, 114, 152);
+      ctx.beginPath(); ctx.arc(285, 86, 128, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(285, 810, 128, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+      const t = new THREE.CanvasTexture(cc);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+    const courtSideMat = new THREE.MeshStandardMaterial({ color: '#1f523a', roughness: 0.86 });
+    const courtTopMat = new THREE.MeshStandardMaterial({ map: courtTex, roughness: 0.80 });
     const tableGreen = new THREE.MeshStandardMaterial({ color: '#1b5e3a', roughness: 0.45 });
     const whiteTrim = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 });
     const hoopRed = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.36, metalness: 0.35 });
     const backboardGlass = new THREE.MeshStandardMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.52, roughness: 0.08 });
 
-    // Outdoor concrete-apron sports pad
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(16, 0.16, 28), courtMat);
+    // Outdoor concrete-apron sports pad with crisp painted court markings!
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(16, 0.16, 28), courtSideMat);
     pad.position.set(0, 0.08, 0); pad.receiveShadow = true;
-    g.add(pad);
+    const courtDecal = new THREE.Mesh(new THREE.PlaneGeometry(15.9, 27.9), courtTopMat);
+    courtDecal.rotation.x = -Math.PI / 2;
+    courtDecal.position.set(0, 0.17, 0); courtDecal.receiveShadow = true;
+    g.add(pad, courtDecal);
     terrain.addFlatDeck(cx, cz, 8, 14, cy + 0.16);
 
-    // Twin outdoor basketball hoops facing each other
+    // Twin outdoor basketball hoops aligned with painted keys (x = +0.9)
     for (const side of [-1, 1]) {
       const bz = side * 12.2;
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.2, 0.18), lockerBodyMat);
-      post.position.set(0, 1.72, bz); post.castShadow = true;
+      post.position.set(0.9, 1.72, bz); post.castShadow = true;
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 1.15), lockerBodyMat);
-      arm.position.set(0, 3.18, bz - side * 0.55);
+      arm.position.set(0.9, 3.18, bz - side * 0.55);
       const board = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.08, 0.06), backboardGlass);
-      board.position.set(0, 3.35, bz - side * 1.08);
+      board.position.set(0.9, 3.35, bz - side * 1.08);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.025, 6, 14), hoopRed);
       rim.rotation.x = Math.PI / 2;
-      rim.position.set(0, 3.02, bz - side * 1.38);
+      rim.position.set(0.9, 3.02, bz - side * 1.38);
       g.add(post, arm, board, rim);
     }
 

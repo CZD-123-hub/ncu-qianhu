@@ -385,12 +385,11 @@ input[type="range"] { width: 100%; accent-color: #ef4444; }
   .mobile-controls { display: none; }
 }
 
-/* v17.0 Real-device Performance HUD (?debug=1) & 6-Landmark Benchmark (?bench=1) */
+/* v17.0 Real-device Performance HUD (?debug=1) & 6-Landmark Benchmark (?bench=1) — docked top-left so center banners & Photo filters stay 100% clear! */
 .perf-debug-hud {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
+  left: max(12px, env(safe-area-inset-left));
   z-index: 65;
   padding: 6px 11px;
   border-radius: 10px;
@@ -402,6 +401,10 @@ input[type="range"] { width: 100%; accent-color: #ef4444; }
   line-height: 1.45;
   pointer-events: none;
   white-space: nowrap;
+}
+body.in-photo-mode .perf-debug-hud { top: max(58px, calc(52px + env(safe-area-inset-top))); }
+@media (max-width: 720px), (pointer: coarse) {
+  .perf-debug-hud { top: max(92px, calc(86px + env(safe-area-inset-top))); left: max(10px, env(safe-area-inset-left)); }
 }
 .perf-row { display: flex; gap: 10px; align-items: center; }
 .perf-fps { font-weight: 700; font-size: 12px; }

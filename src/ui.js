@@ -129,7 +129,8 @@ export class UIManager {
     ctx.textAlign = 'center';
     const labelOffsets = {
       library: [-18, -14],
-      peace_plaza: [24, -14],
+      motto_wall: [-24, -18],
+      peace_plaza: [34, 18],
       main_gate: [18, 22],
       canteen: [-18, -14],
       dorm_zone: [-20, 22],
@@ -347,6 +348,7 @@ export class UIManager {
     const enterPhoto = () => {
       closeAllModals();
       this.player.photoMode = true;
+      document.body.classList.add('in-photo-mode');
       document.getElementById('hud').classList.add('hidden');
       document.getElementById('photo-ui').classList.remove('hidden');
       const mmEl = document.getElementById('fov-mm');
@@ -355,6 +357,7 @@ export class UIManager {
     };
     const exitPhoto = () => {
       this.player.photoMode = false;
+      document.body.classList.remove('in-photo-mode');
       this.camera.fov = 55;
       this.camera.updateProjectionMatrix();
       this.photoExposure = 1.0;
@@ -635,13 +638,16 @@ export class UIManager {
     this.isInterior = Boolean(interiorId);
     const banner = document.getElementById('interior-banner');
     const guide = document.getElementById('guide-card');
+    const radar = document.querySelector('.radar-dock');
     if (interiorId) {
       document.getElementById('interior-name').textContent = INTERIORS_META[interiorId]?.name || '室内场景';
       banner.classList.remove('hidden');
       guide.classList.add('hidden');
       document.getElementById('door-prompt')?.classList.add('hidden');
+      radar?.classList.add('hidden');
     } else {
       banner.classList.add('hidden');
+      radar?.classList.remove('hidden');
     }
   }
 
