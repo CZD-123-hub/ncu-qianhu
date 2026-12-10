@@ -351,42 +351,122 @@ export class EnvironmentSystem {
     this.scene.add(this.rain);
   }
 
-  // 1-DC High-Altitude Translucent Cirrus Cloud Sheet scrolling in sync with ground cloud shadows (v22 #5!)
+  // 1-DC Curved Hemispherical Dual-Layer Volumetric Sky Cloud Dome + Optical Sun Lens Flare (v25 #1!)
   _initCloudLayer() {
-    const c = document.createElement('canvas');
-    c.width = 512; c.height = 512;
-    const ctx = c.getContext('2d');
-    ctx.clearRect(0, 0, 512, 512);
-    let s = 319421;
-    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-    for (let i = 0; i < 42; i++) {
-      const cx = rnd() * 512, cy = rnd() * 512;
-      const rx = 44 + rnd() * 86, ry = 18 + rnd() * 34;
-      const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
-      g.addColorStop(0, `rgba(255,255,255,${(0.16 + rnd() * 0.14).toFixed(3)})`);
-      g.addColorStop(0.55, `rgba(244,248,255,${(0.08 + rnd() * 0.06).toFixed(3)})`);
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(1, ry / rx);
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 3);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    this.cloudTex = tex;
-    this.cloudMat = new THREE.MeshBasicMaterial({
-      map: tex, color: '#ffffff', transparent: true, opacity: 0.42, depthWrite: false, fog: true, side: THREE.DoubleSide,
+    const makeCloudTex = (seedInit, puffs, rMin, rMax, ySquash) => {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 512);
+      let s = seedInit;
+      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      for (let i = 0; i < puffs; i++) {
+        const cx = rnd() * 512, cy = rnd() * 512;
+        const rx = rMin + rnd() * (rMax - rMin);
+        const ry = rx * ySquash;
+        for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) {
+          const px = cx + ox, py = cy + oy;
+          if (px + rx < 0 || px - rx > 512 || py + ry < 0 || py - ry > 512) continue;
+          const g = ctx.createRadialGradient(px, py, 2, px, py, rx);
+          g.addColorStop(0, `rgba(255,255,255,${(0.20 + rnd() * 0.14).toFixed(3)})`);
+          g.addColorStop(0.55, `rgba(242,247,255,${(0.09 + rnd() * 0.06).toFixed(3)})`);
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.scale(1, ySquash);
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    };
+    this.cloudTex = makeCloudTex(319421, 36, 48, 96, 0.56);
+    this.cloudTexHigh = makeCloudTex(781923, 28, 36, 78, 0.34);
+    this.cloudUniforms = {
+      uCloudLow: { value: this.cloudTex },
+      uCloudHigh: { value: this.cloudTexHigh },
+      uTime: { value: 0 },
+      uSunDir: { value: this.sunDir.clone() },
+      uSunColor: { value: this.sunColor.clone() },
+      uSkyTint: { value: new THREE.Color('#ffffff') },
+      uOpacity: { value: 0.52 },
+    };
+    this.cloudMat = new THREE.ShaderMaterial({
+      uniforms: this.cloudUniforms,
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+      side: THREE.BackSide,
+      vertexShader: /* glsl */ `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uCloudLow;
+        uniform sampler2D uCloudHigh;
+        uniform float uTime;
+        uniform vec3 uSunDir;
+        uniform vec3 uSunColor;
+        uniform vec3 uSkyTint;
+        uniform float uOpacity;
+        varying vec3 vDir;
+        void main() {
+          float elev = max(vDir.y, 0.0);
+          float horFade = smoothstep(0.04, 0.24, elev);
+          if (horFade < 0.005) discard;
+          // Project hemispherical ray onto curved dome sky plane (zero overhead stretching!)
+          vec2 domeUv = vDir.xz / (elev + 0.32);
+          float cLow = texture2D(uCloudLow, domeUv * 0.42 + vec2(uTime * 0.018, uTime * 0.009)).a;
+          float cHigh = texture2D(uCloudHigh, domeUv * 0.68 - vec2(uTime * 0.008, -uTime * 0.013)).a;
+          float dens = clamp(cLow * 0.85 + cHigh * 0.55, 0.0, 1.0);
+          float sunAlign = max(dot(normalize(vDir), normalize(uSunDir)), 0.0);
+          float silver = pow(sunAlign, 8.0) * 0.55 + pow(sunAlign, 36.0) * 0.65;
+          vec3 col = uSkyTint * mix(0.84, 1.05, cLow) + uSunColor * silver * (0.45 + dens * 0.65);
+          float alpha = dens * horFade * uOpacity;
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
     });
-    const geo = new THREE.CircleGeometry(1450, 28);
-    geo.rotateX(Math.PI / 2);
-    this.cloudMesh = new THREE.Mesh(geo, this.cloudMat);
-    this.cloudMesh.position.y = 285;
+    const domeGeo = new THREE.SphereGeometry(1480, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.46);
+    this.cloudMesh = new THREE.Mesh(domeGeo, this.cloudMat);
     this.cloudMesh.frustumCulled = false;
     this.scene.add(this.cloudMesh);
+
+    // Subtle soft optical solar lens-flare ghost ring (anamorphic horizontal streak + warm bokeh halo)
+    const fc = document.createElement('canvas');
+    fc.width = 256; fc.height = 256;
+    const fctx = fc.getContext('2d');
+    const rg = fctx.createRadialGradient(128, 128, 4, 128, 128, 120);
+    rg.addColorStop(0, 'rgba(255,248,220,0.48)');
+    rg.addColorStop(0.28, 'rgba(255,222,158,0.18)');
+    rg.addColorStop(0.62, 'rgba(180,224,255,0.08)');
+    rg.addColorStop(0.76, 'rgba(255,232,185,0.12)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    fctx.fillStyle = rg;
+    fctx.fillRect(0, 0, 256, 256);
+    // Delicate anamorphic horizontal optical streak
+    const sg = fctx.createLinearGradient(0, 128, 256, 128);
+    sg.addColorStop(0, 'rgba(255,240,200,0)');
+    sg.addColorStop(0.5, 'rgba(255,244,214,0.34)');
+    sg.addColorStop(1, 'rgba(255,240,200,0)');
+    fctx.fillStyle = sg;
+    fctx.fillRect(0, 120, 256, 16);
+    const flareTex = new THREE.CanvasTexture(fc);
+    flareTex.colorSpace = THREE.SRGBColorSpace;
+    this.lensFlareMat = new THREE.SpriteMaterial({
+      map: flareTex, color: '#fff3d6', transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+    });
+    this.lensFlare = new THREE.Sprite(this.lensFlareMat);
+    this.lensFlare.scale.set(420, 240, 1);
+    this.lensFlare.frustumCulled = false;
+    this.scene.add(this.lensFlare);
   }
 
   // 1-DC Drifting Seasonal Falling Leaves / Cherry Petals & Sunlit Golden Dust Motes (v22 #5 + #10!)
@@ -692,13 +772,26 @@ export class EnvironmentSystem {
         this.cityHorizonMat.color.copy(this.skyHorizon).lerp(new THREE.Color('#ffffff'), 0.35);
       }
     }
-    if (this.cloudMesh) {
+    if (this.cloudMesh && this.cloudUniforms) {
       this.cloudMesh.visible = !isInterior && this.weather !== 'fog';
       if (this.cloudMesh.visible) {
-        this.cloudMesh.position.set(playerPos.x, 285, playerPos.z);
-        this.cloudTex.offset.set(GROUND_ENV_UNIFORMS.uCloudTime.value * 0.22, GROUND_ENV_UNIFORMS.uCloudTime.value * 0.12);
-        this.cloudMat.opacity = (this.weather === 'clear' || this.weather === 'after_rain') ? (0.44 * (1 - this.nightFactor * 0.7)) : 0.24;
-        this.cloudMat.color.copy(this.sunColor).lerp(new THREE.Color('#ffffff'), 0.55);
+        this.cloudMesh.position.set(playerPos.x, 0, playerPos.z);
+        this.cloudUniforms.uTime.value = GROUND_ENV_UNIFORMS.uCloudTime.value;
+        this.cloudUniforms.uSunDir.value.copy(this.sunDir);
+        this.cloudUniforms.uSunColor.value.copy(this.sunColor);
+        this.cloudUniforms.uSkyTint.value.copy(this.sunColor).lerp(new THREE.Color('#f4f8ff'), 0.58).multiplyScalar(1 - this.nightFactor * 0.72);
+        this.cloudUniforms.uOpacity.value = (this.weather === 'clear' || this.weather === 'after_rain')
+          ? (0.56 * (1 - this.nightFactor * 0.65))
+          : 0.34;
+      }
+    }
+    if (this.lensFlare) {
+      const flareVis = !isInterior && (this.weather === 'clear' || this.weather === 'after_rain') && this.nightFactor < 0.35 && this.sunDir.y > 0.14;
+      this.lensFlare.visible = flareVis;
+      if (flareVis) {
+        this.lensFlare.position.copy(playerPos).addScaledVector(this.sunDir, 1180);
+        this.lensFlareMat.color.copy(this.sunColor);
+        this.lensFlareMat.opacity = THREE.MathUtils.clamp((1 - this.nightFactor * 2.8) * 0.42, 0, 0.48);
       }
     }
     if (this.ambientInst) {

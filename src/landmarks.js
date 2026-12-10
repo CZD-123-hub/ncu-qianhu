@@ -1228,7 +1228,29 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.8 }),
     );
     beacon.position.set(10, 77.5, -2);
-    libFallback.add(towerGlassHalf, towerWhiteHalf, skyCutout, skyCutoutFrameT, skyCutoutFrameB, vertSlot, towerFrameTop, towerFrameSide, libPenthouse, beacon);
+    // 21F Library Iconic Night Architectural Crown LED Contour Strips & Colonnade Uplight Washes (v25 #2!)
+    const libCrownLed = new THREE.MeshStandardMaterial({
+      color: '#fff4d6', emissive: '#ffbe62', emissiveIntensity: 0, roughness: 0.25,
+    });
+    env.registerLampMaterial(libCrownLed);
+    const crownStripT = new THREE.Mesh(new THREE.BoxGeometry(28.4, 0.36, 0.45), libCrownLed);
+    crownStripT.position.set(0, 71.2, 13.8);
+    const crownStripM = new THREE.Mesh(new THREE.BoxGeometry(44.2, 0.26, 0.42), libCrownLed);
+    crownStripM.position.set(0, 14.3, 15.25);
+    const uplightMat = new THREE.MeshBasicMaterial({
+      map: getSoftContactAoTexture(), color: '#ffca78', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+    env.registerLampPoolMaterial(uplightMat);
+    for (const ux of [-9.5, -4.2, 4.2, 9.5]) {
+      const wash = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 8.6), uplightMat);
+      wash.position.set(ux, 5.5, 23.15);
+      wash.userData.noBatch = true;
+      libFallback.add(wash);
+    }
+    const towerWash = new THREE.Mesh(new THREE.PlaneGeometry(18, 42), uplightMat);
+    towerWash.position.set(11.5, 45, 14.4);
+    towerWash.userData.noBatch = true;
+    libFallback.add(towerGlassHalf, towerWhiteHalf, skyCutout, skyCutoutFrameT, skyCutoutFrameB, vertSlot, towerFrameTop, towerFrameSide, libPenthouse, beacon, crownStripT, crownStripM, towerWash);
 
     // Signature vertical gold "图 书 馆" calligraphy down the pure-white stepped right fin (matching ref/ncu_library.jpg!)
     const vertSign = new THREE.Mesh(
@@ -1911,7 +1933,26 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     finialBase.position.y = 8.48;
     const finial = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), brushedGold);
     finial.position.y = 8.85;
-    pav.add(ringBeam, roof1, roof2, finialBase, finial);
+    // Runxi Lake Night Architectural Lighting: warm golden pavilion under-eave LED halo + water-hugging boardwalk deck lights (v25 #2!)
+    const lakeWarmLed = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffb84d', emissiveIntensity: 0, roughness: 0.25 });
+    env.registerLampMaterial(lakeWarmLed);
+    const eaveHalo = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.06, 6, 16), lakeWarmLed);
+    eaveHalo.rotation.x = Math.PI / 2;
+    eaveHalo.position.y = 4.62;
+    const deckGlowMat = new THREE.MeshBasicMaterial({
+      map: getSoftContactAoTexture(), color: '#ffbe5c', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    env.registerLampPoolMaterial(deckGlowMat);
+    for (let bx = -10; bx <= 10; bx += 5) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, 0.10), lakeWarmLed);
+      strip.position.set(bx, 0.56, 3.15);
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), deckGlowMat);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(bx, 0.48, 1.8);
+      pool.userData.noBatch = true;
+      g.add(strip, pool);
+    }
+    pav.add(ringBeam, roof1, roof2, finialBase, finial, eaveHalo);
     g.add(pav);
 
     // Sculpted arched white-stone lakeside bridge with real granite paving PBR, arch voussoir trim & carved marble balustrade panels!
@@ -2357,8 +2398,22 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     });
 
     // Recessed dark-glass lower sports hall + beveled aluminum flank bays + crisp curtain-wall mullions & louver bands (v19)
-    const bodyCore = new THREE.Mesh(createBeveledBoxGeometry(84, 11.2, 66, 0.10, { uTile: 10.0, vTile: 4.0 }), silverShell);
+    const bodyCore = new THREE.Mesh(createBeveledBoxGeometry(80, 11.2, 66, 0.10, { uTile: 10.0, vTile: 4.0 }), silverShell);
     bodyCore.position.set(0, 6.2, 0); bodyCore.castShadow = true; bodyCore.receiveShadow = true;
+    // Crisp framed glass curtain-wall bays along the West facade overlooking the outdoor basketball & ping-pong courts (v25 #3!)
+    for (const wz of [-19, 0, 19]) {
+      const wPane = new THREE.Mesh(new THREE.BoxGeometry(0.24, 6.8, 12.6), curtainGlass);
+      wPane.position.set(-40.06, 6.2, wz);
+      const wFrameT = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 12.9), silverShell);
+      wFrameT.position.set(-40.14, 9.65, wz);
+      const wFrameB = wFrameT.clone(); wFrameB.position.y = 2.75;
+      gymFallback.add(wPane, wFrameT, wFrameB);
+      for (const mz of [-6.3, -2.1, 2.1, 6.3]) {
+        const wMull = new THREE.Mesh(new THREE.BoxGeometry(0.32, 6.9, 0.18), portalFrameMat);
+        wMull.position.set(-40.16, 6.2, wz + mz);
+        gymFallback.add(wMull);
+      }
+    }
     const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(56, 9.6, 1.4), gymGlass);
     frontGlass.position.set(0, 5.8, 33.0);
     // Crisp dark-steel vertical & horizontal curtain-wall mullions framing the 56m glazed sports atrium
@@ -2385,17 +2440,17 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       gymFallback.add(ventGrille);
     }
 
-    // Monumental sweeping parabolic silver-aluminum arch barrel roof (rising dramatically to y = 23m with aerodynamic overhanging eaves!)
+    // Monumental sweeping parabolic silver-aluminum arch barrel roof (trimmed to ±44.2m for crisp separation from adjacent buildings!)
     const archShape = new THREE.Shape();
-    archShape.moveTo(-47, 10.2);
+    archShape.moveTo(-44.2, 10.2);
     for (let i = -16; i <= 16; i++) {
       const u = i / 16;
-      archShape.lineTo(u * 47, 10.2 + (1 - u * u) * 12.6);
+      archShape.lineTo(u * 44.2, 10.2 + (1 - u * u) * 12.6);
     }
-    archShape.lineTo(47, 11.8);
+    archShape.lineTo(44.2, 11.8);
     for (let i = 16; i >= -16; i--) {
       const u = i / 16;
-      archShape.lineTo(u * 47, 11.8 + (1 - u * u) * 11.4);
+      archShape.lineTo(u * 44.2, 11.8 + (1 - u * u) * 11.4);
     }
     archShape.closePath();
     const barrelGeo = new THREE.ExtrudeGeometry(archShape, { depth: 76, bevelEnabled: false });
@@ -2404,17 +2459,17 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     roofShell.castShadow = true; roofShell.receiveShadow = true;
     // Smooth mirror-reflective arch tympanum glazing (uses untextured curtainGlass + real 3D aluminum vertical mullions — ZERO UV tiling artifact!)
     const tympShape = new THREE.Shape();
-    tympShape.moveTo(-42, 10.6);
+    tympShape.moveTo(-40, 10.6);
     for (let i = -12; i <= 12; i++) {
       const u = i / 12;
-      tympShape.lineTo(u * 42, 10.6 + (1 - u * u) * 10.8);
+      tympShape.lineTo(u * 40, 10.6 + (1 - u * u) * 10.8);
     }
     tympShape.closePath();
     const tympGeo = new THREE.ShapeGeometry(tympShape);
     const tympF = new THREE.Mesh(tympGeo, curtainGlass); tympF.position.z = 33.2;
     const tympB = new THREE.Mesh(tympGeo, curtainGlass); tympB.position.z = -33.2; tympB.rotation.y = Math.PI;
     for (let mx = -36; mx <= 36; mx += 6) {
-      const u = mx / 42;
+      const u = mx / 40;
       const mh = Math.max(0.5, (1 - u * u) * 10.8);
       const mull = new THREE.Mesh(new THREE.BoxGeometry(0.28, mh, 0.42), silverShell);
       mull.position.set(mx, 10.6 + mh * 0.5, 33.4);
@@ -2425,7 +2480,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const ribPts = [];
       for (let i = -12; i <= 12; i++) {
         const u = i / 12;
-        ribPts.push(new THREE.Vector3(u * 47.4, 11.4 + (1 - u * u) * 12.1, rz));
+        ribPts.push(new THREE.Vector3(u * 44.6, 11.4 + (1 - u * u) * 12.1, rz));
       }
       const ribMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ribPts), 24, rz > 35 ? 0.56 : 0.38, 6, false), portalFrameMat);
       ribMesh.castShadow = true;

@@ -398,6 +398,15 @@ function buildTreeTemplates(species = 'camphor') {
     b.rotateY(a);
     b.translate(0, mainH - 0.85, 0);
     trunkParts.push(b.toNonIndexed());
+    // Forked upper sub-branch peeking naturally through foliage crown (v25 #1!)
+    if (!isWillow) {
+      const sb = new THREE.CylinderGeometry(0.04, 0.08, 1.85, 5);
+      sb.translate(0, 0.9, 0);
+      sb.rotateZ(-0.42);
+      sb.rotateY(a + 0.72);
+      sb.translate(Math.cos(a) * 0.65, mainH + 0.45, -Math.sin(a) * 0.65);
+      trunkParts.push(sb.toNonIndexed());
+    }
   }
   const trunkGeo = mergeGeometries(trunkParts, false);
 
@@ -455,14 +464,14 @@ function buildTreeTemplates(species = 'camphor') {
     return { trunkGeo, crownGeo: mergeGeometries(cardParts, false) };
   }
 
-  const count = 18;
+  const count = 22;
   for (let i = 0; i < count; i++) {
     const phi = Math.acos(1 - (2 * (i + 0.5)) / count);
     const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-    const rad = 2.9;
-    const cx = Math.sin(phi) * Math.cos(theta) * rad * (0.58 + (i % 3) * 0.18);
-    const cy = crownCenterY + Math.cos(phi) * 2.05;
-    const cz = Math.sin(phi) * Math.sin(theta) * rad * (0.58 + ((i + 1) % 3) * 0.18);
+    const rad = 2.95;
+    const cx = Math.sin(phi) * Math.cos(theta) * rad * (0.56 + (i % 3) * 0.18);
+    const cy = crownCenterY + Math.cos(phi) * 2.12;
+    const cz = Math.sin(phi) * Math.sin(theta) * rad * (0.56 + ((i + 1) % 3) * 0.18);
 
     const cardSize = 4.65;
     const card = new THREE.PlaneGeometry(cardSize, cardSize, 1, 1);
@@ -733,12 +742,19 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           `#include <common>
           uniform float uTime;
           varying vec3 vLeafWorldPos;
-          varying float vLeafHeight;`,
+          varying float vLeafHeight;
+          varying vec3 vSphereViewNrm;`,
         )
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
           vLeafHeight = position.y;
+          vec3 spObjNrm = normalize(vec3(position.x, (position.y - 5.6) * 1.15 + 1.45, position.z));
+          #ifdef USE_INSTANCING
+            vSphereViewNrm = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * spObjNrm);
+          #else
+            vSphereViewNrm = normalize(normalMatrix * spObjNrm);
+          #endif
           ${swayExpr}`,
         )
         .replace(
@@ -747,12 +763,14 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           vLeafWorldPos = worldPosition.xyz;`,
         );
 
-      // Inject rich vertical canopy AO + warm sunlit subsurface translucency (SSS) before AgX tone mapping
-      // For Metasequoia cross-fins, blend normal upward to eliminate backface vertical split seams!
-      const metaNormPatch = species === 'metasequoia'
+      // Inject rich vertical canopy AO + spherical normal wrap (eliminates flat cross-card shading seams!) + warm sunlit SSS
+      const normTransferPatch = species === 'metasequoia'
         ? `#include <normal_fragment_maps>
           normal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.72));`
-        : '#include <normal_fragment_maps>';
+        : (!isWillow
+          ? `#include <normal_fragment_maps>
+          normal = normalize(mix(normal, normalize(vSphereViewNrm), 0.74));`
+          : '#include <normal_fragment_maps>');
       const autumnCol =
         species === 'ginkgo' ? 'vec3(1.05, 0.80, 0.14)' :
         species === 'metasequoia' ? 'vec3(0.90, 0.34, 0.11)' :
@@ -772,9 +790,10 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           uniform float uAutumnMix;
           uniform float uSpringMix;
           varying vec3 vLeafWorldPos;
-          varying float vLeafHeight;`,
+          varying float vLeafHeight;
+          varying vec3 vSphereViewNrm;`,
         )
-        .replace('#include <normal_fragment_maps>', metaNormPatch)
+        .replace('#include <normal_fragment_maps>', normTransferPatch)
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>

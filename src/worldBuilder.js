@@ -502,6 +502,24 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
           col.rotateY(rotY); col.translate(cx, 0, cz);
           trimCell.push(col.toNonIndexed());
         }
+        // Authentic NCU College Building Name Plaque mounted cleanly above matched exact college building porticos (v25 #3!)
+        if (!isLow && spec.isExact && spec.name && cW >= 4.2) {
+          const cleanName = spec.name.replace(/(南座|北座|东座|中座|南教学翼|东翼|南翼|西翼)$/, '') || spec.name;
+          const pTex = makeSignTexture(cleanName, { bg: '#1b263b', fg: '#fde68a', border: '#d4a635', w: 512, h: 104, fontSize: 44, shadow: false });
+          const pMat = new THREE.MeshStandardMaterial({
+            map: pTex, emissive: '#f59e0b', emissiveMap: pTex, emissiveIntensity: 0, roughness: 0.38, metalness: 0.25,
+          });
+          env.registerLampMaterial(pMat);
+          const pW = Math.min(cW * 0.92, 6.8);
+          const plaque = new THREE.Mesh(new THREE.PlaneGeometry(pW, pW * 0.21), pMat);
+          const lx = 0, ly = baseY + 4.88, lz = d / 2 + 3.16;
+          const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+          plaque.position.set(cx + lx * cosR + lz * sinR, ly, cz - lx * sinR + lz * cosR);
+          plaque.rotation.y = rotY;
+          plaque.userData.cullDist = 165;
+          plaque.userData.cullCenter = [plaque.position.x, plaque.position.z];
+          root.add(plaque);
+        }
       }
 
       // Authentic Nanchang University Qianhu Campus modern flat architectural roofs + rooftop mechanical penthouses (matching real campus photos!)

@@ -187,6 +187,7 @@ export function resolveBuildingSpec(b, cx, cz, w, d, kind) {
 
   return {
     name: ov?.name || '',
+    isExact: Boolean(ov && !ov.radius),
     style,
     floors,
     floorH,
@@ -469,6 +470,27 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
       polygonOffset: true,
       polygonOffsetFactor: -1,
     });
+    // Per-room deterministic night lighting & curtain silhouette variation (35% dark, 40% warm desk lamp, 25% cool study light — v25 #2!)
+    glassMat.customProgramCacheKey = () => 'facadeNightRoomsV25';
+    glassMat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWinWPos;\nvarying vec2 vWinUv;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWinUv = uv;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWinWPos = worldPosition.xyz;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWinWPos;\nvarying vec2 vWinUv;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          vec3 cellId = floor(vWinWPos * vec3(0.28, 0.30, 0.28));
+          float rHash = fract(sin(dot(cellId, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+          float litMask = step(0.36, rHash);
+          float isCool = step(0.76, rHash);
+          vec3 roomCol = mix(vec3(1.15, 0.86, 0.50), vec3(0.84, 0.96, 1.18), isCool);
+          float curtain = mix(0.68, 1.18, smoothstep(0.15, 0.85, vWinUv.y)) * (0.78 + 0.22 * step(0.14, abs(vWinUv.x - 0.5)));
+          totalEmissiveRadiance *= roomCol * litMask * curtain * (0.65 + rHash * 0.55);`,
+        );
+    };
     env?.registerBuildingMaterial(glassMat);
 
     const frameMat = new THREE.MeshStandardMaterial({

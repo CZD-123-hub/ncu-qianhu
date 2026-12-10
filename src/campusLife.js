@@ -20,7 +20,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
   _buildBusStopsAndWayfinding(root, terrain, textures, propLib);
   _buildCampusBikesAndScooters(root, terrain, physics, quality);
   const bannerAnim = _buildCampusLifeStructures(root, terrain, textures, env, physics);
-  const laundryAnim = _buildDormLaundryAndStreetMicroProps(root, terrain, textures, physics, quality);
+  const laundryAnim = _buildDormLaundryAndStreetMicroProps(root, terrain, textures, env, physics, quality);
   const wildlife = _buildSwansAndBirds(root);
   _buildFlowerbeds(root, terrain, textures, propLib);
 
@@ -755,12 +755,12 @@ function _buildCampusLifeStructures(root, terrain, textures, env, physics) {
     body.position.set(0, 2.22, -0.2); body.castShadow = true; body.receiveShadow = true;
     const fascia = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.92, 4.9), cainiaoBlue);
     fascia.position.set(0, 4.06, 0.1); fascia.castShadow = true;
-    const header = new THREE.Mesh(
-      new THREE.PlaneGeometry(9.4, 0.78),
-      new THREE.MeshBasicMaterial({
-        map: makeSignTexture('菜鸟驿站 · 前湖西区快递服务中心', { bg: '#1d66d6', fg: '#ffffff', border: '#93c5fd', w: 920, h: 96, fontSize: 44, shadow: false }),
-      }),
-    );
+    const cainiaoSignTex = makeSignTexture('菜鸟驿站 · 前湖西区快递服务中心', { bg: '#1d66d6', fg: '#ffffff', border: '#93c5fd', w: 920, h: 96, fontSize: 44, shadow: false });
+    const cainiaoSignMat = new THREE.MeshStandardMaterial({
+      map: cainiaoSignTex, emissive: '#60a5fa', emissiveMap: cainiaoSignTex, emissiveIntensity: 0, roughness: 0.35,
+    });
+    env.registerLampMaterial(cainiaoSignMat);
+    const header = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 0.78), cainiaoSignMat);
     header.position.set(0, 4.06, 2.57);
     const winGlass = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.75, 0.12), glassMat);
     winGlass.position.set(0.6, 2.43, 1.92);
@@ -864,7 +864,7 @@ function _buildCampusLifeStructures(root, terrain, textures, env, physics) {
  * - Runxi Lake "水深危险 请勿戏水" Safety Sign
  * - Outdoor Campus Basketball Hoops & 4 Green Steel Ping-Pong Tables beside Gym/Stadium!
  */
-function _buildDormLaundryAndStreetMicroProps(root, terrain, textures, physics, quality) {
+function _buildDormLaundryAndStreetMicroProps(root, terrain, textures, env, physics, quality) {
   const isLow = quality?.id === 'low';
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
@@ -1004,7 +1004,10 @@ function _buildDormLaundryAndStreetMicroProps(root, terrain, textures, physics, 
     return t;
   })();
   const lockerBodyMat = new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.55, metalness: 0.35 });
-  const lockerFaceMat = new THREE.MeshStandardMaterial({ map: lockerTex, roughness: 0.36, metalness: 0.15 });
+  const lockerFaceMat = new THREE.MeshStandardMaterial({
+    map: lockerTex, emissive: '#fde047', emissiveMap: lockerTex, emissiveIntensity: 0, roughness: 0.36, metalness: 0.15,
+  });
+  env?.registerLampMaterial(lockerFaceMat);
   for (const [lx, lz, lrot] of [[-501, -142, 0], [262, -956, 0]]) {
     const ly = terrain.getWalkHeight(lx, lz);
     const lg = new THREE.Group();

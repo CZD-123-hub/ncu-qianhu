@@ -166,7 +166,7 @@ export const LANDMARKS = [
     z: -544,
     spawn: { x: 998, z: -460, yaw: 0.0 },
     radius: 64,
-    excludeRadius: 56,
+    excludeRadius: 64,
     pad: [58, 94, 2.4],
     interiorId: 'gym',
     desc: '紧邻二号门与白帆体育场的现代化室内综合体育馆，银灰色大跨度弧形屋面极具张力，可进入室内木地板篮球场馆参观。',
