@@ -87,7 +87,7 @@ try {
   });
 
   await page.goto(`${baseUrl}/?cam=gate_front&clean=1&quality=medium`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForFunction(() => Boolean(window.__captureJpeg) && !document.getElementById('loading-screen'), { timeout: 90000 });
+  await page.waitForFunction(() => Boolean(window.__captureJpeg) && !document.getElementById('loading-screen'), undefined, { timeout: 90000 });
   await page.evaluate(() => window.__setPaused(true));
   await page.waitForTimeout(300);
 

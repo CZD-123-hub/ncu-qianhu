@@ -535,9 +535,9 @@ async function boot() {
     const ls = document.getElementById('loading-screen');
     if (ls) {
       ls.classList.add('fade-out');
-      setTimeout(() => ls.remove(), 580);
+      setTimeout(() => ls.remove(), 460);
     }
-  }, 220);
+  }, 150);
 
   if (params.get('debug') === '1') perfMonitor.setDebugVisible(true);
   const benchParam = params.get('bench');
