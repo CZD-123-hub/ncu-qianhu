@@ -4,6 +4,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 const _activeReflectors = [];
 let _inReflectionPass = false;
 let _reflectorsEnabled = true;
+let _renderedThisFrame = false;
 const _reflTmpPos = new THREE.Vector3();
 
 const WATER_REFLECTOR_SHADER = {
@@ -138,8 +139,9 @@ export function createWaterReflector(geometry, {
     _reflTmpPos.setFromMatrixPosition(refl.matrixWorld);
     if (camera.position.distanceToSquared(_reflTmpPos) > maxDist * maxDist) return;
     frameCounter++;
-    if (hasRenderedOnce && (frameCounter & 1) === 1) return;
+    if (hasRenderedOnce && ((frameCounter & 1) === 1 || _renderedThisFrame)) return;
     hasRenderedOnce = true;
+    _renderedThisFrame = true;
     _inReflectionPass = true;
     try {
       origBeforeRender.call(this, renderer, scene, camera, geo, mat, grp);
@@ -160,6 +162,7 @@ export function setWaterReflectorsEnabled(enabled) {
 }
 
 export function updateWaterReflectors(dt, env) {
+  _renderedThisFrame = false;
   for (const r of _activeReflectors) {
     const u = r.material?.uniforms;
     if (!u) continue;

@@ -1,14 +1,24 @@
-# 工作交接文档（v17.1 阶段 0+1 里程碑：真机跑分/CI 8视角截图 + 零开销烘焙 AO + 桌面 N8AO/SMAA + 云影与晴雨逻辑统一）
+# 工作交接文档（v18.0 阶段 2 里程碑：445 栋普通楼程序化 3D 立面 + 真实层数/6套校色模板 + 全校外棱倒角）
 
 ## 1. 项目概况
 
 - **项目目录**：`C:\Users\ZDCHEN\.gemini\antigravity\scratch\ncu-qianhu`
 - **GitHub 仓库**：`https://github.com/CZD-123-hub/ncu-qianhu`（已接通 GitHub Actions 自动部署至 Cloudflare Pages 与 8 视角自动截图）
-- **开发路线图**：见根目录 [ROADMAP.md](./ROADMAP.md)（阶段 0、1 已完成，阶段 2–6 按序推进）
+- **开发路线图**：见根目录 [ROADMAP.md](./ROADMAP.md)（阶段 0、1、2 已完成，阶段 3–6 按序推进）
 - **线上永久公网地址（Cloudflare Pages）**：`https://ncu-qianhu.pages.dev/`（推到 `main` 自动上线，推到非 `main` 分支自动生成 `https://<branch>.ncu-qianhu.pages.dev` 预览地址）。
-- **核心性能与实测指标（0 控制台/着色器/网络报错）**：默认 `均衡流畅`（烘焙顶点 AO + 自适应 DPR + 晴天干燥石材）在 Intel 核显实测 **46–57 FPS**（图书馆 `271 DC`）；开启桌面实时 `N8AO + SMAA` 后稳跑 **24–25 FPS**，角隅/檐下/柱础阴影深度显著提升。
+- **核心性能与实测指标（0 控制台/着色器/网络报错，50/50 HTTP 200）**：前湖图书馆普通帧 **286 DC / 84.9 万面**（仅较 v17.1 增加 `+15 DC`、`+11.9 万面`，严格处于预算内）；同步为 `src/water.js` 加入单帧最多 1 处实时水面倒影限制，使智慧之眼双倒影池 Draw Call 减半。
 
-### 本轮 v17.0 + v17.1（阶段 0 + 阶段 1）核心升级亮点
+### 本轮 v18.0（阶段 2：445 栋普通楼真实化）核心升级亮点
+- **真实层数与前湖 6 套实拍校色模板（[data/building-overrides.json](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/data/building-overrides.json)、[src/facadeGen.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/facadeGen.js)）**：
+  - 按南昌大学前湖校区实景资料建立 20 个片区 + 34 栋重点建筑的真实层数与风格映射（行政办公楼 4–5 层米白石材、智华科技楼 8–9 层现代玻璃幕墙、慧源/人文/外经楼 5 层米白/暖赭红、建工/机电楼 5–6 层理性灰白工科、修贤/天健/康健园 6 层学生公寓等）；
+  - 其余建筑按占地面积与类型结合确定性哈希分配层高、窗距与 ±6% 墙体明暗冷暖微差，消除全校建筑“复制粘贴克隆感”；
+- **GPU 实例化近景 3D 立体窗洞、宿舍阳台与空调外机（[src/facadeGen.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/facadeGen.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)）**：
+  - 近中景核心建筑主墙改用无假窗干扰的实拍石材 PBR + 45° 倒角盒体，叠加 230m 空间分块 GPU 实例化的 3D 凹进深色窗框/中梃、蓝灰反光玻璃（夜晚同步亮灯）、外挑花岗岩窗台板、标志性中式校园**壁挂空调外机**、学生公寓 **3D 挑出混凝土阳台与护栏隔板**、南大红/赭红/深灰女儿墙饰带以及首层通高大堂窗；
+- **全校建筑 & 核心地标外棱 45° 倒角 + 单帧单水面反射优化（[src/facadeGen.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/facadeGen.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/water.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/water.js)）**：
+  - 为 445 栋校舍与正校门主柱/顶梁、校训墙弧段、前湖图书馆白色挑板/塔楼/门廊/柱础、智慧之眼框架与门廊统一换装 `createBeveledBoxGeometry` 45° 倒角棱边，彻底打破直角积木感；
+  - `water.js` 限制单帧最多刷新 1 处平面反射镜（双水池轮流刷新），大幅降低智慧之眼等双池区域渲染压力。
+
+### v17.0 + v17.1（阶段 0 + 阶段 1）核心升级亮点
 - **阶段 0 基础设施（[src/perfHud.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/perfHud.js)、[src/config.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/config.js)、[.github/workflows/deploy-pages.yml](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/.github/workflows/deploy-pages.yml)、[.github/workflows/screenshots.yml](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/.github/workflows/screenshots.yml)、[tools/ci-screenshots.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/ci-screenshots.mjs)）**：
   - 新增 `?debug=1` 实时真机性能监控面板（中位 FPS、1% 低帧、帧耗时、Draw Call、三角面、DPR、GPU 型号）与 `?bench=1` 6 地标自动跑分成绩卡（支持一键复制报告，设置面板内亦可直接点击触发）；
   - 新增 8 个固定对比机位 `?cam=gate_front|motto_wall|library_front|library_door|zhengqi|wisdom_eye|runxi_bridge|gym_front`（支持 `?weather=`、`?time=`、`?quality=`、`?clean=1`）；

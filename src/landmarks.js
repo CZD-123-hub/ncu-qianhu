@@ -3,6 +3,7 @@ import { clonePbrSet, makeParallaxGlassMaterial, makeSignTexture } from './textu
 import { applyGroundMacroShader, applyArchitectureWeatheringShader, applyArchitecturalGIShader, getSoftContactAoTexture } from './photoRealShader.js';
 import { createWaterReflector } from './water.js';
 import { makeCypressSprayTexture } from './foliage.js';
+import { createBeveledBoxGeometry } from './facadeGen.js';
 
 /**
  * Photorealistic Nanchang University Qianhu Campus Landmarks with plug-and-play
@@ -282,7 +283,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     for (const side of [-1, 1]) {
       const px = side * (openHalfW + mainPierW / 2);
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(mainPierW, totalH, mainPierD), whitePierMat);
+      const pier = new THREE.Mesh(createBeveledBoxGeometry(mainPierW, totalH, mainPierD, 0.09, { uTile: 3.8, vTile: 4.8 }), whitePierMat);
       pier.position.set(px, totalH / 2 + 0.15, -R);
       pier.castShadow = true; pier.receiveShadow = true;
       gateModel.add(pier);
@@ -324,17 +325,17 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     // Continuous smooth upper white stone beam + overhanging honed coping cornice casting crisp shadow line!
     const topBeamW = openHalfW * 2 + mainPierW * 2 + 0.7;
-    const topBeam = new THREE.Mesh(new THREE.BoxGeometry(topBeamW, 2.2, mainPierD + 0.18), whiteBeamMat);
+    const topBeam = new THREE.Mesh(createBeveledBoxGeometry(topBeamW, 2.2, mainPierD + 0.18, 0.07, { uTile: 8.5, vTile: 4.0 }), whiteBeamMat);
     topBeam.position.set(0, totalH - 0.95, -R);
     topBeam.castShadow = true; topBeam.receiveShadow = true;
-    const topCoping = new THREE.Mesh(new THREE.BoxGeometry(topBeamW + 0.65, 0.36, mainPierD + 0.65), copingMat);
+    const topCoping = new THREE.Mesh(createBeveledBoxGeometry(topBeamW + 0.65, 0.36, mainPierD + 0.65, 0.05, { uTile: 8.0, vTile: 2.0 }), copingMat);
     topCoping.position.set(0, totalH + 0.26, -R);
     topCoping.castShadow = true; topCoping.receiveShadow = true;
     const topSoffit = new THREE.Mesh(new THREE.BoxGeometry(openHalfW * 2 + 0.2, 0.14, mainPierD + 0.12), revealDarkMat);
     topSoffit.position.set(0, clearH + 3.45, -R);
 
     // Lower bridge lintel directly beneath the plaque with crisp dark shadow reveal
-    const lowBeam = new THREE.Mesh(new THREE.BoxGeometry(openHalfW * 2 + 0.4, 0.92, mainPierD + 0.14), whiteBeamMat);
+    const lowBeam = new THREE.Mesh(createBeveledBoxGeometry(openHalfW * 2 + 0.4, 0.92, mainPierD + 0.14, 0.06, { uTile: 7.5, vTile: 3.0 }), whiteBeamMat);
     lowBeam.position.set(0, clearH + 0.46, -R);
     lowBeam.castShadow = true; lowBeam.receiveShadow = true;
     const lowSoffit = new THREE.Mesh(new THREE.BoxGeometry(openHalfW * 2 + 0.2, 0.12, mainPierD + 0.06), revealDarkMat);
@@ -829,11 +830,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const wz = -Math.cos(ang) * arcR + arcR - 1.5;
       const h = 4.25 - Math.abs(t) * 2.1; // Graceful sloping crest highest at center emblem (matching ref/wiki_2.jpg!)
       const segW = (arcR * 0.68) / segs + 0.28;
-      const block = new THREE.Mesh(new THREE.BoxGeometry(segW, h, 1.15), sandstoneMat);
+      const block = new THREE.Mesh(createBeveledBoxGeometry(segW, h, 1.15, 0.06, { uTile: 3.5, vTile: 3.5 }), sandstoneMat);
       block.position.set(wx, 0.72 + h * 0.5, wz);
       block.rotation.y = -ang;
       block.castShadow = true; block.receiveShadow = true;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(segW + 0.08, 0.16, 1.32), darkGranite);
+      const cap = new THREE.Mesh(createBeveledBoxGeometry(segW + 0.08, 0.16, 1.32, 0.03, { uTile: 3.0, vTile: 2.0 }), darkGranite);
       cap.position.set(wx, 0.72 + h + 0.08, wz);
       cap.rotation.y = -ang;
       g.add(block, cap);
@@ -1024,19 +1025,19 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // Wide pure snow-white 3-story horizontal minimalist reading wings (recessed dark ribbon glass behind proud white floor slabs & white bays!)
     const podiumCore = new THREE.Mesh(new THREE.BoxGeometry(82, 12.6, 31.6), podiumGlass);
     podiumCore.position.set(-14, 6.4, -2); podiumCore.castShadow = true; podiumCore.receiveShadow = true;
-    const podiumRoof = new THREE.Mesh(new THREE.BoxGeometry(85, 1.35, 36.4), pureWhiteLib);
+    const podiumRoof = new THREE.Mesh(createBeveledBoxGeometry(85, 1.35, 36.4, 0.08, { uTile: 12.0, vTile: 4.0 }), pureWhiteLib);
     podiumRoof.position.set(-14, 13.3, -2); podiumRoof.castShadow = true; podiumRoof.receiveShadow = true;
-    const podiumBasePlinth = new THREE.Mesh(new THREE.BoxGeometry(84, 0.85, 36.0), paleGranite);
+    const podiumBasePlinth = new THREE.Mesh(createBeveledBoxGeometry(84, 0.85, 36.0, 0.06, { uTile: 10.0, vTile: 4.0 }), paleGranite);
     podiumBasePlinth.position.set(-14, 0.42, -2); podiumBasePlinth.receiveShadow = true;
     libFallback.add(podiumCore, podiumRoof, podiumBasePlinth);
     // Bold pure-white cantilevered horizontal floor ribbons & crisp minimalist white bay piers (matching ref/ncu_library.jpg!)
     for (let fl = 1; fl <= 2; fl++) {
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(84.8, 1.05, 36.2), pureWhiteLib);
+      const slab = new THREE.Mesh(createBeveledBoxGeometry(84.8, 1.05, 36.2, 0.06, { uTile: 12.0, vTile: 4.0 }), pureWhiteLib);
       slab.position.set(-14, fl * 4.4, -2); slab.castShadow = true; slab.receiveShadow = true;
       libFallback.add(slab);
     }
     for (let bx = -54; bx <= 26; bx += 10) {
-      const wPierF = new THREE.Mesh(new THREE.BoxGeometry(1.45, 13.4, 1.4), pureWhiteLib);
+      const wPierF = new THREE.Mesh(createBeveledBoxGeometry(1.45, 13.4, 1.4, 0.07, { uTile: 4.0, vTile: 6.0 }), pureWhiteLib);
       wPierF.position.set(bx, 6.8, 15.2); wPierF.castShadow = true; wPierF.receiveShadow = true;
       const wPierB = wPierF.clone(); wPierB.position.z = -19.2;
       libFallback.add(wPierF, wPierB);
@@ -1054,7 +1055,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // Towering 21-story asymmetric main tower: sleek full-height sapphire curtain glass on left + pure snow-white architectural slab on right!
     const towerGlassHalf = new THREE.Mesh(new THREE.BoxGeometry(19, 68, 30), towerGlass);
     towerGlassHalf.position.set(-7.5, 34.5, -2); towerGlassHalf.castShadow = true; towerGlassHalf.receiveShadow = true;
-    const towerWhiteHalf = new THREE.Mesh(new THREE.BoxGeometry(16, 72, 32), pureWhiteLib);
+    const towerWhiteHalf = new THREE.Mesh(createBeveledBoxGeometry(16, 72, 32, 0.14, { uTile: 10.0, vTile: 10.0 }), pureWhiteLib);
     towerWhiteHalf.position.set(8.5, 36, -2); towerWhiteHalf.castShadow = true; towerWhiteHalf.receiveShadow = true;
     // Iconic deep-framed square sky-window cutout near top of white facade (seen clearly in ref/ncu_library.jpg!)
     const skyCutout = new THREE.Mesh(new THREE.BoxGeometry(5.6, 11.2, 32.8), curtainGlass);
@@ -1130,7 +1131,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     libTactile.position.set(19.5, 0.26, 56); libTactile.receiveShadow = true;
     libFallback.add(libDrain, libTactile);
 
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(25, 1.35, 8.8), whiteStone);
+    const canopy = new THREE.Mesh(createBeveledBoxGeometry(25, 1.35, 8.8, 0.08, { uTile: 8.0, vTile: 4.0 }), whiteStone);
     canopy.position.set(0, 10.6, 19.5); canopy.castShadow = true; canopy.receiveShadow = true;
     const canopySoffit = new THREE.Mesh(new THREE.BoxGeometry(24.4, 0.14, 8.2), new THREE.MeshStandardMaterial({ color: '#2b313a', roughness: 0.9 }));
     canopySoffit.position.set(0, 9.88, 19.5);
@@ -1147,7 +1148,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const colRevealMat = new THREE.MeshStandardMaterial({ color: '#5c626b', roughness: 0.85 });
     for (const cx of [-9.5, -4.2, 4.2, 9.5]) {
       // Grounded plinth extending solidly from y=0.36 step into y=1.72 capital base (ZERO floating column plinths!)
-      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.36, 1.72), darkGranite);
+      const plinth = new THREE.Mesh(createBeveledBoxGeometry(1.72, 1.36, 1.72, 0.06, { uTile: 2.5, vTile: 2.5 }), darkGranite);
       plinth.position.set(cx, 1.04, 22.4); plinth.castShadow = true; plinth.receiveShadow = true;
       const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.76, 0.26, 20), paleGranite);
       baseRing.position.set(cx, 1.85, 22.4);
@@ -1404,16 +1405,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // 2. Left & Center Pure Snow-White 4-Story Interlocking Modernist Open-Frame Colonnade Pavilions (recessed glass behind crisp white frames!)
     const whiteWing = new THREE.Mesh(new THREE.BoxGeometry(36, 15.2, 16), eyeGlass);
     whiteWing.position.set(-16, 7.9, -12); whiteWing.castShadow = true; whiteWing.receiveShadow = true;
-    const whiteRoof = new THREE.Mesh(new THREE.BoxGeometry(39, 1.05, 19.2), eyeWhite);
+    const whiteRoof = new THREE.Mesh(createBeveledBoxGeometry(39, 1.05, 19.2, 0.07, { uTile: 10.0, vTile: 4.0 }), eyeWhite);
     whiteRoof.position.set(-16, 15.9, -12); whiteRoof.castShadow = true; whiteRoof.receiveShadow = true;
     eyeFallback.add(whiteWing, whiteRoof);
     for (let fl = 1; fl <= 3; fl++) {
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(38.6, 0.65, 18.8), eyeWhite);
+      const slab = new THREE.Mesh(createBeveledBoxGeometry(38.6, 0.65, 18.8, 0.05, { uTile: 10.0, vTile: 4.0 }), eyeWhite);
       slab.position.set(-16, 0.26 + fl * 3.85, -12); slab.castShadow = true; slab.receiveShadow = true;
       eyeFallback.add(slab);
     }
     for (let px = -34; px <= 2; px += 9.0) {
-      const colF = new THREE.Mesh(new THREE.BoxGeometry(0.95, 15.6, 1.15), eyeWhite);
+      const colF = new THREE.Mesh(createBeveledBoxGeometry(0.95, 15.6, 1.15, 0.05, { uTile: 3.0, vTile: 5.0 }), eyeWhite);
       colF.position.set(px, 8.0, -3.2); colF.castShadow = true; colF.receiveShadow = true;
       eyeFallback.add(colF);
     }
@@ -1459,7 +1460,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // 5. Central Glazed Atrium Courtyard + Sculptural Double-Helix Art Core + Flush-Mounted Entrance Portico (ZERO mid-air floating billboard!)
     const atriumGlass = new THREE.Mesh(new THREE.BoxGeometry(11.5, 11.8, 12.0), eyeGlass);
     atriumGlass.position.set(0, 6.2, -9.5);
-    const porticoBeam = new THREE.Mesh(new THREE.BoxGeometry(15.2, 1.65, 5.2), eyeWhite);
+    const porticoBeam = new THREE.Mesh(createBeveledBoxGeometry(15.2, 1.65, 5.2, 0.07, { uTile: 8.0, vTile: 4.0 }), eyeWhite);
     porticoBeam.position.set(0, 5.15, -0.6); porticoBeam.castShadow = true; porticoBeam.receiveShadow = true;
     const porticoTrim = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.22, 5.4), orangeWall);
     porticoTrim.position.set(0, 6.05, -0.6);

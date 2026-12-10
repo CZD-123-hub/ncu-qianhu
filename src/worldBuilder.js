@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildRealisticTrees } from './foliage.js';
 import { makeSignTexture } from './textures.js';
 import { applyGroundMacroShader, applyArchitectureWeatheringShader, applyArchitecturalGIShader, getSoftContactAoTexture } from './photoRealShader.js';
+import { resolveBuildingSpec, createBeveledBoxGeometry, createFacadeDetailBuilder } from './facadeGen.js';
 
 /**
  * Builds the architectural exterior campus over real photographic CC0 PBR terrain:
@@ -24,7 +25,7 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
 
   _buildPavedRoads(root, world.roads || [], terrain, textures, landmarks);
   _buildLakeBridges(root, world.roads || [], terrain, textures);
-  _buildBuildings(root, world.buildings || [], terrain, textures, env, physics, inExclusion);
+  _buildBuildings(root, world.buildings || [], terrain, textures, env, physics, inExclusion, quality, landmarks);
 
   // Outer 4260-mu forest + curated core photo-scanned CC0 3D hero broadleaf trees, conifers, shrubs & lakeside boulders!
   const trees = buildRealisticTrees(world, terrain, quality.treeCount, exclusions, textures, env);
@@ -343,7 +344,7 @@ function _buildLakeBridges(root, roads, terrain, textures) {
   }
 }
 
-function _buildBuildings(root, buildings, terrain, textures, env, physics, inExclusion) {
+function _buildBuildings(root, buildings, terrain, textures, env, physics, inExclusion, quality, landmarks) {
   // Spatially chunk 445 buildings into balanced 650m cells (minimal draw calls + clean far-campus culling!)
   const CELL = 650;
   const bCell = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
@@ -352,11 +353,25 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     return [(ix + 0.5) * CELL, (iz + 0.5) * CELL];
   };
   const wallBuckets = {};
+  const stoneWallBuckets = {};
   const roofBuckets = {};
   const trimBuckets = {};
   const solarGeos = [];
   const plinthBuckets = {};
   const contactShadows = [];
+  const facadeGen = createFacadeDetailBuilder({ env, quality, landmarks });
+
+  const paintVertexColor = (geo, col) => {
+    const count = geo.attributes.position.count;
+    const cols = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      cols[i * 3] = col.r;
+      cols[i * 3 + 1] = col.g;
+      cols[i * 3 + 2] = col.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    return geo;
+  };
 
   const getKind = (k) => {
     if (!k) return 'other';
@@ -383,9 +398,8 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     if (cx == null || cz == null || inExclusion(cx, cz)) continue;
 
     const kind = getKind(b.kind);
-    const floors = Math.max(1, Math.min(24, b.floors || b.levels || (kind === 'dorm' ? 6 : kind === 'canteen' ? 3 : 5)));
-    const floorH = kind === 'gym' ? 4.4 : kind === 'canteen' ? 3.9 : kind === 'dorm' ? 3.1 : 3.6;
-    const H = floors * floorH;
+    const spec = resolveBuildingSpec(b, cx, cz, w, d, kind);
+    const { floors, floorH, H } = spec;
     const baseY = terrain.getHeight(cx, cz) - 0.35;
 
     if (poly && poly.length >= 3) {
@@ -401,7 +415,8 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
           uv.setXY(i, (pos.getX(i) + pos.getZ(i)) / 18, (pos.getY(i) - baseY) / (floorH * 4));
         }
         const ck = bCell(cx, cz);
-        ((wallBuckets[kind] ||= {})[ck] ||= []).push(ext.index ? ext.toNonIndexed() : ext);
+        const polyNI = paintVertexColor(ext.index ? ext.toNonIndexed() : ext, spec.wallColor);
+        ((wallBuckets[kind] ||= {})[ck] ||= []).push(polyNI);
 
         let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
         for (const [x, z] of poly) {
@@ -412,25 +427,26 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
       } catch {}
     } else if (w > 2 && d > 2) {
       const rotY = -(rot * Math.PI) / 180;
-
-      const wallGeo = new THREE.BoxGeometry(w, H, d);
-      const uv = wallGeo.attributes.uv;
-      const tileH = Math.max(0.5, floors / 4);
-      const tileW = Math.max(0.75, w / 16);
-      const tileD = Math.max(0.75, d / 16);
-      const scaleFace = (start, sx, sy) => {
-        for (let i = start; i < start + 4; i++) uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy);
-      };
-      scaleFace(0, tileD, tileH);
-      scaleFace(4, tileD, tileH);
-      scaleFace(16, tileW, tileH);
-      scaleFace(20, tileW, tileH);
-
       const ck = bCell(cx, cz);
       const trimCell = (trimBuckets[ck] ||= []);
+      const useProcStone = facadeGen.isNearFocus(cx, cz) && w >= 8 && d >= 6 && floors >= 2 && quality?.id !== 'low';
+
+      // Crisp 45° chamfered beveled architectural volume (catches sunlit edge highlights instead of razor-sharp CG boxes!)
+      const wallGeo = createBeveledBoxGeometry(w, H, d, 0.085, {
+        uTile: useProcStone ? 8.0 : 16.0,
+        vTile: useProcStone ? 8.0 : floorH * 4,
+      });
       wallGeo.rotateY(rotY);
       wallGeo.translate(cx, baseY + H / 2, cz);
-      ((wallBuckets[kind] ||= {})[ck] ||= []).push(wallGeo.toNonIndexed());
+      paintVertexColor(wallGeo, spec.wallColor);
+      if (useProcStone) {
+        (stoneWallBuckets[ck] ||= []).push(wallGeo);
+      } else {
+        ((wallBuckets[kind] ||= {})[ck] ||= []).push(wallGeo);
+      }
+
+      // Emit GPU-instanced 3D recessed windows, mullions, sills, dorm balconies, AC units & style accents!
+      facadeGen.addBuilding({ cx, baseY, cz, w, d, rotY, spec });
 
       const plinth = new THREE.BoxGeometry(w + 0.55, 3.8, d + 0.55);
       plinth.rotateY(rotY);
@@ -557,6 +573,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
         metalnessMap: f.metalnessMap,
         metalness: pal.metal,
         color: pal.color,
+        vertexColors: true,
         emissive: new THREE.Color('#ffdca2'),
         emissiveMap: f.emissiveMap,
         emissiveIntensity: 0,
@@ -578,6 +595,34 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
       root.add(mesh);
     }
   }
+
+  // Clean DSLR architectural stone/plaster walls for near-focus buildings carrying true 3D recessed window bays!
+  const stoneWallMat = applyArchitecturalGIShader(
+    new THREE.MeshStandardMaterial({
+      map: textures.archStone.map,
+      normalMap: textures.archStone.normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: textures.archStone.roughnessMap,
+      roughness: 0.78,
+      metalness: 0.04,
+      vertexColors: true,
+      envMapIntensity: 1.05,
+    }),
+    { baseY: 2.35, aoHeight: 3.0, aoDarken: 0.25, underDarken: 0.36, fresnelBoost: 0.07 },
+  );
+  for (const [ck, geos] of Object.entries(stoneWallBuckets)) {
+    if (!geos.length) continue;
+    const geo = mergeGeometries(geos, false);
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, stoneWallMat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = 'buildings-procedural-stone';
+    mesh.userData.cullDist = 780;
+    mesh.userData.cullCenter = cellCenter(ck);
+    root.add(mesh);
+  }
+  facadeGen.finalize(root);
 
   const roofMat = new THREE.MeshStandardMaterial({
     map: textures.archStone.map,
