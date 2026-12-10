@@ -55,6 +55,8 @@ jobs:
             git -C "$TMP_REPO" checkout --orphan ci-shots
             git -C "$TMP_REPO" remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git"
           fi
+          git -C "$TMP_REPO" config user.name "github-actions[bot]"
+          git -C "$TMP_REPO" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p "$TMP_REPO/$SHOT_DIR"
           cp -r .ci-shots/*.jpg "$TMP_REPO/$SHOT_DIR/"
           git -C "$TMP_REPO" add -A
