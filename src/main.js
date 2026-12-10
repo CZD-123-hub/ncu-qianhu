@@ -441,6 +441,21 @@ async function boot() {
     setTimeout(() => perfMonitor.startBenchmark(Number.isFinite(secs) && secs >= 12 ? secs : 36), 900);
   }
 
+  let loopPaused = false;
+  window.__setPaused = (p) => { loopPaused = Boolean(p); };
+  window.__captureJpeg = (q = 0.85) => {
+    const inInterior = Boolean(interiors.activeId);
+    player.update(0.016);
+    env.update(0.016, player.pos, inInterior, player.avatar?.root || null);
+    if (!inInterior) {
+      culler.update(1, player.pos, true);
+      water.update(0.016, env);
+      updateWaterReflectors(0.016, env);
+    }
+    renderFrame();
+    renderFrame();
+    return canvas.toDataURL('image/jpeg', q);
+  };
   window.__gta = { player, characters, ui, env, physics, perfMonitor };
 
   const clock = new THREE.Clock();
@@ -448,6 +463,7 @@ async function boot() {
   let lastX = player.pos.x, lastZ = player.pos.z;
   function animate() {
     requestAnimationFrame(animate);
+    if (loopPaused) return;
     const rawDt = clock.getDelta();
     const dt = Math.min(rawDt, 0.05);
     elapsed += dt;

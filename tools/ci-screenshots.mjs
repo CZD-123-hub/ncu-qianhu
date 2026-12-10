@@ -47,7 +47,7 @@ try {
       '--ignore-gpu-blocklist',
     ],
   });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: 1024, height: 576 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (msg) => {
@@ -55,19 +55,22 @@ try {
   });
 
   await page.goto(`${baseUrl}/?cam=${VIEWS[0]}&clean=1&quality=medium`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForFunction(() => Boolean(window.__setCam) && !document.getElementById('loading-screen'), { timeout: 90000 });
-  await page.waitForTimeout(2200);
+  await page.waitForFunction(() => Boolean(window.__captureJpeg) && !document.getElementById('loading-screen'), { timeout: 90000 });
+  // Pause continuous rAF loop so SwiftShader software WebGL renders deterministic frames synchronously without CPU starvation!
+  await page.evaluate(() => window.__setPaused(true));
+  await page.waitForTimeout(300);
 
   for (const view of VIEWS) {
-    await page.evaluate((v) => window.__setCam(v), view);
-    await page.evaluate(
-      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))),
-    );
-    await page.waitForTimeout(500);
+    const dataUrl = await page.evaluate((v) => {
+      window.__setCam(v);
+      return window.__captureJpeg(0.84);
+    }, view);
+    const b64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+    const buf = Buffer.from(b64, 'base64');
     const outPath = path.join(OUT_DIR, `${view}.jpg`);
-    await page.screenshot({ path: outPath, type: 'jpeg', quality: 82 });
+    fs.writeFileSync(outPath, buf);
     const stats = await page.evaluate(() => (window.__perfStats ? window.__perfStats() : {}));
-    console.log(`Captured ${view}.jpg | calls=${stats.calls} tris=${stats.triangles}`);
+    console.log(`Captured ${view}.jpg (${(buf.length / 1024).toFixed(1)} KB) | calls=${stats.calls} tris=${stats.triangles}`);
   }
 
   await browser.close();
