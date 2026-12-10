@@ -94,7 +94,7 @@ async function boot() {
   installPhotorealAtmosphereShader();
   const qParam = params.get('quality');
   let quality = (qParam && QUALITY_PRESETS[qParam]) ? QUALITY_PRESETS[qParam] : detectQuality();
-  const cleanMode = params.get('clean') === '1';
+  const cleanMode = params.get('clean') === '1' || params.get('hideui') === '1' || params.get('noui') === '1';
   const aoParam = params.get('ao');
   let aoEnabled = aoParam === '1' ? true : aoParam === '0' ? false : quality.id === 'high';
 
@@ -288,8 +288,8 @@ async function boot() {
     };
   }
 
-  // Spawn lively animated campus pedestrians (walking pairs + backpacks + seated bench readers + viewers!)
-  characters.spawnPedestrians(exteriorRoot, terrain, quality);
+  // Spawn lively animated campus pedestrians & dynamic avenue cyclists!
+  characters.spawnPedestrians(exteriorRoot, terrain, quality, world.roads || []);
 
   const culler = new DistanceCuller();
   culler.collectFromScene(exteriorRoot);
@@ -326,7 +326,11 @@ async function boot() {
   }
 
   const applyCameraPreset = (presetOrId) => {
-    const p = typeof presetOrId === 'string' ? CAM_PRESETS[presetOrId] : presetOrId;
+    let p = typeof presetOrId === 'string' ? CAM_PRESETS[presetOrId] : presetOrId;
+    if (!p && typeof presetOrId === 'string') {
+      const lm = landmarks.find((l) => l.id === presetOrId);
+      if (lm?.spawn) p = { x: lm.spawn.x, z: lm.spawn.z, yaw: lm.spawn.yaw, pitch: 0.06 };
+    }
     if (!p) return false;
     if (interiors.activeId) {
       interiors.exit();
@@ -345,8 +349,8 @@ async function boot() {
 
   const gate = landmarks.find((l) => l.id === 'main_gate') || landmarks[0];
   const camParam = params.get('cam');
-  if (camParam && CAM_PRESETS[camParam]) {
-    applyCameraPreset(CAM_PRESETS[camParam]);
+  if (camParam && applyCameraPreset(camParam)) {
+    // Applied camera preset or landmark ID directly
   } else {
     player.teleport(gate.spawn.x, gate.spawn.z, gate.spawn.yaw, undefined, -0.05);
     culler.update(1, player.pos, true);
@@ -505,6 +509,8 @@ async function boot() {
     player.teleport(meta.spawn[0], meta.spawn[2], meta.yaw, 0, -0.02);
     ui.setInteriorState(interiorParam);
     renderer.shadowMap.needsUpdate = true;
+  } else if (params.get('tour') === '1') {
+    ui.startAutoTour();
   } else if (params.get('shuttle') === '1') {
     const s = campusLife.shuttles?.[0];
     if (s) player.boardShuttle(s);
@@ -576,6 +582,8 @@ async function boot() {
     const b = campusLife.scenicBenches?.[idx];
     return b ? player.sitOnBench(b) : false;
   };
+  window.__startTour = () => ui.startAutoTour();
+  window.__stopTour = () => ui.stopAutoTour();
 
   const clock = new THREE.Clock();
   let elapsed = 0;

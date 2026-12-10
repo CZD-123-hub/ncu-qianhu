@@ -202,11 +202,17 @@ export class UIManager {
     const btnView = document.getElementById('btn-view');
     if (btnView) {
       btnView.onclick = () => {
+        if (this.player.autoTour) this.stopAutoTour();
         this.player.toggleMode();
         syncViewBtn();
       };
     }
     syncViewBtn();
+
+    const btnTour = document.getElementById('btn-tour');
+    if (btnTour) {
+      btnTour.onclick = () => this.toggleAutoTour();
+    }
 
     // Campus Shuttle Ride & Scenic Bench Sit toggles (v27 #7 & #8!)
     const toggleShuttle = () => {
@@ -374,6 +380,7 @@ export class UIManager {
     const enterPhoto = () => {
       closeAllModals();
       this.player.photoMode = true;
+      this.player._syncAvatarVisibility?.();
       document.body.classList.add('in-photo-mode');
       document.getElementById('hud').classList.add('hidden');
       document.getElementById('photo-ui').classList.remove('hidden');
@@ -383,6 +390,7 @@ export class UIManager {
     };
     const exitPhoto = () => {
       this.player.photoMode = false;
+      this.player._syncAvatarVisibility?.();
       document.body.classList.remove('in-photo-mode');
       this.camera.fov = 55;
       this.camera.updateProjectionMatrix();
@@ -441,7 +449,12 @@ export class UIManager {
         togglePanel('panel-map');
       }
       else if (e.code === 'KeyP') { if (this.player.photoMode) exitPhoto(); else enterPhoto(); }
-      else if (e.code === 'Escape') { closeAllModals(); if (this.player.photoMode) exitPhoto(); }
+      else if (e.code === 'KeyT' && !this.player.photoMode && !this.isInterior) { this.toggleAutoTour(); }
+      else if (e.code === 'Escape') {
+        closeAllModals();
+        if (this.player.photoMode) exitPhoto();
+        else if (this.player.autoTour) this.stopAutoTour();
+      }
       else if (e.code === 'KeyE' && this.activeLandmark?.interiorId && !this.isInterior) {
         this.onEnterInterior(this.activeLandmark.interiorId, this.activeLandmark);
       }
@@ -806,6 +819,7 @@ export class UIManager {
   }
 
   setInteriorState(interiorId) {
+    if (interiorId && this.player.autoTour) this.stopAutoTour();
     this.isInterior = Boolean(interiorId);
     const banner = document.getElementById('interior-banner');
     const guide = document.getElementById('guide-card');
@@ -824,6 +838,135 @@ export class UIManager {
       banner.classList.add('hidden');
       radar?.classList.remove('hidden');
       compass?.classList.remove('hidden');
+    }
+  }
+
+  toggleAutoTour() {
+    if (this.player.autoTour) this.stopAutoTour();
+    else this.startAutoTour();
+  }
+
+  startAutoTour() {
+    if (this.isInterior) this.onExitInterior();
+    ['panel-env', 'panel-map', 'panel-settings', 'panel-passport', 'guide-card'].forEach((id) =>
+      document.getElementById(id)?.classList.add('hidden')
+    );
+    if (document.pointerLockElement) document.exitPointerLock();
+
+    if (this._savedTourTime == null) {
+      this._savedTourTime = this.env.timeHours;
+    }
+
+    const syncTourTime = (h) => {
+      if (typeof h !== 'number') return;
+      this.env.setTime(h);
+      const sl = document.getElementById('slider-time');
+      const ro = document.getElementById('time-readout');
+      if (sl) sl.value = h;
+      if (ro) {
+        const hh = String(Math.floor(h)).padStart(2, '0');
+        const mm = String(Math.round((h % 1) * 60) % 60).padStart(2, '0');
+        ro.textContent = `${hh}:${mm}`;
+      }
+      document.querySelectorAll('[data-time]').forEach((c) => c.classList.toggle('active', Math.abs(+c.dataset.time - h) < 0.3));
+    };
+
+    const stops = [
+      {
+        title: '正校门 · 亚洲第一大门与红砂岩长廊',
+        duration: 7.5,
+        time: 16.3,
+        from: [158.5, 7.2, -39.0],
+        to: [143.5, 5.4, -63.0],
+        lookFrom: [125.5, 10.2, -91.0],
+        lookTo: [126.8, 9.2, -90.0],
+      },
+      {
+        title: '校训文化墙 · 柏树阵与香樟刷白大道',
+        duration: 7.2,
+        time: 15.8,
+        from: [56.0, 5.8, -264.0],
+        to: [44.0, 4.8, -275.0],
+        lookFrom: [48.0, 5.8, -296.0],
+        lookTo: [48.0, 5.4, -296.0],
+      },
+      {
+        title: '前湖图书馆 · 深凹方窗与范曾题字主楼',
+        duration: 7.8,
+        time: 16.5,
+        from: [-18.0, 9.0, -246.0],
+        to: [-52.0, 6.8, -254.0],
+        lookFrom: [-133.0, 32.0, -264.0],
+        lookTo: [-133.0, 26.0, -264.0],
+      },
+      {
+        title: '智慧之眼 · 钢构采光天窗与慧源楼拱廊',
+        duration: 7.4,
+        time: 16.1,
+        from: [314.0, 7.2, -955.0],
+        to: [302.0, 5.2, -967.0],
+        lookFrom: [300.0, 10.2, -993.0],
+        lookTo: [300.0, 8.8, -995.0],
+      },
+      {
+        title: '润溪湖 · 花岗岩驳岸、石拱桥与湖心亭',
+        duration: 8.0,
+        time: 17.3,
+        from: [340.0, 6.2, -1222.0],
+        to: [358.0, 4.8, -1217.5],
+        lookFrom: [392.0, 5.2, -1217.0],
+        lookTo: [396.0, 4.8, -1216.5],
+      },
+      {
+        title: '修贤园公寓 · 坡顶老虎窗与修贤广场',
+        duration: 7.2,
+        time: 15.9,
+        from: [-534.0, 7.2, -122.0],
+        to: [-520.0, 5.6, -134.0],
+        lookFrom: [-524.0, 10.5, -170.0],
+        lookTo: [-522.0, 9.2, -170.0],
+      },
+      {
+        title: '璀璨前湖夜色 · 靛蓝夜空与暖光路灯',
+        duration: 8.2,
+        time: 21.0,
+        from: [-32.0, 8.4, -256.0],
+        to: [-64.0, 5.8, -262.0],
+        lookFrom: [-133.0, 30.0, -264.0],
+        lookTo: [-133.0, 24.0, -264.0],
+      },
+    ];
+
+    const btnTour = document.getElementById('btn-tour');
+    const banner = document.getElementById('tour-banner');
+    const caption = document.getElementById('tour-caption');
+    btnTour?.classList.add('tour-active');
+    banner?.classList.remove('hidden');
+
+    this.player.startAutoTour(stops, {
+      onStopChange: (stop, idx, total) => {
+        if (caption) {
+          caption.textContent = `巡游 ${idx + 1}/${total} · ${stop.title} · 移动即可接管`;
+        }
+        syncTourTime(stop.time);
+      },
+      onExit: () => this._cleanupAutoTourUI(syncTourTime),
+    });
+  }
+
+  stopAutoTour() {
+    if (!this.player.autoTour) return;
+    this.player.stopAutoTour(false);
+  }
+
+  _cleanupAutoTourUI(syncTourTime = null) {
+    document.getElementById('btn-tour')?.classList.remove('tour-active');
+    document.getElementById('tour-banner')?.classList.add('hidden');
+    if (this._savedTourTime != null) {
+      const restore = this._savedTourTime;
+      this._savedTourTime = null;
+      if (syncTourTime) syncTourTime(restore);
+      else this.env.setTime(restore);
     }
   }
 

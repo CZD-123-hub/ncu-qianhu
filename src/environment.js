@@ -38,6 +38,9 @@ export class EnvironmentSystem {
     this.lampPoolMaterials = [];
     this.parallaxUniforms = [];
     this.volumetricBeams = [];
+    this.lampAnchors = [];
+    this.nearLampLights = [];
+    this._lampPoolTimer = 0;
 
     this.hdrLoader = new HDRLoader();
     this.pmrem = new THREE.PMREMGenerator(renderer);
@@ -310,6 +313,16 @@ export class EnvironmentSystem {
     this.fillLight.position.set(85, 58, 55);
     this.scene.add(this.fillLight);
 
+    // v34: 3-light zero-shadow dynamic near-player streetlamp PointLight pool (illuminates player, NPCs, trunks & pavers warmly under night lamps!)
+    const lampCount = this.quality?.id === 'low' ? 1 : 3;
+    for (let i = 0; i < lampCount; i++) {
+      const pl = new THREE.PointLight('#ffbd66', 0, 24, 1.65);
+      pl.castShadow = false;
+      pl.position.set(0, -100, 0);
+      this.scene.add(pl);
+      this.nearLampLights.push(pl);
+    }
+
     this.scene.fog = new THREE.FogExp2(this.fogColor.getHex(), 0.00068);
   }
 
@@ -568,6 +581,7 @@ export class EnvironmentSystem {
   }
   registerParallaxMaterial(_mat, nightUniform) { this.parallaxUniforms.push(nightUniform); }
   registerVolumetricBeam(mat) { this.volumetricBeams.push(mat); }
+  registerLampAnchor(x, y, z) { this.lampAnchors.push([x, y, z]); }
 
   /**
    * Captures a local 128px 360° 3D environment cubemap at the player's current plaza (0.0ms/frame once baked!)
@@ -674,11 +688,11 @@ export class EnvironmentSystem {
     else if (this.season === 'winter' && night < 0.4) this.sunColor.lerp(new THREE.Color('#dceaff'), 0.25);
     else if (this.season === 'spring' && night < 0.4) this.sunColor.lerp(new THREE.Color('#fff4ea'), 0.18);
 
-    // Rich sunlit architectural contrast: strong warm directional sun + crisp cool-blue shadow bounce!
-    let sunInt = THREE.MathUtils.lerp(3.95, 0.36, night) * (1 - dusk * 0.06);
-    let hemiInt = THREE.MathUtils.lerp(0.42, 0.16, night);
-    let envInt = THREE.MathUtils.lerp(0.95, 0.36, night) * (1 + dusk * 0.14);
-    let bgInt = THREE.MathUtils.lerp(1.06, 0.28, night);
+    // Rich sunlit architectural contrast by day + authentic deep velvety indigo night sky by night (v34)!
+    let sunInt = THREE.MathUtils.lerp(3.95, 0.15, night) * (1 - dusk * 0.06);
+    let hemiInt = THREE.MathUtils.lerp(0.42, 0.085, night);
+    let envInt = THREE.MathUtils.lerp(0.95, 0.13, night) * (1 + dusk * 0.14);
+    let bgInt = THREE.MathUtils.lerp(1.06, 0.062, night);
     if (this.season === 'autumn' && this.weather === 'clear' && night < 0.3) {
       sunInt *= 1.12; envInt *= 1.10; bgInt *= 1.06;
     }
@@ -756,9 +770,12 @@ export class EnvironmentSystem {
     updateGroundEnvUniforms({ wetness: targetWet, cloudStrength: targetCloud });
 
     const lampStrength = night + dusk * 0.45 > 0.22 ? THREE.MathUtils.clamp((night + dusk * 0.55) * 1.35, 0, 1.5) : 0;
-    for (const m of this.emissiveMaterials) m.emissiveIntensity = lampStrength * 1.25;
-    for (const m of this.lampLightMeshes) m.emissiveIntensity = lampStrength * 3.1;
-    for (const m of this.lampPoolMaterials) m.opacity = lampStrength > 0 ? THREE.MathUtils.clamp(lampStrength * 0.52, 0, 0.64) : 0;
+    for (const m of this.emissiveMaterials) m.emissiveIntensity = lampStrength * 1.48;
+    for (const m of this.lampLightMeshes) m.emissiveIntensity = lampStrength * 3.35;
+    for (const m of this.lampPoolMaterials) m.opacity = lampStrength > 0 ? THREE.MathUtils.clamp(lampStrength * 0.56, 0, 0.70) : 0;
+    if (lampStrength <= 0.01 && this.nearLampLights?.length) {
+      for (const pl of this.nearLampLights) pl.intensity = 0;
+    }
     for (const u of this.parallaxUniforms) u.value = THREE.MathUtils.clamp(night + dusk * 0.45, 0, 1);
     const beamOp = (this.weather === 'clear' || this.weather === 'after_rain') ? Math.max(0, (golden * 0.85 + dusk * 0.95) * (1 - night * 2.5)) : 0;
     for (const bm of this.volumetricBeams) {
@@ -790,8 +807,8 @@ export class EnvironmentSystem {
         this.cloudUniforms.uSunColor.value.copy(this.sunColor);
         this.cloudUniforms.uSkyTint.value.copy(this.sunColor).lerp(new THREE.Color('#f4f8ff'), 0.58).lerp(new THREE.Color('#1c3056'), this.nightFactor * 0.88);
         this.cloudUniforms.uOpacity.value = (this.weather === 'clear' || this.weather === 'after_rain')
-          ? (0.56 * (1 - this.nightFactor * 0.65))
-          : 0.34;
+          ? (0.56 * (1 - this.nightFactor * 0.86))
+          : (0.34 * (1 - this.nightFactor * 0.72));
       }
     }
     if (this.lensFlare) {
@@ -922,8 +939,51 @@ export class EnvironmentSystem {
       pos.needsUpdate = true;
     } else if (isInterior) {
       this.rain.visible = false;
+      for (const pl of this.nearLampLights) pl.intensity = 0;
     } else {
       this.rain.visible = this.weather === 'rain';
+    }
+
+    // v34: Snap reusable zero-shadow warm PointLights to the 3 closest campus streetlamps around player at dusk/night!
+    if (!isInterior && this.nearLampLights.length && this.lampAnchors.length) {
+      const activeGlow = this.nightFactor > 0.14;
+      if (!activeGlow) {
+        for (const pl of this.nearLampLights) pl.intensity = 0;
+      } else {
+        this._lampPoolTimer -= dt;
+        if (this._lampPoolTimer <= 0) {
+          this._lampPoolTimer = 0.20;
+          let b0 = null, b1 = null, b2 = null;
+          let d0 = 1400, d1 = 1400, d2 = 1400;
+          const px = playerPos.x, pz = playerPos.z;
+          for (let i = 0; i < this.lampAnchors.length; i++) {
+            const a = this.lampAnchors[i];
+            const dx = a[0] - px, dz = a[2] - pz;
+            const d2sq = dx * dx + dz * dz;
+            if (d2sq < d0) {
+              d2 = d1; b2 = b1;
+              d1 = d0; b1 = b0;
+              d0 = d2sq; b0 = a;
+            } else if (d2sq < d1) {
+              d2 = d1; b2 = b1;
+              d1 = d2sq; b1 = a;
+            } else if (d2sq < d2) {
+              d2 = d2sq; b2 = a;
+            }
+          }
+          const picks = [b0, b1, b2];
+          for (let k = 0; k < this.nearLampLights.length; k++) {
+            const pl = this.nearLampLights[k];
+            const pk = picks[k];
+            if (pk) {
+              pl.position.set(pk[0], pk[1] + 5.1, pk[2]);
+              pl.intensity = THREE.MathUtils.clamp(this.nightFactor * 18.0, 0, 18.5);
+            } else {
+              pl.intensity = 0;
+            }
+          }
+        }
+      }
     }
   }
 }

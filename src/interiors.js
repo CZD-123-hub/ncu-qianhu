@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clonePbrSet, makeSignTexture } from './textures.js';
+import { getSoftContactAoTexture } from './photoRealShader.js';
 
 /**
  * Photorealistic architectural interiors with glossy reflecting marble/hardwood floors,
@@ -333,15 +334,48 @@ export class InteriorManager {
       [W, stripW, 0, -D / 2 + stripW / 2, 0],
       [W, stripW, 0, D / 2 - stripW / 2, Math.PI],
       [D, stripW, -W / 2 + stripW / 2, 0, -Math.PI / 2],
-      [D, stripW, W / 2 - stripW / 2, 0, Math.PI / 2],
+      [D, W / 2 - stripW / 2, 0, Math.PI / 2],
     ];
-    for (const [sw, sd, sx, sz, rz] of specs) {
+    for (let si = 0; si < 4; si++) {
+      const [sw, sd, sx, sz, rz] = [
+        [W, stripW, 0, -D / 2 + stripW / 2, 0],
+        [W, stripW, 0, D / 2 - stripW / 2, Math.PI],
+        [D, stripW, -W / 2 + stripW / 2, 0, -Math.PI / 2],
+        [D, stripW, W / 2 - stripW / 2, 0, Math.PI / 2],
+      ][si];
       const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sd), mat);
       m.rotation.x = -Math.PI / 2;
       m.rotation.z = rz;
       m.position.set(sx, 0.01, sz);
       this.root.add(m);
     }
+  }
+
+  // v34: Single-Draw-Call soft floor contact AO shadow decals under all interior tables, bookcases, counters & racks!
+  _addFurnitureContactAO(pads) {
+    if (!pads || !pads.length) return;
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      map: getSoftContactAoTexture(),
+      transparent: true,
+      opacity: 0.46,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+    const inst = new THREE.InstancedMesh(geo, mat, pads.length);
+    const dum = new THREE.Object3D();
+    for (let i = 0; i < pads.length; i++) {
+      const [x, z, w, d, rotY = 0] = pads[i];
+      dum.position.set(x, 0.012, z);
+      dum.rotation.set(0, rotY, 0);
+      dum.scale.set(w, 1, d);
+      dum.updateMatrix();
+      inst.setMatrixAt(i, dum.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    this.root.add(inst);
   }
 
   _spawnInteriorNpc({ x, y = 0, z, yaw = 0, variant = 'male', topTint = null, bottomTint = null, state = 'Idle', propMode = null, lookDown = false }) {
@@ -537,16 +571,21 @@ export class InteriorManager {
   }
 
   _buildLibrary() {
-    const flPbr = clonePbrSet(this.textures.marblePbr, 9, 7);
+    const v33 = this.textures.v33 ?? {};
+    const flPbr = clonePbrSet(v33.terrazzo || this.textures.marblePbr, 7, 5.5);
     const floorMat = new THREE.MeshStandardMaterial({
-      map: flPbr.map, normalMap: flPbr.normalMap, normalScale: new THREE.Vector2(0.35, 0.35),
-      roughnessMap: flPbr.roughnessMap, roughness: 0.24, metalness: 0.06, envMapIntensity: 1.25,
+      map: flPbr.map, normalMap: flPbr.normalMap, normalScale: new THREE.Vector2(0.42, 0.42),
+      roughnessMap: flPbr.roughnessMap, roughness: 0.22, metalness: 0.05, envMapIntensity: 1.3,
     });
-    const wallPbr = clonePbrSet(this.textures.archStone, 6, 2);
+    const wallPbr = clonePbrSet(this.textures.v31?.gateLimestone || this.textures.archStone, 6, 2);
     const wallMat = new THREE.MeshStandardMaterial({
-      map: wallPbr.map, normalMap: wallPbr.normalMap, normalScale: new THREE.Vector2(0.25, 0.25),
-      color: '#f4f2ed', roughness: 0.8,
+      map: wallPbr.map, normalMap: wallPbr.normalMap, normalScale: new THREE.Vector2(0.35, 0.35),
+      color: '#f5f3ee', roughness: 0.78,
     });
+    const acWoodPbr = v33.acousticWood ? clonePbrSet(v33.acousticWood, 3, 1) : null;
+    const featureWood = acWoodPbr
+      ? new THREE.MeshStandardMaterial({ map: acWoodPbr.map, normalMap: acWoodPbr.normalMap, roughness: 0.56 })
+      : new THREE.MeshStandardMaterial({ map: this.textures.woodDeck.map, color: '#6b4226', roughness: 0.5 });
     const ceilMat = new THREE.MeshStandardMaterial({ color: '#eceef1', roughness: 0.88 });
     const walnut = new THREE.MeshStandardMaterial({ map: this.textures.woodDeck.map, normalMap: this.textures.woodDeck.normalMap, color: '#6b4226', roughness: 0.5 });
     const oak = new THREE.MeshStandardMaterial({ map: this.textures.woodDeck.map, normalMap: this.textures.woodDeck.normalMap, color: '#d8b282', roughness: 0.44 });
@@ -562,21 +601,21 @@ export class InteriorManager {
 
     // Sunlit floor-to-ceiling north curtain windows showing outdoor sky & treetops + delicate sunbeams & floor sunlight patches!
     for (let x = -10; x <= 10; x += 5) {
-      this._addWindowWithView(3.9, 6.2, x, 3.6, -10.88, 0);
-      this._addSunbeam(x, 3.0, -7.2, 3.4, 7.2, 0);
+      this._addWindowWithView(3.9, 5.1, x, 3.05, -10.88, 0);
+      this._addSunbeam(x, 2.8, -7.2, 3.4, 6.8, 0);
       this._addWindowSunPatch(x, -7.8, 3.8, 5.2, 0);
     }
 
-    // Refined oak feature wall + golden NCU motto calligraphy
-    this._box(9.6, 2.6, 0.14, 0, 5.4, -10.82, walnut, false);
+    // Refined oak acoustic slat clerestory feature header + golden NCU motto calligraphy cleanly ABOVE windows!
+    this._box(9.6, 1.55, 0.14, 0, 6.62, -10.82, featureWood, false);
     const plaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(8.6, 1.7),
+      new THREE.PlaneGeometry(8.6, 1.28),
       new THREE.MeshBasicMaterial({
-        map: makeSignTexture('格物致新 · 厚德泽人', { bg: 'transparent', fg: '#e5bc5b', w: 768, h: 160, fontSize: 58, sub: '南昌大学前湖校区图书馆' }),
+        map: makeSignTexture('格物致新 · 厚德泽人', { bg: 'transparent', fg: '#e5bc5b', w: 768, h: 140, fontSize: 56, sub: '南昌大学前湖校区图书馆' }),
         transparent: true,
       }),
     );
-    plaque.position.set(0, 5.4, -10.72);
+    plaque.position.set(0, 6.62, -10.72);
     this.root.add(plaque);
 
     // Side reception desk (central aisle wide open!) + monitor + librarian + potted ficus trees
@@ -614,16 +653,36 @@ export class InteriorManager {
       this._box(0.96, 0.35, 0.96, cx, 0.18, cz, walnut, false);
     }
 
-    // Towering walnut bookshelves stocked with procedural HD multi-colored book-spine textures (clear of x=±8 structural columns!)
-    const bookTex = this._getBookSpineTex();
-    const bookMat = new THREE.MeshStandardMaterial({ map: bookTex, roughness: 0.72, metalness: 0.04 });
+    // Towering walnut bookshelves stocked with v34 Nano Banana photorealistic 4-shelf hardcover academic books PBR!
+    const hasRealBooks = Boolean(v33.bookshelf && !v33.bookshelf.map.isDataTexture);
+    const realBookSet = hasRealBooks ? clonePbrSet(v33.bookshelf, 1.5, 1) : null;
+    const bookMat = hasRealBooks
+      ? new THREE.MeshStandardMaterial({
+          map: realBookSet.map,
+          normalMap: realBookSet.normalMap,
+          normalScale: new THREE.Vector2(1.15, 1.15),
+          roughness: 0.68,
+          metalness: 0.04,
+        })
+      : new THREE.MeshStandardMaterial({ map: this._getBookSpineTex(), roughness: 0.72, metalness: 0.04 });
+    const aoPads = [
+      [6.2, 6.4, 5.4, 2.1],
+      [-5.8, 5.4, 1.3, 1.1],
+      [-2.1, 8.2, 2.2, 1.8],
+      [2.1, 8.2, 2.2, 1.8],
+    ];
     for (const side of [-1, 1]) {
       for (let r = 0; r < 4; r++) {
         const bx = side * 11.4, bz = -7.5 + r * 3.8;
-        this._box(3.6, 2.4, 0.60, bx, 1.2, bz, walnut, true);
-        for (let lv = 0; lv < 4; lv++) {
-          this._box(3.38, 0.36, 0.64, bx, 0.42 + lv * 0.52, bz, bookMat, false);
+        this._box(3.6, 2.42, 0.60, bx, 1.21, bz, walnut, true);
+        if (hasRealBooks) {
+          this._box(3.40, 2.18, 0.65, bx, 1.21, bz, bookMat, false);
+        } else {
+          for (let lv = 0; lv < 4; lv++) {
+            this._box(3.38, 0.36, 0.64, bx, 0.42 + lv * 0.52, bz, bookMat, false);
+          }
         }
+        aoPads.push([bx, bz, 4.2, 1.35]);
       }
     }
 
@@ -660,11 +719,11 @@ export class InteriorManager {
         }
         for (const ox of [-0.78, 0.78]) {
           if (this.propLib?.has('school_chair')) {
-            libChairs.push({ x: tx + ox, y: 0, z: tz - 0.94, rotY: 0, scale: 1.0 });
-            libChairs.push({ x: tx + ox, y: 0, z: tz + 0.94, rotY: Math.PI, scale: 1.0 });
+            libChairs.push({ x: tx + ox, y: 0, z: tz - 1.03, rotY: 0, scale: 1.0 });
+            libChairs.push({ x: tx + ox, y: 0, z: tz + 1.03, rotY: Math.PI, scale: 1.0 });
           } else {
-            this._box(0.44, 0.45, 0.44, tx + ox, 0.225, tz - 0.94, chairMat, false);
-            this._box(0.44, 0.45, 0.44, tx + ox, 0.225, tz + 0.94, chairMat, false);
+            this._box(0.44, 0.45, 0.44, tx + ox, 0.225, tz - 1.03, chairMat, false);
+            this._box(0.44, 0.45, 0.44, tx + ox, 0.225, tz + 1.03, chairMat, false);
           }
         }
       }
@@ -672,11 +731,15 @@ export class InteriorManager {
     if (libChairs.length) this.root.add(this.propLib.createInstanced('school_chair', libChairs));
     if (libLamps.length) this.root.add(this.propLib.createInstanced('desk_lamp', libLamps));
     if (libBooks.length) this.root.add(this.propLib.createInstanced('books_set', libBooks));
+    for (let r = 0; r < 3; r++) {
+      for (const tx of [-3.4, 3.4]) aoPads.push([tx, -6.5 + r * 3.4, 3.8, 2.35]);
+    }
+    this._addFurnitureContactAO(aoPads);
     for (const s of studyStudents) {
       const tz = -6.5 + s.r * 3.4;
       this._spawnInteriorNpc({
         x: s.tx + s.ox,
-        z: tz + s.side * 0.92,
+        z: tz + s.side * 1.01,
         yaw: s.side < 0 ? Math.PI : 0,
         variant: s.variant,
         topTint: s.topTint,
@@ -689,10 +752,14 @@ export class InteriorManager {
   }
 
   _buildClassroom() {
-    const flPbr = clonePbrSet(this.textures.marblePbr, 8, 6);
-    const floorMat = new THREE.MeshStandardMaterial({ map: flPbr.map, normalMap: flPbr.normalMap, roughnessMap: flPbr.roughnessMap, roughness: 0.34, envMapIntensity: 0.9 });
-    const wallMat = new THREE.MeshStandardMaterial({ map: this.textures.archStone.map, color: '#f4f2ed', roughness: 0.82 });
-    const woodSlat = new THREE.MeshStandardMaterial({ map: this.textures.woodDeck.map, normalMap: this.textures.woodDeck.normalMap, color: '#b58452', roughness: 0.62 });
+    const v33 = this.textures.v33 ?? {};
+    const flPbr = clonePbrSet(v33.terrazzo || this.textures.marblePbr, 6, 4.5);
+    const floorMat = new THREE.MeshStandardMaterial({ map: flPbr.map, normalMap: flPbr.normalMap, roughness: 0.30, envMapIntensity: 0.95 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: (this.textures.v31?.gateLimestone || this.textures.archStone).map, color: '#f5f3ee', roughness: 0.82 });
+    const acSlat = v33.acousticWood ? clonePbrSet(v33.acousticWood, 6, 1) : null;
+    const woodSlat = acSlat
+      ? new THREE.MeshStandardMaterial({ map: acSlat.map, normalMap: acSlat.normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.58 })
+      : new THREE.MeshStandardMaterial({ map: this.textures.woodDeck.map, normalMap: this.textures.woodDeck.normalMap, color: '#b58452', roughness: 0.62 });
     const ceilMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.9 });
     const deskMat = new THREE.MeshStandardMaterial({ map: this.textures.woodDeck.map, color: '#d4a674', roughness: 0.52 });
     const darkMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.68 });
@@ -793,11 +860,17 @@ export class InteriorManager {
       this._addWindowSunPatch(8.1, z, 3.6, 2.4, 0);
     }
     this._addPottedPlant(9.5, -6.5, 1.15);
+    const clsAo = [[0.7, -6.0, 1.9, 1.4]];
+    for (let r = 0; r < 5; r++) {
+      for (const blockX of [-1.2, 5.4]) clsAo.push([blockX, -3.4 + r * 2.15 + 0.25, 5.4, 1.45]);
+    }
+    this._addFurnitureContactAO(clsAo);
   }
 
   _buildCanteen() {
-    const flPbr = clonePbrSet(this.textures.marblePbr, 9, 7);
-    const floorMat = new THREE.MeshStandardMaterial({ map: flPbr.map, normalMap: flPbr.normalMap, roughnessMap: flPbr.roughnessMap, roughness: 0.28, envMapIntensity: 1.05 });
+    const v33 = this.textures.v33 ?? {};
+    const flPbr = clonePbrSet(v33.terrazzo || this.textures.marblePbr, 7, 5.5);
+    const floorMat = new THREE.MeshStandardMaterial({ map: flPbr.map, normalMap: flPbr.normalMap, roughness: 0.25, envMapIntensity: 1.1 });
     const wallMat = new THREE.MeshStandardMaterial({ color: '#f8f5f0', roughness: 0.78 });
     const ceilMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.9 });
     const steel = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.68, roughness: 0.28, envMapIntensity: 1.3 });
@@ -808,10 +881,23 @@ export class InteriorManager {
     this._addRoomShell(26, 5.4, 20, floorMat, wallMat, ceilMat);
     this._addExitDoor(0, 9.8, Math.PI);
 
-    // Glossy stainless-steel serving counter + hot-food steam trays + glass sneeze guard + warm header fascia
+    // Glossy stainless-steel serving counter + hot-food steam trays + glass sneeze guard + v34 Nano Banana illuminated food-stall header!
     this._box(23.5, 1.05, 1.4, 0, 0.525, -7.8, steel, true);
     this._box(23.2, 0.55, 0.06, 0, 1.35, -7.15, sneezeGlass, false);
-    this._box(23.5, 1.4, 0.32, 0, 4.4, -7.2, new THREE.MeshStandardMaterial({ color: '#8f2c26', roughness: 0.65 }), false);
+    const stallMenuTex = (v33.canteenMenu && !v33.canteenMenu.isDataTexture) ? (() => {
+      const t = v33.canteenMenu.clone();
+      t.needsUpdate = true;
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.repeat.set(5, 1);
+      return t;
+    })() : null;
+    const stallHeaderMat = stallMenuTex
+      ? new THREE.MeshStandardMaterial({
+          map: stallMenuTex, emissive: '#fff4dc', emissiveMap: stallMenuTex, emissiveIntensity: 0.34, roughness: 0.42,
+        })
+      : new THREE.MeshStandardMaterial({ color: '#8f2c26', roughness: 0.65 });
+    this._box(23.5, 1.45, 0.32, 0, 4.42, -7.2, stallHeaderMat, false);
 
     // Stainless hot-food steam trays (保温菜盆) filled with colorful Chinese university dishes!
     const dishColors = ['#b91c1c', '#15803d', '#eab308', '#c2410c', '#f5f5f4', '#92400e', '#16a34a', '#dc2626', '#facc15', '#d97706'];
@@ -919,9 +1005,15 @@ export class InteriorManager {
     }
     this._addPottedPlant(-11.2, 7.6, 1.3);
     this._addPottedPlant(11.2, 7.6, 1.3);
+    const canAo = [[0, -7.8, 24.2, 2.3], [-10.8, -4.6, 1.7, 1.2]];
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 4; col++) canAo.push([-8.4 + col * 5.6, -3.2 + row * 4.0, 3.0, 2.3]);
+    }
+    this._addFurnitureContactAO(canAo);
   }
 
   _buildGym() {
+    const v33 = this.textures.v33 ?? {};
     const wPbr = clonePbrSet(this.textures.woodDeck, 12, 8);
     // High-gloss varnished arena maple hardwood catching ceiling skylight reflections!
     const floorMat = new THREE.MeshStandardMaterial({ map: wPbr.map, normalMap: wPbr.normalMap, roughnessMap: wPbr.roughnessMap, color: '#dfba89', roughness: 0.16, metalness: 0.06, envMapIntensity: 1.55 });
@@ -1020,11 +1112,27 @@ export class InteriorManager {
     this._spawnInteriorNpc({ x: 8.2, z: 8.82, yaw: 0, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', state: 'Sit' });
 
     for (let x = -14; x <= 14; x += 5.6) this._box(0.35, 0.55, 24, x, 10.2, 0, trussMat, false);
+    // v34 Nano Banana warm oak acoustic timber-slat paneling along lower arena side walls + floor contact AO!
+    if (v33.acousticWood && !v33.acousticWood.map.isDataTexture) {
+      const gymSlatPbr = clonePbrSet(v33.acousticWood, 8, 1.5);
+      const gymSlatMat = new THREE.MeshStandardMaterial({
+        map: gymSlatPbr.map, normalMap: gymSlatPbr.normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.58,
+      });
+      this._box(0.10, 3.6, 21.5, -17.92, 1.96, 0, gymSlatMat, false);
+      this._box(0.10, 3.6, 21.5, 17.92, 1.96, 0, gymSlatMat, false);
+    }
+    this._addFurnitureContactAO([
+      [-10.2, 8.6, 2.3, 1.1],
+      [8.2, 8.85, 5.4, 1.2],
+      [-14.2, 0, 1.2, 1.2],
+      [14.2, 0, 1.2, 1.2],
+    ]);
   }
 
   _buildDorm() {
-    const flPbr = clonePbrSet(this.textures.marblePbr, 8, 4);
-    const floorMat = new THREE.MeshStandardMaterial({ map: flPbr.map, normalMap: flPbr.normalMap, roughnessMap: flPbr.roughnessMap, roughness: 0.3, envMapIntensity: 1.0 });
+    const v33 = this.textures.v33 ?? {};
+    const flPbr = clonePbrSet(v33.terrazzo || this.textures.marblePbr, 6, 3);
+    const floorMat = new THREE.MeshStandardMaterial({ map: flPbr.map, normalMap: flPbr.normalMap, roughness: 0.28, envMapIntensity: 1.05 });
     const wallMat = new THREE.MeshStandardMaterial({ color: '#f3f0ea', roughness: 0.82 });
     const ceilMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.9 });
     const wood = new THREE.MeshStandardMaterial({ map: this.textures.woodFloor, color: '#8f5a32', roughness: 0.58 });
@@ -1106,11 +1214,19 @@ export class InteriorManager {
     // Resident student chatting in corridor
     this._spawnInteriorNpc({ x: 2.2, z: -0.7, yaw: 1.55, variant: 'male', topTint: '#93c5fd', bottomTint: '#334155', state: 'Idle', propMode: 'phone_walk', lookDown: true });
 
+    const doorMat = (v33.dormDoor && !v33.dormDoor.map.isDataTexture)
+      ? new THREE.MeshStandardMaterial({
+          map: v33.dormDoor.map,
+          normalMap: v33.dormDoor.normalMap,
+          normalScale: new THREE.Vector2(1.1, 1.1),
+          roughness: 0.52,
+        })
+      : wood;
     const doorNums = ['101', '102', '103', '104', '105', '106'];
     for (let i = 0; i < 6; i++) {
       const dx = -0.2 + i * 2.05;
       const side = i % 2 === 0 ? -4.92 : 4.92;
-      this._box(1.05, 2.2, 0.12, dx, 1.1, side, wood, false);
+      this._box(1.05, 2.2, 0.10, dx, 1.1, side, doorMat, false);
       const plate = new THREE.Mesh(
         new THREE.PlaneGeometry(0.42, 0.22),
         new THREE.MeshBasicMaterial({ map: makeSignTexture(doorNums[i], { bg: '#0f172a', fg: '#fde68a', border: '#d97706', w: 128, h: 64, fontSize: 32, shadow: false }) }),
@@ -1123,5 +1239,12 @@ export class InteriorManager {
     this._addWindowWithView(3.6, 2.3, 10.88, 1.9, 0, -Math.PI / 2);
     this._addSunbeam(8.5, 1.7, 0, 3.2, 5.2, -Math.PI / 2);
     this._addWindowSunPatch(8.2, 0, 4.2, 3.4, 0);
+    this._addFurnitureContactAO([
+      [-7.2, -2.32, 4.8, 1.4],
+      [-8.3, 0.85, 1.7, 0.8],
+      [-8.3, 4.15, 1.7, 0.8],
+      [-4.4, -4.5, 1.2, 1.1],
+      [-3.2, 4.42, 2.7, 1.1],
+    ]);
   }
 }

@@ -39,6 +39,7 @@ export class CharacterSystem {
   constructor() {
     this.models = { male: null, female: null };
     this.pedestrians = [];
+    this.cyclists = [];
     this.pedGroup = new THREE.Group();
     this.pedGroup.name = 'campus-pedestrians';
     this.pedGroup.userData.noBatch = true;
@@ -163,6 +164,115 @@ export class CharacterSystem {
   }
 
   /**
+   * Builds a low-DC campus electric scooter or shared bicycle facing local -Z (v35 living campus traffic!)
+   */
+  _createCyclistVehicleMesh(bodyColor = '#0ea5e9', isScooter = true) {
+    const g = new THREE.Group();
+    if (!this._wheelGeo) {
+      const tire = new THREE.TorusGeometry(0.21, 0.042, 8, 18);
+      tire.rotateY(Math.PI / 2);
+      const hub = new THREE.CylinderGeometry(0.055, 0.055, 0.06, 10);
+      hub.rotateZ(Math.PI / 2);
+      const spokeA = new THREE.BoxGeometry(0.025, 0.36, 0.018);
+      const spokeB = new THREE.BoxGeometry(0.025, 0.018, 0.36);
+      const parts = [tire, hub, spokeA, spokeB].map((p) => p.toNonIndexed());
+      let tv = 0;
+      for (const p of parts) tv += p.attributes.position.count;
+      const pArr = new Float32Array(tv * 3), nArr = new Float32Array(tv * 3);
+      let off = 0;
+      for (const p of parts) {
+        pArr.set(p.attributes.position.array, off);
+        nArr.set(p.attributes.normal.array, off);
+        off += p.attributes.position.count * 3;
+      }
+      this._wheelGeo = new THREE.BufferGeometry();
+      this._wheelGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
+      this._wheelGeo.setAttribute('normal', new THREE.BufferAttribute(nArr, 3));
+      this._wheelMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.72, metalness: 0.22 });
+      this._chromeMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.32, metalness: 0.78 });
+      this._seatMat = new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.82, metalness: 0.05 });
+      this._headlightMat = new THREE.MeshStandardMaterial({
+        color: '#fef9c3', emissive: new THREE.Color('#fde047'), emissiveIntensity: 0.85, roughness: 0.2,
+      });
+    }
+
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: bodyColor, roughness: 0.36, metalness: 0.18, envMapIntensity: 0.9,
+    });
+
+    const frontWheel = new THREE.Mesh(this._wheelGeo, this._wheelMat);
+    frontWheel.position.set(0, 0.24, -0.54);
+    frontWheel.castShadow = true;
+    const rearWheel = new THREE.Mesh(this._wheelGeo, this._wheelMat);
+    rearWheel.position.set(0, 0.24, 0.52);
+    rearWheel.castShadow = true;
+    g.add(frontWheel, rearWheel);
+
+    if (isScooter) {
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 0.84), bodyMat);
+      deck.position.set(0, 0.22, -0.02);
+      const frontShield = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.56, 0.14), bodyMat);
+      frontShield.position.set(0, 0.52, -0.40);
+      frontShield.rotation.x = 0.18;
+      const rearPod = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.26, 0.42), bodyMat);
+      rearPod.position.set(0, 0.42, 0.26);
+      const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.09, 0.40), this._seatMat);
+      saddle.position.set(0, 0.58, 0.22);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.42, 8), this._chromeMat);
+      stem.position.set(0, 0.84, -0.36);
+      stem.rotation.x = 0.16;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.54, 8), this._chromeMat);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(0, 0.98, -0.33);
+      const basket = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.20), this._wheelMat);
+      basket.position.set(0, 0.74, -0.50);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), this._headlightMat);
+      lamp.position.set(0, 0.66, -0.48);
+      deck.castShadow = frontShield.castShadow = rearPod.castShadow = true;
+      g.add(deck, frontShield, rearPod, saddle, stem, bar, basket, lamp);
+    } else {
+      const downTube = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.72, 8), bodyMat);
+      downTube.position.set(0, 0.44, -0.18);
+      downTube.rotation.x = 0.72;
+      const seatTube = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.56, 8), bodyMat);
+      seatTube.position.set(0, 0.48, 0.16);
+      seatTube.rotation.x = -0.22;
+      const chainStay = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.48, 8), bodyMat);
+      chainStay.position.set(0, 0.26, 0.30);
+      chainStay.rotation.x = Math.PI / 2;
+      const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.68, 8), this._chromeMat);
+      fork.position.set(0, 0.56, -0.46);
+      fork.rotation.x = 0.22;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.52, 8), this._chromeMat);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(0, 0.94, -0.39);
+      const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.28), this._seatMat);
+      saddle.position.set(0, 0.74, 0.22);
+      const basket = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.17, 0.20), this._wheelMat);
+      basket.position.set(0, 0.76, -0.52);
+      g.add(downTube, seatTube, chainStay, fork, bar, saddle, basket);
+    }
+
+    const ao = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.82, 1.88),
+      new THREE.MeshBasicMaterial({
+        map: getSoftContactAoTexture(),
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    ao.rotation.x = -Math.PI / 2;
+    ao.position.y = 0.025;
+    g.add(ao);
+
+    return { group: g, frontWheel, rearWheel };
+  }
+
+  /**
    * Creates an independent animated human instance facing local -Z (matching PlayerController & Vehicles).
    * Tints ONLY jacket/pants outfit materials so skin, hair & face stay 100% natural!
    */
@@ -225,6 +335,15 @@ export class CharacterSystem {
           m.roughness = 0.92;
           m.metalness = 0.0;
           if ('envMapIntensity' in m) m.envMapIntensity = 0.22;
+          m.customProgramCacheKey = () => 'ncuClothSheenV35';
+          m.onBeforeCompile = (shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <opaque_fragment>',
+              `#include <opaque_fragment>
+              float ncuClothRim = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 3.2);
+              gl_FragColor.rgb += gl_FragColor.rgb * (ncuClothRim * 0.20) + vec3(0.026) * ncuClothRim;`
+            );
+          };
         } else if (/Footwear/i.test(mn)) {
           m.roughness = 0.84;
           m.metalness = 0.0;
@@ -232,6 +351,15 @@ export class CharacterSystem {
         } else {
           m.roughness = Math.max(0.68, m.roughness ?? 0.78);
           if ('envMapIntensity' in m) m.envMapIntensity = 0.42;
+          m.customProgramCacheKey = () => 'ncuSkinWrapV35';
+          m.onBeforeCompile = (shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <opaque_fragment>',
+              `#include <opaque_fragment>
+              float ncuSkinRim = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.4);
+              gl_FragColor.rgb += vec3(0.036, 0.015, 0.010) * ncuSkinRim;`
+            );
+          };
         }
         m.needsUpdate = true;
         obj.material = m;
@@ -337,7 +465,7 @@ export class CharacterSystem {
    * Spawns 30 modern male & female college pedestrians (with backpacks, varied builds,
    * time-of-day class-transition density & smooth NPC-to-NPC avoidance!) across campus.
    */
-  spawnPedestrians(parent, terrain, quality = null) {
+  spawnPedestrians(parent, terrain, quality = null, _roads = []) {
     if (!this.models.male) return;
     parent.add(this.pedGroup);
     this.maxActiveNpcs = quality?.id === 'low' ? 14 : 30;
@@ -492,6 +620,78 @@ export class CharacterSystem {
       this.pedGroup.add(inst.root);
       this.staticNpcs.push({ inst, x: s.x, z: s.z });
     }
+
+    // Spawn 10 dynamic campus avenue e-scooter & shared-bike students right along key visible campus boulevards (v35!)
+    this.cyclists = [];
+    const bikeRoutes = [
+      // Peace Plaza NE -> NW perimeter avenue (directly in view at ?cam=peace_plaza!)
+      { ax: 214.0, az: -246.0, bx: 162.0, bz: -286.0, speed: 3.9, color: '#0ea5e9', scooter: true, variant: 'male', top: '#f8fafc', bot: '#1e293b', pack: '#334155', cap: '#0f172a' },
+      { ax: 168.0, az: -236.0, bx: 214.0, bz: -268.0, speed: 3.5, color: '#f59e0b', scooter: false, variant: 'female', top: '#fde68a', bot: '#334155', pack: '#475569', cap: null },
+      // Main Gate Plaza East-West outer avenue
+      { ax: 168.0, az: -58.0, bx: 122.0, bz: -82.0, speed: 4.0, color: '#10b981', scooter: true, variant: 'male', top: '#93c5fd', bot: '#1f2937', pack: '#1e293b', cap: '#1e3a8a' },
+      // Motto Wall / Century Boulevard North paved promenade edge
+      { ax: 16.0, az: -282.5, bx: 84.0, bz: -282.5, speed: 3.8, color: '#e2e8f0', scooter: true, variant: 'female', top: '#fbcfe8', bot: '#1e293b', pack: '#64748b', cap: '#f8fafc' },
+      // Library East promenade bike lane
+      { ax: -86.0, az: -241.5, bx: -18.0, bz: -241.5, speed: 3.7, color: '#38bdf8', scooter: false, variant: 'male', top: '#cbd5e1', bot: '#0f172a', pack: '#334155', cap: null },
+      // Wisdom Eye South waterfront avenue
+      { ax: 266.0, az: -952.0, bx: 334.0, bz: -952.0, speed: 4.1, color: '#0ea5e9', scooter: true, variant: 'female', top: '#e0f2fe', bot: '#334155', pack: '#475569', cap: null },
+      // Xiuxian Dormitory South avenue
+      { ax: -548.0, az: -140.0, bx: -494.0, bz: -140.0, speed: 3.85, color: '#fb7185', scooter: true, variant: 'female', top: '#fde68a', bot: '#334155', pack: '#475569', cap: null },
+      // Student Canteen East avenue
+      { ax: -442.0, az: -222.0, bx: -442.0, bz: -278.0, speed: 3.65, color: '#10b981', scooter: false, variant: 'male', top: '#e2e8f0', bot: '#1e293b', pack: '#334155', cap: '#0f172a' },
+      // Humanities Skybridge avenue
+      { ax: -352.0, az: -238.0, bx: -352.0, bz: -294.0, speed: 3.9, color: '#f59e0b', scooter: true, variant: 'male', top: '#93c5fd', bot: '#1e293b', pack: '#334155', cap: null },
+      // Gym Arena South boulevard
+      { ax: 968.0, az: -454.0, bx: 1028.0, bz: -454.0, speed: 4.15, color: '#38bdf8', scooter: true, variant: 'male', top: '#f8fafc', bot: '#1e293b', pack: '#1e293b', cap: '#1e3a8a' },
+    ];
+    bikeRoutes.forEach((r, idx) => {
+      const inst = this.createInstance({
+        variant: r.variant,
+        topTint: r.top,
+        bottomTint: r.bot,
+        scale: r.variant === 'female' ? 0.94 : 0.97,
+        castShadow: true,
+        backpackColor: r.pack,
+        capColor: r.cap,
+      });
+      if (!inst) return;
+      inst.setState('Sit', 0, 1.0, true);
+      inst.mixer.update(0.08 * (idx + 1));
+      if (inst.footShadow) inst.footShadow.visible = false;
+      inst.root.position.set(0, r.scooter ? 0.13 : 0.27, r.scooter ? 0.18 : 0.16);
+      if (inst.bones?.spine) inst.bones.spine.rotation.x += 0.16;
+
+      const veh = this._createCyclistVehicleMesh(r.color, r.scooter);
+      const riderRoot = new THREE.Group();
+      riderRoot.userData.noBatch = true;
+      riderRoot.add(veh.group, inst.root);
+
+      const t0 = (idx * 0.29) % 1.0;
+      const wx = r.ax + (r.bx - r.ax) * t0;
+      const wz = r.az + (r.bz - r.az) * t0;
+      const wy = groundY(wx, wz);
+      riderRoot.position.set(wx, wy, wz);
+      this.pedGroup.add(riderRoot);
+
+      this.cyclists.push({
+        root: riderRoot,
+        inst,
+        frontWheel: veh.frontWheel,
+        rearWheel: veh.rearWheel,
+        ax: r.ax,
+        az: r.az,
+        bx: r.bx,
+        bz: r.bz,
+        dist: Math.max(1, Math.hypot(r.bx - r.ax, r.bz - r.az)),
+        speed: r.speed,
+        t: t0,
+        dir: idx % 2 === 0 ? 1 : -1,
+        wx,
+        wz,
+        curSpeedScale: 1.0,
+        groundY,
+      });
+    });
   }
 
   /**
@@ -515,6 +715,9 @@ export class CharacterSystem {
     }
     for (const s of this.staticNpcs || []) {
       if (s.inst.root.visible) pushFrom(s.x, s.z);
+    }
+    for (const c of this.cyclists || []) {
+      if (c.root.visible) pushFrom(c.wx, c.wz);
     }
     return [ox, oz];
   }
@@ -634,6 +837,43 @@ export class CharacterSystem {
       s.inst.root.visible = vis;
       if (s.inst.umbrella) s.inst.umbrella.visible = vis && isRaining;
       if (vis && d2 < 50 * 50) s.inst.mixer.update(cdt);
+    }
+
+    // Update dynamic campus avenue cyclists (spinning wheels, player yield-braking, 210m distance cull)
+    for (const c of this.cyclists || []) {
+      const d2 = (c.wx - playerPos.x) ** 2 + (c.wz - playerPos.z) ** 2;
+      const vis = !isLateNight && !isRaining && d2 < 210 * 210;
+      c.root.visible = vis;
+      if (!vis) continue;
+
+      const dxSeg = (c.bx - c.ax) / c.dist;
+      const dzSeg = (c.bz - c.az) / c.dist;
+      const fwdX = dxSeg * c.dir;
+      const fwdZ = dzSeg * c.dir;
+
+      // Politely yield-brake if player is directly ahead within 5.5m
+      const toPx = playerPos.x - c.wx;
+      const toPz = playerPos.z - c.wz;
+      const ahead = toPx * fwdX + toPz * fwdZ;
+      const lateral = Math.abs(toPx * -fwdZ + toPz * fwdX);
+      const wantYield = ahead > -0.6 && ahead < 5.6 && lateral < 1.85;
+      const targetScale = wantYield ? 0.0 : 1.0;
+      c.curSpeedScale += (targetScale - c.curSpeedScale) * (1 - Math.exp(-7.5 * cdt));
+
+      const stepDist = c.speed * c.curSpeedScale * cdt;
+      c.t += (stepDist / c.dist) * c.dir;
+      if (c.t >= 1.0) { c.t = 1.0; c.dir = -1; }
+      else if (c.t <= 0.0) { c.t = 0.0; c.dir = 1; }
+
+      c.wx = c.ax + (c.bx - c.ax) * c.t;
+      c.wz = c.az + (c.bz - c.az) * c.t;
+      const wy = c.groundY(c.wx, c.wz);
+      c.root.position.set(c.wx, wy, c.wz);
+      c.root.rotation.y = Math.atan2(-dxSeg * c.dir, -dzSeg * c.dir);
+
+      const spin = stepDist / 0.24;
+      c.frontWheel.rotation.x -= spin;
+      c.rearWheel.rotation.x -= spin;
     }
   }
 }

@@ -489,6 +489,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     plaqueBacking.position.set(0, clearH + 2.15, -R);
     plaqueBacking.receiveShadow = true;
     gateModel.add(topBeam, topCoping, topSoffit, lowBeam, lowSoffit, plaqueBacking);
+    // 5 recessed rectangular clerestory cutouts along the upper gate lintel (matching NCU 360° Main Gate!)
+    for (let ci = -2; ci <= 2; ci++) {
+      for (const fz of [-1, 1]) {
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.52, 0.18), revealDarkMat);
+        slot.position.set(ci * 4.4, totalH - 0.92, -R + fz * (mainPierD * 0.5 + 0.03));
+        gateModel.add(slot);
+      }
+    }
 
     // Authentic bold Zhao Puchu metallic-gold "南 昌 大 学" calligraphy set cleanly inside the shadowed recess!
     const signFront = new THREE.Mesh(
@@ -507,13 +515,25 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     signBack.position.set(0, clearH + 2.15, -R - (mainPierD - 0.88) / 2 - 0.04);
     gateModel.add(signFront, signBack);
 
-    // 1b. Unified 323m Sweeping Semi-Circular Twin-Beam Colonnade Wings (matching coping cornices, plinths & ground AO!)
+    // 1b. Asymmetric Real-World Sweeping Semi-Circular Colonnade Wings (matching NCU 360° Main Gate!):
+    // Left wing (side === -1) is a stepped-down polished dark terracotta-red granite colonnade with silver English lettering;
+    // Right wing (side === 1) is the tall pure-white limestone twin-beam colonnade!
     const wingSegs = 12;
     const startX = openHalfW + mainPierW + 1.8;
     const startAng = Math.asin(startX / R);
     const maxAng = Math.PI * 0.48;
-    const wingHeightAt = (t) => totalH + Math.sin(t * Math.PI * 0.55) * 0.55;
+    const redWingBeamMat = applyArchitectureWeatheringShader(
+      makeStoneMat(v31.mottoGranite || textures.graniteWall, 2.6, 0.7, '#c67d6e', 0.40, 0.82),
+      { baseY: 2.2, aoHeight: 2.0, aoDarken: 0.22, weatherStrength: 0.08 },
+    );
+    const redWingPierMat = applyArchitectureWeatheringShader(
+      makeStoneMat(v31.mottoGranite || textures.graniteWall, 1.1, 2.2, '#be7566', 0.42, 0.85),
+      { baseY: 2.2, aoHeight: 2.0, aoDarken: 0.24, weatherStrength: 0.08 },
+    );
+    const wingHeightAt = (t, side) => (side < 0 ? totalH * 0.80 : totalH) + Math.sin(t * Math.PI * 0.55) * 0.45;
     for (const side of [-1, 1]) {
+      const bMat = side < 0 ? redWingBeamMat : whiteBeamMat;
+      const pMat = side < 0 ? redWingPierMat : whiteSidePierMat;
       for (let i = 0; i < wingSegs; i++) {
         const t1 = i / wingSegs;
         const t2 = (i + 1) / wingSegs;
@@ -522,14 +542,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         const x1 = i === 0 ? side * (openHalfW + mainPierW - 0.1) : Math.sin(a1) * R;
         const z1 = i === 0 ? -R : -Math.cos(a1) * R;
         const x2 = Math.sin(a2) * R, z2 = -Math.cos(a2) * R;
-        const h1 = wingHeightAt(t1);
-        const h2 = wingHeightAt(t2);
+        const h1 = wingHeightAt(t1, side);
+        const h2 = wingHeightAt(t2, side);
         const hMid = (h1 + h2) * 0.5;
         const segLen = Math.hypot(x2 - x1, z2 - z1) + 0.55;
         const segAng = Math.atan2(x2 - x1, z2 - z1);
         const pitchSlope = Math.atan2(h2 - h1, segLen);
 
-        const uBeam = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.2, segLen), whiteBeamMat);
+        const uBeam = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.1, segLen), bMat);
         uBeam.position.set((x1 + x2) / 2, hMid - 0.95, (z1 + z2) / 2);
         uBeam.rotation.order = 'YXZ'; uBeam.rotation.y = segAng; uBeam.rotation.x = -pitchSlope;
         uBeam.castShadow = true; uBeam.receiveShadow = true;
@@ -540,15 +560,30 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         uCoping.rotation.order = 'YXZ'; uCoping.rotation.y = segAng; uCoping.rotation.x = -pitchSlope;
         uCoping.castShadow = true;
 
-        const lBeam = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.35, segLen), whiteBeamMat);
-        lBeam.position.set((x1 + x2) / 2, hMid - 4.45, (z1 + z2) / 2);
+        const lBeam = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.3, segLen), bMat);
+        lBeam.position.set((x1 + x2) / 2, hMid - (side < 0 ? 3.85 : 4.45), (z1 + z2) / 2);
         lBeam.rotation.order = 'YXZ'; lBeam.rotation.y = segAng; lBeam.rotation.x = -pitchSlope;
         lBeam.castShadow = true; lBeam.receiveShadow = true;
         gateWings.add(uBeam, uCoping, lBeam);
 
+        // Brushed metallic-silver "NANCHANG UNIVERSITY" block letters mounted along inner red-granite left wing lintel!
+        if (side < 0 && (i === 1 || i === 2)) {
+          const word = i === 1 ? 'UNIVERSITY' : 'NANCHANG';
+          const enTex = makeSignTexture(word, { bg: 'transparent', fg: '#e5ebf2', w: 640, h: 112, fontSize: 64, shadow: true });
+          const enMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(segLen * 0.86, 1.15),
+            new THREE.MeshStandardMaterial({ map: enTex, transparent: true, alphaTest: 0.12, metalness: 0.82, roughness: 0.24 }),
+          );
+          const nx = Math.cos(segAng) * 1.18;
+          const nz = -Math.sin(segAng) * 1.18;
+          enMesh.position.set((x1 + x2) / 2 + nx, hMid - 0.95, (z1 + z2) / 2 + nz);
+          enMesh.rotation.y = segAng + Math.PI / 2;
+          gateWings.add(enMesh);
+        }
+
         const isInner = i <= 2;
         const pw = isInner ? 2.75 : 1.85;
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(pw, h2, 2.3), whiteSidePierMat);
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(pw, h2, 2.3), pMat);
         pier.position.set(x2, h2 / 2 + 0.15, z2);
         pier.rotation.y = -a2;
         pier.castShadow = true; pier.receiveShadow = true;
@@ -561,7 +596,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addPierContactShadow(gateWings, x2, z2, pw + 2.8, 4.6, -a2);
 
         if (i >= 1) {
-          const lowWall = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.55, segLen * 0.92), whiteSidePierMat);
+          const lowWall = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.55, segLen * 0.92), pMat);
           lowWall.position.set((x1 + x2) / 2, 0.9, (z1 + z2) / 2);
           lowWall.rotation.y = segAng; lowWall.castShadow = true; lowWall.receiveShadow = true;
           const wallCap = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.18, segLen * 0.94), copingMat);
@@ -734,7 +769,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       map: textures.barkPbr.map, normalMap: textures.barkPbr.normalMap, color: '#947d62', roughness: 0.9,
     });
     const palmFrondMat = new THREE.MeshStandardMaterial({
-      map: textures.palmFrond, alphaTest: 0.32, alphaToCoverage: true, color: '#8ab86a', roughness: 0.72, side: THREE.DoubleSide, envMapIntensity: 0.45,
+      map: textures.palmFrond, alphaTest: 0.32, alphaToCoverage: true, color: '#dce8cf', roughness: 0.76, side: THREE.DoubleSide, envMapIntensity: 0.42,
     });
     for (const pz of [-R - 6, -R - 14, -R - 22]) {
       for (const px of [-14.2, 14.2]) {
@@ -1113,8 +1148,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       g.add(fix);
     }
 
-    // Lush sculpted evergreen Chinese Cypresses (龙柏) built from organic multi-layered feathery needle sprays (ZERO bare sticks or cones!)
-    const cypressTex = makeCypressSprayTexture();
+    // Lush sculpted evergreen Chinese Cypresses (龙柏) using v33 Nano Banana photoreal botanical foliage cutouts!
+    const cypressTex = (textures.v33?.cypressSpray && !textures.v33.cypressSpray.isDataTexture)
+      ? textures.v33.cypressSpray
+      : makeCypressSprayTexture();
     const cypressFoliageMat = new THREE.MeshStandardMaterial({
       map: cypressTex,
       alphaTest: 0.38,
@@ -1316,9 +1353,37 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       panel.castShadow = panel.receiveShadow = true;
       libFallback.add(panel);
     }
-    // Vertical recessed window slot down the center of white facade
-    const vertSlot = new THREE.Mesh(new THREE.BoxGeometry(3.6, 33, 32.6), towerGlass);
-    vertSlot.position.set(7.5, 32, -2);
+    // Vertical recessed window slot + iconic 6x7 deeply recessed square punched window grid & sky-cutout diagonal gallery stair (matching NCU 360° Library!)
+    const vertSlot = new THREE.Mesh(new THREE.BoxGeometry(1.35, 34, 31.2), towerGlass);
+    vertSlot.position.set(1.15, 33, -2);
+    {
+      const punchFrameGeos = [];
+      const punchGlassGeos = [];
+      for (let row = 0; row < 7; row++) {
+        const wy = 19.2 + row * 4.55;
+        for (let col = 0; col < 6; col++) {
+          const wx = 3.25 + col * 1.65;
+          const fg = new THREE.BoxGeometry(1.18, 1.85, 0.36).toNonIndexed();
+          fg.translate(wx, wy, 14.06);
+          punchFrameGeos.push(fg);
+          const gg = new THREE.BoxGeometry(0.96, 1.62, 0.16).toNonIndexed();
+          gg.translate(wx, wy, 14.19);
+          punchGlassGeos.push(gg);
+        }
+      }
+      libFallback.add(
+        new THREE.Mesh(mergeGeometries(punchFrameGeos, false), portalFrameMat),
+        new THREE.Mesh(mergeGeometries(punchGlassGeos, false), towerGlass),
+      );
+      // Visible diagonal steel architectural stair & landing inside the upper sky-cutout gallery (y = 52.4..63.2)!
+      const skyStair = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.36, 2.2), pureWhiteLib);
+      skyStair.position.set(7.9, 57.6, 2.0);
+      skyStair.rotation.z = 0.56;
+      const skyRail = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.05, 0.12), portalFrameMat);
+      skyRail.position.set(7.9, 58.3, 3.05);
+      skyRail.rotation.z = 0.56;
+      libFallback.add(skyStair, skyRail);
+    }
     const towerFrameTop = new THREE.Mesh(new THREE.BoxGeometry(37.0, 2.6, 33.6), pureWhiteLib);
     towerFrameTop.position.set(0.5, 71.8, -2); towerFrameTop.castShadow = true;
     const towerFrameSide = new THREE.Mesh(new THREE.BoxGeometry(2.4, 73.0, 33.6), pureWhiteLib);
@@ -1380,26 +1445,32 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     towerWash.userData.cullCenter = [lm.x, lm.z];
     libFallback.add(towerGlassHalf, vertSlot, towerFrameTop, towerFrameSide, libPenthouse, beacon, crownStripT, crownStripM, towerWash);
 
-    // Signature vertical gold "图 书 馆" calligraphy down the pure-white stepped right fin (matching ref/ncu_library.jpg!)
-    const vertSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.6, 14.5),
-      new THREE.MeshBasicMaterial({
-        map: makeSignTexture('图', { bg: 'transparent', fg: '#d4a635', w: 256, h: 1024, fontSize: 160, sub: '' }),
-        transparent: true,
-      }),
-    );
-    vertSign.visible = false; // Replaced below with crisp horizontal portico & vertical tower calligraphy!
+    // Signature vertical gold "图 书 馆" calligraphy + authentic vermilion Fan Zeng artist seal stamp!
     const vCanvas = document.createElement('canvas');
-    vCanvas.width = 256; vCanvas.height = 900;
+    vCanvas.width = 256; vCanvas.height = 1024;
     const vctx = vCanvas.getContext('2d');
     vctx.textAlign = 'center'; vctx.textBaseline = 'middle';
-    vctx.fillStyle = '#c89b2e';
-    vctx.font = '800 150px "STKaiti", "KaiTi", "Songti SC", serif';
-    ['图', '书', '馆'].forEach((ch, idx) => vctx.fillText(ch, 128, 170 + idx * 270));
+    vctx.shadowColor = 'rgba(28, 20, 6, 0.45)';
+    vctx.shadowBlur = 6; vctx.shadowOffsetX = 2; vctx.shadowOffsetY = 3;
+    vctx.fillStyle = '#d2a234';
+    vctx.font = '800 146px "STKaiti", "KaiTi", "Songti SC", serif';
+    ['图', '书', '馆'].forEach((ch, idx) => vctx.fillText(ch, 128, 168 + idx * 262));
+    // Vermilion square artist seal stamp beneath "馆"
+    vctx.shadowBlur = 0;
+    vctx.fillStyle = '#b91c1c';
+    vctx.fillRect(96, 846, 64, 64);
+    vctx.strokeStyle = '#f8fafc'; vctx.lineWidth = 3;
+    vctx.strokeRect(102, 852, 52, 52);
+    vctx.fillStyle = '#fef2f2';
+    vctx.font = '700 22px "STKaiti", serif';
+    vctx.fillText('范曾', 128, 878);
     const vTex = new THREE.CanvasTexture(vCanvas);
     vTex.colorSpace = THREE.SRGBColorSpace;
-    const vPlaque = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 15.5), new THREE.MeshBasicMaterial({ map: vTex, transparent: true }));
-    vPlaque.position.set(14.2, 46, 14.25);
+    const vPlaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.0, 16.2),
+      new THREE.MeshStandardMaterial({ map: vTex, transparent: true, alphaTest: 0.08, metalness: 0.72, roughness: 0.28 }),
+    );
+    vPlaque.position.set(14.5, 45.2, 14.25);
     libFallback.add(vPlaque);
 
     for (let st = 0; st < 5; st++) {
@@ -1424,11 +1495,26 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     libTactile.position.set(19.5, 0.26, 56); libTactile.receiveShadow = true;
     libFallback.add(libDrain, libTactile);
 
-    const canopy = new THREE.Mesh(createBeveledBoxGeometry(25, 1.35, 8.8, 0.08, { uTile: 8.0, vTile: 4.0 }), whiteStone);
+    const canopy = new THREE.Mesh(createBeveledBoxGeometry(25, 1.35, 8.8, 0.08, { uTile: 8.0, vTile: 4.0 }), pureWhiteLib);
     canopy.position.set(0, 10.6, 19.5); canopy.castShadow = true; canopy.receiveShadow = true;
     const canopySoffit = new THREE.Mesh(new THREE.BoxGeometry(24.4, 0.14, 8.2), new THREE.MeshStandardMaterial({ color: '#2b313a', roughness: 0.9 }));
     canopySoffit.position.set(0, 9.88, 19.5);
-    libFallback.add(canopy, canopySoffit);
+    // Cantilevered dark-metal & tinted-glass trapezoidal entrance rain canopy + white sloped stair cheek walls (matching NCU 360° Library!)
+    const trapFascia = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.34, 3.2), portalFrameMat);
+    trapFascia.position.set(0, 6.45, 22.8); trapFascia.castShadow = true;
+    const trapGlass = new THREE.Mesh(
+      new THREE.BoxGeometry(17.0, 0.08, 3.0),
+      new THREE.MeshStandardMaterial({ color: '#47687d', transparent: true, opacity: 0.62, roughness: 0.08, metalness: 0.35 }),
+    );
+    trapGlass.position.set(0, 6.64, 22.85);
+    for (const sx of [-13.45, 13.45]) {
+      const cheek = new THREE.Mesh(createBeveledBoxGeometry(0.85, 1.95, 9.8, 0.05, { uTile: 2.0, vTile: 3.0 }), pureWhiteLib);
+      cheek.position.set(sx, 1.15, 19.4);
+      cheek.rotation.x = 0.13;
+      cheek.castShadow = true; cheek.receiveShadow = true;
+      libFallback.add(cheek);
+    }
+    libFallback.add(canopy, canopySoffit, trapFascia, trapGlass);
     // Warm recessed portico ceiling downlights illuminating the monumental colonnade!
     const portDownMat = new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffcf7d', emissiveIntensity: 0.45, roughness: 0.2 });
     env.registerLampMaterial(portDownMat);
@@ -1855,10 +1941,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     rightPierL.position.set(5.8, 7.1, -9); rightPierL.castShadow = true;
     const rightPierR = rightPierL.clone(); rightPierR.position.x = 30.2;
     eyeFallback.add(rightCore, rightTop, rightSlab, rightPierL, rightPierR);
-    // Vertical architectural sun-shading louver blades framing right pavilion windows
+    // Vertical architectural sun-shading louver blades framing upper right pavilion windows (cleanly anchored between rightSlab y=7.2 and rightTop y=13.4!)
     for (let lx = 8.4; lx <= 27.6; lx += 2.4) {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 11.8, 0.68), eyeLouverMat);
-      blade.position.set(lx, 6.8, -1.55); blade.castShadow = true;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 5.96, 0.64), eyeLouverMat);
+      blade.position.set(lx, 10.32, -1.55); blade.castShadow = true;
       eyeFallback.add(blade);
     }
 
@@ -1888,19 +1974,101 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
     }
 
-    // 5. Central Glazed Atrium Courtyard + Sculptural Double-Helix Art Core + Flush-Mounted Entrance Portico (ZERO mid-air floating billboard!)
-    const atriumGlass = new THREE.Mesh(new THREE.BoxGeometry(11.5, 11.8, 12.0), eyeGlass);
-    atriumGlass.position.set(0, 6.2, -9.5);
-    const porticoBeam = new THREE.Mesh(createBeveledBoxGeometry(15.2, 1.65, 5.2, 0.07, { uTile: 8.0, vTile: 4.0 }), eyeWhite);
-    porticoBeam.position.set(0, 5.15, -0.6); porticoBeam.castShadow = true; porticoBeam.receiveShadow = true;
-    const porticoTrim = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.22, 5.4), orangeWall);
-    porticoTrim.position.set(0, 6.05, -0.6);
-    for (const cx of [-6.4, 6.4]) {
-      const pCol = new THREE.Mesh(createBeveledBoxGeometry(0.85, 4.9, 0.85, 0.04), eyeWhite);
-      pCol.position.set(cx, 2.7, 1.5); pCol.castShadow = true;
+    // 5. Central Glazed Atrium Courtyard + Exposed Steel Space-Frame Skylight Truss + Circular Arch "慧源楼" Crest + Glazed Rain Arcade (matching NCU 360° Huiyuan Building!)
+    const atriumClearGlass = new THREE.MeshStandardMaterial({
+      color: '#9ec4c8', transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0.28, envMapIntensity: 1.85,
+    });
+    const atriumGlass = new THREE.Mesh(new THREE.BoxGeometry(12.2, 13.6, 12.0), atriumClearGlass);
+    atriumGlass.position.set(0, 7.1, -9.2);
+    // Exposed silver-white 3D triangular steel space-frame skylight truss spanning prominently over the central atrium gap!
+    {
+      const trussGeos = [];
+      for (let tx = -6.4; tx <= 6.41; tx += 1.6) {
+        const chordZ = new THREE.CylinderGeometry(0.085, 0.085, 16.4, 6).toNonIndexed();
+        chordZ.rotateX(Math.PI / 2);
+        chordZ.translate(tx, 14.35, -6.2);
+        trussGeos.push(chordZ);
+      }
+      for (let tz = -14.2; tz <= 1.81; tz += 2.0) {
+        const chordX = new THREE.CylinderGeometry(0.085, 0.085, 13.2, 6).toNonIndexed();
+        chordX.rotateZ(Math.PI / 2);
+        chordX.translate(0, 14.35, tz);
+        trussGeos.push(chordX);
+        const apex = new THREE.CylinderGeometry(0.075, 0.075, 13.2, 6).toNonIndexed();
+        apex.rotateZ(Math.PI / 2);
+        apex.translate(0, 15.22, tz + 1.0);
+        trussGeos.push(apex);
+        for (let wx = -5.6; wx <= 5.61; wx += 2.8) {
+          const diagA = new THREE.CylinderGeometry(0.055, 0.055, 1.35, 5).toNonIndexed();
+          diagA.rotateX(0.78);
+          diagA.translate(wx, 14.78, tz + 0.5);
+          trussGeos.push(diagA);
+          const diagB = new THREE.CylinderGeometry(0.055, 0.055, 1.35, 5).toNonIndexed();
+          diagB.rotateX(-0.78);
+          diagB.translate(wx, 14.78, tz + 1.5);
+          trussGeos.push(diagB);
+        }
+      }
+      const spaceFrame = new THREE.Mesh(mergeGeometries(trussGeos, false), brushedSteel);
+      spaceFrame.castShadow = true;
+      eyeFallback.add(spaceFrame);
+
+      // Sculptural pure-white circular "Wisdom Eye" oculus arch portal framing the royal-blue "慧 源 楼" interior backdrop!
+      const eyeArchRing = new THREE.Mesh(new THREE.TorusGeometry(4.55, 0.44, 12, 36), eyeWhite);
+      eyeArchRing.position.set(0, 9.65, -2.35);
+      eyeArchRing.castShadow = true;
+      const huiBack = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.2, 2.35),
+        new THREE.MeshStandardMaterial({
+          map: makeSignTexture('慧 源 楼', { bg: '#1e468a', fg: '#f8fafc', border: '#93c5fd', w: 640, h: 196, fontSize: 84, sub: 'NANCHANG UNIVERSITY', shadow: false }),
+          roughness: 0.38,
+        }),
+      );
+      huiBack.position.set(0, 9.65, -3.05);
+      eyeFallback.add(eyeArchRing, huiBack);
+    }
+    const porticoBeam = new THREE.Mesh(createBeveledBoxGeometry(15.2, 1.45, 5.0, 0.07, { uTile: 8.0, vTile: 4.0 }), eyeWhite);
+    porticoBeam.position.set(0, 5.05, -0.6); porticoBeam.castShadow = true; porticoBeam.receiveShadow = true;
+    const porticoTrim = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.20, 5.2), orangeWall);
+    porticoTrim.position.set(0, 5.86, -0.6);
+    for (const [cx, slogan] of [[-6.4, '格物致新'], [6.4, '厚德泽人']]) {
+      const pCol = new THREE.Mesh(createBeveledBoxGeometry(0.85, 4.8, 0.85, 0.04), eyeWhite);
+      pCol.position.set(cx, 2.65, 1.5); pCol.castShadow = true;
       const pShoe = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.36, 1.04), portalFrameMat);
       pShoe.position.set(cx, 0.44, 1.5);
-      eyeFallback.add(pCol, pShoe);
+      // Vertical crimson column motto plaque seen on real Huiyuan Building entrance columns!
+      const colBanner = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.50, 2.55),
+        new THREE.MeshStandardMaterial({
+          map: makeSignTexture(slogan, { bg: '#991b1b', fg: '#fde68a', border: '#f59e0b', w: 128, h: 640, fontSize: 78, vertical: true, shadow: false }),
+          roughness: 0.52,
+        }),
+      );
+      colBanner.position.set(cx, 2.92, 1.94);
+      eyeFallback.add(pCol, pShoe, colBanner);
+    }
+    // Pitched dark-steel & tinted-glass pedestrian rain arcade wings with grounded steel columns flanking the entrance portal!
+    const arcadeGlassMat = new THREE.MeshStandardMaterial({ color: '#4b6b78', transparent: true, opacity: 0.56, roughness: 0.12, metalness: 0.32, side: THREE.DoubleSide });
+    for (const side of [-1, 1]) {
+      const ax = side * 11.4;
+      const arcBeam = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.16, 3.3), portalFrameMat);
+      arcBeam.position.set(ax, 3.62, 1.65);
+      const arcRoofL = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.08, 1.78), arcadeGlassMat);
+      arcRoofL.position.set(ax, 3.92, 0.84); arcRoofL.rotation.x = -0.26;
+      const arcRoofR = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.08, 1.78), arcadeGlassMat);
+      arcRoofR.position.set(ax, 3.92, 2.46); arcRoofR.rotation.x = 0.26;
+      eyeFallback.add(arcBeam, arcRoofL, arcRoofR);
+      for (const postOff of [-3.6, 3.6]) {
+        const postX = ax + postOff;
+        for (const postZ of [0.22, 3.08]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.38, 0.18), portalFrameMat);
+          post.position.set(postX, 1.95, postZ);
+          post.castShadow = true;
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.32), darkGranite);
+          shoe.position.set(postX, 0.38, postZ);
+          eyeFallback.add(post, shoe);
+        }
+      }
     }
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(11.8, 1.35),
@@ -2219,6 +2387,21 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       bridge.add(railMesh, botCurb);
     }
     g.add(bridge);
+
+    // v33: Cut-granite masonry shoreline retaining wall + stone coping parapet flanking Runxi Lake promenade (matching NCU 360° Runxi Lake!)
+    {
+      const retWallMat = makeStoneMat(textures.embankmentPbr, 8, 1.2, '#b8bdbd', 0.84, 1.15);
+      for (const sideZ of [-1, 1]) {
+        const wallZ = sideZ * 6.35;
+        const retWall = new THREE.Mesh(new THREE.BoxGeometry(22.0, 1.85, 0.55), retWallMat);
+        retWall.position.set(1.5, -0.78, wallZ);
+        retWall.receiveShadow = true;
+        const retCap = new THREE.Mesh(new THREE.BoxGeometry(22.4, 0.16, 0.72), paleGranite);
+        retCap.position.set(1.5, 0.22, wallZ);
+        retCap.receiveShadow = true;
+        g.add(retWall, retCap);
+      }
+    }
 
     // Phase 3 (v19): Natural stacked lakeshore stone revetments, swaying aquatic reeds/cattails & floating lotus pads strictly on real water/shoreline!
     {
@@ -2989,6 +3172,59 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     for (let x = -23; x <= 23; x += 4.6) {
       const panel = addBuildingBox(dormFallback, roofSolar, x, height + 0.93, -0.4, 4.2, 0.16, 3.55);
       panel.rotation.x = 0.24;
+    }
+    // 5 symmetrical dark-slate pitched gable attic dormers along the 6F dormitory roofline (matching NCU 360° Xiuxian Dorm!)
+    {
+      const slateRoofMat = new THREE.MeshStandardMaterial({ color: '#38414d', roughness: 0.76, metalness: 0.12 });
+      for (const dx of [-20.4, -10.2, 0, 10.2, 20.4]) {
+        addBuildingBox(dormFallback, dormWall, dx, height + 0.92, 5.6, 2.7, 1.42, 3.1, true);
+        const slopeL = addBuildingBox(dormFallback, slateRoofMat, dx - 0.82, height + 1.82, 5.6, 1.75, 0.12, 3.4, true);
+        slopeL.rotation.z = 0.46;
+        const slopeR = addBuildingBox(dormFallback, slateRoofMat, dx + 0.82, height + 1.82, 5.6, 1.75, 0.12, 3.4, true);
+        slopeR.rotation.z = -0.46;
+        addBuildingBox(dormFallback, windowTint, dx, height + 0.96, 7.18, 0.95, 0.68, 0.08);
+      }
+      // Curved off-white limestone "修贤广场" portal landscape wall on the west forecourt + green arched walkway shelter on the east!
+      for (let si = 0; si < 5; si++) {
+        const u = (si - 2) * 0.20;
+        const wx = -12.6 + Math.sin(u) * 5.6;
+        const wz = 22.8 + (1 - Math.cos(u)) * 3.4;
+        const seg = new THREE.Mesh(createBeveledBoxGeometry(2.65, 2.35, 0.68, 0.04, { uTile: 2.2, vTile: 2.0 }), dormWall);
+        seg.position.set(wx, 1.28, wz);
+        seg.rotation.y = 0.22 + u * 0.72;
+        seg.castShadow = true; seg.receiveShadow = true;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(2.78, 0.15, 0.84), darkGranite);
+        cap.position.set(wx, 2.52, wz); cap.rotation.y = 0.22 + u * 0.72;
+        dormFallback.add(seg, cap);
+        addLocalBoxCollider(lm, gy, 0, wx, 1.28, wz, 2.65, 2.5, 0.84, 0.22 + u * 0.72);
+      }
+      const xxSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.2, 1.08),
+        new THREE.MeshStandardMaterial({
+          map: makeSignTexture('修 贤 广 场', { bg: 'transparent', fg: '#991b1b', w: 640, h: 132, fontSize: 82, shadow: true }),
+          transparent: true, alphaTest: 0.12, roughness: 0.45,
+        }),
+      );
+      xxSign.position.set(-12.5, 1.48, 23.22);
+      xxSign.rotation.y = 0.22;
+      dormFallback.add(xxSign);
+
+      // Green arched polycarbonate walkway shelter along eastern plaza edge (seen in NCU 360° Xiuxian Plaza!)
+      const greenPolyMat = new THREE.MeshStandardMaterial({
+        color: '#1e7a4c', transparent: true, opacity: 0.68, roughness: 0.24, metalness: 0.1, side: THREE.DoubleSide,
+      });
+      const vaultGeo = new THREE.CylinderGeometry(2.1, 2.1, 15.6, 16, 1, true, -Math.PI * 0.38, Math.PI * 0.76);
+      vaultGeo.rotateZ(Math.PI / 2);
+      vaultGeo.rotateY(Math.PI / 2);
+      const shelterRoof = new THREE.Mesh(vaultGeo, greenPolyMat);
+      shelterRoof.position.set(16.6, 1.75, 22.0);
+      dormFallback.add(shelterRoof);
+      for (const pz of [15.2, 22.0, 28.8]) {
+        for (const px of [14.95, 18.25]) {
+          addBuildingBox(dormFallback, dormWall, px, 1.45, pz, 0.34, 2.55, 0.34, true);
+          addLocalBoxCollider(lm, gy, 0, px, 1.45, pz, 0.42, 2.6, 0.42);
+        }
+      }
     }
 
     // White aluminum enclosures, narrower landing lights and exposed AC brackets.

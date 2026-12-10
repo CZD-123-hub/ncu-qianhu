@@ -1,4 +1,24 @@
-# 工作交接文档（v31.0 官方 360° 实景参照 + Nano Banana 全校 PBR 与实拍级大堂深度写实）
+# 工作交接文档（v32.0 – v35.0 四阶段地标 1:1 精雕、树木刷白、室内写实与动态巡游）
+
+## v32.0 – v35.0 四阶段深度写实优化（地标结构 1:1、树木防虫刷白、室内 PBR 窗景、深邃夜景与动态骑行巡游）
+
+- **阶段一（`v32.0` 五大核心地标结构 1:1 对齐官方 360° VR）**：
+  - **正校门**：补全左侧阶梯跌落式暗红陶砂岩柱廊侧翼、银色金属立体 `NANCHANG UNIVERSITY` 校名与顶梁矩形采光镂空槽；
+  - **前湖校区图书馆**：右侧白石主楼精雕 `6×7` 深凹黑框方形洞口阵列、左上镂空观景斜跑楼梯、范曾题字红泥方印，裙楼门厅升级深灰斜撑金属玻璃雨棚与两侧斜坡护墙，并内收竖向玻璃凹槽消除夜间接缝溢光；
+  - **智慧之眼（主教学楼 / 慧源楼）**：新增中庭顶部银白三维三角钢网架采光天窗、纯白圆环拱门框与内部宝蓝 `慧 源 楼` 徽标背景墙、双柱朱红竖匾（`格物致新` / `厚德泽人`）、落地支撑的坡顶钢玻避雨连廊，并将 `excludeRadius` 扩至 `48m` 清理南广场重叠旧底图体块，使 `?cam=wisdom_eye` 直接居中框取双倒影池与全景拱廊；
+  - **修贤园学生公寓与全校跨院连廊**：6 层屋脊增设 5 座深灰板岩双坡老虎窗，前场左翼布置弧形 `修 贤 广 场` 景墙、右翼布置墨绿弧顶聚碳酸酯风雨连廊；人文楼与智华科技楼增设浅绿夹胶玻璃跨院高空钢构连廊（`?cam=humanities`、`?cam=zhihua`）及高层学院竖向金字楼名。
+- **阶段二（`v33.0` 校园树木防虫刷白、Nano Banana 零白边植物与路面细部）**：
+  - **0 额外 Draw Call 香樟树干防虫刷白着色器（[src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)）**：在树皮材质片元着色器内直接注入 `0..1.05m` 中国高校标志性石灰刷白 + 树皮裂隙凹凸 + `3cm` 红色防虫警戒环；
+  - **Nano Banana 植物去背精灵（[tools/bake-v33-assets.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/bake-v33-assets.mjs)、`public/pbr/v33/`）**：连通域色彩解混去背烤制香樟/水杉双树种远景广告牌、校训墙羽叶柏树枝簇与正校门棕榈羽叶（彻底消除 2D 几何椭圆与白边）；
+  - **真实柏油路斑马线/停止线/导向箭头与润溪湖花岗岩驳岸**：斑马线、停止线与车道导向箭头改为直接从主干道真实平直柏油网格采样对齐（100% 落在沥青路面上，零草坪错位），主干道网格加密至 `4m` 消除草皮穿模，润溪湖沿岸增设条石砌筑挡墙与压顶石。
+- **阶段三（`v34.0` 五大室内 Nano Banana 材质窗景与真实靛蓝夜景灯光）**：
+  - **室内写实升级（[src/interiors.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/interiors.js)）**：换装 Nano Banana 彩色精装书架 PBR、窗外阳光香樟林荫实景、发光高校食堂档口灯箱菜单（瓦罐汤/南昌拌粉等）、胡桃木宿舍门、水磨石地面与声学木格栅（上移至北窗横梁上方零遮挡），并为全部家具补齐 1-DC 地面接触软阴影（AO Decal）；
+  - **深邃靛蓝夜空与近身路灯动态暖光池（[src/environment.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/environment.js)）**：校准夜晚环境反射与深靛蓝星空亮度，登记全校 260 盏路灯锚点并以 3 盏零阴影复用 `PointLight` 动态吸附玩家最近路灯，照亮脚下石板与行道树。
+- **阶段四（`v35.0` 人物织物微光泽、10 名主干道动态骑行学生与一键电影感巡游）**：
+  - **人物材质与校园骑行生态（[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)）**：人物衣物加入边缘微绒光泽、皮肤加入暖色次表面柔和过渡；在和平女神广场、正校门、校训墙、图书馆、智慧之眼、食堂与修贤园等大道部署 10 名骑行共享电动车/单车的学生（车轮实时转动、遇玩家 `5.5m` 内自动礼让减速）；
+  - **一键电影感巡游与移动端自适应 HUD（[src/player.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/player.js)、[src/ui.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/ui.js)、[src/style.css](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/style.css)）**：右上角新增 `🎬 巡游`（快捷键 `T` / `?tour=1`），串联 7 大白昼与夜景地标镜头平滑运镜，按 `WASD` 或推手机摇杆 `0` 延迟原地接管；同时兼容 `?hideui=1` / `?noui=1`，并优化 `390×844` 手机端顶栏双排胶囊与顶部巡游字幕条，做到与小地图、底部虚拟摇杆及打卡提示 100% 零重叠。
+
+---
 
 ## v31.0 官方 360° 实景截图 + Nano Banana 全校材质、大堂与地标精修
 

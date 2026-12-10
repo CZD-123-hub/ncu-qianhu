@@ -691,17 +691,43 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     }
   }
 
-  // Real photographic fissured cedar/camphor bark PBR material with deep sculptural contrast!
+  // Real photographic fissured cedar/camphor bark PBR material + v33 Authentic Chinese University Tree-Trunk Lime Whitewashing!
+  // Every avenue & campus tree displays chalky weathered white limewash from 0..1.05m height with bark-fissure relief & neat red collar line (0 extra DCs!).
   const barkMat = new THREE.MeshStandardMaterial({
     map: textures.barkPbr.map,
     normalMap: textures.barkPbr.normalMap,
     normalScale: new THREE.Vector2(1.9, 1.9),
     roughnessMap: textures.barkPbr.roughnessMap,
-    color: '#5a493a',
+    color: '#635140',
     roughness: 0.96,
     metalness: 0.0,
     envMapIntensity: 0.42,
   });
+  barkMat.customProgramCacheKey = () => 'ncuTreeBarkWhitewashV33';
+  barkMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vBarkLocalY;\nvarying vec3 vBarkWPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBarkLocalY = position.y;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvBarkWPos = worldPosition.xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vBarkLocalY;\nvarying vec3 vBarkWPos;')
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        float barkLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        float cutJit = sin(vBarkWPos.x * 1.7 + vBarkWPos.z * 1.3) * 0.025;
+        float topCut = 1.28 + cutJit;
+        float limeMask = (1.0 - smoothstep(topCut - 0.035, topCut + 0.015, vBarkLocalY)) * step(0.05, vBarkLocalY);
+        // Deep bark crevices hold slightly darker chalk shadow while raised ridges gleam matte lime-white
+        float creviceKeep = smoothstep(0.06, 0.24, barkLuma);
+        float soilSplash = smoothstep(0.20, 0.50, vBarkLocalY);
+        vec3 limeCol = mix(vec3(0.68, 0.65, 0.60), vec3(0.91, 0.90, 0.87), soilSplash) * (0.78 + 0.24 * creviceKeep);
+        diffuseColor.rgb = mix(diffuseColor.rgb, limeCol, limeMask * 0.90);
+        // Crisp 3cm traditional Chinese campus red insect-guard collar band crowning the whitewash!
+        float redCollar = smoothstep(topCut - 0.048, topCut - 0.034, vBarkLocalY) * (1.0 - smoothstep(topCut - 0.014, topCut + 0.004, vBarkLocalY));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.68, 0.17, 0.15), redCollar * 0.82);`,
+      );
+  };
 
   const makeFoliageMat = (tex, normTex = null, species = 'camphor') => {
     const isWillow = species === 'willow';
@@ -933,53 +959,65 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         impParts.push(ni);
       }
       const impGeo = mergeGeometries(impParts, false);
-      const impTex = makeTreeImpostorTexture();
-      const impMat = new THREE.MeshStandardMaterial({
-        map: impTex,
-        alphaTest: 0.44,
-        alphaToCoverage: true,
-        side: THREE.DoubleSide,
-        roughness: 0.96,
-        metalness: 0.0,
-        envMapIntensity: 0.14,
-      });
-      impostorMatRef = impMat;
-      // Override normal AFTER #include <normal_fragment_maps> so Three.js built-in nonPerturbedNormal/geometryNormal stay intact (ZERO shader errors + ZERO backface center seam!)
-      impMat.customProgramCacheKey = () => 'impostorSmoothNormalV2';
-      impMat.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <normal_fragment_maps>',
-          `#include <normal_fragment_maps>
-           normal = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );`,
-        );
+      const impCamphorTex = (textures?.v33?.impostorCamphor && !textures.v33.impostorCamphor.isDataTexture)
+        ? textures.v33.impostorCamphor
+        : makeTreeImpostorTexture();
+      const impMetaTex = (textures?.v33?.impostorMetasequoia && !textures.v33.impostorMetasequoia.isDataTexture)
+        ? textures.v33.impostorMetasequoia
+        : impCamphorTex;
+      const makeImpMat = (mapTex, keySuffix) => {
+        const m = new THREE.MeshStandardMaterial({
+          map: mapTex,
+          alphaTest: 0.38,
+          alphaToCoverage: true,
+          side: THREE.DoubleSide,
+          roughness: 0.95,
+          metalness: 0.0,
+          envMapIntensity: 0.16,
+        });
+        m.customProgramCacheKey = () => `impostorSmoothNormalV33_${keySuffix}`;
+        m.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <normal_fragment_maps>',
+            `#include <normal_fragment_maps>
+             normal = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );`,
+          );
+        };
+        return m;
       };
+      const impMat = makeImpMat(impCamphorTex, 'camphor');
+      const impMetaMat = impMetaTex !== impCamphorTex ? makeImpMat(impMetaTex, 'meta') : impMat;
+      impostorMatRef = [impMat, impMetaMat];
 
       const impCellSize = 950;
       const impCells = new Map();
       for (const p of impList) {
-        const key = `${Math.floor(p.x / impCellSize)},${Math.floor(p.z / impCellSize)}`;
+        const isMetaPick = ((Math.abs(Math.round(p.x * 7 + p.z * 13))) % 5) === 0;
+        const key = `${isMetaPick ? 'M' : 'C'}:${Math.floor(p.x / impCellSize)},${Math.floor(p.z / impCellSize)}`;
         let arr = impCells.get(key);
         if (!arr) { arr = []; impCells.set(key, arr); }
         arr.push(p);
       }
       const dImp = new THREE.Object3D();
       const tImp = new THREE.Color();
-      for (const chunk of impCells.values()) {
+      for (const [cellKey, chunk] of impCells.entries()) {
+        const isMetaChunk = cellKey.startsWith('M:');
         let cx = 0, cz = 0;
         for (const p of chunk) { cx += p.x; cz += p.z; }
         cx /= chunk.length; cz /= chunk.length;
-        const inst = new THREE.InstancedMesh(impGeo, impMat, chunk.length);
+        const inst = new THREE.InstancedMesh(impGeo, isMetaChunk ? impMetaMat : impMat, chunk.length);
         inst.receiveShadow = !isLow;
         for (let i = 0; i < chunk.length; i++) {
           const p = chunk[i];
-          dImp.position.set(p.x, p.y - 0.2, p.z);
+          dImp.position.set(p.x, p.y - 0.15, p.z);
           dImp.rotation.set(0, p.rot, 0);
-          dImp.scale.set(p.scale, p.scale * (0.9 + rand() * 0.25), p.scale);
+          const hMult = isMetaChunk ? (1.18 + rand() * 0.28) : (0.92 + rand() * 0.24);
+          dImp.scale.set(p.scale * (isMetaChunk ? 0.88 : 1.0), p.scale * hMult, p.scale * (isMetaChunk ? 0.88 : 1.0));
           dImp.updateMatrix();
           inst.setMatrixAt(i, dImp.matrix);
-          const v = 0.84 + rand() * 0.24;
+          const v = 0.88 + rand() * 0.22;
           const autumnPick = i % 11 === 0;
-          tImp.setRGB(autumnPick ? v * 1.18 : v * 0.94, autumnPick ? v * 1.02 : v * 1.0, autumnPick ? v * 0.62 : v * 0.88);
+          tImp.setRGB(autumnPick ? v * 1.15 : v * 0.96, autumnPick ? v * 1.02 : v * 1.0, autumnPick ? v * 0.66 : v * 0.92);
           inst.setColorAt(i, tImp);
         }
         inst.instanceMatrix.needsUpdate = true;
@@ -992,8 +1030,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     }
   }
 
-  // Add realistic carved granite square tree pits (树池) + dark soil bed under curated plaza trees (1 Draw Call!)
-  const pitTrees = camphors.slice(0, 96).filter((p) => p.x > -150 && p.x < 600 && p.z > -660 && p.z < 40);
+  // Add realistic carved granite square tree pits (树池) + dark soil bed under curated plaza & avenue trees (1 Draw Call!)
+  const pitTrees = camphors.slice(0, 165).filter((p) => p.x > -600 && p.x < 1060 && p.z > -1150 && p.z < 60);
   if (pitTrees.length) {
     const curbOuter = new THREE.BoxGeometry(2.15, 0.22, 2.15);
     curbOuter.translate(0, 0.11, 0);
@@ -1073,7 +1111,11 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     for (const [sp, mat] of Object.entries(speciesMaterials)) {
       if (pal[sp]) mat.color.set(pal[sp]);
     }
-    if (impostorMatRef && pal.impostor) impostorMatRef.color.set(pal.impostor);
+    if (Array.isArray(impostorMatRef) && pal.impostor) {
+      for (const m of impostorMatRef) if (m) m.color.set(pal.impostor);
+    } else if (impostorMatRef && pal.impostor) {
+      impostorMatRef.color.set(pal.impostor);
+    }
   };
 
   return {

@@ -1074,13 +1074,13 @@ function _buildStreetMicroProps(root, terrain, textures, env, physics, quality) 
     root.add(fireInst);
   }
 
-  // 5. Runxi Lake "水深危险 · 请勿戏水" Lakeside Safety Sign facing directly toward the boardwalk visitor!
+  // 5. Runxi Lake "水深危险 · 请勿戏水" Lakeside Safety Sign cleanly beside boardwalk & parapet (zero bridge wall clipping!)
   {
-    const sx = 371.6, sz = -1213.8;
+    const sx = 376.4, sz = -1212.2;
     const sy = terrain.getWalkHeight(sx, sz);
     const sg = new THREE.Group();
     sg.position.set(sx, sy, sz);
-    sg.rotation.y = 1.32;
+    sg.rotation.y = 2.68;
     sg.userData.batchBoundary = true;
     sg.userData.cullDist = 140;
     sg.userData.cullCenter = [sx, sz];

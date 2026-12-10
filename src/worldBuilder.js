@@ -54,6 +54,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
   const aveGeos = [];
   const laneGeos = [];
   const sidewalkGeos = [];
+  const cwCandidates = [];
   const zq = (landmarks || []).find((l) => l.id === 'zhengqi_plaza');
   const st = (landmarks || []).find((l) => l.id === 'stadium');
 
@@ -66,7 +67,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
     for (let i = 0; i < r.pts.length - 1; i++) {
       const [x0, z0] = r.pts[i], [x1, z1] = r.pts[i + 1];
       const dist = Math.hypot(x1 - x0, z1 - z0);
-      const steps = Math.max(1, Math.ceil(dist / 8));
+      const steps = Math.max(1, Math.ceil(dist / 4));
       for (let s = 0; s < steps; s++) {
         const t = s / steps;
         dense.push([x0 + (x1 - x0) * t, z0 + (z1 - z0) * t]);
@@ -99,7 +100,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
         (zq && Math.hypot(x - zq.x, z - zq.z) < 92) ||
         (st && Math.hypot(x - st.x, z - st.z) < 104);
 
-      const y = h + (isMain ? 0.14 : 0.11);
+      const y = h + (isMain ? 0.18 : 0.14);
       const baseIdx = positions.length / 3;
       positions.push(x - nx * hw, y, z - nz * hw);
       positions.push(x + nx * hw, y, z + nz * hw);
@@ -110,9 +111,28 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
         indices.push(baseIdx - 2, baseIdx - 1, baseIdx, baseIdx - 1, baseIdx + 1, baseIdx);
       }
 
+      // Collect guaranteed straight, on-asphalt crosswalk candidates directly from real main road geometry!
+      if (isMain && !inSkip && i >= 3 && i <= dense.length - 4) {
+        const [xb, zb] = dense[i - 3];
+        const [xf, zf] = dense[i + 3];
+        const hb = terrain.getHeight(xb, zb);
+        const hf = terrain.getHeight(xf, zf);
+        if (hb >= 0.7 && hf >= 0.7 && Math.abs(hb - h) < 0.45 && Math.abs(hf - h) < 0.45) {
+          let t1x = x - xb, t1z = z - zb;
+          let t2x = xf - x, t2z = zf - z;
+          const l1 = Math.hypot(t1x, t1z) || 1;
+          const l2 = Math.hypot(t2x, t2z) || 1;
+          const straightDot = (t1x * t2x + t1z * t2z) / (l1 * l2);
+          if (straightDot > 0.985 && l1 >= 7.5 && l2 >= 7.5) {
+            const cwY = Math.max(h, hb, hf) + 0.205;
+            cwCandidates.push([x, cwY, z, Math.atan2(tx, tz)]);
+          }
+        }
+      }
+
       // 3D Raised concrete sidewalk + curb apron flanking every main campus boulevard (adds crisp road-to-grass edge!)
       if (isMain) {
-        const swY = y + 0.13;
+        const swY = y + 0.12;
         const swW = 2.15;
         const bL = swPosL.length / 3;
         swPosL.push(x - nx * (hw + swW), swY, z - nz * (hw + swW));
@@ -215,36 +235,72 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
     root.add(m);
   }
 
-  // Crisp painted white crosswalk zebra stripes (斑马线) at major campus intersections (1 Draw Call!)
-  const crosswalkSpots = [
-    [172, -148, 0], [172, -206, 0], [190, -214, 0], [-42, -264, Math.PI / 2],
-    [118, -264, Math.PI / 2], [385, -482, 0.65], [295, -942, 0], [-456, -216, Math.PI / 2],
+  // Crisp painted white crosswalk zebra stripes, stop-bars & lane arrows sampled strictly on real paved main asphalt roads (ZERO grass overlap!)
+  const targetHubs = [
+    [190, -222], [172, -148], [265, -355], [385, -485], [295, -940],
+    [-448, -220], [-345, -265], [965, -475], [140, -1060], [-145, -195],
   ];
+  const crosswalkSpots = [];
+  for (const [hx, hz] of targetHubs) {
+    let best = null;
+    let bestD = 110;
+    for (const cand of cwCandidates) {
+      const d = Math.hypot(cand[0] - hx, cand[2] - hz);
+      if (d >= bestD) continue;
+      if (crosswalkSpots.some((s) => Math.hypot(s[0] - cand[0], s[2] - cand[2]) < 52)) continue;
+      bestD = d;
+      best = cand;
+    }
+    if (best) crosswalkSpots.push(best);
+  }
   const stripeGeos = [];
   for (let s = -4; s <= 4; s++) {
-    const g = new THREE.PlaneGeometry(0.46, 3.6);
+    const g = new THREE.PlaneGeometry(0.44, 3.4);
     g.rotateX(-Math.PI / 2);
-    g.translate(s * 0.92, 0, 0);
+    g.translate(s * 0.86, 0, 0);
     stripeGeos.push(g.toNonIndexed());
   }
-  const cwGeo = mergeGeometries(stripeGeos, false);
-  const cwMat = new THREE.MeshStandardMaterial({
-    map: textures.crosswalkWear || null,
-    color: '#e8eaee', roughness: 0.90, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
-  });
-  const cwInst = new THREE.InstancedMesh(cwGeo, cwMat, crosswalkSpots.length);
-  cwInst.receiveShadow = true;
-  const cwDum = new THREE.Object3D();
-  for (let i = 0; i < crosswalkSpots.length; i++) {
-    const [cx, cz, rot] = crosswalkSpots[i];
-    cwDum.position.set(cx, terrain.getWalkHeight(cx, cz) + 0.16, cz);
-    cwDum.rotation.set(0, rot, 0);
-    cwDum.updateMatrix();
-    cwInst.setMatrixAt(i, cwDum.matrix);
+  // v33: Add weathered white stop-bars & directional lane guidance arrows approaching every campus crosswalk (0 extra Draw Calls!)
+  for (const dir of [-1, 1]) {
+    const stopBar = new THREE.PlaneGeometry(3.4, 0.32);
+    stopBar.rotateX(-Math.PI / 2);
+    stopBar.translate(dir * 1.80, 0, dir * 3.10);
+    stripeGeos.push(stopBar.toNonIndexed());
+    const shaft = new THREE.PlaneGeometry(0.22, 1.95);
+    shaft.rotateX(-Math.PI / 2);
+    shaft.translate(dir * 1.80, 0, dir * 6.0);
+    stripeGeos.push(shaft.toNonIndexed());
+    const headShape = new THREE.Shape();
+    headShape.moveTo(0, 0.88);
+    headShape.lineTo(-0.48, 0);
+    headShape.lineTo(0.48, 0);
+    headShape.closePath();
+    const headGeo = new THREE.ShapeGeometry(headShape);
+    headGeo.rotateX(dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    if (dir < 0) headGeo.rotateY(Math.PI);
+    headGeo.translate(dir * 1.80, 0, dir * 5.05);
+    stripeGeos.push(headGeo.toNonIndexed());
   }
-  cwInst.instanceMatrix.needsUpdate = true;
-  cwInst.computeBoundingBox(); cwInst.computeBoundingSphere();
-  root.add(cwInst);
+  if (crosswalkSpots.length) {
+    const cwGeo = mergeGeometries(stripeGeos, false);
+    const cwMat = new THREE.MeshStandardMaterial({
+      map: textures.crosswalkWear || null,
+      color: '#e8eaee', roughness: 0.90, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
+    });
+    const cwInst = new THREE.InstancedMesh(cwGeo, cwMat, crosswalkSpots.length);
+    cwInst.receiveShadow = true;
+    const cwDum = new THREE.Object3D();
+    for (let i = 0; i < crosswalkSpots.length; i++) {
+      const [cx, cy, cz, rot] = crosswalkSpots[i];
+      cwDum.position.set(cx, cy, cz);
+      cwDum.rotation.set(0, rot, 0);
+      cwDum.updateMatrix();
+      cwInst.setMatrixAt(i, cwDum.matrix);
+    }
+    cwInst.instanceMatrix.needsUpdate = true;
+    cwInst.computeBoundingBox(); cwInst.computeBoundingSphere();
+    root.add(cwInst);
+  }
 }
 
 function _buildLakeBridges(root, roads, terrain, textures) {
@@ -506,6 +562,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
           trimCell.push(col.toNonIndexed());
         }
         // Authentic NCU College Building Name Plaque mounted cleanly above matched exact college building porticos (v25 #3!)
+        // PLUS v32 tall vertical gold/ivory facade corner tower signage matching NCU 360° Zhihua & Humanities Buildings!
         if (!isLow && spec.isExact && spec.name && cW >= 4.2) {
           const cleanName = spec.name.replace(/(南座|北座|东座|中座|南教学翼|东翼|南翼|西翼)$/, '') || spec.name;
           const pTex = makeSignTexture(cleanName, { bg: '#1b263b', fg: '#fde68a', border: '#d4a635', w: 512, h: 104, fontSize: 44, shadow: false });
@@ -522,6 +579,23 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
           plaque.userData.cullDist = 115;
           plaque.userData.cullCenter = [plaque.position.x, plaque.position.z];
           root.add(plaque);
+
+          if (floors >= 5 && w >= 16) {
+            const shortVert = cleanName.replace(/教学楼|综合实验楼|办公主楼|办公楼/, '楼').slice(0, 6);
+            const vTex = makeSignTexture(shortVert, { bg: 'transparent', fg: '#e5be5c', w: 160, h: 768, fontSize: 92, vertical: true, shadow: true });
+            const vMat = new THREE.MeshStandardMaterial({
+              map: vTex, transparent: true, alphaTest: 0.12, emissive: '#f59e0b', emissiveMap: vTex, emissiveIntensity: 0, metalness: 0.72, roughness: 0.28,
+            });
+            env.registerLampMaterial(vMat);
+            const vH = Math.min(H * 0.48, 8.8);
+            const vMesh = new THREE.Mesh(new THREE.PlaneGeometry(vH * 0.22, vH), vMat);
+            const vx = w * 0.36, vy = baseY + H - vH * 0.56 - 0.8, vz = d / 2 + 0.22;
+            vMesh.position.set(cx + vx * cosR + vz * sinR, vy, cz - vx * sinR + vz * cosR);
+            vMesh.rotation.y = rotY;
+            vMesh.userData.cullDist = 260;
+            vMesh.userData.cullCenter = [vMesh.position.x, vMesh.position.z];
+            root.add(vMesh);
+          }
         }
       }
 
@@ -650,6 +724,41 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     root.add(mesh);
   }
   facadeGen.finalize(root);
+
+  // v32: Iconic Pale-Green Glazed Elevated Steel Skybridges (跨街玻璃连廊) at Humanities Building & Zhihua Science Building!
+  if (!isLow) {
+    const skyGlassMat = new THREE.MeshStandardMaterial({
+      color: '#8fc0b4', transparent: true, opacity: 0.62, roughness: 0.10, metalness: 0.34, envMapIntensity: 1.75,
+    });
+    const skyFrameMat = new THREE.MeshStandardMaterial({ color: '#dde3e8', roughness: 0.45, metalness: 0.42 });
+    const skyBridges = [
+      { x: -373.5, z: -265.0, len: 31.8, yOff: 8.6, rotY: 0.04 }, // Humanities East <-> Mid (人文楼跨院玻璃连廊)
+      { x: 118.0, z: -1100.0, len: 34.0, yOff: 11.4, rotY: 0.0 }, // Zhihua South <-> North (智华科技楼连廊)
+    ];
+    for (const sb of skyBridges) {
+      const sbg = new THREE.Group();
+      const gy = terrain.getHeight(sb.x, sb.z);
+      sbg.position.set(sb.x, gy + sb.yOff, sb.z);
+      sbg.rotation.y = sb.rotY;
+      sbg.userData.cullDist = 340;
+      sbg.userData.cullCenter = [sb.x, sb.z];
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.36, sb.len), skyFrameMat);
+      floor.castShadow = true; floor.receiveShadow = true;
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.28, sb.len + 0.4), skyFrameMat);
+      roof.position.y = 3.25; roof.castShadow = true;
+      const glassBox = new THREE.Mesh(new THREE.BoxGeometry(3.56, 2.95, sb.len - 0.2), skyGlassMat);
+      glassBox.position.y = 1.64;
+      sbg.add(floor, roof, glassBox);
+      for (let mz = -sb.len * 0.45; mz <= sb.len * 0.45; mz += 2.2) {
+        for (const sx of [-1.82, 1.82]) {
+          const mull = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.0, 0.09), skyFrameMat);
+          mull.position.set(sx, 1.64, mz);
+          sbg.add(mull);
+        }
+      }
+      root.add(sbg);
+    }
+  }
 
   const detailGroup = new THREE.Group();
   detailGroup.name = 'buildings-detail';
@@ -854,6 +963,9 @@ function _buildStreetlights(root, roads, terrain, textures, env, propLib) {
   }
   if (!pts.length) return;
   const N = Math.min(pts.length, 260);
+  for (let i = 0; i < N; i++) {
+    env.registerLampAnchor?.(pts[i][0], pts[i][1], pts[i][2]);
+  }
 
   const poolGeo = new THREE.PlaneGeometry(11, 11);
   poolGeo.rotateX(-Math.PI / 2);

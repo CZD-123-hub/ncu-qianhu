@@ -602,6 +602,7 @@ export async function createTextureLibrary(renderer, quality = null) {
   const pbr = {};
   const campusSurfaces = {};
   const v31 = {};
+  const v33 = {};
   const facadeKeys = Object.keys(facadeV31Map);
   const facadePbr = {};
   const foliagePbr = {};
@@ -669,6 +670,38 @@ export async function createTextureLibrary(renderer, quality = null) {
       source.dispose();
     }),
     (async () => {
+      const [impCamphor, impMeta, cypressSpray, palmFrond, winVista, canMenu] = await Promise.all([
+        loadTex('./pbr/v33/tree_impostor_camphor.webp', true),
+        loadTex('./pbr/v33/tree_impostor_metasequoia.webp', true),
+        loadTex('./pbr/v33/cypress_spray.webp', true),
+        loadTex('./pbr/v33/palm_frond.webp', true),
+        loadTex('./pbr/v33/int_window_vista.webp', true),
+        loadTex('./pbr/v33/int_canteen_menu.webp', true),
+      ]);
+      for (const t of [impCamphor, impMeta, cypressSpray, palmFrond, winVista, canMenu]) {
+        t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      }
+      v33.impostorCamphor = impCamphor;
+      v33.impostorMetasequoia = impMeta;
+      v33.cypressSpray = cypressSpray;
+      v33.palmFrond = palmFrond;
+      v33.windowVista = winVista;
+      v33.canteenMenu = canMenu;
+      const intSurfSpecs = [
+        ['bookshelf', 'int_bookshelf'],
+        ['acousticWood', 'int_acoustic_wood'],
+        ['terrazzo', 'int_terrazzo'],
+        ['dormDoor', 'int_dorm_door'],
+      ];
+      await Promise.all(intSurfSpecs.map(async ([prop, slug]) => {
+        const [map, normalMap] = await Promise.all([
+          loadTex(`./pbr/v33/${slug}_diff.webp`, true),
+          loadTex(`./pbr/v33/${slug}_norm.webp`, false),
+        ]);
+        v33[prop] = { map, normalMap };
+      }));
+    })(),
+    (async () => {
       const [camphorDiff, camphorNorm, ginkgoDiff] = await Promise.all([
         loadTex('./pbr/tex/camphor_cluster_diff.webp', true),
         loadTex('./pbr/tex/camphor_cluster_norm.webp', false),
@@ -688,7 +721,7 @@ export async function createTextureLibrary(renderer, quality = null) {
     campusSurfaces.plazaGranite?.dispose?.();
     campusSurfaces.plazaGranite = pbr.granite_paving.map;
   }
-  const lib = { pbr, facadePbr, foliagePbr, campusSurfaces, v31 };
+  const lib = { pbr, facadePbr, foliagePbr, campusSurfaces, v31, v33 };
 
   // Convenience aliases pointing straight to real photographic PBR maps
   lib.granite = pbr.granite_paving.map;
@@ -722,8 +755,11 @@ export async function createTextureLibrary(renderer, quality = null) {
     lib.whiteGateStoneNorm = pbr.arch_stone.normalMap;
   }
 
-  // Feathery alpha-cutout Canary Island Date Palm frond texture (matching lush palms behind NCU Main Gate in ref/wiki_0.jpg!)
-  lib.palmFrond = makeCanvas(256, 512, (ctx, w, h) => {
+  // v33 Nano Banana photorealistic alpha-cutout Canary Island Date Palm frond (fallback to procedural only if offline)
+  if (v33.palmFrond && !v33.palmFrond.isDataTexture) {
+    lib.palmFrond = v33.palmFrond;
+  } else {
+    lib.palmFrond = makeCanvas(256, 512, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     // Central rachis stem
     ctx.strokeStyle = '#5c7c2c';
@@ -751,7 +787,8 @@ export async function createTextureLibrary(renderer, quality = null) {
         ctx.stroke();
       }
     }
-  }, true, maxAniso);
+    }, true, maxAniso);
+  }
 
   // Authentic bold Zhao Puchu metallic-gold calligraphy plaque with natural recessed cornice drop shadow
   lib.gateCalligraphy = makeCanvas(1400, 240, (ctx, w, h) => {
@@ -967,7 +1004,10 @@ export async function createTextureLibrary(renderer, quality = null) {
   }, true, maxAniso);
   lib.solarPanel.wrapS = lib.solarPanel.wrapT = THREE.RepeatWrapping;
 
-  lib.windowView = makeCanvas(512, 512, (ctx, w, h) => {
+  if (v33.windowVista && !v33.windowVista.isDataTexture) {
+    lib.windowView = v33.windowVista;
+  } else {
+    lib.windowView = makeCanvas(512, 512, (ctx, w, h) => {
     // Photographic soft-focus sunlit blue sky & bokeh green camphor canopy vista seen through interior glass
     const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
     sky.addColorStop(0, '#3e78b8');
@@ -1002,8 +1042,9 @@ export async function createTextureLibrary(renderer, quality = null) {
       g.addColorStop(1, `rgba(${col},0)`);
       ctx.fillStyle = g;
       ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-    }
-  }, true, maxAniso);
+      }
+    }, true, maxAniso);
+  }
 
   lib.soccer = makeCanvas(1024, 512, (ctx, w, h) => {
     ctx.drawImage(pbr.grass.map.image, 0, 0, w, h);

@@ -20,6 +20,7 @@ export class PlayerController {
     this.driving = false;
     this.ridingShuttle = null;
     this.sittingBench = null;
+    this.autoTour = null;
     this.pos = new THREE.Vector3(149.0, 2.5, -53.5);
     this.yaw = 0.55;
     this.pitch = -0.08;
@@ -141,13 +142,70 @@ export class PlayerController {
     return true;
   }
 
+  startAutoTour(stops, { onStopChange = null, onExit = null } = {}) {
+    if (!Array.isArray(stops) || !stops.length) return false;
+    this.ridingShuttle = null;
+    this.sittingBench = null;
+    this.velX = 0;
+    this.velZ = 0;
+    this.velY = 0;
+    this.autoTour = {
+      stops,
+      idx: 0,
+      elapsed: 0,
+      onStopChange,
+      onExit,
+    };
+    this._syncAvatarVisibility();
+    const s0 = stops[0];
+    const gy = this.physics.terrain?.getWalkHeight(s0.from[0], s0.from[2]) ?? 2.0;
+    this.pos.set(s0.from[0], gy, s0.from[2]);
+    this.camera.position.set(s0.from[0], Math.max(gy + 1.45, s0.from[1]), s0.from[2]);
+    this.camera.lookAt(s0.lookFrom[0], s0.lookFrom[1], s0.lookFrom[2]);
+    onStopChange?.(s0, 0, stops.length);
+    return true;
+  }
+
+  stopAutoTour(silent = false) {
+    if (!this.autoTour) return false;
+    const onExit = this.autoTour.onExit;
+    this.autoTour = null;
+
+    // Preserve exact camera direction & place protagonist safely on walkable ground below camera
+    const fwd = this._tmpVecA;
+    this.camera.getWorldDirection(fwd);
+    const yaw = Math.atan2(-fwd.x, -fwd.z);
+    const pitch = THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp(fwd.y, -0.95, 0.95)), -0.62, 0.50);
+    this.yaw = this.targetYaw = this.avatarYaw = yaw;
+    this.pitch = this.targetPitch = pitch;
+
+    const gy = this.physics.terrain?.getWalkHeight(this.camera.position.x, this.camera.position.z) ?? this.pos.y;
+    this.pos.set(this.camera.position.x, gy, this.camera.position.z);
+    this.smoothFootY = gy;
+    this.grounded = true;
+    this.velX = 0;
+    this.velZ = 0;
+    this.velY = 0;
+    this._syncAvatarVisibility();
+    if (this.avatar) {
+      this.avatar.root.position.set(this.pos.x, gy, this.pos.z);
+      this.avatar.root.rotation.set(0, this.avatarYaw, 0);
+      this.avatar.setState('Idle', 0.08, 1.0, true);
+    }
+    if (!silent) onExit?.();
+    return true;
+  }
+
   _syncAvatarVisibility() {
     if (!this.avatar) return;
     const seated = Boolean(this.ridingShuttle || this.sittingBench);
-    const show = !this.physics.isInterior && (this.driving || this.mode === 'third');
+    const show = !this.physics.isInterior && !this.autoTour && !this.photoMode && (this.driving || this.mode === 'third');
     this.avatar.root.visible = show;
+    if (this.autoTour) {
+      this.avatar.root.position.y = -999;
+    }
     if (this.avatar.footShadow) {
-      this.avatar.footShadow.visible = !this.driving && !seated;
+      this.avatar.footShadow.visible = !this.driving && !seated && !this.autoTour && !this.photoMode;
     }
   }
 
@@ -498,6 +556,51 @@ export class PlayerController {
       const smooth = 1 - Math.exp(-34 * clampedDt);
       this.yaw += (this.targetYaw - this.yaw) * smooth;
       this.pitch += (this.targetPitch - this.pitch) * smooth;
+    }
+
+    // 0. Cinematic Architectural Auto-Tour Mode (v35 — 7-shot campus glide with 0-latency WASD/joystick takeover!)
+    if (this.autoTour) {
+      const manualInput =
+        this.jumpQueued ||
+        this.keys.has('KeyW') || this.keys.has('KeyA') || this.keys.has('KeyS') || this.keys.has('KeyD') ||
+        this.keys.has('ArrowUp') || this.keys.has('ArrowDown') || this.keys.has('ArrowLeft') || this.keys.has('ArrowRight') ||
+        this.keys.has('Space') ||
+        Math.hypot(this.joy.x, this.joy.y) > 0.16;
+
+      if (manualInput && !this.photoMode) {
+        this.jumpQueued = false;
+        this.stopAutoTour(false);
+      } else {
+        const tour = this.autoTour;
+        if (!this.photoMode) tour.elapsed += clampedDt;
+        let stop = tour.stops[tour.idx];
+        if (tour.elapsed >= stop.duration) {
+          tour.idx = (tour.idx + 1) % tour.stops.length;
+          tour.elapsed = 0;
+          stop = tour.stops[tour.idx];
+          tour.onStopChange?.(stop, tour.idx, tour.stops.length);
+        }
+        const u = THREE.MathUtils.clamp(tour.elapsed / Math.max(0.1, stop.duration), 0, 1);
+        const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+
+        const cx = THREE.MathUtils.lerp(stop.from[0], stop.to[0], e);
+        const rawCy = THREE.MathUtils.lerp(stop.from[1], stop.to[1], e);
+        const cz = THREE.MathUtils.lerp(stop.from[2], stop.to[2], e);
+        const gy = this.physics.terrain?.getWalkHeight(cx, cz) ?? 2.0;
+        const cy = Math.max(gy + 1.45, rawCy);
+
+        const lx = THREE.MathUtils.lerp(stop.lookFrom[0], stop.lookTo[0], e);
+        const ly = THREE.MathUtils.lerp(stop.lookFrom[1], stop.lookTo[1], e);
+        const lz = THREE.MathUtils.lerp(stop.lookFrom[2], stop.lookTo[2], e);
+
+        this.pos.set(cx, gy, cz);
+        this.grounded = true;
+        this.sprinting = false;
+        this._syncAvatarVisibility();
+        this.camera.position.set(cx, cy, cz);
+        this.camera.lookAt(lx, ly, lz);
+        return;
+      }
     }
 
     // 1. Campus Shuttle Sightseeing Ride Mode (v27 #7 — 360° free look seated inside the moving white shuttle!)

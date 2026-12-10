@@ -528,10 +528,10 @@ input[type="range"] { width: 100%; accent-color: #ef4444; }
   .speedo-tips { display: none; }
 }
 @media (max-width: 720px) {
-  .top-right { max-width: calc(100vw - 134px); gap: 4px; flex-wrap: nowrap; }
+  .top-right { max-width: calc(100vw - 148px); gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
   .hud-pill .lbl { display: none; }
-  .hud-pill { padding: 7px 8px; font-size: 13px; }
-  .hud-pill.icon-only { padding: 7px 8px; }
+  .hud-pill { padding: 6px 7px; font-size: 13px; }
+  .hud-pill.icon-only { padding: 6px 7px; }
   .door-prompt, .car-prompt { bottom: max(168px, calc(156px + env(safe-area-inset-bottom))); }
   .guide-card { left: 50%; transform: translateX(-50%); bottom: max(164px, calc(152px + env(safe-area-inset-bottom))); }
   .map-modal-body { grid-template-columns: 1fr; grid-template-rows: 1fr 44%; }
@@ -632,8 +632,8 @@ body.in-photo-mode .perf-debug-hud { top: max(58px, calc(52px + env(safe-area-in
 
 /* v27.0 Minimalist Top Compass, Shuttle/Sit Pills & 10-Landmark Stamp Passport */
 .compass-bar {
-  position: fixed; top: max(12px, env(safe-area-inset-top)); left: 40%; transform: translateX(-50%);
-  max-width: min(300px, calc(100vw - 600px)); overflow: hidden; text-overflow: ellipsis;
+  position: fixed; top: max(12px, env(safe-area-inset-top)); left: 35%; transform: translateX(-50%);
+  max-width: min(265px, calc(100vw - 690px)); overflow: hidden; text-overflow: ellipsis;
   z-index: 25; display: inline-flex; align-items: center; gap: 8px;
   padding: 5px 13px; border-radius: 999px;
   background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(10px);
@@ -649,12 +649,46 @@ body.in-photo-mode .perf-debug-hud { top: max(58px, calc(52px + env(safe-area-in
 .sit-prompt { background: rgba(15, 118, 110, 0.90) !important; border-color: rgba(94, 234, 212, 0.65) !important; }
 
 .stamp-toast {
-  position: fixed; top: max(58px, calc(48px + env(safe-area-inset-top))); left: 50%; transform: translateX(-50%);
+  position: fixed; top: max(126px, calc(114px + env(safe-area-inset-top))); left: 50%; transform: translateX(-50%);
   z-index: 88; padding: 9px 18px; border-radius: 999px;
   background: linear-gradient(135deg, rgba(153, 27, 27, 0.95), rgba(180, 83, 9, 0.95));
   border: 1px solid rgba(253, 230, 138, 0.72);
   color: #fffbeb; font-size: 13px; font-weight: 600;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); pointer-events: none; white-space: nowrap;
+}
+.hud-pill.tour-active {
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.92), rgba(217, 119, 6, 0.92));
+  border-color: rgba(253, 230, 138, 0.78);
+  color: #fffbeb;
+}
+.tour-banner {
+  position: fixed; left: 50%; bottom: max(54px, calc(44px + env(safe-area-inset-bottom)));
+  transform: translateX(-50%); z-index: 35;
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 8px 16px; border-radius: 999px; max-width: min(720px, calc(100vw - 32px));
+  background: rgba(10, 15, 28, 0.84); border: 1px solid rgba(251, 191, 36, 0.48);
+  color: #f8fafc; font-size: 12.5px; font-weight: 500; letter-spacing: 0.02em;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.46); pointer-events: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .tour-banner {
+    top: max(100px, calc(94px + env(safe-area-inset-top)));
+    bottom: auto;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 6px 12px;
+    border-radius: 14px;
+    font-size: 11.5px;
+    line-height: 1.38;
+    white-space: normal;
+    text-align: left;
+  }
+}
+.tour-dot {
+  width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%;
+  background: #f59e0b; box-shadow: 0 0 10px rgba(245, 158, 11, 0.95);
+  animation: splashPulse 1.5s ease-in-out infinite;
 }
 .passport-grid {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 62vh; overflow-y: auto;
