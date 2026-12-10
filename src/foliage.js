@@ -67,6 +67,7 @@ export function makeCypressSprayTexture() {
 function makeLeafClusterTexture(species = 'camphor') {
   const isWillow = species === 'willow';
   const isGinkgo = species === 'ginkgo';
+  const isMetasequoia = species === 'metasequoia';
   const S = 512;
   const c = document.createElement('canvas');
   c.width = S; c.height = S;
@@ -74,7 +75,7 @@ function makeLeafClusterTexture(species = 'camphor') {
   ctx.clearRect(0, 0, S, S);
 
   // Deterministic RNG so crisp botanical spray silhouettes look consistent and lacy (NO solid green pancake discs!)
-  let seed = isWillow ? 918273 : isGinkgo ? 628319 : 314159;
+  let seed = isWillow ? 918273 : isGinkgo ? 628319 : isMetasequoia ? 518427 : 314159;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
   const drawPointedLeaf = (x, y, ang, len, wid, hue, sat, light) => {
@@ -114,7 +115,52 @@ function makeLeafClusterTexture(species = 'camphor') {
     ctx.restore();
   };
 
-  if (isWillow) {
+  if (isMetasequoia) {
+    // Iconic NCU Qianhu Lakeside Dawn Redwood / Metasequoia (水杉): feathery opposite-pinnate needle fronds with fresh emerald-to-russet tips!
+    ctx.lineCap = 'round';
+    for (let branch = 0; branch < 10; branch++) {
+      const ang = (branch / 10) * Math.PI * 2 + (rnd() - 0.5) * 0.25;
+      const len = 155 + rnd() * 65;
+      const sx = S * 0.5, sy = S * 0.5;
+      const ex = sx + Math.cos(ang) * len;
+      const ey = sy + Math.sin(ang) * len;
+      ctx.strokeStyle = 'rgba(86, 54, 34, 0.85)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+
+      // Opposite pinnate feather branchlets along each bough
+      const pairs = 9;
+      for (let p = 1; p <= pairs; p++) {
+        const t = p / (pairs + 0.5);
+        const bx = sx + (ex - sx) * t;
+        const by = sy + (ey - sy) * t;
+        const subLen = (1.05 - t * 0.58) * (54 + rnd() * 22);
+        for (const side of [-1, 1]) {
+          const sa = ang + side * (0.68 + (rnd() - 0.5) * 0.16);
+          const tx = bx + Math.cos(sa) * subLen;
+          const ty = by + Math.sin(sa) * subLen;
+          ctx.strokeStyle = 'rgba(92, 62, 36, 0.72)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke();
+          // Fine opposite flat dawn-redwood needles along branchlet
+          const nCount = 12;
+          for (let n = 1; n <= nCount; n++) {
+            const nt = n / nCount;
+            const nx = bx + (tx - bx) * nt;
+            const ny = by + (ty - by) * nt;
+            const nLen = (1 - nt * 0.45) * 14 + rnd() * 5;
+            const isRussetTip = t > 0.72 && rnd() > 0.55;
+            const hue = isRussetTip ? (32 + rnd() * 18) : (78 + rnd() * 24);
+            const sat = isRussetTip ? (48 + rnd() * 16) : (38 + rnd() * 18);
+            const light = 14 + t * 11 + rnd() * 12;
+            for (const ns of [-1, 1]) {
+              drawPointedLeaf(nx, ny, sa + ns * 0.82, nLen, 2.3, hue, sat, light);
+            }
+          }
+        }
+      }
+    }
+  } else if (isWillow) {
     // Graceful weeping willow Curtain: 11 slender cascading vertical vine strands with hundreds of razor-sharp narrow leaflets!
     for (let s = 0; s < 11; s++) {
       const sx = 64 + (s / 10) * 384 + (rnd() - 0.5) * 22;
@@ -213,7 +259,113 @@ function makeLeafClusterTexture(species = 'camphor') {
   return tex;
 }
 
-function buildTreeTemplates(isWillow = false) {
+function makeTreeImpostorTexture() {
+  // Multi-tone full-tree distant silhouette card (trunk + volumetric shaded canopy) for ultra-cheap distant campus groves!
+  const S = 512;
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, S, S);
+  let seed = 408127;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+  // Flared dark bark trunk + primary forks
+  ctx.fillStyle = '#47392d';
+  ctx.beginPath();
+  ctx.moveTo(S * 0.47, S * 0.98);
+  ctx.lineTo(S * 0.53, S * 0.98);
+  ctx.lineTo(S * 0.515, S * 0.56);
+  ctx.lineTo(S * 0.485, S * 0.56);
+  ctx.closePath();
+  ctx.fill();
+
+  // Layered shaded botanical leaf clumps forming a realistic sunlit rounded subtropical crown
+  const clusters = [
+    [0.50, 0.34, 0.25], [0.34, 0.44, 0.21], [0.66, 0.44, 0.21],
+    [0.42, 0.24, 0.19], [0.58, 0.25, 0.19], [0.27, 0.54, 0.17],
+    [0.73, 0.54, 0.17], [0.50, 0.54, 0.22], [0.50, 0.16, 0.16],
+  ];
+  for (let pass = 0; pass < 3; pass++) {
+    for (const [cx, cy, r] of clusters) {
+      const count = pass === 0 ? 40 : pass === 1 ? 34 : 24;
+      for (let i = 0; i < count; i++) {
+        const a = rnd() * Math.PI * 2;
+        const rad = Math.pow(rnd(), 0.65) * r * S;
+        const lx = cx * S + Math.cos(a) * rad;
+        const ly = cy * S + Math.sin(a) * rad * 0.92;
+        const leafR = (pass === 0 ? 22 : pass === 1 ? 15 : 10) + rnd() * 9;
+        const topFactor = Math.max(0, 1 - (ly / (S * 0.68)));
+        const hue = 94 + rnd() * 24;
+        const sat = 30 + rnd() * 18;
+        const light = (pass === 0 ? 11 : pass === 1 ? 19 : 27) + topFactor * 10 + rnd() * 6;
+        ctx.fillStyle = `hsl(${hue}, ${sat}%, ${light}%)`;
+        ctx.beginPath();
+        ctx.ellipse(lx, ly, leafR, leafR * (0.55 + rnd() * 0.35), rnd() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function buildTreeTemplates(species = 'camphor') {
+  const isWillow = species === 'willow';
+  const isMetasequoia = species === 'metasequoia';
+
+  if (isMetasequoia) {
+    // Tall slender pyramidal NCU Qianhu Dawn Redwood (水杉): straight fluted reddish trunk + tiered conical needle whorls!
+    const trunkParts = [];
+    const trunkH = 10.6;
+    const stem = new THREE.CylinderGeometry(0.08, 0.44, trunkH, 7, 1);
+    stem.translate(0, trunkH * 0.5, 0);
+    trunkParts.push(stem.toNonIndexed());
+    const trunkGeo = mergeGeometries(trunkParts, false);
+
+    const cardParts = [];
+    const tiers = [
+      { y: 3.1, rad: 2.35, size: 3.6, count: 5, tilt: 0.28 },
+      { y: 5.0, rad: 2.05, size: 3.3, count: 5, tilt: 0.24 },
+      { y: 6.9, rad: 1.65, size: 2.9, count: 4, tilt: 0.20 },
+      { y: 8.7, rad: 1.20, size: 2.45, count: 4, tilt: 0.16 },
+      { y: 10.4, rad: 0.72, size: 1.95, count: 3, tilt: 0.12 },
+      { y: 11.8, rad: 0.22, size: 1.45, count: 2, tilt: 0.06 },
+    ];
+    let idx = 0;
+    for (const tier of tiers) {
+      for (let i = 0; i < tier.count; i++) {
+        const th = (i / tier.count) * Math.PI * 2 + tier.y * 0.73;
+        const cx = Math.cos(th) * tier.rad * 0.55;
+        const cz = Math.sin(th) * tier.rad * 0.55;
+        const card = new THREE.PlaneGeometry(tier.size, tier.size * 0.92, 1, 1);
+        card.rotateX(Math.PI * 0.36 + tier.tilt + ((idx % 3) - 1) * 0.12);
+        card.rotateY(th);
+        card.translate(cx, tier.y, cz);
+        const ni = card.toNonIndexed();
+        const p2 = ni.attributes.position;
+        const cols = new Float32Array(p2.count * 3);
+        const norms = new Float32Array(p2.count * 3);
+        const nv = new THREE.Vector3();
+        for (let k = 0; k < p2.count; k++) {
+          const vx = p2.getX(k), vy = p2.getY(k), vz = p2.getZ(k);
+          const shade = THREE.MathUtils.clamp(0.56 + (vy / 12.6) * 0.44, 0.54, 1.0);
+          cols[k * 3] = shade * 0.98;
+          cols[k * 3 + 1] = shade * 1.0;
+          cols[k * 3 + 2] = shade * 0.90;
+          nv.set(vx, 1.85, vz).normalize();
+          norms[k * 3] = nv.x; norms[k * 3 + 1] = nv.y; norms[k * 3 + 2] = nv.z;
+        }
+        ni.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+        ni.setAttribute('normal', new THREE.BufferAttribute(norms, 3));
+        cardParts.push(ni);
+        idx++;
+      }
+    }
+    return { trunkGeo, crownGeo: mergeGeometries(cardParts, false) };
+  }
+
   // 1. Flared natural trunk + 3 angled primary boughs (lightweight 48-tri trunk under lush canopy!)
   const trunkParts = [];
   const mainH = isWillow ? 3.9 : 4.4;
@@ -233,19 +385,70 @@ function buildTreeTemplates(isWillow = false) {
   }
   const trunkGeo = mergeGeometries(trunkParts, false);
 
-  // 2. Full volumetric foliage canopy built from 18 lush intersecting leaf sprays
+  // 2. Full volumetric foliage canopy: weeping willows use drooping outer curtain strands; camphor/ginkgo use lush 18-spray dome!
   const cardParts = [];
+  const crownCenterY = isWillow ? 5.1 : 5.7;
+  if (isWillow) {
+    // 6 upper dome sprays + 14 tall vertical cascading curtain drapes hanging gracefully toward the lakeshore!
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const card = new THREE.PlaneGeometry(4.2, 3.6, 1, 1);
+      card.rotateX(0.45);
+      card.rotateY(a);
+      card.translate(Math.cos(a) * 1.4, 5.9, Math.sin(a) * 1.4);
+      const ni = card.toNonIndexed();
+      const p2 = ni.attributes.position;
+      const cols = new Float32Array(p2.count * 3);
+      const norms = new Float32Array(p2.count * 3);
+      const nv = new THREE.Vector3();
+      for (let k = 0; k < p2.count; k++) {
+        const vx = p2.getX(k), vy = p2.getY(k), vz = p2.getZ(k);
+        cols[k * 3] = 0.88; cols[k * 3 + 1] = 0.96; cols[k * 3 + 2] = 0.82;
+        nv.set(vx, 2.2, vz).normalize();
+        norms[k * 3] = nv.x; norms[k * 3 + 1] = nv.y; norms[k * 3 + 2] = nv.z;
+      }
+      ni.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      ni.setAttribute('normal', new THREE.BufferAttribute(norms, 3));
+      cardParts.push(ni);
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + (i % 2) * 0.14;
+      const ringR = i % 2 === 0 ? 2.55 : 1.75;
+      const drapeH = i % 2 === 0 ? 4.8 : 4.2;
+      const drapeW = i % 2 === 0 ? 3.2 : 2.9;
+      const card = new THREE.PlaneGeometry(drapeW, drapeH, 1, 2);
+      card.rotateX(-0.14); // Gently flared outward skirt
+      card.rotateY(a + Math.PI * 0.5 + ((i % 3) - 1) * 0.25);
+      card.translate(Math.cos(a) * ringR, 3.85 + (i % 2) * 0.45, Math.sin(a) * ringR);
+      const ni = card.toNonIndexed();
+      const p2 = ni.attributes.position;
+      const cols = new Float32Array(p2.count * 3);
+      const norms = new Float32Array(p2.count * 3);
+      const nv = new THREE.Vector3();
+      for (let k = 0; k < p2.count; k++) {
+        const vx = p2.getX(k), vy = p2.getY(k), vz = p2.getZ(k);
+        const shade = THREE.MathUtils.clamp(0.62 + (vy - 1.4) / 5.4 * 0.38, 0.56, 1.0);
+        cols[k * 3] = shade * 0.95; cols[k * 3 + 1] = shade * 1.02; cols[k * 3 + 2] = shade * 0.88;
+        nv.set(vx, 1.15, vz).normalize();
+        norms[k * 3] = nv.x; norms[k * 3 + 1] = nv.y; norms[k * 3 + 2] = nv.z;
+      }
+      ni.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      ni.setAttribute('normal', new THREE.BufferAttribute(norms, 3));
+      cardParts.push(ni);
+    }
+    return { trunkGeo, crownGeo: mergeGeometries(cardParts, false) };
+  }
+
   const count = 18;
-  const crownCenterY = isWillow ? 4.9 : 5.7;
   for (let i = 0; i < count; i++) {
     const phi = Math.acos(1 - (2 * (i + 0.5)) / count);
     const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-    const rad = isWillow ? 2.55 : 2.9;
+    const rad = 2.9;
     const cx = Math.sin(phi) * Math.cos(theta) * rad * (0.58 + (i % 3) * 0.18);
-    const cy = crownCenterY + Math.cos(phi) * (isWillow ? 2.25 : 2.05);
+    const cy = crownCenterY + Math.cos(phi) * 2.05;
     const cz = Math.sin(phi) * Math.sin(theta) * rad * (0.58 + ((i + 1) % 3) * 0.18);
 
-    const cardSize = isWillow ? 4.15 : 4.65;
+    const cardSize = 4.65;
     const card = new THREE.PlaneGeometry(cardSize, cardSize, 1, 1);
     card.rotateX((Math.random() - 0.5) * 0.85);
     card.rotateY(theta + (Math.random() - 0.5) * 0.8);
@@ -331,6 +534,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   const camphors = [];
   const willows = [];
   const ginkgos = [];
+  const metasequoias = [];
 
   const pushCurated = (arr, x, z, scaleBase = 1.15) => {
     const y = terrain.getHeight(x, z);
@@ -393,11 +597,27 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
 
   // Runxi Lake & Wisdom Eye waterfront weeping willows (clear of boardwalk & arched bridge span!)
   const willowSpots = [
-    [332, -1228], [372, -1232], [404, -1226], [416, -1216], [428, -1202],
-    [348, -1202], [334, -1188], [318, -1168], [268, -964], [332, -964],
-    [252, -996], [348, -996], [108, -135], [228, -155], [250, -195],
+    [332, -1228], [344, -1231], [362, -1233], [372, -1232], [392, -1231], [404, -1226], [416, -1216], [428, -1202],
+    [348, -1202], [334, -1188], [318, -1168], [364, -1199], [422, -1222], [326, -1206],
+    [268, -964], [332, -964], [252, -996], [348, -996], [108, -135], [228, -155], [250, -195],
   ];
-  for (const [wx, wz] of willowSpots) pushCurated(willows, wx, wz, 1.15);
+  for (const [wx, wz] of willowSpots) pushCurated(willows, wx, wz, 1.16);
+
+  // Iconic NCU Qianhu Lakeside Dawn Redwoods / Metasequoia (水杉): tall slender wetland spires framing Runxi Lake, Longteng Lake & Front Lake!
+  const metasequoiaSpots = [
+    // Runxi Lake north/west/east tall lakeside spire backdrop
+    [324, -1236], [338, -1240], [356, -1242], [412, -1236], [426, -1230], [436, -1214], [438, -1192],
+    [320, -1192], [312, -1174], [322, -1156], [442, -1172], [452, -1150], [380, -1244], [398, -1242],
+    // Wisdom Eye waterfront flanking spires
+    [244, -974], [248, -1012], [258, -1026], [352, -974], [356, -1012], [344, -1028],
+    // Longteng Lake & Zhengqi Plaza wetland edge
+    [392, -578], [402, -598], [416, -618], [552, -586], [568, -606], [578, -562], [572, -496],
+    // Front Lake (前湖) entrance scenic banks
+    [98, -124], [88, -142], [96, -162], [238, -146], [248, -168], [260, -186],
+    // Library west park skyline accents
+    [-168, -220], [-178, -242], [-174, -296], [-162, -314],
+  ];
+  for (const [mx, mz] of metasequoiaSpots) pushCurated(metasequoias, mx, mz, 1.08);
 
   // 2. Roadside boulevard avenues across campus
   for (const r of world.roads || []) {
@@ -435,8 +655,12 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     if (x > 335 && x < 402 && z > -1229 && z < -1207) continue;
     if (nearRoad(x, z) || nearObstacle(x, z)) continue;
     const item = { x, y, z, scale: 0.9 + rand() * 0.68, rot: rand() * Math.PI * 2 };
-    if (isLakeside) willows.push(item);
-    else camphors.push(item);
+    if (isLakeside) {
+      if (rand() < 0.42) metasequoias.push(item);
+      else willows.push(item);
+    } else {
+      camphors.push(item);
+    }
   }
 
   // Real photographic fissured cedar/camphor bark PBR material with deep sculptural contrast!
@@ -451,7 +675,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     envMapIntensity: 0.42,
   });
 
-  const makeFoliageMat = (tex, normTex = null) => {
+  const makeFoliageMat = (tex, normTex = null, species = 'camphor') => {
+    const isWillow = species === 'willow';
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
       normalMap: normTex,
@@ -464,10 +689,22 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       metalness: 0.0,
       envMapIntensity: 0.16,
     });
+    mat.customProgramCacheKey = () => `foliageWind_${species}`;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = foliageUniforms.uTime;
       shader.uniforms.uSunDir = foliageUniforms.uSunDir;
       shader.uniforms.uSunColor = foliageUniforms.uSunColor;
+
+      const swayExpr = isWillow
+        ? `float drape = 1.0 - smoothstep(1.5, 5.6, position.y);
+           float sway = (0.04 + drape * 0.22);
+           float phase = instanceMatrix[3][0] * 0.15 + instanceMatrix[3][2] * 0.13;
+           transformed.x += sin(uTime * 1.65 + phase + position.y * 0.7) * sway;
+           transformed.z += cos(uTime * 1.25 + phase * 1.2 + position.x * 0.4) * sway * 0.75;`
+        : `float sway = max(0.0, position.y - 2.0) * 0.048;
+           float phase = instanceMatrix[3][0] * 0.13 + instanceMatrix[3][2] * 0.11;
+           transformed.x += sin(uTime * 1.45 + phase + position.y * 0.5) * sway;
+           transformed.z += cos(uTime * 1.15 + phase * 1.3) * sway * 0.7;`;
 
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -481,10 +718,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           '#include <begin_vertex>',
           `#include <begin_vertex>
           vLeafHeight = position.y;
-          float sway = max(0.0, position.y - 2.0) * 0.05;
-          float phase = instanceMatrix[3][0] * 0.13 + instanceMatrix[3][2] * 0.11;
-          transformed.x += sin(uTime * 1.45 + phase + position.y * 0.5) * sway;
-          transformed.z += cos(uTime * 1.15 + phase * 1.3) * sway * 0.7;`,
+          ${swayExpr}`,
         )
         .replace(
           '#include <worldpos_vertex>',
@@ -529,9 +763,13 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   const addSpecies = (list, species) => {
     if (!list.length) return;
     const isWillow = species === 'willow';
-    const { trunkGeo, crownGeo } = buildTreeTemplates(isWillow);
-    const tex = species === 'camphor' ? camphorLeafTex : species === 'ginkgo' ? ginkgoLeafTex : makeLeafClusterTexture('willow');
-    const leafMat = makeFoliageMat(tex, isWillow ? null : leafNormTex);
+    const isMeta = species === 'metasequoia';
+    const { trunkGeo, crownGeo } = buildTreeTemplates(species);
+    const tex =
+      species === 'camphor' ? camphorLeafTex :
+      species === 'ginkgo' ? ginkgoLeafTex :
+      makeLeafClusterTexture(species);
+    const leafMat = makeFoliageMat(tex, (isWillow || isMeta) ? null : leafNormTex, species);
 
     // Partition trees into 320m spatial grid cells with 640m distance culling (cuts distant forest DCs by 70%!)
     const cellSize = 320;
@@ -586,6 +824,95 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   addSpecies(camphors, 'camphor');
   addSpecies(willows, 'willow');
   addSpecies(ginkgos, 'ginkgo');
+  addSpecies(metasequoias, 'metasequoia');
+
+  // Phase 4 (v20): Distant Multi-Angle 3-Plane Star-Cross Tree Impostors (6 tris/tree!) doubling campus forest skyline fullness at ~4 DCs!
+  {
+    const impTarget = Math.round(targetCount * 0.85);
+    const impList = [];
+    let iTries = 0;
+    while (impList.length < impTarget && iTries < impTarget * 5) {
+      iTries++;
+      const x = (rand() - 0.5) * 2650;
+      const z = (rand() - 0.5) * 2900;
+      // Keep impostors in mid/far forest belts & outer scenic horizons (never crowding immediate foreground plazas!)
+      if (Math.hypot(x - 172, z + 16) < 115) continue;
+      if (Math.hypot(x + 133, z + 264) < 110) continue;
+      if (Math.hypot(x - 481.5, z + 539.5) < 125) continue;
+      if (Math.hypot(x - 300, z + 990) < 95) continue;
+      if (Math.hypot(x - 385, z + 1218) < 62) continue;
+      const y = terrain.getHeight(x, z);
+      if (y < 0.72) continue;
+      if (nearRoad(x, z) || nearObstacle(x, z)) continue;
+      impList.push({ x, y, z, scale: 0.95 + rand() * 0.72, rot: rand() * Math.PI });
+    }
+    if (impList.length) {
+      const impParts = [];
+      for (let k = 0; k < 3; k++) {
+        const card = new THREE.PlaneGeometry(7.8, 9.6, 1, 1);
+        card.translate(0, 4.7, 0);
+        card.rotateY((k / 3) * Math.PI);
+        const ni = card.toNonIndexed();
+        const p2 = ni.attributes.position;
+        const norms = new Float32Array(p2.count * 3);
+        const nv = new THREE.Vector3();
+        for (let vi = 0; vi < p2.count; vi++) {
+          nv.set(p2.getX(vi) * 0.5, 2.6, p2.getZ(vi) * 0.5).normalize();
+          norms[vi * 3] = nv.x; norms[vi * 3 + 1] = nv.y; norms[vi * 3 + 2] = nv.z;
+        }
+        ni.setAttribute('normal', new THREE.BufferAttribute(norms, 3));
+        impParts.push(ni);
+      }
+      const impGeo = mergeGeometries(impParts, false);
+      const impTex = makeTreeImpostorTexture();
+      const impMat = new THREE.MeshStandardMaterial({
+        map: impTex,
+        alphaTest: 0.44,
+        alphaToCoverage: true,
+        side: THREE.DoubleSide,
+        roughness: 0.95,
+        metalness: 0.0,
+        envMapIntensity: 0.14,
+      });
+
+      const impCellSize = 480;
+      const impCells = new Map();
+      for (const p of impList) {
+        const key = `${Math.floor(p.x / impCellSize)},${Math.floor(p.z / impCellSize)}`;
+        let arr = impCells.get(key);
+        if (!arr) { arr = []; impCells.set(key, arr); }
+        arr.push(p);
+      }
+      const dImp = new THREE.Object3D();
+      const tImp = new THREE.Color();
+      for (const chunk of impCells.values()) {
+        let cx = 0, cz = 0;
+        for (const p of chunk) { cx += p.x; cz += p.z; }
+        cx /= chunk.length; cz /= chunk.length;
+        const inst = new THREE.InstancedMesh(impGeo, impMat, chunk.length);
+        inst.receiveShadow = true;
+        for (let i = 0; i < chunk.length; i++) {
+          const p = chunk[i];
+          dImp.position.set(p.x, p.y - 0.2, p.z);
+          dImp.rotation.set(0, p.rot, 0);
+          dImp.scale.set(p.scale, p.scale * (0.9 + rand() * 0.25), p.scale);
+          dImp.updateMatrix();
+          inst.setMatrixAt(i, dImp.matrix);
+          const v = 0.84 + rand() * 0.24;
+          // Occasional autumn ginkgo / russet metasequoia warmth across distant campus tree canopies!
+          const autumnPick = i % 11 === 0;
+          tImp.setRGB(autumnPick ? v * 1.18 : v * 0.94, autumnPick ? v * 1.02 : v * 1.0, autumnPick ? v * 0.62 : v * 0.88);
+          inst.setColorAt(i, tImp);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        inst.computeBoundingBox(); inst.computeBoundingSphere();
+        inst.userData.cullDist = 960;
+        inst.userData.cullCenter = [cx, cz];
+        group.add(inst);
+      }
+    }
+  }
 
   // Add realistic carved granite square tree pits (树池) + dark soil bed under curated plaza trees (1 Draw Call!)
   const pitTrees = camphors.slice(0, 96).filter((p) => p.x > -150 && p.x < 600 && p.z > -660 && p.z < 40);

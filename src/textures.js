@@ -677,22 +677,70 @@ export async function createTextureLibrary(renderer) {
     ctx.fillStyle = 'rgba(0,0,0,0.34)';
     ctx.fillRect(100, 0, 8, h);
     ctx.fillRect(w - 108, 0, 8, h);
-    // Weathered crisp white road edge lines
-    ctx.fillStyle = 'rgba(238,242,246,0.82)';
-    ctx.fillRect(118, 0, 10, h);
-    ctx.fillRect(w - 128, 0, 10, h);
-    // Double yellow centerline
-    ctx.fillStyle = 'rgba(229,169,16,0.88)';
-    ctx.fillRect(w / 2 - 14, 0, 10, h);
-    ctx.fillRect(w / 2 + 4, 0, 10, h);
-    // Dashed white lane dividers
-    ctx.fillStyle = 'rgba(244,247,250,0.78)';
+    // Weathered crisp white road edge lines, tire-worn yellow centerline & realistic curb gutter dust/leaves (v20)!
+    let rSeed = 91823;
+    const rRnd = () => { rSeed = (rSeed * 1664525 + 1013904223) >>> 0; return rSeed / 4294967296; };
+
+    // Subtle asphalt repair crack lines & dark oil streaks along vehicle wheel paths
+    ctx.strokeStyle = 'rgba(18,20,24,0.34)';
+    ctx.lineWidth = 2.2;
+    for (let k = 0; k < 6; k++) {
+      let cx = 140 + rRnd() * (w - 280);
+      let cy = rRnd() * h;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      for (let s = 0; s < 5; s++) {
+        cx += (rRnd() - 0.5) * 44;
+        cy += 24 + rRnd() * 48;
+        ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+    }
+
+    // Weathered road paint helper (subtle asphalt aggregate break-through so paint never looks newly plastic!)
+    const drawWornLine = (x, y, rw, rh, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, rw, rh);
+      ctx.fillStyle = 'rgba(42,46,52,0.28)';
+      const nScuff = Math.max(4, Math.floor((rh * rw) / 220));
+      for (let s = 0; s < nScuff; s++) {
+        ctx.fillRect(x + rRnd() * rw, y + rRnd() * rh, 1.5 + rRnd() * 3.5, 2 + rRnd() * 8);
+      }
+    };
+    drawWornLine(118, 0, 10, h, 'rgba(232,236,240,0.78)');
+    drawWornLine(w - 128, 0, 10, h, 'rgba(232,236,240,0.78)');
+    drawWornLine(w / 2 - 14, 0, 10, h, 'rgba(222,162,20,0.82)');
+    drawWornLine(w / 2 + 4, 0, 10, h, 'rgba(222,162,20,0.82)');
     for (let y = 32; y < h; y += 192) {
-      ctx.fillRect(w * 0.29, y, 10, 86);
-      ctx.fillRect(w * 0.71 - 10, y, 10, 86);
+      drawWornLine(w * 0.29, y, 10, 86, 'rgba(236,240,244,0.72)');
+      drawWornLine(w * 0.71 - 10, y, 10, 86, 'rgba(236,240,244,0.72)');
+    }
+    // Scattered windblown gutter grit & fallen golden camphor leaf specks tucked along curb seams!
+    for (let k = 0; k < 140; k++) {
+      const sideL = k % 2 === 0;
+      const lx = sideL ? (96 + rRnd() * 36) : (w - 132 + rRnd() * 36);
+      const ly = rRnd() * h;
+      ctx.fillStyle = rRnd() > 0.35 ? 'rgba(136, 98, 44, 0.56)' : 'rgba(92, 82, 68, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(lx, ly, 2.2 + rRnd() * 3.2, 1.2 + rRnd() * 1.8, rRnd() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
     }
   }, true, maxAniso);
   lib.roadAvenue.wrapS = lib.roadAvenue.wrapT = THREE.RepeatWrapping;
+
+  // Weathered painted crosswalk zebra-bar texture (subtle rubber tire scuff fade across wheel paths!)
+  lib.crosswalkWear = makeCanvas(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(0, 0, w, h);
+    let ws = 33191;
+    const wRnd = () => { ws = (ws * 1664525 + 1013904223) >>> 0; return ws / 4294967296; };
+    for (let i = 0; i < 420; i++) {
+      const x = wRnd() * w, y = wRnd() * h;
+      const midWear = 1 - Math.abs(y / h - 0.5) * 1.4;
+      ctx.fillStyle = `rgba(48, 52, 58, ${(0.08 + Math.max(0, midWear) * 0.26).toFixed(3)})`;
+      ctx.fillRect(x, y, 2 + wRnd() * 9, 2 + wRnd() * 6);
+    }
+  }, true, maxAniso);
 
   // GTA-style glossy tire-track roughness map: sun catches sleek specular ribbons down asphalt lanes!
   lib.roadAvenueRough = makeCanvas(512, 512, (ctx, w, h) => {

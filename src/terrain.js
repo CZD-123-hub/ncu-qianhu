@@ -569,44 +569,54 @@ export class CampusTerrain {
         );
     };
 
-    // Spatially chunk grass blades into 140m cells so off-screen lawns are hardware-culled!
+    // Phase 4 (v20): 2-LOD distance-adaptive grass density (near dense 54m fine carpet + mid-distance 118m wide blend!)
     const group = new THREE.Group();
     group.name = 'campus-3d-grass';
-    const cellSize = 140;
-    const cells = new Map();
-    for (const p of pts) {
-      const k = `${Math.floor(p.x / cellSize)},${Math.floor(p.z / cellSize)}`;
-      let arr = cells.get(k);
-      if (!arr) { arr = []; cells.set(k, arr); }
-      arr.push(p);
+    const nearPts = [];
+    const midPts = [];
+    for (let i = 0; i < pts.length; i++) {
+      if (i % 10 < 6) nearPts.push(pts[i]);
+      else midPts.push(pts[i]);
     }
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
-    for (const chunk of cells.values()) {
-      let cx = 0, cz = 0;
-      for (let i = 0; i < chunk.length; i++) { cx += chunk[i].x; cz += chunk[i].z; }
-      cx /= chunk.length; cz /= chunk.length;
-      const inst = new THREE.InstancedMesh(tuftGeo, mat, chunk.length);
-      inst.receiveShadow = true;
-      for (let i = 0; i < chunk.length; i++) {
-        const p = chunk[i];
-        dummy.position.set(p.x, p.y - 0.02, p.z);
-        dummy.rotation.set(0, p.rot, 0);
-        dummy.scale.set(p.s, p.s * (0.85 + rand() * 0.4), p.s);
-        dummy.updateMatrix();
-        inst.setMatrixAt(i, dummy.matrix);
-        const v = 0.85 + rand() * 0.3;
-        col.setRGB(v * (0.94 + rand() * 0.12), v, v * (0.88 + rand() * 0.12));
-        inst.setColorAt(i, col);
+    const buildGrassLayer = (list, cellSize, cullDist, scaleBoost) => {
+      if (!list.length) return;
+      const cells = new Map();
+      for (const p of list) {
+        const k = `${Math.floor(p.x / cellSize)},${Math.floor(p.z / cellSize)}`;
+        let arr = cells.get(k);
+        if (!arr) { arr = []; cells.set(k, arr); }
+        arr.push(p);
       }
-      inst.instanceMatrix.needsUpdate = true;
-      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-      inst.computeBoundingBox();
-      inst.computeBoundingSphere();
-      inst.userData.cullDist = 110;
-      inst.userData.cullCenter = [cx, cz];
-      group.add(inst);
-    }
+      for (const chunk of cells.values()) {
+        let cx = 0, cz = 0;
+        for (let i = 0; i < chunk.length; i++) { cx += chunk[i].x; cz += chunk[i].z; }
+        cx /= chunk.length; cz /= chunk.length;
+        const inst = new THREE.InstancedMesh(tuftGeo, mat, chunk.length);
+        inst.receiveShadow = true;
+        for (let i = 0; i < chunk.length; i++) {
+          const p = chunk[i];
+          dummy.position.set(p.x, p.y - 0.02, p.z);
+          dummy.rotation.set(0, p.rot, 0);
+          dummy.scale.set(p.s * scaleBoost, p.s * (0.85 + rand() * 0.4), p.s * scaleBoost);
+          dummy.updateMatrix();
+          inst.setMatrixAt(i, dummy.matrix);
+          const v = 0.85 + rand() * 0.3;
+          col.setRGB(v * (0.94 + rand() * 0.12), v, v * (0.88 + rand() * 0.12));
+          inst.setColorAt(i, col);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        inst.computeBoundingBox();
+        inst.computeBoundingSphere();
+        inst.userData.cullDist = cullDist;
+        inst.userData.cullCenter = [cx, cz];
+        group.add(inst);
+      }
+    };
+    buildGrassLayer(nearPts, 80, 56, 0.96);
+    buildGrassLayer(midPts, 145, 118, 1.24);
     return {
       group,
       update(elapsed) { windUniform.value = elapsed; },

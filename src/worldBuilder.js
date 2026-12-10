@@ -226,7 +226,8 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
   }
   const cwGeo = mergeGeometries(stripeGeos, false);
   const cwMat = new THREE.MeshStandardMaterial({
-    color: '#eceef0', roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
+    map: textures.crosswalkWear || null,
+    color: '#e8eaee', roughness: 0.90, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
   });
   const cwInst = new THREE.InstancedMesh(cwGeo, cwMat, crosswalkSpots.length);
   cwInst.receiveShadow = true;
@@ -1025,11 +1026,14 @@ function _buildCampusProps(root, terrain, textures, propLib, physics) {
   let lSeed = 519231;
   const lRnd = () => { lSeed = (lSeed * 1664525 + 1013904223) >>> 0; return lSeed / 4294967296; };
   const leafZones = [
-    [154, -56, 22, 18, 45],   // Main Gate granite curb & lawn edge
-    [48, -280, 22, 16, 45],   // Motto Wall ceremonial courtyard
-    [190, -246, 24, 18, 40],  // Peace Plaza perimeter
-    [-58, -252, 26, 22, 45],  // Library Century Plaza
-    [300, -962, 22, 16, 35],  // Wisdom Eye plaza
+    [154, -56, 22, 18, 55],   // Main Gate granite curb & lawn edge
+    [48, -280, 22, 16, 55],   // Motto Wall ceremonial courtyard
+    [190, -246, 24, 18, 48],  // Peace Plaza perimeter
+    [-58, -252, 26, 22, 58],  // Library Century Plaza
+    [300, -962, 22, 16, 45],  // Wisdom Eye plaza
+    [365, -1218, 28, 16, 48], // Runxi Lake shore paths
+    [481, -486, 32, 16, 42],  // Zhengqi Plaza outer curb
+    [-492, -162, 28, 22, 42], // Dorm & Canteen tree-lined curbs
   ];
   for (const [zx, zz, rx, rz, cnt] of leafZones) {
     for (let i = 0; i < cnt; i++) {
@@ -1362,11 +1366,13 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
   makeNoticeBoard(32.5, -287, 0.28);
   makeNoticeBoard(-498, -162, -0.2);
 
-  // 3. REAL Photo-Scanned CC0 3D Cast-Iron Manhole Covers (water_manhole_cover) & Speed Bumps (ZERO fake box scooters/cylinders!)
+  // 3. REAL Photo-Scanned CC0 3D Cast-Iron Manhole Covers, Roadside Gutter Storm Grates (雨水箅子) & Speed Bumps (v20)!
   const manholes = [];
+  const stormGrates = [];
   const bumps = [];
   for (const r of world.roads || []) {
     if (!['secondary', 'residential', 'unclassified'].includes(r.kind) || !r.pts) continue;
+    const halfW = Math.max(4.6, (r.w || 8.8) * 0.52);
     for (let i = 0; i < r.pts.length - 1; i++) {
       const [x1, z1] = r.pts[i], [x2, z2] = r.pts[i + 1];
       const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5;
@@ -1379,6 +1385,12 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
       if (manholes.length < 65 && i % 2 === 0) {
         manholes.push({ x: mx + Math.cos(ang) * 1.4, y: my + 0.06, z: mz - Math.sin(ang) * 1.4, rotY: ang, scale: 1.0 });
       }
+      if (stormGrates.length < 96) {
+        const side = i % 2 === 0 ? 1 : -1;
+        const nx = Math.cos(ang) * (halfW - 0.48) * side;
+        const nz = -Math.sin(ang) * (halfW - 0.48) * side;
+        stormGrates.push([mx + nx, my + 0.145, mz + nz, ang]);
+      }
       if (bumps.length < 18 && dist > 32 && i % 5 === 1) {
         bumps.push([mx, my + 0.095, mz, ang, Math.min(8.2, (r.w || 8) * 0.84)]);
       }
@@ -1386,6 +1398,32 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
   }
   if (manholes.length && propLib?.has('manhole')) {
     root.add(propLib.createInstanced('manhole', manholes, { castShadow: false, receiveShadow: true, chunkSize: 180, maxDist: 110 }));
+  }
+  if (stormGrates.length) {
+    const gc = document.createElement('canvas');
+    gc.width = 64; gc.height = 128;
+    const gctx = gc.getContext('2d');
+    gctx.fillStyle = '#383f47';
+    gctx.fillRect(0, 0, 64, 128);
+    gctx.fillStyle = '#14171c';
+    for (let y = 10; y < 118; y += 14) gctx.fillRect(8, y, 48, 7);
+    const grateTex = new THREE.CanvasTexture(gc);
+    grateTex.colorSpace = THREE.SRGBColorSpace;
+    const grGeo = new THREE.BoxGeometry(0.46, 0.03, 0.82);
+    const grMat = new THREE.MeshStandardMaterial({ map: grateTex, roughness: 0.62, metalness: 0.55 });
+    const grInst = new THREE.InstancedMesh(grGeo, grMat, stormGrates.length);
+    grInst.receiveShadow = true;
+    for (let i = 0; i < stormGrates.length; i++) {
+      const [gx, gy, gz, ang] = stormGrates[i];
+      dummy.position.set(gx, gy, gz);
+      dummy.rotation.set(0, ang, 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      grInst.setMatrixAt(i, dummy.matrix);
+    }
+    grInst.instanceMatrix.needsUpdate = true;
+    grInst.computeBoundingBox(); grInst.computeBoundingSphere();
+    root.add(grInst);
   }
   if (bumps.length) {
     const bc = document.createElement('canvas');
