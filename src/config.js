@@ -230,7 +230,7 @@ export const CAM_PRESETS = {
   library_door: { id: 'library_door', label: '图书馆门前台阶', x: -115.6, z: -264.0, yaw: 1.57, pitch: -0.02 },
   zhengqi: { id: 'zhengqi', label: '正气广场', x: 481.5, z: -492.0, yaw: 0.0, pitch: 0.02 },
   wisdom_eye: { id: 'wisdom_eye', label: '智慧之眼主楼', x: 317.0, z: -984.9, yaw: 1.05, pitch: 0.15 },
-  runxi_bridge: { id: 'runxi_bridge', label: '润溪湖亭与拱桥', x: 374.5, z: -1214.0, yaw: -1.32, pitch: -0.02 },
+  runxi_bridge: { id: 'runxi_bridge', label: '润溪湖亭与拱桥', x: 346.5, z: -1218.0, yaw: -1.48, pitch: -0.04 },
   gym_front: { id: 'gym_front', label: '综合体育馆', x: 998.0, z: -460.0, yaw: 0.0, pitch: 0.03 },
   gym_side: { id: 'gym_side', label: '综合体育馆侧面', x: 930.0, z: -479.0, yaw: -0.81, pitch: 0.08 },
   stadium: { id: 'stadium', label: '白帆体育场', x: 1044.0, z: -762.0, yaw: 0.80, pitch: 0.10 },

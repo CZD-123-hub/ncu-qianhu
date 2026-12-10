@@ -622,14 +622,15 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     }
   }
 
-  // Clean DSLR architectural stone/plaster walls for near-focus buildings carrying true 3D recessed window bays!
+  // v31 Nano Banana 360°-grounded dressed stone ashlar walls for near-focus buildings carrying true 3D recessed window bays!
+  const nearWallPbr = textures.v31?.gateLimestone || textures.archStone;
   const stoneWallMat = applyArchitecturalGIShader(
     new THREE.MeshStandardMaterial({
-      map: textures.campusSurfaces?.whiteRender || textures.archStone.map,
-      normalMap: textures.archStone.normalMap,
-      normalScale: new THREE.Vector2(0.34, 0.34),
-      roughnessMap: textures.archStone.roughnessMap,
-      roughness: 0.78,
+      map: nearWallPbr.map,
+      normalMap: nearWallPbr.normalMap,
+      normalScale: new THREE.Vector2(0.72, 0.72),
+      roughnessMap: nearWallPbr.roughnessMap,
+      roughness: 0.80,
       metalness: 0.04,
       vertexColors: true,
       envMapIntensity: 1.05,
@@ -670,13 +671,15 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     m.userData.cullCenter = cellCenter(ck);
     detailGroup.add(m);
   }
+  const trimPbr = textures.v31?.castConcrete || textures.archStone;
   const trimMat = applyArchitecturalGIShader(
     new THREE.MeshStandardMaterial({
-      map: textures.archStone.map,
-      normalMap: textures.archStone.normalMap,
-      roughnessMap: textures.archStone.roughnessMap,
-      color: '#f5f6f8',
-      roughness: 0.70,
+      map: trimPbr.map,
+      normalMap: trimPbr.normalMap,
+      normalScale: new THREE.Vector2(0.65, 0.65),
+      roughnessMap: trimPbr.roughnessMap,
+      color: '#f2f1ec',
+      roughness: 0.76,
     }),
     { baseY: 2.35, aoHeight: 2.4, aoDarken: 0.22, underDarken: 0.42, fresnelBoost: 0.05 },
   );

@@ -1,4 +1,19 @@
-# 工作交接文档（v30.0 修贤广场与综合体育馆实景参照）
+# 工作交接文档（v31.0 官方 360° 实景参照 + Nano Banana 全校 PBR 与实拍级大堂深度写实）
+
+## v31.0 官方 360° 实景截图 + Nano Banana 全校材质、大堂与地标精修
+
+- **官方 360° 实景采集**：实地进入南昌大学官方两套 720 云 360° VR 校园漫游（[智慧校园 GIS 全景](https://tvyz4hxkvw.720yun.com/t/78vkcbdyrre) 与 [国际教育学院前湖全景](https://www.720yun.com/vr/294jOsywta9)），在 1440×900 无 UI 模式下采集了 **13 张核心地标实景参考图**（正校门、校训墙、图书馆全景与近景、主教学楼/慧源楼、正气广场、润溪湖航拍、综合体育馆、白帆运动场、修贤广场与宿舍、商业街/食堂、人文楼、智华科技楼）。
+- **Nano Banana 生成 + 自动化 PBR 烘焙（[tools/bake-v31-pbr.mjs](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/tools/bake-v31-pbr.mjs)、`public/pbr/v31/`）**：
+  - 将 13 张官方 360° 实拍作为直接参考图，通过 Nano Banana 生成 8 组正射/一消点建筑材质与大堂图集，并由 `sharp` 自动防溢边裁切、计算切线空间 Sobel 法线贴图、玻璃/石材分区域粗糙度与金属度贴图，以及与窗户位置严格对齐的夜景亮窗自发光贴图，共输出 **76 张轻量 WebP（总计仅 3.23 MB，单文件最大 158.4 KB）**；
+  - **淘汰全部 2D Canvas 假立面与假大堂（[src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)）**：彻底替换全校 300+ 栋普通教学/实验/办公楼旧版 `fillRect` 无凹凸假窗贴图（`campusWall`），换装 Nano Banana 4 层干挂石材教学楼、人文楼深灰青砖+木百叶空调格栅、修贤园米白抹灰+封闭阳台窗与空调外机、以及蓝灰低反玻璃幕墙 PBR（含完整法线/粗糙度/金属度/夜景亮窗）；并将 5 座建筑玻璃门厅背后的手绘色块大堂（`getLobbyInteriorAtlas`）全部替换为实拍级摄影大堂（图书馆、主教楼中庭、食堂、体育馆、宿舍门厅），同时加宽视差盒并移除旧版模糊绿点闸机叠加层，彻底消除宽门廊侧视边缘拉丝。
+- **全地标对照 360° 实景精修（[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/water.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/water.js)、[src/config.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/config.js)）**：
+  - **正校门 & 正气广场**：实装干挂灰白石灰岩拼缝 PBR 与真实红粉花岗岩中轴铺装带；正气广场新增标志性环形暗红花岗岩镶边与暗红褐抛光双龙碑座；
+  - **校训文化墙**：换装暗红褐干挂花岗岩块石 PBR，将旧版纯金圆盘校徽校准为实拍**蓝白圆形南大校徽浮雕**，墙前增设 3D 灌木与红花阶梯花坛；
+  - **前湖图书馆 & 主教学楼（智慧之眼）**：塔楼/裙楼白石与智慧之眼白框升级干挂拼缝石材 PBR，智慧之眼红翼换装运行缝哑光陶红砖 PBR 并统一右翼墙体与柱子 UV 缩放，玻璃幕墙与中庭升级低反幕墙 PBR；
+  - **润溪湖八角亭、白石拱桥与水色**：湖水校准为实拍江南暗橄榄黛绿；白石拱桥换装**汉白玉荷花如意雕花栏板 PBR**，八角亭换装**古建红木彩绘梁枋**与**青灰筒瓦 PBR**、石阶改平直哑光棱面、灯条收至栏杆底部，`?cam=runxi_bridge` 机位调整至拱桥西侧直望雕花栏板、湖面与八角亭；
+  - **综合体育馆、白帆运动场、食堂与宿舍**：体育馆实装竖向立边金属檐口与雨水流痕 PBR + 蓝灰幕墙 + 清水混凝土；白帆体育场实装白色张拉膜顶 PBR、清水混凝土看台、西侧红褐错缝地砖前场与 2048px 清晰跑道标线；食堂与修贤园宿舍换装清水混凝土/陶红基座砖与低反玻璃。
+
+---
 
 ## v30.0 食堂、修贤园公寓与综合体育馆
 

@@ -28,8 +28,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   const _doorWorldTmp = new THREE.Vector3();
   const byId = Object.fromEntries(landmarks.map((l) => [l.id, l]));
   const surfaces = textures.campusSurfaces ?? {};
+  const v31 = textures.v31 ?? {};
   const withSurface = (pbr, map) => ({ ...pbr, map: map || pbr.map });
-  const plazaPbr = withSurface(textures.pbr.granite_paving, surfaces.plazaGranite);
+  const plazaPbr = textures.pbr.granite_paving;
 
   // Coordinate-exact walkable deck & collider helpers for rotated landmarks (ZERO floor-sinking or wall-clipping!)
   const addLocalDeck = (lm, gy, facing, lx, lz, w, d, topY) => {
@@ -79,8 +80,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   };
 
   const makeWhiteGateMat = (rx = 1, ry = 1) => {
-    // Authentic pure cool-white dressed large-panel cladding with aligned ashlar expansion-joint normals & rainwater weathering (ref/wiki_0.jpg!)
-    const src = {
+    // v31 Nano Banana 360°-grounded dry-hung warm-ivory limestone ashlar cladding with aligned Sobel normals & rain patina!
+    const src = v31.gateLimestone || {
       map: textures.whiteGateStone,
       normalMap: textures.whiteGateStoneNorm || textures.archStone.normalMap,
       roughnessMap: textures.archStone.roughnessMap,
@@ -89,12 +90,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const mat = new THREE.MeshStandardMaterial({
       map: t.map,
       normalMap: t.normalMap,
-      normalScale: new THREE.Vector2(0.46, 0.46),
+      normalScale: new THREE.Vector2(0.85, 0.85),
       roughnessMap: t.roughnessMap,
-      color: '#ffffff',
-      roughness: 0.64,
+      color: '#fbf9f5',
+      roughness: 0.78,
       metalness: 0.03,
-      envMapIntensity: 1.15,
+      envMapIntensity: 1.05,
     });
     return applyArchitectureWeatheringShader(mat, { baseY: 2.5, aoHeight: 2.2, aoDarken: 0.22, weatherStrength: 0.11 });
   };
@@ -150,10 +151,17 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   const brushedSteel = new THREE.MeshStandardMaterial({
     color: '#d8dfe6', metalness: 0.84, roughness: 0.22, envMapIntensity: 1.7,
   });
-  const sailMembrane = new THREE.MeshStandardMaterial({
-    color: '#ecf2f8', roughness: 0.56, metalness: 0,
-    side: THREE.DoubleSide, envMapIntensity: 0.9, emissive: '#bccedc', emissiveIntensity: 0.10,
-  });
+  const sailMembrane = (() => {
+    const src = v31.pvcMembrane ? clonePbrSet(v31.pvcMembrane, 2, 2) : null;
+    return new THREE.MeshStandardMaterial({
+      map: src?.map || null,
+      normalMap: src?.normalMap || null,
+      normalScale: new THREE.Vector2(0.6, 0.6),
+      roughnessMap: src?.roughnessMap || null,
+      color: '#f2f3f0', roughness: 0.68, metalness: 0.02,
+      side: THREE.DoubleSide, envMapIntensity: 0.88, emissive: '#c8d2dc', emissiveIntensity: 0.07,
+    });
+  })();
   const mirrorPoolMat = new THREE.MeshStandardMaterial({
     color: '#175275', roughness: 0.015, metalness: 0.56, envMapIntensity: 3.1,
   });
@@ -312,14 +320,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.add(apron);
     terrain.addCircleDeck(lm.x, lm.z, 92.5, gy + 0.15);
 
-    // Subtle inlaid honed rose-granite border bands + dark stone expansion grooves
+    // Authentic honed pink-red granite axial paving bands dividing Main Gate forecourt (matching NCU 360° Main Gate!)
     const bandMat = applyGroundMacroShader(
-      makeStoneMat(textures.pbr.granite_paving, 2, 32, '#9e7a68', 0.68, 0.9),
-      { macroScale: 0.05, colorStrength: 0.14, roughMin: 0.4, roughMax: 0.8 },
+      makeStoneMat(v31.redGranitePaver || textures.pbr.granite_paving, 1.5, 42, '#e6d4ce', 0.66, 0.95),
+      { macroScale: 0.05, colorStrength: 0.14, roughMin: 0.36, roughMax: 0.78 },
     );
-    for (const bx of [-11.5, 11.5]) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.05, 118), bandMat);
-      band.position.set(bx, 0.155, -62); band.receiveShadow = true;
+    for (const [bx, bw] of [[-11.5, 1.85], [0, 1.45], [11.5, 1.85]]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.05, 126), bandMat);
+      band.position.set(bx, 0.155, -58); band.receiveShadow = true;
       g.add(band);
     }
 
@@ -968,10 +976,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addLocalBoxCollider(lm, gy, 0, -12.2, 0.68, 5.2, 1.15, 1.35, 0.78);
     }
 
-    // Sweeping gently curved warm terracotta-sandstone motto wall (built cleanly from 9 faceted arc segments!)
+    // Sweeping gently curved dark reddish-brown dressed granite-sandstone motto wall (v31 Nano Banana PBR matching NCU 360°!)
     const sandstoneMat = applyArchitecturalGIShader(
-      makeStoneMat(withSurface(textures.archStone, surfaces.mottoSandstone), 6, 1.5,
-        surfaces.mottoSandstone ? '#fff3ec' : '#c45224', 0.78, 0.36),
+      makeStoneMat(v31.mottoGranite || withSurface(textures.archStone, surfaces.mottoSandstone), 2.6, 1.1,
+        v31.mottoGranite ? '#f4e6de' : '#c45224', 0.74, 0.95),
       { baseY: 2.35, aoHeight: 1.4, aoDarken: 0.22, underDarken: 0.3, fresnelBoost: 0.05 },
     );
     const wallWarmGlow = new THREE.MeshStandardMaterial({
@@ -1000,37 +1008,79 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       physics.addBox(lm.x + wx, gy + 0.72 + h * 0.5, lm.z + wz, segW * 0.5, h * 0.5, 0.65, -ang, 'exterior');
     }
 
-    // Central sculpted 3D Golden Nanchang University Circular Crest Medallion (南昌大学圆形校徽!)
-    const crestCanvas = document.createElement('canvas');
-    crestCanvas.width = 512; crestCanvas.height = 512;
-    const cctx = crestCanvas.getContext('2d');
-    const cg = cctx.createRadialGradient(256, 256, 24, 256, 256, 248);
-    cg.addColorStop(0, '#fde68a');
-    cg.addColorStop(0.62, '#d49e2a');
-    cg.addColorStop(1, '#9c6c14');
-    cctx.fillStyle = cg;
-    cctx.beginPath(); cctx.arc(256, 256, 246, 0, Math.PI * 2); cctx.fill();
-    cctx.strokeStyle = '#784808'; cctx.lineWidth = 10;
-    cctx.beginPath(); cctx.arc(256, 256, 224, 0, Math.PI * 2); cctx.stroke();
-    cctx.beginPath(); cctx.arc(256, 256, 148, 0, Math.PI * 2); cctx.stroke();
-    cctx.fillStyle = '#5c3405';
-    cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
-    cctx.font = '800 54px "STKaiti", "KaiTi", serif';
-    cctx.fillText('南 昌 大 学', 256, 110);
-    cctx.font = '700 32px sans-serif';
-    cctx.fillText('NANCHANG UNIVERSITY', 256, 405);
-    cctx.font = '800 92px "STKaiti", "KaiTi", serif';
-    cctx.fillText('1921', 256, 258);
-    const crestTex = new THREE.CanvasTexture(crestCanvas);
-    crestTex.colorSpace = THREE.SRGBColorSpace;
-    const crestRim = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.92, 0.36, 32), brushedGold);
+    // Authentic Iconic Royal-Blue & White Circular NCU Crest Medallion mounted center on Motto Wall (matching NCU 360° Motto Wall!)
+    const crestTex = (v31.mottoCrest && !v31.mottoCrest.isDataTexture) ? v31.mottoCrest : (() => {
+      const crestCanvas = document.createElement('canvas');
+      crestCanvas.width = 512; crestCanvas.height = 512;
+      const cctx = crestCanvas.getContext('2d');
+      cctx.fillStyle = '#1b478e';
+      cctx.beginPath(); cctx.arc(256, 256, 246, 0, Math.PI * 2); cctx.fill();
+      cctx.strokeStyle = '#f8fafc'; cctx.lineWidth = 14;
+      cctx.beginPath(); cctx.arc(256, 256, 224, 0, Math.PI * 2); cctx.stroke();
+      cctx.beginPath(); cctx.arc(256, 256, 148, 0, Math.PI * 2); cctx.stroke();
+      cctx.fillStyle = '#ffffff';
+      cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
+      cctx.font = '800 54px "STKaiti", "KaiTi", serif';
+      cctx.fillText('南 昌 大 学', 256, 110);
+      cctx.font = '700 30px sans-serif';
+      cctx.fillText('NANCHANG UNIVERSITY', 256, 405);
+      cctx.font = '800 88px "STKaiti", "KaiTi", serif';
+      cctx.fillText('1921', 256, 258);
+      const t = new THREE.CanvasTexture(crestCanvas);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+    const crestRim = new THREE.Mesh(new THREE.CylinderGeometry(1.92, 1.98, 0.36, 32), brushedSteel);
     crestRim.rotation.x = Math.PI / 2; crestRim.position.set(0, 4.15, -0.82); crestRim.castShadow = true;
     const crestFace = new THREE.Mesh(
-      new THREE.CircleGeometry(1.74, 32),
-      new THREE.MeshStandardMaterial({ map: crestTex, metalness: 0.72, roughness: 0.24, envMapIntensity: 1.8 }),
+      new THREE.CircleGeometry(1.82, 32),
+      new THREE.MeshStandardMaterial({ map: crestTex, metalness: 0.18, roughness: 0.34, envMapIntensity: 1.25 }),
     );
     crestFace.position.set(0, 4.15, -0.62);
     g.add(crestRim, crestFace);
+
+    // Tiered circular stone-curbed hedge & red-flower planter directly in front of the Motto Wall crest (matching NCU 360°!)
+    {
+      const fCurb = new THREE.Mesh(new THREE.CylinderGeometry(3.25, 3.5, 0.42, 24), darkGranite);
+      fCurb.position.set(0, 1.08, 1.55); fCurb.castShadow = true; fCurb.receiveShadow = true;
+      const fSoil = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.05, 3.1, 0.14, 24),
+        new THREE.MeshStandardMaterial({ map: textures.barkPbr.map, color: '#3b2f24', roughness: 0.96 }),
+      );
+      fSoil.position.set(0, 1.24, 1.55);
+      g.add(fCurb, fSoil);
+      if (!isLow && (propLib?.has('shrub_wide') || propLib?.has('fern'))) {
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * Math.PI * 2;
+          const key = (k % 3 === 0 && propLib.has('fern')) ? 'fern' : (propLib.has('shrub_wide') ? 'shrub_wide' : 'fern');
+          const pl = propLib.cloneProp(key, {
+            x: Math.cos(a) * 2.15,
+            y: 1.26,
+            z: 1.55 + Math.sin(a) * 2.15,
+            rotY: a * 1.7,
+            scale: key === 'fern' ? 0.92 : 0.78,
+          });
+          if (pl) g.add(pl);
+        }
+        // Subtle organic red blossom foliage clusters crowning the planter center
+        const blossomMat = new THREE.MeshStandardMaterial({ map: textures.grassPbr.map, color: '#a82b2e', roughness: 0.92 });
+        for (let k = 0; k < 7; k++) {
+          const a = (k / 7) * Math.PI * 2;
+          const r = k === 0 ? 0 : 0.85;
+          const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(k === 0 ? 0.56 : 0.42, 1), blossomMat);
+          tuft.scale.set(1.2, 0.58, 1.2);
+          tuft.position.set(Math.cos(a) * r, 1.52 + (k === 0 ? 0.14 : 0), 1.55 + Math.sin(a) * r);
+          g.add(tuft);
+        }
+      } else {
+        const fHedge = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.75, 2.95, 0.42, 20),
+          new THREE.MeshStandardMaterial({ map: textures.grassPbr.map, color: '#295124', roughness: 0.92 }),
+        );
+        fHedge.position.set(0, 1.44, 1.55);
+        g.add(fHedge);
+      }
+    }
 
     // Bold raised golden calligraphy curving seamlessly along the terracotta arc: "格 物 致 新" (left) & "厚 德 泽 人" (right)!
     const placeMottoChar = (ch, t) => {
@@ -1171,15 +1221,21 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const libFallback = new THREE.Group();
     g.add(libFallback);
 
+    const libCladSrc = clonePbrSet(v31.gateLimestone || {
+      map: surfaces.whiteRender || textures.whiteGateStone,
+      normalMap: textures.archStone.normalMap,
+      roughnessMap: textures.archStone.roughnessMap,
+    }, 2.4, 2.4);
     const pureWhiteLib = applyArchitecturalGIShader(
       new THREE.MeshStandardMaterial({
-        map: surfaces.whiteRender || textures.whiteGateStone,
-        normalMap: textures.archStone.normalMap,
-        normalScale: new THREE.Vector2(0.24, 0.24),
-        color: '#ffffff',
-        roughness: 0.60,
+        map: libCladSrc.map,
+        normalMap: libCladSrc.normalMap,
+        normalScale: new THREE.Vector2(0.72, 0.72),
+        roughnessMap: libCladSrc.roughnessMap,
+        color: '#fcfbf8',
+        roughness: 0.76,
         metalness: 0.03,
-        envMapIntensity: 1.22,
+        envMapIntensity: 1.12,
       }),
       { baseY: 2.35, aoHeight: 3.2, aoDarken: 0.24, underDarken: 0.42, fresnelBoost: 0.07 },
     );
@@ -1554,12 +1610,19 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       terrain.addCircleDeck(lm.x, lm.z, rOut, centerY + 0.92 + s * hStep, rIn);
     }
 
-    const stripMat = makeStoneMat(textures.pbr.granite_paving, 1, 30, '#626872', 0.65, 0.85);
+    const stripMat = makeStoneMat(v31.redGranitePaver || textures.pbr.granite_paving, 1.5, 32, '#dfc8c0', 0.62, 0.92);
     for (let k = 0; k < 4; k++) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.08, 124), stripMat);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.08, 118), stripMat);
       strip.position.y = 0.24; strip.rotation.y = (k * Math.PI) / 4; strip.receiveShadow = true;
       g.add(strip);
     }
+    // Signature curved red-granite perimeter border ring framing Zhengqi Plaza (matching NCU 360° Zhengqi Plaza!)
+    const zqRedRingMat = makeStoneMat(v31.redGranitePaver || textures.pbr.granite_paving, 24, 24, '#e2cbc3', 0.62, 0.92);
+    const zqRedRing = new THREE.Mesh(new THREE.RingGeometry(57.2, 64.2, 60), zqRedRingMat);
+    zqRedRing.rotation.x = -Math.PI / 2;
+    zqRedRing.position.y = 0.245;
+    zqRedRing.receiveShadow = true;
+    g.add(zqRedRing);
 
     const basinRim = new THREE.Mesh(new THREE.TorusGeometry(13.8, 0.40, 14, 48), poolGranite);
     basinRim.rotation.x = Math.PI / 2; basinRim.position.y = 0.68; basinRim.castShadow = true;
@@ -1576,7 +1639,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const dragonFallback = new THREE.Group();
     g.add(dragonFallback);
 
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 5.4, 3.6, 20), darkGranite);
+    const dragonPlinthMat = makeStoneMat(v31.mottoGranite || textures.graniteWall, 3, 1.5, '#d6c2b8', 0.48, 0.85);
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 5.4, 3.6, 20), dragonPlinthMat);
     ped.position.y = 1.9; ped.castShadow = true; ped.receiveShadow = true;
     const plaque = new THREE.Mesh(
       new THREE.PlaneGeometry(4.0, 1.55),
@@ -1670,40 +1734,47 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const eyeFallback = new THREE.Group();
     g.add(eyeFallback);
 
+    const eyeWhiteSrc = clonePbrSet(v31.gateLimestone || {
+      map: surfaces.whiteRender || textures.whiteGateStone,
+      normalMap: textures.archStone.normalMap,
+      roughnessMap: textures.archStone.roughnessMap,
+    }, 2.2, 2.2);
     const eyeWhite = applyArchitecturalGIShader(
       new THREE.MeshStandardMaterial({
-        map: surfaces.whiteRender || textures.whiteGateStone,
-        normalMap: textures.archStone.normalMap,
-        normalScale: new THREE.Vector2(0.24, 0.24),
-        color: '#ffffff',
-        roughness: 0.60,
+        map: eyeWhiteSrc.map,
+        normalMap: eyeWhiteSrc.normalMap,
+        normalScale: new THREE.Vector2(0.68, 0.68),
+        roughnessMap: eyeWhiteSrc.roughnessMap,
+        color: '#faf8f4',
+        roughness: 0.74,
         metalness: 0.03,
-        envMapIntensity: 1.2,
+        envMapIntensity: 1.12,
       }),
       { baseY: 2.2, aoHeight: 2.6, aoDarken: 0.22, underDarken: 0.44, fresnelBoost: 0.07 },
     );
-    // Photo-calibrated weathered terracotta-ochre cladding (de-saturated from toy orange + crisp vertical/horizontal panel seams!)
-    const orangeSrc = clonePbrSet({
+    // v31 Nano Banana 360°-grounded burnt terracotta ceramic-stone wall tiles with crisp running-bond joints!
+    const orangeSrc = clonePbrSet(v31.terracottaTile || {
       map: surfaces.terracotta || textures.whiteGateStone,
       normalMap: textures.archStone.normalMap,
       roughnessMap: textures.archStone.roughnessMap,
-    }, 3.5, 2.8);
+    }, 3.6, 2.8);
     const orangeWall = applyArchitectureWeatheringShader(
       new THREE.MeshStandardMaterial({
         map: orangeSrc.map,
         normalMap: orangeSrc.normalMap,
-        normalScale: new THREE.Vector2(0.34, 0.34),
+        normalScale: new THREE.Vector2(0.95, 0.95),
         roughnessMap: orangeSrc.roughnessMap,
-        color: surfaces.terracotta ? '#eee1da' : '#b65838',
-        roughness: 0.74,
+        color: '#f2e6df',
+        roughness: 0.80,
         metalness: 0.04,
-        envMapIntensity: 0.85,
+        envMapIntensity: 0.86,
       }),
       { baseY: 2.2, aoHeight: 2.6, aoDarken: 0.24, weatherStrength: 0.12 },
     );
-    const eyeGlass = new THREE.MeshStandardMaterial({
-      color: '#657c86', roughness: 0.23, metalness: 0.38, envMapIntensity: 1.28,
-    });
+    const eyeGlass = makeRealFacadeMat('glass_curtain', 2.4, 1.5, '#d2e2ee');
+    eyeGlass.roughness = 0.16;
+    eyeGlass.metalness = 0.64;
+    eyeGlass.envMapIntensity = 1.95;
     const eyeLouverMat = new THREE.MeshStandardMaterial({ color: '#3b332d', metalness: 0.62, roughness: 0.36 });
     const eyeRailGlass = new THREE.MeshStandardMaterial({ color: '#b8d8ee', transparent: true, opacity: 0.34, roughness: 0.08, metalness: 0.25 });
 
@@ -1767,8 +1838,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addLocalBoxCollider(lm, gy, 0, px, 8.00, -3.2, 1.12, 15.6, 1.32);
     }
 
-    // 3. Right Interlocking Terracotta-Framed Modernist Pavilion Wing with exterior vertical sunshade fins!
-    const rightCore = new THREE.Mesh(new THREE.BoxGeometry(24, 12.6, 13.7), orangeWall);
+    // 3. Right Interlocking Terracotta-Framed Modernist Pavilion Wing with unified brick-tile UV scale & vertical sunshade fins!
+    const rightCore = new THREE.Mesh(createBeveledBoxGeometry(24, 12.6, 13.7, 0.06, { uTile: 6.0, vTile: 6.0 }), orangeWall);
     rightCore.position.set(18, 6.6, -9);
     rightCore.castShadow = rightCore.receiveShadow = true;
     for (const y of [4.05, 10.38]) {
@@ -1776,11 +1847,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       glazing.position.set(18, y, -2.11);
       eyeFallback.add(glazing);
     }
-    const rightTop = new THREE.Mesh(createBeveledBoxGeometry(26.6, 1.25, 16.4, 0.07, { uTile: 8.0, vTile: 4.0 }), orangeWall);
+    const rightTop = new THREE.Mesh(createBeveledBoxGeometry(26.6, 1.25, 16.4, 0.07, { uTile: 6.0, vTile: 6.0 }), orangeWall);
     rightTop.position.set(18, 13.4, -9); rightTop.castShadow = true; rightTop.receiveShadow = true;
-    const rightSlab = new THREE.Mesh(createBeveledBoxGeometry(26.4, 0.68, 16.2, 0.05, { uTile: 8.0, vTile: 4.0 }), orangeWall);
+    const rightSlab = new THREE.Mesh(createBeveledBoxGeometry(26.4, 0.68, 16.2, 0.05, { uTile: 6.0, vTile: 6.0 }), orangeWall);
     rightSlab.position.set(18, 7.2, -9); rightSlab.castShadow = true;
-    const rightPierL = new THREE.Mesh(createBeveledBoxGeometry(1.8, 13.8, 16.0, 0.06, { uTile: 4.0, vTile: 6.0 }), orangeWall);
+    const rightPierL = new THREE.Mesh(createBeveledBoxGeometry(1.8, 13.8, 16.0, 0.06, { uTile: 6.0, vTile: 6.0 }), orangeWall);
     rightPierL.position.set(5.8, 7.1, -9); rightPierL.castShadow = true;
     const rightPierR = rightPierL.clone(); rightPierR.position.x = 30.2;
     eyeFallback.add(rightCore, rightTop, rightSlab, rightPierL, rightPierR);
@@ -1874,18 +1945,19 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.userData.cullDist = isLow ? 380 : 520;
     g.userData.cullCenter = [lm.x, lm.z];
 
-    const deckPbr = withSurface(textures.woodDeck, surfaces.deckTimber);
-    const deckMat = makeStoneMat(deckPbr, 8, 4, '#e2cdaf', 0.81, 0.66);
-    const railTimber = makeStoneMat(deckPbr, 2, 1, '#a88a6e', 0.78, 0.58);
+    // v31 Nano Banana weathered timber boardwalk planks with crisp plank seam normals!
+    const deckPbr = textures.woodDeck;
+    const deckMat = makeStoneMat(deckPbr, 7, 3.5, '#e8d9c4', 0.82, 0.95);
+    const railTimber = makeStoneMat(deckPbr, 2, 1, '#a88a6e', 0.78, 0.75);
     const pilingMat = new THREE.MeshStandardMaterial({
       map: textures.barkPbr.map, normalMap: textures.barkPbr.normalMap, color: '#5c4838', roughness: 0.92,
     });
 
     const deck = new THREE.Mesh(new THREE.BoxGeometry(24, 0.48, 12), deckMat);
     deck.position.set(0, 0.24, 0); deck.receiveShadow = true; deck.castShadow = true;
-    // Softly feathered real-time lake reflection sheet mirroring the octagonal Jiangnan pavilion & arched white bridge!
+    // Softly feathered real-time lake reflection sheet tuned to real NCU Runxi Lake olive-slate tone!
     const lakeMirror = createWaterReflector(new THREE.CircleGeometry(36, 40), {
-      maxDist: 145, waterTint: '#113a42', texSize: 288, rippleAmp: 0.0085, fadeEdge: true,
+      maxDist: 145, waterTint: '#1a332b', texSize: 288, rippleAmp: 0.0085, fadeEdge: true,
     });
     lakeMirror.rotation.x = -Math.PI / 2;
     lakeMirror.position.set(-10, 0.05 - gy, 0);
@@ -1924,13 +1996,17 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       if (b2) g.add(b2);
     }
 
-    // Sculpted traditional Jiangnan octagonal lakeside pavilion with real CC0 roof-tile PBR, 8 upturned flying-eave ridges & Meirenkao!
+    // Sculpted traditional Jiangnan octagonal lakeside pavilion with crisp matte faceted stone plinth, painted beams & barrel roof tiles!
     const pav = new THREE.Group();
     pav.position.set(5, 0.48, 0);
-    const pavFloor = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 5.2, 0.58, 8), paleGranite);
+    const pavPlinthMat = makeStoneMat(v31.castConcrete || textures.graniteWall, 4, 1, '#dedad0', 0.88, 0.72);
+    pavPlinthMat.flatShading = true;
+    const pavStepMat = makeStoneMat(textures.graniteWall, 4, 1, '#686d73', 0.86, 0.78);
+    pavStepMat.flatShading = true;
+    const pavFloor = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 5.2, 0.58, 8), pavPlinthMat);
     pavFloor.position.y = 0.29; pavFloor.receiveShadow = true; pavFloor.castShadow = true;
-    const pavStep = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.7, 0.24, 8), darkGranite);
-    pavStep.position.y = 0.12;
+    const pavStep = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.7, 0.24, 8), pavStepMat);
+    pavStep.position.y = 0.12; pavStep.receiveShadow = true;
     pav.add(pavFloor, pavStep);
     terrain.addCircleDeck(lm.x + 5, lm.z, 5.7, gy + 0.72);
     terrain.addCircleDeck(lm.x + 5, lm.z, 5.2, gy + 1.06);
@@ -1938,6 +2014,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const redLacquer = new THREE.MeshStandardMaterial({
       map: textures.woodDeck.map, normalMap: textures.woodDeck.normalMap, color: '#7d2922', roughness: 0.56,
     });
+    const pavilionBeamMat = v31.pavilionBeam
+      ? makeStoneMat(v31.pavilionBeam, 1.5, 0.7, '#ffffff', 0.56, 0.92)
+      : redLacquer;
     const darkEaveTrim = new THREE.MeshStandardMaterial({ color: '#1f252e', roughness: 0.52, metalness: 0.22 });
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
@@ -1961,10 +2040,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         pav.add(seat, backRail);
         physics.addBox(lm.x + 5 + Math.cos(aMid) * 3.72, gy + 1.5, lm.z + Math.sin(aMid) * 3.72, sideLen * 0.5, 0.95, 0.32, -aMid + Math.PI / 2, 'exterior');
       }
-      // Carved upper timber lintel frieze & bracket (雀替/挂落)
+      // Carved painted traditional Jiangnan timber lintel frieze & bracket (古建彩绘梁枋 — v31 Nano Banana PBR!)
       const aMid = a + Math.PI / 8;
       const friezeLen = 2 * 3.85 * Math.sin(Math.PI / 8);
-      const frieze = new THREE.Mesh(new THREE.BoxGeometry(friezeLen, 0.42, 0.16), redLacquer);
+      const frieze = new THREE.Mesh(new THREE.BoxGeometry(friezeLen, 0.50, 0.18), pavilionBeamMat);
       frieze.position.set(Math.cos(aMid) * 3.62, 4.35, Math.sin(aMid) * 3.62);
       frieze.rotation.y = -aMid + Math.PI / 2;
       pav.add(frieze);
@@ -2050,12 +2129,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       lnt.position.set(Math.cos(la) * 4.2, 4.18, Math.sin(la) * 4.2);
       pav.add(lnt);
     }
-    for (let bx = -10; bx <= 10; bx += 5) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.12), lakeWarmLed);
-      strip.position.set(bx, 0.58, 3.15);
+    // Tuck night boardwalk LED accent strips neatly beneath the timber railing curb (zero mid-deck stray curb blocks!)
+    for (let bx = -9; bx <= 9; bx += 6) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.08), lakeWarmLed);
+      strip.position.set(bx, 0.52, 5.62);
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), deckGlowMat);
       pool.rotation.x = -Math.PI / 2;
-      pool.position.set(bx, 0.56, 1.8);
+      pool.position.set(bx, 0.50, 3.6);
       pool.userData.noBatch = true;
       g.add(strip, pool);
     }
@@ -2101,7 +2181,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       bridge.add(vaultTrim);
     }
 
-    // Continuous carved marble handrails + relief stone balustrade panels (汉白玉栏板) + lotus-bud finial posts!
+    // Continuous carved marble handrails + v31 Nano Banana lotus/ruyi carved white marble balustrade panels (汉白玉雕花栏板)!
+    const marbleBalMat = v31.marbleRelief
+      ? makeStoneMat(v31.marbleRelief, 1, 1, '#f4f0e8', 0.68, 1.35)
+      : paleGranite;
     for (const sz of [-2.05, 2.05]) {
       const railPts = [];
       const botPts = [];
@@ -2124,7 +2207,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           const ny = 0.2 + (1 - nt * nt) * 2.15;
           const mx = (x + nx) * 0.5, my = (y + ny) * 0.5;
           const slopeAng = Math.atan2(ny - y, nx - x);
-          const panel = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.62, 0.1), paleGranite);
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.62, 0.11), marbleBalMat);
           panel.position.set(mx, my + 0.54, sz);
           panel.rotation.z = slopeAng;
           bridge.add(panel);
@@ -2416,13 +2499,27 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         seatCount++;
       }
     };
-    const standBack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 16, 104), paleGranite);
+    const standConcreteMat = v31.castConcrete
+      ? applyArchitectureWeatheringShader(makeStoneMat(v31.castConcrete, 8, 2, '#eceae4', 0.84, 0.85), { baseY: 2.2, aoHeight: 2.5, aoDarken: 0.22 })
+      : paleGranite;
+    // Authentic staggered running-bond brick forecourt apron west of Baifan Stadium stands (matching NCU 360° Stadium!)
+    if (v31.stadiumBrick) {
+      const stBrickMat = applyGroundMacroShader(
+        makeStoneMat(v31.stadiumBrick, 24, 42, '#ded9d0', 0.82, 0.95),
+        { macroScale: 0.055, colorStrength: 0.14, roughMin: 0.48, roughMax: 0.88, puddleStrength: 0.58 },
+      );
+      const brickForecourt = new THREE.Mesh(new THREE.BoxGeometry(26, 0.44, 118), stBrickMat);
+      brickForecourt.position.set(-86, -0.02, 0); brickForecourt.receiveShadow = true;
+      stFallback.add(brickForecourt);
+      terrain.addFlatDeck(lm.x - 86, lm.z, 13, 59, gy + 0.20);
+    }
+    const standBack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 16, 104), standConcreteMat);
     standBack.position.set(-72, 5, 0); standBack.castShadow = true;
     stFallback.add(standBack);
     for (let t = 0; t < 10; t++) {
       const tx = -56.5 - t * 1.5;
       const th = 1.6 + t * 1.1;
-      const step = new THREE.Mesh(new THREE.BoxGeometry(1.65, th + 2.5, 104), paleGranite);
+      const step = new THREE.Mesh(new THREE.BoxGeometry(1.65, th + 2.5, 104), standConcreteMat);
       step.position.set(tx, (th - 2.5) / 2, 0); step.receiveShadow = true;
       const riser = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.82, 104), darkGranite);
       riser.position.set(tx + 0.82, th - 0.35, 0);
@@ -2434,7 +2531,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     for (let t = 0; t < 5; t++) {
       const tx = 58.5 + t * 1.6;
       const th = 1.2 + t * 0.95;
-      const step = new THREE.Mesh(new THREE.BoxGeometry(1.7, th + 2.2, 98), paleGranite);
+      const step = new THREE.Mesh(new THREE.BoxGeometry(1.7, th + 2.2, 98), standConcreteMat);
       step.position.set(tx, (th - 2.2) / 2, 0);
       addSeatRow(tx, th, false);
       stFallback.add(step);
@@ -2525,19 +2622,33 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     const gymFallback = new THREE.Group();
     g.add(gymFallback);
-    const gymGlass = new THREE.MeshStandardMaterial({
-      color: '#5d8396', metalness: 0.46, roughness: 0.17, envMapIntensity: 1.55,
-    });
+    const gymGlass = makeRealFacadeMat('glass_curtain', 5.2, 1.6, '#d6e6f2');
+    gymGlass.roughness = 0.14;
+    gymGlass.metalness = 0.68;
+    gymGlass.envMapIntensity = 2.05;
+    const zincSet = v31.gymZincRib ? clonePbrSet(v31.gymZincRib, 12, 2.2) : null;
     const silverShell = new THREE.MeshStandardMaterial({
-      map: surfaces.zinc ?? null,
-      color: '#e4e7eb', metalness: 0.56, roughness: 0.36, envMapIntensity: 1.42,
+      map: zincSet?.map || surfaces.zinc || null,
+      normalMap: zincSet?.normalMap || null,
+      normalScale: new THREE.Vector2(0.95, 0.95),
+      roughnessMap: zincSet?.roughnessMap || null,
+      color: '#e5e8ec', metalness: 0.46, roughness: 0.44, envMapIntensity: 1.35,
     });
-
-    const fascia = new THREE.MeshStandardMaterial({ color: '#d5d5d2', roughness: 0.52, metalness: 0.28 });
-    const fasciaJoint = new THREE.MeshStandardMaterial({ color: '#b5b7b8', roughness: 0.72, metalness: 0.16 });
-    const structure = new THREE.MeshStandardMaterial({ color: '#e2e1d9', roughness: 0.79 });
-    const tintedPane = gymGlass.clone();
-    tintedPane.color.set('#7595a4');
+    const fasciaSet = v31.gymZincRib ? clonePbrSet(v31.gymZincRib, 16, 1.0) : null;
+    const fascia = new THREE.MeshStandardMaterial({
+      map: fasciaSet?.map || null,
+      normalMap: fasciaSet?.normalMap || null,
+      normalScale: new THREE.Vector2(0.9, 0.9),
+      roughnessMap: fasciaSet?.roughnessMap || null,
+      color: '#dcded9', roughness: 0.56, metalness: 0.30, envMapIntensity: 1.2,
+    });
+    const fasciaJoint = new THREE.MeshStandardMaterial({ color: '#a8abae', roughness: 0.74, metalness: 0.18 });
+    const structure = v31.castConcrete
+      ? applyArchitectureWeatheringShader(makeStoneMat(v31.castConcrete, 6, 2, '#e6e4dc', 0.82, 0.82), { baseY: 2.4, aoHeight: 2.2, aoDarken: 0.22 })
+      : new THREE.MeshStandardMaterial({ color: '#e2e1d9', roughness: 0.79 });
+    const tintedPane = new THREE.MeshStandardMaterial({
+      color: '#6b91a8', metalness: 0.42, roughness: 0.18, envMapIntensity: 1.65,
+    });
     const archHeight = (z) => 14.8 + 4.4 * Math.exp(-((z - 1) ** 2) / 420);
     const makeWave = (halfDepth, width, thickness, material) => {
       const profile = new THREE.Shape();
@@ -2713,16 +2824,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const canFallback = new THREE.Group();
     g.add(canFallback);
     const turn = g.rotation.y;
-    const canWall = applyArchitectureWeatheringShader(new THREE.MeshStandardMaterial({
-      color: '#e5dcd0', map: surfaces.sandConcrete ?? null, roughness: 0.82,
-    }), { baseY: 2.4, aoHeight: 2.7, aoDarken: 0.19, weatherStrength: 0.17 });
+    const canWall = applyArchitectureWeatheringShader(
+      makeStoneMat(v31.castConcrete || withSurface(textures.archStone, surfaces.sandConcrete), 8, 2.5, '#ede4d8', 0.82, 0.72),
+      { baseY: 2.4, aoHeight: 2.7, aoDarken: 0.19, weatherStrength: 0.17 },
+    );
     const trim = new THREE.MeshStandardMaterial({ color: '#ae7e6e', roughness: 0.79 });
     const windowFrame = new THREE.MeshStandardMaterial({ color: '#d1cec4', roughness: 0.7 });
-    const windowGlass = new THREE.MeshStandardMaterial({
-      color: '#5b7176', metalness: 0.25, roughness: 0.3, envMapIntensity: 1.25,
-      emissive: '#ffe5bd', emissiveIntensity: 0,
-    });
-    env.registerBuildingMaterial(windowGlass);
+    const windowGlass = makeRealFacadeMat('glass_curtain', 1.2, 0.6, '#b8cdd4');
+    windowGlass.roughness = 0.22;
+    windowGlass.metalness = 0.48;
+    windowGlass.envMapIntensity = 1.65;
     const roofMat = new THREE.MeshStandardMaterial({ color: '#837f76', roughness: 0.94 });
     const entryRed = new THREE.MeshStandardMaterial({ color: '#a64e40', roughness: 0.78 });
     const mainWidth = 48;
@@ -2833,21 +2944,22 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const dormFallback = new THREE.Group();
     g.add(dormFallback);
     const dormPlinth = applyArchitectureWeatheringShader(
-      makeStoneMat(withSurface(textures.archStone, surfaces.dormBrick), 17, 4, '#ceb9ae', 0.84, 0.28),
+      makeStoneMat(v31.terracottaTile || withSurface(textures.archStone, surfaces.dormBrick), 14, 2.4, '#d8beb4', 0.82, 0.92),
       { baseY: 2.35, aoHeight: 2.2, aoDarken: 0.22, weatherStrength: 0.11 },
     );
-    const dormWall = applyArchitectureWeatheringShader(new THREE.MeshStandardMaterial({
-      map: surfaces.whiteRender || textures.whiteGateStone, color: '#e8e0cd', roughness: 0.8,
-    }), { baseY: 2.35, aoHeight: 3.4, aoDarken: 0.15, weatherStrength: 0.16 });
+    const dormWall = applyArchitectureWeatheringShader(
+      makeStoneMat(v31.castConcrete || { map: surfaces.whiteRender || textures.whiteGateStone, normalMap: textures.archStone.normalMap, roughnessMap: textures.archStone.roughnessMap }, 10, 4, '#ede6d6', 0.82, 0.72),
+      { baseY: 2.35, aoHeight: 3.4, aoDarken: 0.15, weatherStrength: 0.16 },
+    );
     const windowFrame = new THREE.MeshStandardMaterial({ color: '#d6d2c7', roughness: 0.67 });
-    const windowGlass = new THREE.MeshStandardMaterial({
-      color: '#67777b', metalness: 0.15, roughness: 0.42, envMapIntensity: 1.1,
-      emissive: '#ffe0a8', emissiveIntensity: 0,
-    });
-    env.registerBuildingMaterial(windowGlass);
-    const windowTint = windowGlass.clone();
-    windowTint.color.set('#59686b');
-    env.registerBuildingMaterial(windowTint);
+    const windowGlass = makeRealFacadeMat('glass_curtain', 1.0, 0.5, '#c4d4da');
+    windowGlass.roughness = 0.26;
+    windowGlass.metalness = 0.36;
+    windowGlass.envMapIntensity = 1.45;
+    const windowTint = makeRealFacadeMat('glass_curtain', 1.0, 0.5, '#9eb0b8');
+    windowTint.roughness = 0.28;
+    windowTint.metalness = 0.32;
+    windowTint.envMapIntensity = 1.35;
     const acCase = new THREE.MeshStandardMaterial({ color: '#c9c8bd', roughness: 0.77 });
     const roofMat = new THREE.MeshStandardMaterial({ color: '#938477', roughness: 0.92 });
     const roofSolar = new THREE.MeshStandardMaterial({ map: textures.solarPanel, roughness: 0.4, metalness: 0.22 });

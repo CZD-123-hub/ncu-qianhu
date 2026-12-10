@@ -425,9 +425,9 @@ export function makeLobbyParallaxGlassMaterial(env, {
         vec3 Vt = vec3(dot(Vw, T), dot(Vw, B), dot(Vw, N));
 
         vec3 ro = vec3(vLobUv.x * 2.0 - 1.0, vLobUv.y * 2.0 - 1.0, -0.98);
-        vec3 rd = normalize(vec3(Vt.x * 0.65, Vt.y * 0.74, abs(Vt.z) + 0.34));
-        vec3 boxMax = vec3(1.18, 1.0, 1.35);
-        vec3 boxMin = vec3(-1.18, -1.0, -1.05);
+        vec3 rd = normalize(vec3(Vt.x * 0.48, Vt.y * 0.68, abs(Vt.z) + 0.42));
+        vec3 boxMax = vec3(2.35, 1.04, 0.78);
+        vec3 boxMin = vec3(-2.35, -1.04, -1.05);
         vec3 tA = (boxMax - ro) / (rd + vec3(1e-4));
         vec3 tB = (boxMin - ro) / (rd + vec3(1e-4));
         vec3 tFar = max(tA, tB);
@@ -435,37 +435,29 @@ export function makeLobbyParallaxGlassMaterial(env, {
         vec3 hit = ro + rd * tHit;
 
         vec3 lobCol = vec3(0.54, 0.50, 0.44);
-        float isCeil = step(0.95, hit.y);
-        float isFloor = step(0.95, -hit.y);
-        float isBack = step(1.28, hit.z);
+        float isCeil = step(0.99, hit.y);
+        float isFloor = step(0.99, -hit.y);
+        float isBack = step(0.74, hit.z);
 
         if (isCeil > 0.5) {
-          float stripX = smoothstep(0.24, 0.12, abs(fract(hit.x * 1.6 + 0.5) - 0.5));
+          float stripX = smoothstep(0.24, 0.12, abs(fract(hit.x * 1.4 + 0.5) - 0.5));
           float stripZ = smoothstep(0.32, 0.18, abs(fract(hit.z * 1.35 + 0.5) - 0.5));
-          float led = max(stripX * 0.65, stripX * stripZ * 1.25);
-          lobCol = mix(vec3(0.62, 0.60, 0.57), vec3(1.55, 1.42, 1.18), led);
+          float led = max(stripX * 0.55, stripX * stripZ * 1.15);
+          lobCol = mix(vec3(0.62, 0.60, 0.57), vec3(1.48, 1.36, 1.14), led);
         } else if (isFloor > 0.5) {
-          float tile = 0.93 + 0.07 * step(0.04, fract(hit.x * 3.0)) * step(0.04, fract(hit.z * 3.0));
-          float reflGlow = smoothstep(0.85, 0.0, abs(hit.x)) * 0.24;
+          float tile = 0.94 + 0.06 * step(0.04, fract(hit.x * 2.6)) * step(0.04, fract(hit.z * 2.6));
+          float reflGlow = smoothstep(1.4, 0.0, abs(hit.x)) * 0.22;
           vec3 floorBase = (uVariant > 2.5 && uVariant < 3.5) ? vec3(0.58, 0.42, 0.25) : vec3(0.60, 0.56, 0.50);
-          lobCol = floorBase * tile + vec3(0.32, 0.28, 0.22) * reflGlow;
+          lobCol = floorBase * tile + vec3(0.30, 0.26, 0.20) * reflGlow;
         } else if (isBack > 0.5) {
-          vec2 backUv = vec2(clamp((hit.x / 1.18) * 0.5 + 0.5, 0.002, 0.998), clamp(hit.y * 0.5 + 0.5, 0.002, 0.998));
-          lobCol = texture2D(uBackTex, backUv).rgb * 1.05;
+          vec2 backUv = vec2(clamp((hit.x / 1.52) * 0.5 + 0.5, 0.01, 0.99), clamp(hit.y * 0.5 + 0.5, 0.01, 0.99));
+          lobCol = texture2D(uBackTex, backUv).rgb * 1.06;
         } else {
-          float pil = 0.84 + 0.16 * step(0.2, fract(hit.z * 2.0));
-          lobCol = vec3(0.56, 0.53, 0.48) * pil * (0.76 + 0.24 * (hit.y * 0.5 + 0.5));
+          vec2 edgeUv = vec2(hit.x > 0.0 ? 0.97 : 0.03, clamp(hit.y * 0.5 + 0.5, 0.02, 0.98));
+          lobCol = texture2D(uBackTex, edgeUv).rgb * (0.76 + 0.16 * (hit.y * 0.5 + 0.5));
         }
 
-        if (uVariant < 1.5 && ro.y < -0.18) {
-          float gateX = abs(fract((vLobUv.x - 0.08) * 4.5) - 0.5);
-          float turnstilePost = smoothstep(0.11, 0.07, gateX) * smoothstep(-0.22, -0.30, ro.y);
-          float ledDot = smoothstep(0.055, 0.02, length(vec2(gateX * 0.8, ro.y + 0.31)));
-          lobCol = mix(lobCol, vec3(0.24, 0.27, 0.31), turnstilePost * 0.72);
-          lobCol += vec3(0.15, 0.95, 0.42) * ledDot * 0.85;
-        }
-
-        float depthFade = mix(1.0, 0.78, smoothstep(-0.6, 1.35, hit.z));
+        float depthFade = mix(1.0, 0.84, smoothstep(-0.6, 0.85, hit.z));
         vec3 Vdir = normalize(cameraPosition - vLobWPos);
         float fresnel = pow(1.0 - max(dot(N, Vdir), 0.0), 3.4);
         float interiorLum = mix(0.92, 1.48, uNight);
@@ -578,30 +570,82 @@ export async function createTextureLibrary(renderer, quality = null) {
     'sidewalk',
     'gate_stone',
   ];
+  // v31 Nano Banana 360°-grounded replacements for core campus surfaces (0 duplicate stock texture downloads!)
+  const pbrV31Override = {
+    granite_paving: './pbr/v31/plaza_granite',
+    wood_deck: './pbr/v31/boardwalk_wood',
+    roof_tiles: './pbr/v31/barrel_tiles',
+    asphalt: './pbr/v31/campus_asphalt',
+    embankment: './pbr/v31/lake_wall',
+  };
+  const facadeV31Map = {
+    white_modern: './pbr/v31/facade_teaching',
+    warm_lab: './pbr/v31/facade_humanities',
+    brick_dorm: './pbr/v31/facade_dorm',
+    glass_curtain: './pbr/v31/facade_curtain',
+    canteen_real: './pbr/v31/facade_canteen',
+  };
+  const v31SurfaceSpecs = [
+    ['gateLimestone', 'gate_limestone'],
+    ['gymZincRib', 'gym_zinc_rib'],
+    ['mottoGranite', 'motto_granite'],
+    ['terracottaTile', 'terracotta_tile'],
+    ['redGranitePaver', 'red_granite_paver'],
+    ['stadiumBrick', 'stadium_brick'],
+    ['marbleRelief', 'marble_relief'],
+    ['pavilionBeam', 'pavilion_beam'],
+    ['pvcMembrane', 'pvc_membrane'],
+    ['castConcrete', 'cast_concrete'],
+  ];
+  const lobbyVariants = ['library', 'teaching', 'canteen', 'gym', 'dorm'];
 
   const pbr = {};
   const campusSurfaces = {};
-  const facadeKeys = ['brick_dorm', 'white_modern', 'warm_lab', 'glass_curtain'];
+  const v31 = {};
+  const facadeKeys = Object.keys(facadeV31Map);
   const facadePbr = {};
   const foliagePbr = {};
   await Promise.all([
     ...pbrNames.map(async (name) => {
+      const base = pbrV31Override[name] || `./pbr/tex/${name}`;
       const [map, normalMap, roughnessMap] = await Promise.all([
-        loadTex(`./pbr/tex/${name}_diff.webp`, true),
-        loadTex(`./pbr/tex/${name}_norm.webp`, false),
-        loadTex(`./pbr/tex/${name}_rough.webp`, false),
+        loadTex(`${base}_diff.webp`, true),
+        loadTex(`${base}_norm.webp`, false),
+        loadTex(`${base}_rough.webp`, false),
       ]);
       pbr[name] = { map, normalMap, roughnessMap };
     }),
     ...facadeKeys.map(async (key) => {
+      const base = facadeV31Map[key];
       const [map, normalMap, roughnessMap, metalnessMap, emissiveMap] = await Promise.all([
-        loadTex(`./pbr/facades/${key}_diff.webp`, true),
-        loadTex(`./pbr/facades/${key}_norm.webp`, false),
-        loadTex(`./pbr/facades/${key}_rough.webp`, false),
-        loadTex(`./pbr/facades/${key}_metal.webp`, false),
-        loadTex(`./pbr/facades/${key}_emissive.webp`, true),
+        loadTex(`${base}_diff.webp`, true),
+        loadTex(`${base}_norm.webp`, false),
+        loadTex(`${base}_rough.webp`, false),
+        loadTex(`${base}_metal.webp`, false),
+        loadTex(`${base}_emissive.webp`, true),
       ]);
       facadePbr[key] = { map, normalMap, roughnessMap, metalnessMap, emissiveMap };
+    }),
+    ...v31SurfaceSpecs.map(async ([prop, slug]) => {
+      const base = `./pbr/v31/${slug}`;
+      const [map, normalMap, roughnessMap] = await Promise.all([
+        loadTex(`${base}_diff.webp`, true),
+        loadTex(`${base}_norm.webp`, false),
+        loadTex(`${base}_rough.webp`, false),
+      ]);
+      v31[prop] = { map, normalMap, roughnessMap };
+    }),
+    (async () => {
+      const crest = await loadTex('./pbr/v31/motto_crest.webp', true);
+      crest.wrapS = crest.wrapT = THREE.ClampToEdgeWrapping;
+      v31.mottoCrest = crest;
+    })(),
+    ...lobbyVariants.map(async (variant) => {
+      const tex = await loadTex(`./pbr/v31/lobby_${variant}.webp`, true);
+      if (!tex.isDataTexture) {
+        tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+        _lobbyAtlasCache.set(variant, tex);
+      }
     }),
     ...[
       ['facades-v29', 3, ['gateStone', 'whiteRender', 'terracotta', 'dormBrick', 'zinc', 'sandConcrete']],
@@ -639,23 +683,12 @@ export async function createTextureLibrary(renderer, quality = null) {
     })(),
   ]);
 
-  const pavingGrain = campusSurfaces.plazaGranite;
-  if (pavingGrain && !pbr.granite_paving.map.isDataTexture) {
-    const size = isLow ? 256 : 512;
-    const pavingDetail = makeCanvas(size, size, (ctx, w, h) => {
-      ctx.drawImage(pbr.granite_paving.map.image, 0, 0, w, h);
-      ctx.globalCompositeOperation = 'soft-light';
-      ctx.globalAlpha = 0.34;
-      const tile = w / 4;
-      for (let y = 0; y < h; y += tile) {
-        for (let x = 0; x < w; x += tile) ctx.drawImage(pavingGrain.image, x, y, tile, tile);
-      }
-    }, true, maxAniso);
-    pavingDetail.wrapS = pavingDetail.wrapT = THREE.RepeatWrapping;
-    campusSurfaces.plazaGranite = pavingDetail;
-    pavingGrain.dispose();
+  // Keep crisp Nano Banana multi-tone plaza granite directly on campusSurfaces.plazaGranite!
+  if (pbr.granite_paving?.map && !pbr.granite_paving.map.isDataTexture) {
+    campusSurfaces.plazaGranite?.dispose?.();
+    campusSurfaces.plazaGranite = pbr.granite_paving.map;
   }
-  const lib = { pbr, facadePbr, foliagePbr, campusSurfaces };
+  const lib = { pbr, facadePbr, foliagePbr, campusSurfaces, v31 };
 
   // Convenience aliases pointing straight to real photographic PBR maps
   lib.granite = pbr.granite_paving.map;
@@ -680,89 +713,14 @@ export async function createTextureLibrary(renderer, quality = null) {
   const pavingImg = pbr.granite_paving.map.image;
   const stoneImg = pbr.arch_stone.map.image;
 
-  // Photorealistic architectural brushed white-ivory granite panel cladding (crisp joints, subtle mineral variation & rainwater weathering!)
-  lib.whiteGateStone = makeCanvas(1024, 1024, (ctx, w, h) => {
-    ctx.fillStyle = '#e7e5df';
-    ctx.fillRect(0, 0, w, h);
-    const gateSurface = campusSurfaces.gateStone?.image;
-    if (gateSurface || !pbr.arch_stone.map.isDataTexture) {
-      ctx.globalAlpha = gateSurface ? 0.72 : 0.42;
-      ctx.drawImage(gateSurface || stoneImg, 0, 0, w, h);
-    }
-    ctx.globalAlpha = 1.0;
-    const cell = 128;
-    let s = 88213;
-    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-    for (let y = 0; y < h; y += cell) {
-      for (let x = 0; x < w; x += cell) {
-        const d = (rnd() - 0.5) * 16;
-        const warm = (rnd() - 0.5) * 8;
-        ctx.fillStyle = d > 0
-          ? `rgba(${255}, ${Math.round(252 + warm * 0.3)}, ${Math.round(246 - warm * 0.4)}, ${d / 185})`
-          : `rgba(82, 80, 76, ${-d / 175})`;
-        ctx.fillRect(x + 2, y + 2, cell - 4, cell - 4);
-        // Subtle top-joint rain drip & micro-bevel highlight on each dressed granite slab
-        const drip = ctx.createLinearGradient(x, y + 2, x, y + 26);
-        drip.addColorStop(0, `rgba(68, 66, 62, ${(0.025 + rnd() * 0.035).toFixed(3)})`);
-        drip.addColorStop(1, 'rgba(68, 66, 62, 0)');
-        ctx.fillStyle = drip;
-        ctx.fillRect(x + 2, y + 2, cell - 4, 24);
-      }
-    }
-    // Fine crisp architectural expansion joints + subtle sunlit bottom lip
-    ctx.strokeStyle = 'rgba(72, 74, 78, 0.25)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i <= w; i += cell) {
-      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i < w; i += cell) {
-      ctx.beginPath(); ctx.moveTo(i + 2.5, 0); ctx.lineTo(i + 2.5, h); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, i + 2.5); ctx.lineTo(w, i + 2.5); ctx.stroke();
-    }
-  }, true, maxAniso);
-  lib.whiteGateStone.wrapS = lib.whiteGateStone.wrapT = THREE.RepeatWrapping;
-
-  // Aligned 1024x1024 dressed-stone panel joint normal map (beveled ashlar seams + subtle granite micro-relief & rainwater grooves!)
-  lib.whiteGateStoneNorm = makeCanvas(1024, 1024, (ctx, w, h) => {
-    ctx.fillStyle = 'rgb(128, 128, 255)';
-    ctx.fillRect(0, 0, w, h);
-    const cell = 128;
-    let s = 44129;
-    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-    // Subtle granite grain & per-panel normal tilt so adjacent stone panels catch sunlight slightly differently!
-    for (let y = 0; y < h; y += cell) {
-      for (let x = 0; x < w; x += cell) {
-        const nx = Math.round(128 + (rnd() - 0.5) * 14);
-        const ny = Math.round(128 + (rnd() - 0.5) * 14);
-        ctx.fillStyle = `rgb(${nx}, ${ny}, 252)`;
-        ctx.fillRect(x + 4, y + 4, cell - 8, cell - 8);
-        // Subtle vertical rainwater micro-streaks below horizontal expansion joints
-        for (let k = 0; k < 5; k++) {
-          const rx = x + 10 + rnd() * (cell - 20);
-          const rLen = 14 + rnd() * 34;
-          ctx.fillStyle = 'rgba(136, 124, 248, 0.35)';
-          ctx.fillRect(rx, y + 4, 2, rLen);
-        }
-      }
-    }
-    // Crisp recessed V-groove panel bevel normals along every 128px horizontal & vertical stone seam!
-    for (let i = 0; i < w; i += cell) {
-      // Left bevel of vertical groove (-X) & right bevel (+X)
-      ctx.fillStyle = 'rgb(64, 128, 235)';
-      ctx.fillRect(i, 0, 3, h);
-      ctx.fillStyle = 'rgb(192, 128, 235)';
-      ctx.fillRect(Math.min(w - 3, i + 3), 0, 3, h);
-      // Top bevel of horizontal groove (-Y) & bottom bevel (+Y)
-      ctx.fillStyle = 'rgb(128, 64, 235)';
-      ctx.fillRect(0, i, w, 3);
-      ctx.fillStyle = 'rgb(128, 192, 235)';
-      ctx.fillRect(0, Math.min(h - 3, i + 3), w, 3);
-    }
-  }, false, maxAniso);
-  lib.whiteGateStoneNorm.wrapS = lib.whiteGateStoneNorm.wrapT = THREE.RepeatWrapping;
+  // v31 Nano Banana photorealistic dressed limestone cladding & aligned normal map (direct from NCU 360° Gate & Library!)
+  if (v31.gateLimestone && !v31.gateLimestone.map.isDataTexture) {
+    lib.whiteGateStone = v31.gateLimestone.map;
+    lib.whiteGateStoneNorm = v31.gateLimestone.normalMap;
+  } else {
+    lib.whiteGateStone = pbr.arch_stone.map;
+    lib.whiteGateStoneNorm = pbr.arch_stone.normalMap;
+  }
 
   // Feathery alpha-cutout Canary Island Date Palm frond texture (matching lush palms behind NCU Main Gate in ref/wiki_0.jpg!)
   lib.palmFrond = makeCanvas(256, 512, (ctx, w, h) => {
@@ -985,64 +943,16 @@ export async function createTextureLibrary(renderer, quality = null) {
   }, true, maxAniso);
   lib.roadBridge.wrapS = lib.roadBridge.wrapT = THREE.RepeatWrapping;
 
-  // A four-floor tile for buildings without detailed window geometry.
-  const drawWindowBays = (ctx, w, h, emissive) => {
-    const stride = w / 8;
-    for (let floor = 0; floor < 4; floor++) {
-      const y = floor * h / 4 + h * 0.057;
-      const height = h * 0.103;
-      for (let bay = 0; bay < 8; bay++) {
-        const x = bay * stride + stride * 0.045;
-        const width = stride * 0.91;
-        if (emissive) {
-          if ((floor * 5 + bay * 7) % 11 > 2) continue;
-          ctx.fillStyle = (floor + bay) % 3 ? '#806b50' : '#65819e';
-          ctx.fillRect(x + 2, y + 2, width - 4, height - 4);
-          continue;
-        }
-        const tintShift = ((bay * 3 + floor) % 5) * 4;
-        const glass = ctx.createLinearGradient(0, y, 0, y + height);
-        glass.addColorStop(0, '#435563');
-        glass.addColorStop(0.40, `rgb(${111 + tintShift}, ${132 + tintShift}, ${146 + tintShift})`);
-        glass.addColorStop(1, '#576672');
-        ctx.fillStyle = '#45535a';
-        ctx.fillRect(x, y - 1, width, height + 2);
-        ctx.fillStyle = glass;
-        ctx.fillRect(x + 2, y + 2, width - 4, height - 4);
-        ctx.fillStyle = '#9ba8af';
-        ctx.fillRect(x + width / 2, y + 1, 1.8, height - 2);
-        ctx.fillStyle = '#e7e5df';
-        ctx.fillRect(x, y + height + 1, width, 2.5);
-      }
-    }
-  };
-  const campusWall = makeCanvas(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#eeeae2';
-    ctx.fillRect(0, 0, w, h);
-    if (campusSurfaces.whiteRender) {
-      ctx.globalAlpha = 0.70;
-      ctx.drawImage(campusSurfaces.whiteRender.image, 0, 0, w, h);
-      ctx.globalAlpha = 1.0;
-    }
-    drawWindowBays(ctx, w, h, false);
-  }, true, maxAniso);
-  const campusWindows = makeCanvas(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, w, h);
-    drawWindowBays(ctx, w, h, true);
-  }, true, maxAniso);
-  for (const tex of [campusWall, campusWindows]) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  const plasterFacade = { map: campusWall, normalMap: null, roughnessMap: null, metalnessMap: null, emissiveMap: campusWindows };
-
+  // v31: Replace flat 2D Canvas rectangle facades on all 445 buildings with real 360°-grounded Nano Banana PBR elevation sets!
   lib.facades = {
     library: facadePbr.white_modern,
-    teaching: plasterFacade,
-    lab: plasterFacade,
+    teaching: facadePbr.white_modern,
+    lab: facadePbr.warm_lab,
     dorm: facadePbr.brick_dorm,
-    canteen: facadePbr.warm_lab,
-    admin: plasterFacade,
+    canteen: facadePbr.canteen_real || facadePbr.white_modern,
+    admin: facadePbr.white_modern,
     gym: facadePbr.glass_curtain,
-    other: plasterFacade,
+    other: facadePbr.white_modern,
   };
 
   lib.roof = pbr.arch_stone.map;
@@ -1129,19 +1039,24 @@ export async function createTextureLibrary(renderer, quality = null) {
     ctx.beginPath(); ctx.arc(w / 2, h - 110, 188, 1.12 * Math.PI, 1.88 * Math.PI); ctx.stroke();
   }, true, maxAniso);
 
-  lib.trackOval = makeCanvas(1024, 1024, (ctx, w, h) => {
-    ctx.fillStyle = '#9e3f32';
+  const trackSz = isLow ? 1024 : 2048;
+  lib.trackOval = makeCanvas(trackSz, trackSz, (ctx, w, h) => {
+    ctx.fillStyle = '#9b3e31';
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 20000; i++) {
-      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,220,200,0.06)' : 'rgba(60,15,10,0.08)';
-      ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    let ts = 77311;
+    const tRnd = () => { ts = (ts * 1664525 + 1013904223) >>> 0; return ts / 4294967296; };
+    const grainN = isLow ? 18000 : 48000;
+    for (let i = 0; i < grainN; i++) {
+      ctx.fillStyle = tRnd() > 0.5 ? 'rgba(255,220,200,0.06)' : 'rgba(55,14,10,0.08)';
+      ctx.fillRect(tRnd() * w, tRnd() * h, 2, 2);
     }
-    ctx.strokeStyle = 'rgba(248,250,252,0.88)';
-    ctx.lineWidth = 3;
+    const sc = w / 1024;
+    ctx.strokeStyle = 'rgba(248,250,252,0.92)';
+    ctx.lineWidth = Math.max(2.5, 3.2 * sc);
     const cx = w / 2, cy = h / 2;
     for (let lane = 0; lane < 8; lane++) {
       ctx.beginPath();
-      ctx.arc(cx, cy, 345 + lane * 20, 0, Math.PI * 2);
+      ctx.arc(cx, cy, (345 + lane * 20) * sc, 0, Math.PI * 2);
       ctx.stroke();
     }
   }, true, maxAniso);
