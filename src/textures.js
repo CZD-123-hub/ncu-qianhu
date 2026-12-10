@@ -580,6 +580,7 @@ export async function createTextureLibrary(renderer, quality = null) {
   ];
 
   const pbr = {};
+  const campusSurfaces = {};
   const facadeKeys = ['brick_dorm', 'stone_teach', 'white_modern', 'warm_lab', 'glass_curtain'];
   const facadePbr = {};
   const foliagePbr = {};
@@ -602,6 +603,27 @@ export async function createTextureLibrary(renderer, quality = null) {
       ]);
       facadePbr[key] = { map, normalMap, roughnessMap, metalnessMap, emissiveMap };
     }),
+    ...[
+      ['facades-v29', 3, ['gateStone', 'whiteRender', 'terracotta', 'dormBrick', 'zinc', 'sandConcrete']],
+      ['hardscape-v29', 2, ['plazaGranite', 'poolGranite', 'deckTimber', 'mottoSandstone']],
+    ].map(async ([file, columns, keys]) => {
+      const source = await loadTex(`./pbr/campus/${file}.webp`);
+      if (!source.isDataTexture) {
+        const image = source.image;
+        const width = image.width / columns;
+        const height = image.height / 2;
+        const size = isLow ? 128 : 384;
+        keys.forEach((key, i) => {
+          const texture = makeCanvas(size, size, (ctx) => {
+            ctx.drawImage(image, (i % columns) * width + 1, Math.floor(i / columns) * height + 1,
+              width - 2, height - 2, 0, 0, size, size);
+          }, true, maxAniso);
+          texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+          campusSurfaces[key] = texture;
+        });
+      }
+      source.dispose();
+    }),
     (async () => {
       const [camphorDiff, camphorNorm, ginkgoDiff] = await Promise.all([
         loadTex('./pbr/tex/camphor_cluster_diff.webp', true),
@@ -617,7 +639,23 @@ export async function createTextureLibrary(renderer, quality = null) {
     })(),
   ]);
 
-  const lib = { pbr, facadePbr, foliagePbr };
+  const pavingGrain = campusSurfaces.plazaGranite;
+  if (pavingGrain && !pbr.granite_paving.map.isDataTexture) {
+    const size = isLow ? 256 : 512;
+    const pavingDetail = makeCanvas(size, size, (ctx, w, h) => {
+      ctx.drawImage(pbr.granite_paving.map.image, 0, 0, w, h);
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.globalAlpha = 0.34;
+      const tile = w / 4;
+      for (let y = 0; y < h; y += tile) {
+        for (let x = 0; x < w; x += tile) ctx.drawImage(pavingGrain.image, x, y, tile, tile);
+      }
+    }, true, maxAniso);
+    pavingDetail.wrapS = pavingDetail.wrapT = THREE.RepeatWrapping;
+    campusSurfaces.plazaGranite = pavingDetail;
+    pavingGrain.dispose();
+  }
+  const lib = { pbr, facadePbr, foliagePbr, campusSurfaces };
 
   // Convenience aliases pointing straight to real photographic PBR maps
   lib.granite = pbr.granite_paving.map;
@@ -646,8 +684,11 @@ export async function createTextureLibrary(renderer, quality = null) {
   lib.whiteGateStone = makeCanvas(1024, 1024, (ctx, w, h) => {
     ctx.fillStyle = '#e7e5df';
     ctx.fillRect(0, 0, w, h);
-    ctx.globalAlpha = 0.42;
-    ctx.drawImage(stoneImg, 0, 0, w, h);
+    const gateSurface = campusSurfaces.gateStone?.image;
+    if (gateSurface || !pbr.arch_stone.map.isDataTexture) {
+      ctx.globalAlpha = gateSurface ? 0.72 : 0.42;
+      ctx.drawImage(gateSurface || stoneImg, 0, 0, w, h);
+    }
     ctx.globalAlpha = 1.0;
     const cell = 128;
     let s = 88213;
@@ -662,15 +703,15 @@ export async function createTextureLibrary(renderer, quality = null) {
         ctx.fillRect(x + 2, y + 2, cell - 4, cell - 4);
         // Subtle top-joint rain drip & micro-bevel highlight on each dressed granite slab
         const drip = ctx.createLinearGradient(x, y + 2, x, y + 26);
-        drip.addColorStop(0, `rgba(68, 66, 62, ${(0.05 + rnd() * 0.06).toFixed(3)})`);
+        drip.addColorStop(0, `rgba(68, 66, 62, ${(0.025 + rnd() * 0.035).toFixed(3)})`);
         drip.addColorStop(1, 'rgba(68, 66, 62, 0)');
         ctx.fillStyle = drip;
         ctx.fillRect(x + 2, y + 2, cell - 4, 24);
       }
     }
     // Fine crisp architectural expansion joints + subtle sunlit bottom lip
-    ctx.strokeStyle = 'rgba(72, 74, 78, 0.52)';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(72, 74, 78, 0.25)';
+    ctx.lineWidth = 2;
     for (let i = 0; i <= w; i += cell) {
       ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();

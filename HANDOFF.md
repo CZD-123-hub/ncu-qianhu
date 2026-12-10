@@ -1,4 +1,29 @@
-# 工作交接文档（v28.3 全屏电影级加载页、全栈写实、零 WASM 极速首屏与 14 视角 CI 门禁里程碑）
+# 工作交接文档（v29.0 实景参照与地标材质重制）
+
+## v29.0 实景参照与地标材质
+
+- 基线 `e521c51`（v28.3）。两张内置 ImageGen 材质图集接入 `public/pbr/campus/`，WebP 合计约 309 KiB；移动低档按 128px 分片。材质为看过照片后制作的合成底色，建筑几何继续用场景内 3D 模型，保留现有法线、光照、AO 和碰撞。
+- 正校门校准冷白石材与干挂接缝，校训墙换暖红砂岩；和平女神和正气广场换细粒石材池沿；润溪湖栈道换木纹。图书馆白塔顶部开口用真实几何留空，主教学楼补上外挑白廊下的留空层、陶红实体墙和后塔横窗。
+- 综合体育馆参照入口照片重做双跑花岗岩台阶、落脚面、玻璃门厅和金字标识；白帆体育场改为连续膜顶单元、分列红蓝座椅和正确朝向的球场。学生食堂调整立面混凝土与贴墙招牌，修贤园换按砖尺寸铺贴的哑光砖纹。普通楼保留类型、已知层数和卫星轮廓，优化多边形立面 UV 与近景墙面。
+- 核对实景所用来源为 [南昌大学校园秋冬](https://news.ncu.edu.cn/mtnd/784d2f3a7f7f44fca55db090f0dd7b11.htm)、[图书馆与主教学楼多视角](https://www.ncu.edu.cn/info/1050/13421.htm)、[校园雕塑](https://news.ncu.edu.cn/dmnd/e1f52119f87b48dc8245052a59b7052b.htm)、[润溪湖畔](https://www.ncu.edu.cn/info/1052/39211.htm)、[白帆体育场照片](https://jy.ncu.edu.cn/detail/news?id=897836&s=index&type_id=3197)、[体育馆入口照片](https://www.baike.com/wikiid/1404601808185202906) 和 [校方餐饮相册](https://iec.ncu.edu.cn/xysh/dcxy.htm)。食堂外立面和各座宿舍缺逐栋可核对的高清资料，采用同类型校园材料。原始网页照片仅用于参考。
+- 本地生产入口为 `assets/index-DKbg_rFI.js`。新增 `?cam=peace_plaza|stadium|canteen_front`，仓库原有 14 视角门禁继续使用。
+
+<details>
+<summary>内置 ImageGen 使用的提示词</summary>
+
+`facades`
+
+Generate a production raster albedo texture atlas for a Three.js photorealistic campus game, not a presentation or scene. Follow the source reference photograph contact sheet solely as evidence of real Nanchang University architecture families and palette. Full bleed 3-column by 2-row REGULAR equal grid, six separate square microtexture swatches, straight-on orthographic macro photos under very soft diffuse neutral illumination. No borders, gutters, labels, typography, windows, scenery, deep shadows, specular glints, geometry bevels or composited render. Exact order left to right: top row (1) cool ivory lightly honed stone used in Qianhu main-gate large slabs, faint pale gray mineral speckle, no slab joints; (2) soft chalk-white finely painted mineral render of the Qianhu Library, extremely low contrast; (3) faded burnt orange warm terracotta fine masonry panels of the Wisdom Eye, uniform ceramically matte, no joint lines. Bottom row (4) dusty terracotta-umber narrow running bond concrete brick, tightly spaced shallow gray mortar horizontal courses, about eight rows per square, ordinary student dormitory; (5) very light cool neutral roll-formed silver zinc-coated metal roofing micrograin, no ribs; (6) warm pearl-beige shallow-speckled honed concrete for the student canteen. Every material should be seamless-looking and consistent to each cell's edges. 3:2 landscape 1536x1024 or larger, accurate six equal squares, camera normal to swatch, only intrinsic material colors. Subtle texture for daylight PBR use.
+
+`hardscape`
+
+Generate a photorealistic orthographic game texture atlas of four natural architectural material samples for Nanchang University Qianhu Campus. Use the supplied contact sheet only for palette evidence. 2-by-2 equal square regular grid with hard boundaries, full bleed, no gutters, no text, no scenery or perspective. Top left: fine medium cool beige gray flame-finished granite plaza paving, tiny grippy black and cream grains, no slab joints of any kind. Top right: darker muted gray-green fine speckled polished granite from the sculpture pool rim, no slab joints. Bottom left: weathered restrained honey brown outdoor deck timber with subtle horizontal longitudinal grain and tiny rough knots, continuous wood material without plank seams. Bottom right: tactile desaturated dark burgundy-red weathered sandstone, soft mineral grains with extremely subtle uneven color, no joints. All four swatches neutral evenly diffused illumination, only surface albedo, no cast shadows, highlights, lens glare or vignette, no objects, square 1024x1024 or larger. Screen-aligned exact midpoint cut lines; each square crops into a repeatable texture.
+
+</details>
+
+---
+
+## v28.3 全屏电影级加载页、全栈写实与 14 视角 CI 门禁
 
 ## 1. 项目概况
 

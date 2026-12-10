@@ -416,8 +416,11 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
         ext.translate(cx, baseY, cz);
         const pos = ext.attributes.position;
         const uv = ext.attributes.uv;
+        const normal = ext.attributes.normal;
         for (let i = 0; i < pos.count; i++) {
-          uv.setXY(i, (pos.getX(i) + pos.getZ(i)) / 18, (pos.getY(i) - baseY) / (floorH * 4));
+          const wallU = (pos.getZ(i) * normal.getX(i) - pos.getX(i) * normal.getZ(i)) / 16;
+          const wallV = Math.abs(normal.getY(i)) > 0.9 ? 0.02 : (pos.getY(i) - baseY) / (floorH * 4);
+          uv.setXY(i, wallU, wallV);
         }
         const ck = bCell(cx, cz);
         const polyNI = paintVertexColor(ext.index ? ext.toNonIndexed() : ext, spec.wallColor);
@@ -622,9 +625,9 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
   // Clean DSLR architectural stone/plaster walls for near-focus buildings carrying true 3D recessed window bays!
   const stoneWallMat = applyArchitecturalGIShader(
     new THREE.MeshStandardMaterial({
-      map: textures.archStone.map,
+      map: textures.campusSurfaces?.whiteRender || textures.archStone.map,
       normalMap: textures.archStone.normalMap,
-      normalScale: new THREE.Vector2(0.85, 0.85),
+      normalScale: new THREE.Vector2(0.34, 0.34),
       roughnessMap: textures.archStone.roughnessMap,
       roughness: 0.78,
       metalness: 0.04,
