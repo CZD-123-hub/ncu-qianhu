@@ -13,7 +13,7 @@ on:
 
 jobs:
   capture-8-views:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -34,7 +34,7 @@ jobs:
 
       - name: Install Playwright Chromium
         run: |
-          npm install --no-save playwright@1.52.0
+          npm install --no-save playwright
           npx playwright install chromium
 
       - name: Capture 8 fixed campus viewpoints

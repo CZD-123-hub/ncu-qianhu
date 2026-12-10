@@ -60,7 +60,10 @@ try {
 
   for (const view of VIEWS) {
     await page.evaluate((v) => window.__setCam(v), view);
-    await page.waitForTimeout(1600);
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))),
+    );
+    await page.waitForTimeout(500);
     const outPath = path.join(OUT_DIR, `${view}.jpg`);
     await page.screenshot({ path: outPath, type: 'jpeg', quality: 82 });
     const stats = await page.evaluate(() => (window.__perfStats ? window.__perfStats() : {}));
