@@ -28,15 +28,15 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
   _buildBuildings(root, world.buildings || [], terrain, textures, env, physics, inExclusion, quality, landmarks);
 
   // Outer 4260-mu forest + curated core photo-scanned CC0 3D hero broadleaf trees, conifers, shrubs & lakeside boulders!
-  const trees = buildRealisticTrees(world, terrain, quality.treeCount, exclusions, textures, env);
+  const trees = buildRealisticTrees(world, terrain, quality.treeCount, exclusions, textures, env, quality);
   root.add(trees.group);
   if (propLib) {
-    _buildReal3DCoreNature(root, world, terrain, propLib, physics);
+    _buildReal3DCoreNature(root, world, terrain, propLib, physics, quality);
   }
 
   _buildStreetlights(root, world.roads || [], terrain, textures, env, propLib);
-  _buildCampusProps(root, terrain, textures, propLib, physics);
-  _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, physics);
+  _buildCampusProps(root, terrain, textures, propLib, physics, quality);
+  _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, physics, quality);
 
   return {
     root,
@@ -346,8 +346,9 @@ function _buildLakeBridges(root, roads, terrain, textures) {
 }
 
 function _buildBuildings(root, buildings, terrain, textures, env, physics, inExclusion, quality, landmarks) {
-  // Spatially chunk 445 buildings into balanced 650m cells (minimal draw calls + clean far-campus culling!)
-  const CELL = 650;
+  // Coarser spatial cell chunking cuts building DCs dramatically on both mobile low & desktop!
+  const isLow = quality?.id === 'low';
+  const CELL = isLow ? 1750 : 1050;
   const bCell = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
   const cellCenter = (ck) => {
     const [ix, iz] = ck.split(',').map(Number);
@@ -652,7 +653,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     { baseY: 2.35, aoHeight: 2.4, aoDarken: 0.22, underDarken: 0.42, fresnelBoost: 0.05 },
   );
   for (const [ck, geos] of Object.entries(trimBuckets)) {
-    if (!geos.length) continue;
+    if (isLow || !geos.length) continue;
     const geo = mergeGeometries(geos, false);
     geo.computeBoundingBox(); geo.computeBoundingSphere();
     const m = new THREE.Mesh(geo, trimMat);
@@ -669,7 +670,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     roughness: 0.88,
   });
   for (const [ck, geos] of Object.entries(plinthBuckets)) {
-    if (!geos.length) continue;
+    if (isLow || !geos.length) continue;
     const geo = mergeGeometries(geos, false);
     geo.computeBoundingBox(); geo.computeBoundingSphere();
     const m = new THREE.Mesh(geo, plinthMat);
@@ -714,7 +715,8 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
   }
 }
 
-function _buildReal3DCoreNature(root, world, terrain, propLib, physics) {
+function _buildReal3DCoreNature(root, world, terrain, propLib, physics, quality = null) {
+  const isLow = quality?.id === 'low';
   let seed = 4192837;
   const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
@@ -734,10 +736,10 @@ function _buildReal3DCoreNature(root, world, terrain, propLib, physics) {
   for (const [rx, rz] of [[334, -1208], [412, -1214], [344, -1194], [274, -954], [326, -954]]) {
     addHeroTree(rx, rz, 1.05);
   }
-  if (heroTall.length) root.add(propLib.createInstanced('tree_tall', heroTall, { castShadow: false, receiveShadow: true, chunkSize: 220, maxDist: 240 }));
+  if (!isLow && heroTall.length) root.add(propLib.createInstanced('tree_tall', heroTall, { castShadow: false, receiveShadow: true, chunkSize: 380, maxDist: 240 }));
 
   // 2. Photo-scanned CC0 3D Garden Shrubs nestled along plaza borders, flowerbeds, lawns & lakeshores!
-  if (propLib.has('shrub')) {
+  if (!isLow && propLib.has('shrub')) {
     const shrubs = [];
     const addShrub = (x, z, s = 1.0) => {
       const y = terrain.getHeight(x, z);
@@ -759,7 +761,7 @@ function _buildReal3DCoreNature(root, world, terrain, propLib, physics) {
       if (sx > 336 && sx < 400 && sz > -1227 && sz < -1209) continue;
       addShrub(sx, sz, 1.05);
     }
-    root.add(propLib.createInstanced('shrub', shrubs, { castShadow: false, receiveShadow: true, chunkSize: 200, maxDist: 145 }));
+    root.add(propLib.createInstanced('shrub', shrubs, { castShadow: false, receiveShadow: true, chunkSize: 360, maxDist: 145 }));
   }
 
   // 3. Photo-scanned CC0 3D Mossy Lakeside Boulders lining Runxi Lake, Front Lake & Longteng Lake shores!
@@ -774,7 +776,7 @@ function _buildReal3DCoreNature(root, world, terrain, propLib, physics) {
         if (rx < -320 || rx > 920 || rz < -1340 || rz > 80) continue;
         if (rand() > 0.58) continue;
         const ry = terrain.getHeight(rx, rz);
-        if (ry > 2.2) continue;
+        if (ry > 1.45) continue;
         rocks.push({
           x: rx + (rand() - 0.5) * 2.5,
           y: Math.max(-0.25, ry - 0.35),
@@ -785,7 +787,7 @@ function _buildReal3DCoreNature(root, world, terrain, propLib, physics) {
         });
       }
     }
-    if (rocks.length) root.add(propLib.createInstanced('lake_rock', rocks.slice(0, 80), { castShadow: false, receiveShadow: true, chunkSize: 160, maxDist: 260 }));
+    if (rocks.length) root.add(propLib.createInstanced('lake_rock', rocks.slice(0, isLow ? 32 : 80), { castShadow: false, receiveShadow: true, chunkSize: 380, maxDist: isLow ? 160 : 260 }));
   }
 }
 
@@ -921,7 +923,8 @@ function _buildStreetlights(root, roads, terrain, textures, env, propLib) {
   root.add(poles, bulbs, pools);
 }
 
-function _buildCampusProps(root, terrain, textures, propLib, physics) {
+function _buildCampusProps(root, terrain, textures, propLib, physics, quality = null) {
+  const isLow = quality?.id === 'low';
   const dummy = new THREE.Object3D();
   // Exact plaza surface height (idempotent fallback since worldBuilder runs before landmark deck registration)
   const propY = (x, z) => {
@@ -953,15 +956,15 @@ function _buildCampusProps(root, terrain, textures, propLib, physics) {
       planterFerns.push({ x, y: y + 0.34, z, rotY: rot + 1.2, scale: 1.25 });
       return { x, y, z, rotY: rot, scale: 1.18 };
     });
-    root.add(propLib.createInstanced('planter_stone', stonePlanters, { castShadow: true, receiveShadow: true, chunkSize: 180, maxDist: 165 }));
-    if (propLib?.has('shrub_wide')) {
-      root.add(propLib.createInstanced('shrub_wide', planterPlants, { castShadow: true, receiveShadow: true, chunkSize: 180, maxDist: 165 }));
+    root.add(propLib.createInstanced('planter_stone', stonePlanters, { castShadow: !isLow, receiveShadow: true, chunkSize: 360, maxDist: 165 }));
+    if (!isLow && propLib?.has('shrub_wide')) {
+      root.add(propLib.createInstanced('shrub_wide', planterPlants, { castShadow: true, receiveShadow: true, chunkSize: 360, maxDist: 165 }));
     }
-    if (propLib?.has('fern')) {
-      root.add(propLib.createInstanced('fern', planterFerns, { castShadow: false, receiveShadow: true, chunkSize: 180, maxDist: 145 }));
+    if (!isLow && propLib?.has('fern')) {
+      root.add(propLib.createInstanced('fern', planterFerns, { castShadow: false, receiveShadow: true, chunkSize: 360, maxDist: 145 }));
     }
   }
-  if (propLib?.has('fire_hydrant')) {
+  if (!isLow && propLib?.has('fire_hydrant')) {
     const hydrants = [
       [130, -52, 0.55], [22, -242, 0], [-20, -242, 0], [160, -242, 0], [268, -950, 0], [450, -476, 0],
     ].map(([x, z, rot]) => {
@@ -969,7 +972,7 @@ function _buildCampusProps(root, terrain, textures, propLib, physics) {
       physics?.addBox(x, y + 0.45, z, 0.25, 0.45, 0.25, 0, 'exterior');
       return { x, y, z, rotY: rot, scale: 1.0 };
     });
-    root.add(propLib.createInstanced('fire_hydrant', hydrants, { castShadow: true, receiveShadow: true, chunkSize: 200, maxDist: 140 }));
+    root.add(propLib.createInstanced('fire_hydrant', hydrants, { castShadow: true, receiveShadow: true, chunkSize: 380, maxDist: 140 }));
   }
 
   // 2. Polished Granite Stone Sphere Bollards ("花岗岩石球路桩" — iconic at Chinese university plazas, 1 Draw Call!)
@@ -1043,7 +1046,7 @@ function _buildCampusProps(root, terrain, textures, propLib, physics) {
       if (ly > 0.5) leafSpots.push([lx, ly + 0.035, lz, lRnd() * Math.PI * 2, 0.7 + lRnd() * 0.75, i % 4]);
     }
   }
-  if (leafSpots.length) {
+  if (!isLow && leafSpots.length) {
     const leafGeo = new THREE.PlaneGeometry(0.18, 0.11);
     leafGeo.rotateX(-Math.PI / 2);
     const leafMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.78, metalness: 0.0 });
@@ -1066,7 +1069,7 @@ function _buildCampusProps(root, terrain, textures, propLib, physics) {
 
   // 4. Real Photo-Scanned CC0 3D Sorted Trash Stations (trash_can.glb) & Architectural Planter Boxes (planter_box.glb)!
   const gLocP = (lx, lz) => [172 + lx * gCos + lz * gSin, -16 - lx * gSin + lz * gCos];
-  if (propLib?.has('trash_can')) {
+  if (!isLow && propLib?.has('trash_can')) {
     const [gx1, gz1] = gLocP(-16, -56);
     const [gx2, gz2] = gLocP(16, -56);
     const bins = [
@@ -1075,9 +1078,9 @@ function _buildCampusProps(root, terrain, textures, propLib, physics) {
       [464, -478, 0.3], [498, -478, -0.3], [280, -954, 0], [320, -954, 0],
       [394, -1210, Math.PI], [-450, -234, Math.PI / 2],
     ].map(([x, z, rot]) => ({ x, y: propY(x, z), z, rotY: rot, scale: 1.0 }));
-    root.add(propLib.createInstanced('trash_can', bins, { castShadow: false, receiveShadow: true, chunkSize: 200, maxDist: 120 }));
+    root.add(propLib.createInstanced('trash_can', bins, { castShadow: false, receiveShadow: true, chunkSize: 380, maxDist: 120 }));
   }
-  if (propLib?.has('planter_box')) {
+  if (!isLow && propLib?.has('planter_box')) {
     const [px1, pz1] = gLocP(-14, -46);
     const [px2, pz2] = gLocP(14, -46);
     const planters = [
@@ -1086,7 +1089,7 @@ function _buildCampusProps(root, terrain, textures, propLib, physics) {
       [-58, -246, 0], [-58, -282, 0],
       [286, -966, 0], [314, -966, 0],
     ].map(([x, z, rot]) => ({ x, y: propY(x, z), z, rotY: rot, scale: 1.2 }));
-    root.add(propLib.createInstanced('planter_box', planters, { castShadow: false, receiveShadow: true, chunkSize: 200, maxDist: 130 }));
+    root.add(propLib.createInstanced('planter_box', planters, { castShadow: false, receiveShadow: true, chunkSize: 380, maxDist: 130 }));
   }
 
   // 5. Real photo-scanned CC0 3D Plaza & Lakeside Benches!
@@ -1107,8 +1110,8 @@ function _buildCampusProps(root, terrain, textures, propLib, physics) {
       else if (propLib.has('plaza_bench')) plazaItems.push(it);
       else parkItems.push(it);
     });
-    if (plazaItems.length) root.add(propLib.createInstanced('plaza_bench', plazaItems, { chunkSize: 200, maxDist: 145 }));
-    if (parkItems.length) root.add(propLib.createInstanced('park_bench', parkItems, { chunkSize: 200, maxDist: 145 }));
+    if (plazaItems.length) root.add(propLib.createInstanced('plaza_bench', plazaItems, { castShadow: !isLow, chunkSize: 380, maxDist: 145 }));
+    if (parkItems.length) root.add(propLib.createInstanced('park_bench', parkItems, { castShadow: !isLow, chunkSize: 380, maxDist: 145 }));
     return;
   }
 
@@ -1152,7 +1155,8 @@ function _buildCampusProps(root, terrain, textures, propLib, physics) {
  * - Curved-canopy E-bike charging sheds (电动车停车棚) stocked with neatly parked multi-color e-bikes
  * - Cast-iron road manhole covers (井盖) & black-yellow rubber speed bumps (减速带)
  */
-function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, physics) {
+function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, physics, quality = null) {
+  const isLow = quality?.id === 'low';
   const dummy = new THREE.Object3D();
   const propY = (x, z) => Math.max(terrain.getHeight(x, z), terrain.getWalkHeight(x, z));
   const gSin = Math.sin(0.55), gCos = Math.cos(0.55);
@@ -1237,14 +1241,14 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
     curbInst.computeBoundingBox(); curbInst.computeBoundingSphere();
     root.add(curbInst);
   }
-  if (propLib?.has('shrub_wide') && shrubWideItems.length) {
-    root.add(propLib.createInstanced('shrub_wide', shrubWideItems, { castShadow: true, receiveShadow: true, chunkSize: 180, maxDist: 175 }));
+  if (!isLow && propLib?.has('shrub_wide') && shrubWideItems.length) {
+    root.add(propLib.createInstanced('shrub_wide', shrubWideItems, { castShadow: true, receiveShadow: true, chunkSize: 360, maxDist: 175 }));
   }
-  if (propLib?.has('shrub_tall') && shrubTallItems.length) {
-    root.add(propLib.createInstanced('shrub_tall', shrubTallItems, { castShadow: true, receiveShadow: true, chunkSize: 180, maxDist: 175 }));
+  if (!isLow && propLib?.has('shrub_tall') && shrubTallItems.length) {
+    root.add(propLib.createInstanced('shrub_tall', shrubTallItems, { castShadow: true, receiveShadow: true, chunkSize: 360, maxDist: 175 }));
   }
-  if (propLib?.has('fern') && fernItems.length) {
-    root.add(propLib.createInstanced('fern', fernItems, { castShadow: false, receiveShadow: true, chunkSize: 180, maxDist: 145 }));
+  if (!isLow && propLib?.has('fern') && fernItems.length) {
+    root.add(propLib.createInstanced('fern', fernItems, { castShadow: false, receiveShadow: true, chunkSize: 360, maxDist: 145 }));
   }
 
   // 2. Authentic NCU Dark-Blue Bilingual Directional Campus Signposts (蓝底白字校园指路牌) + Red-Header Notice Boards!
@@ -1396,10 +1400,10 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
       }
     }
   }
-  if (manholes.length && propLib?.has('manhole')) {
-    root.add(propLib.createInstanced('manhole', manholes, { castShadow: false, receiveShadow: true, chunkSize: 180, maxDist: 110 }));
+  if (!isLow && manholes.length && propLib?.has('manhole')) {
+    root.add(propLib.createInstanced('manhole', manholes, { castShadow: false, receiveShadow: true, chunkSize: 360, maxDist: 110 }));
   }
-  if (stormGrates.length) {
+  if (!isLow && stormGrates.length) {
     const gc = document.createElement('canvas');
     gc.width = 64; gc.height = 128;
     const gctx = gc.getContext('2d');

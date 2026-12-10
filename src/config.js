@@ -231,6 +231,8 @@ export const CAM_PRESETS = {
   wisdom_eye: { id: 'wisdom_eye', label: '智慧之眼主楼', x: 300.0, z: -960.0, yaw: 0.0, pitch: 0.02 },
   runxi_bridge: { id: 'runxi_bridge', label: '润溪湖亭与拱桥', x: 374.5, z: -1214.0, yaw: -1.32, pitch: -0.02 },
   gym_front: { id: 'gym_front', label: '综合体育馆', x: 998.0, z: -460.0, yaw: 0.0, pitch: 0.03 },
+  dorm_zone: { id: 'dorm_zone', label: '修贤园宿舍与单车区', x: -524.0, z: -128.0, yaw: 0.0, pitch: 0.02 },
+  cainiao: { id: 'cainiao', label: '西区菜鸟驿站与食堂', x: -464.0, z: -196.0, yaw: 1.57, pitch: -0.02 },
 };
 
 export const BENCH_STOPS = ['gate_front', 'motto_wall', 'library_front', 'zhengqi', 'wisdom_eye', 'runxi_bridge'];

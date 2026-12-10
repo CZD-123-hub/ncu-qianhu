@@ -116,45 +116,43 @@ function makeLeafClusterTexture(species = 'camphor') {
   };
 
   if (isMetasequoia) {
-    // Iconic NCU Qianhu Lakeside Dawn Redwood / Metasequoia (水杉): feathery opposite-pinnate needle fronds with fresh emerald-to-russet tips!
+    // Iconic NCU Qianhu Lakeside Dawn Redwood / Metasequoia (水杉): tall lush conical needle canopy with feathery russet-emerald tips!
     ctx.lineCap = 'round';
-    for (let branch = 0; branch < 10; branch++) {
-      const ang = (branch / 10) * Math.PI * 2 + (rnd() - 0.5) * 0.25;
-      const len = 155 + rnd() * 65;
-      const sx = S * 0.5, sy = S * 0.5;
-      const ex = sx + Math.cos(ang) * len;
-      const ey = sy + Math.sin(ang) * len;
-      ctx.strokeStyle = 'rgba(86, 54, 34, 0.85)';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    const cx0 = S * 0.5, cy0 = S * 0.5;
+    for (let branch = 0; branch < 14; branch++) {
+      const ang = (branch / 14) * Math.PI * 2 + (rnd() - 0.5) * 0.22;
+      const len = 175 + rnd() * 58;
+      const ex = cx0 + Math.cos(ang) * len;
+      const ey = cy0 + Math.sin(ang) * len;
+      ctx.strokeStyle = 'rgba(82, 52, 32, 0.85)';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.moveTo(cx0, cy0); ctx.lineTo(ex, ey); ctx.stroke();
 
-      // Opposite pinnate feather branchlets along each bough
-      const pairs = 9;
+      const pairs = 11;
       for (let p = 1; p <= pairs; p++) {
         const t = p / (pairs + 0.5);
-        const bx = sx + (ex - sx) * t;
-        const by = sy + (ey - sy) * t;
-        const subLen = (1.05 - t * 0.58) * (54 + rnd() * 22);
+        const bx = cx0 + (ex - cx0) * t;
+        const by = cy0 + (ey - cy0) * t;
+        const subLen = (1.12 - t * 0.52) * (66 + rnd() * 24);
         for (const side of [-1, 1]) {
-          const sa = ang + side * (0.68 + (rnd() - 0.5) * 0.16);
+          const sa = ang + side * (0.64 + (rnd() - 0.5) * 0.16);
           const tx = bx + Math.cos(sa) * subLen;
           const ty = by + Math.sin(sa) * subLen;
-          ctx.strokeStyle = 'rgba(92, 62, 36, 0.72)';
-          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = 'rgba(88, 58, 34, 0.72)';
+          ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke();
-          // Fine opposite flat dawn-redwood needles along branchlet
-          const nCount = 12;
+          const nCount = 14;
           for (let n = 1; n <= nCount; n++) {
             const nt = n / nCount;
             const nx = bx + (tx - bx) * nt;
             const ny = by + (ty - by) * nt;
-            const nLen = (1 - nt * 0.45) * 14 + rnd() * 5;
-            const isRussetTip = t > 0.72 && rnd() > 0.55;
-            const hue = isRussetTip ? (32 + rnd() * 18) : (78 + rnd() * 24);
+            const nLen = (1.1 - nt * 0.35) * 18 + rnd() * 6;
+            const isRussetTip = t > 0.72 && rnd() > 0.52;
+            const hue = isRussetTip ? (32 + rnd() * 18) : (82 + rnd() * 24);
             const sat = isRussetTip ? (48 + rnd() * 16) : (38 + rnd() * 18);
-            const light = 14 + t * 11 + rnd() * 12;
+            const light = 13 + t * 12 + rnd() * 11;
             for (const ns of [-1, 1]) {
-              drawPointedLeaf(nx, ny, sa + ns * 0.82, nLen, 2.3, hue, sat, light);
+              drawPointedLeaf(nx, ny, sa + ns * 0.78, nLen, 3.2, hue, sat, light);
             }
           }
         }
@@ -316,50 +314,68 @@ function buildTreeTemplates(species = 'camphor') {
   const isMetasequoia = species === 'metasequoia';
 
   if (isMetasequoia) {
-    // Tall slender pyramidal NCU Qianhu Dawn Redwood (水杉): straight fluted reddish trunk + tiered conical needle whorls!
+    // Tall lush conical NCU Qianhu Dawn Redwood (水杉): straight reddish trunk + 6 vertical spire fins + 26 full feathery bough whorls!
     const trunkParts = [];
-    const trunkH = 10.6;
-    const stem = new THREE.CylinderGeometry(0.08, 0.44, trunkH, 7, 1);
+    const trunkH = 11.0;
+    const stem = new THREE.CylinderGeometry(0.08, 0.42, trunkH, 7, 1);
     stem.translate(0, trunkH * 0.5, 0);
     trunkParts.push(stem.toNonIndexed());
     const trunkGeo = mergeGeometries(trunkParts, false);
 
     const cardParts = [];
+    const pushMetCard = (card) => {
+      const ni = card.toNonIndexed();
+      const p2 = ni.attributes.position;
+      const cols = new Float32Array(p2.count * 3);
+      const norms = new Float32Array(p2.count * 3);
+      const nv = new THREE.Vector3();
+      for (let k = 0; k < p2.count; k++) {
+        const vx = p2.getX(k), vy = p2.getY(k), vz = p2.getZ(k);
+        const shade = THREE.MathUtils.clamp(0.56 + (vy / 13.0) * 0.44, 0.54, 1.0);
+        cols[k * 3] = shade * 0.98;
+        cols[k * 3 + 1] = shade * 1.0;
+        cols[k * 3 + 2] = shade * 0.90;
+        nv.set(vx * 0.35, 1.85, vz * 0.35).normalize();
+        norms[k * 3] = nv.x; norms[k * 3 + 1] = nv.y; norms[k * 3 + 2] = nv.z;
+      }
+      ni.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      ni.setAttribute('normal', new THREE.BufferAttribute(norms, 3));
+      cardParts.push(ni);
+    };
+
+    // 1. Vertical pyramidal interior volume cards (give rich dense conifer silhouette from eye level!)
+    for (let v = 0; v < 4; v++) {
+      const a = (v / 4) * Math.PI;
+      const lowerV = new THREE.PlaneGeometry(4.4, 5.2, 1, 1);
+      lowerV.rotateY(a);
+      lowerV.translate(0, 5.2, 0);
+      pushMetCard(lowerV);
+      const upperV = new THREE.PlaneGeometry(2.8, 4.6, 1, 1);
+      upperV.rotateY(a + 0.35);
+      upperV.translate(0, 9.6, 0);
+      pushMetCard(upperV);
+    }
+
+    // 2. Layered conical exterior feathery bough tiers tapering cleanly to the spire apex
     const tiers = [
-      { y: 3.1, rad: 2.35, size: 3.6, count: 5, tilt: 0.28 },
-      { y: 5.0, rad: 2.05, size: 3.3, count: 5, tilt: 0.24 },
-      { y: 6.9, rad: 1.65, size: 2.9, count: 4, tilt: 0.20 },
-      { y: 8.7, rad: 1.20, size: 2.45, count: 4, tilt: 0.16 },
-      { y: 10.4, rad: 0.72, size: 1.95, count: 3, tilt: 0.12 },
-      { y: 11.8, rad: 0.22, size: 1.45, count: 2, tilt: 0.06 },
+      { y: 2.9, rad: 2.35, size: 4.5, count: 5, tilt: 0.24 },
+      { y: 4.6, rad: 2.10, size: 4.2, count: 5, tilt: 0.22 },
+      { y: 6.3, rad: 1.75, size: 3.7, count: 5, tilt: 0.20 },
+      { y: 8.0, rad: 1.35, size: 3.2, count: 4, tilt: 0.16 },
+      { y: 9.7, rad: 0.88, size: 2.6, count: 4, tilt: 0.12 },
+      { y: 11.4, rad: 0.35, size: 1.95, count: 3, tilt: 0.06 },
     ];
     let idx = 0;
     for (const tier of tiers) {
       for (let i = 0; i < tier.count; i++) {
         const th = (i / tier.count) * Math.PI * 2 + tier.y * 0.73;
-        const cx = Math.cos(th) * tier.rad * 0.55;
-        const cz = Math.sin(th) * tier.rad * 0.55;
-        const card = new THREE.PlaneGeometry(tier.size, tier.size * 0.92, 1, 1);
-        card.rotateX(Math.PI * 0.36 + tier.tilt + ((idx % 3) - 1) * 0.12);
+        const cx = Math.cos(th) * tier.rad * 0.52;
+        const cz = Math.sin(th) * tier.rad * 0.52;
+        const card = new THREE.PlaneGeometry(tier.size, tier.size * 0.94, 1, 1);
+        card.rotateX(Math.PI * 0.26 + tier.tilt + ((idx % 3) - 1) * 0.10);
         card.rotateY(th);
         card.translate(cx, tier.y, cz);
-        const ni = card.toNonIndexed();
-        const p2 = ni.attributes.position;
-        const cols = new Float32Array(p2.count * 3);
-        const norms = new Float32Array(p2.count * 3);
-        const nv = new THREE.Vector3();
-        for (let k = 0; k < p2.count; k++) {
-          const vx = p2.getX(k), vy = p2.getY(k), vz = p2.getZ(k);
-          const shade = THREE.MathUtils.clamp(0.56 + (vy / 12.6) * 0.44, 0.54, 1.0);
-          cols[k * 3] = shade * 0.98;
-          cols[k * 3 + 1] = shade * 1.0;
-          cols[k * 3 + 2] = shade * 0.90;
-          nv.set(vx, 1.85, vz).normalize();
-          norms[k * 3] = nv.x; norms[k * 3 + 1] = nv.y; norms[k * 3 + 2] = nv.z;
-        }
-        ni.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-        ni.setAttribute('normal', new THREE.BufferAttribute(norms, 3));
-        cardParts.push(ni);
+        pushMetCard(card);
         idx++;
       }
     }
@@ -485,7 +501,8 @@ function buildTreeTemplates(species = 'camphor') {
   return { trunkGeo, crownGeo };
 }
 
-export function buildRealisticTrees(world, terrain, targetCount, exclusions, textures, env) {
+export function buildRealisticTrees(world, terrain, targetCount, exclusions, textures, env, quality = null) {
+  const isLow = quality?.id === 'low';
   const group = new THREE.Group();
   group.name = 'realistic-trees';
   const foliageUniforms = {
@@ -727,6 +744,11 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         );
 
       // Inject rich vertical canopy AO + warm sunlit subsurface translucency (SSS) before AgX tone mapping
+      // For Metasequoia cross-fins, blend normal upward to eliminate backface vertical split seams!
+      const metaNormPatch = species === 'metasequoia'
+        ? `#include <normal_fragment_maps>
+          normal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.72));`
+        : '#include <normal_fragment_maps>';
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
@@ -736,6 +758,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           varying vec3 vLeafWorldPos;
           varying float vLeafHeight;`,
         )
+        .replace('#include <normal_fragment_maps>', metaNormPatch)
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
@@ -771,8 +794,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       makeLeafClusterTexture(species);
     const leafMat = makeFoliageMat(tex, (isWillow || isMeta) ? null : leafNormTex, species);
 
-    // Partition trees into 320m spatial grid cells with 640m distance culling (cuts distant forest DCs by 70%!)
-    const cellSize = 320;
+    // Partition trees into coarse spatial grid cells (slashes tree chunk DCs by 60% while keeping smooth culling!)
+    const cellSize = species === 'camphor' ? (isLow ? 700 : 540) : 1400;
     const cells = new Map();
     for (const p of list) {
       const k = `${Math.floor(p.x / cellSize)},${Math.floor(p.z / cellSize)}`;
@@ -783,15 +806,17 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
 
     const dummy = new THREE.Object3D();
     const tint = new THREE.Color();
+    const trunkCull = isLow ? 220 : 420;
+    const crownCull = isLow ? 310 : 540;
     for (const chunk of cells.values()) {
       let cx = 0, cz = 0;
       for (let i = 0; i < chunk.length; i++) { cx += chunk[i].x; cz += chunk[i].z; }
       cx /= chunk.length; cz /= chunk.length;
       const trunks = new THREE.InstancedMesh(trunkGeo, barkMat, chunk.length);
       const crowns = new THREE.InstancedMesh(crownGeo, leafMat, chunk.length);
-      trunks.castShadow = true;
+      trunks.castShadow = !isLow;
       trunks.receiveShadow = true;
-      crowns.castShadow = true;
+      crowns.castShadow = !isLow;
       crowns.receiveShadow = true;
 
       for (let i = 0; i < chunk.length; i++) {
@@ -813,9 +838,9 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       trunks.computeBoundingSphere();
       crowns.computeBoundingBox();
       crowns.computeBoundingSphere();
-      trunks.userData.cullDist = 420;
+      trunks.userData.cullDist = species === 'camphor' ? trunkCull : (isLow ? 380 : 750);
       trunks.userData.cullCenter = [cx, cz];
-      crowns.userData.cullDist = 540;
+      crowns.userData.cullDist = species === 'camphor' ? crownCull : (isLow ? 460 : 880);
       crowns.userData.cullCenter = [cx, cz];
       group.add(trunks, crowns);
     }
@@ -826,9 +851,9 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   addSpecies(ginkgos, 'ginkgo');
   addSpecies(metasequoias, 'metasequoia');
 
-  // Phase 4 (v20): Distant Multi-Angle 3-Plane Star-Cross Tree Impostors (6 tris/tree!) doubling campus forest skyline fullness at ~4 DCs!
+  // Phase 4 (v20): Distant Multi-Angle 3-Plane Star-Cross Tree Impostors (6 tris/tree!) with seamless view-upward normal (ZERO vertical lighting split!)
   {
-    const impTarget = Math.round(targetCount * 0.85);
+    const impTarget = Math.round(targetCount * (isLow ? 0.38 : 0.85));
     const impList = [];
     let iTries = 0;
     while (impList.length < impTarget && iTries < impTarget * 5) {
@@ -855,10 +880,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         const ni = card.toNonIndexed();
         const p2 = ni.attributes.position;
         const norms = new Float32Array(p2.count * 3);
-        const nv = new THREE.Vector3();
         for (let vi = 0; vi < p2.count; vi++) {
-          nv.set(p2.getX(vi) * 0.5, 2.6, p2.getZ(vi) * 0.5).normalize();
-          norms[vi * 3] = nv.x; norms[vi * 3 + 1] = nv.y; norms[vi * 3 + 2] = nv.z;
+          norms[vi * 3] = 0; norms[vi * 3 + 1] = 1; norms[vi * 3 + 2] = 0;
         }
         ni.setAttribute('normal', new THREE.BufferAttribute(norms, 3));
         impParts.push(ni);
@@ -870,12 +893,21 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         alphaTest: 0.44,
         alphaToCoverage: true,
         side: THREE.DoubleSide,
-        roughness: 0.95,
+        roughness: 0.96,
         metalness: 0.0,
         envMapIntensity: 0.14,
       });
+      // Override normal AFTER #include <normal_fragment_maps> so Three.js built-in nonPerturbedNormal/geometryNormal stay intact (ZERO shader errors + ZERO backface center seam!)
+      impMat.customProgramCacheKey = () => 'impostorSmoothNormalV2';
+      impMat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+           normal = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );`,
+        );
+      };
 
-      const impCellSize = 480;
+      const impCellSize = 950;
       const impCells = new Map();
       for (const p of impList) {
         const key = `${Math.floor(p.x / impCellSize)},${Math.floor(p.z / impCellSize)}`;
@@ -890,7 +922,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         for (const p of chunk) { cx += p.x; cz += p.z; }
         cx /= chunk.length; cz /= chunk.length;
         const inst = new THREE.InstancedMesh(impGeo, impMat, chunk.length);
-        inst.receiveShadow = true;
+        inst.receiveShadow = !isLow;
         for (let i = 0; i < chunk.length; i++) {
           const p = chunk[i];
           dImp.position.set(p.x, p.y - 0.2, p.z);
@@ -899,7 +931,6 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           dImp.updateMatrix();
           inst.setMatrixAt(i, dImp.matrix);
           const v = 0.84 + rand() * 0.24;
-          // Occasional autumn ginkgo / russet metasequoia warmth across distant campus tree canopies!
           const autumnPick = i % 11 === 0;
           tImp.setRGB(autumnPick ? v * 1.18 : v * 0.94, autumnPick ? v * 1.02 : v * 1.0, autumnPick ? v * 0.62 : v * 0.88);
           inst.setColorAt(i, tImp);
@@ -907,7 +938,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         inst.instanceMatrix.needsUpdate = true;
         if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
         inst.computeBoundingBox(); inst.computeBoundingSphere();
-        inst.userData.cullDist = 960;
+        inst.userData.cullDist = isLow ? 520 : 960;
         inst.userData.cullCenter = [cx, cz];
         group.add(inst);
       }

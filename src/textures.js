@@ -187,7 +187,7 @@ export function makeParallaxGlassMaterial(env, {
 export function makeLobbyParallaxGlassMaterial(env, {
   variant = 'library',
   baysX = 2.0,
-  tint = '#1b354c',
+  tint = '#0d1e2e',
 } = {}) {
   const variantCode =
     variant === 'library' ? 0.0 :
@@ -197,9 +197,9 @@ export function makeLobbyParallaxGlassMaterial(env, {
 
   const mat = new THREE.MeshStandardMaterial({
     color: tint,
-    metalness: 0.28,
-    roughness: 0.045,
-    envMapIntensity: 2.15,
+    metalness: 0.08,
+    roughness: 0.06,
+    envMapIntensity: 0.82,
     emissive: new THREE.Color('#ffdfa8'),
     emissiveIntensity: 0,
   });
@@ -263,9 +263,9 @@ export function makeLobbyParallaxGlassMaterial(env, {
         vec3 Vw = normalize(vLobWPos - cameraPosition);
         vec3 Vt = vec3(dot(Vw, T), dot(Vw, B), dot(Vw, N));
 
-        // Project into wide open university lobby box (x: -1..1, y: -1..1, depth z: -1..1.4)
-        vec3 ro = vec3(vLobUv.x * 2.0 - 1.0, vLobUv.y * 2.0 - 1.0, -1.0);
-        vec3 rd = normalize(vec3(Vt.x * 0.72, Vt.y * 0.85, -abs(Vt.z) - 0.16));
+        // Project INTO wide open university lobby box (+Z forward into hall: x -1.18..1.18, y -1..1, z -1..1.35)
+        vec3 ro = vec3(vLobUv.x * 2.0 - 1.0, vLobUv.y * 2.0 - 1.0, -0.98);
+        vec3 rd = normalize(vec3(Vt.x * 0.68, Vt.y * 0.78, abs(Vt.z) + 0.30));
         vec3 boxMax = vec3(1.18, 1.0, 1.35);
         vec3 boxMin = vec3(-1.18, -1.0, -1.05);
         vec3 tA = (boxMax - ro) / (rd + vec3(1e-4));
@@ -336,25 +336,25 @@ export function makeLobbyParallaxGlassMaterial(env, {
           lobCol += vec3(0.15, 0.95, 0.42) * ledDot * 0.85;
         }
 
-        // Soft interior depth occlusion & Fresnel glass sky-mirror blend (see sky at steep angles, warm lobby straight on!)
-        float depthFade = mix(1.0, 0.68, smoothstep(-0.6, 1.35, hit.z));
+        // Soft interior depth occlusion & Fresnel glass sky-mirror blend (crisp clear warm lobby straight on, sky mirror at grazing angles!)
+        float depthFade = mix(1.0, 0.74, smoothstep(-0.6, 1.35, hit.z));
         vec3 Vdir = normalize(cameraPosition - vLobWPos);
-        float fresnel = pow(1.0 - max(dot(N, Vdir), 0.0), 3.0);
-        float interiorLum = mix(0.74, 1.38, uNight);
-        vec3 warmInterior = lobCol * depthFade * interiorLum * mix(vec3(0.95, 0.93, 0.88), vec3(1.08, 0.92, 0.72), uNight);
-        vec3 glassMix = mix(warmInterior, diffuseColor.rgb * 0.42, clamp(0.18 + fresnel * 0.68, 0.16, 0.84));
-        vec3 frameCol = vec3(0.10, 0.13, 0.17);
+        float fresnel = pow(1.0 - max(dot(N, Vdir), 0.0), 3.2);
+        float interiorLum = mix(0.88, 1.48, uNight);
+        vec3 warmInterior = lobCol * depthFade * interiorLum * mix(vec3(0.98, 0.94, 0.86), vec3(1.10, 0.92, 0.70), uNight);
+        vec3 glassMix = mix(warmInterior, diffuseColor.rgb * 0.55, clamp(0.10 + fresnel * 0.58, 0.08, 0.72));
+        vec3 frameCol = vec3(0.08, 0.11, 0.15);
         diffuseColor.rgb = mix(frameCol, glassMix, paneMask);`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-        roughnessFactor = mix(0.38, 0.045, paneMask);`,
+        roughnessFactor = mix(0.38, 0.08, paneMask);`,
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        totalEmissiveRadiance += warmInterior * paneMask * mix(0.26, 0.82, uNight);`,
+        totalEmissiveRadiance += warmInterior * paneMask * mix(0.42, 0.92, uNight);`,
       );
   };
   return mat;

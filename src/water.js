@@ -139,13 +139,23 @@ export function createWaterReflector(geometry, {
     _reflTmpPos.setFromMatrixPosition(refl.matrixWorld);
     if (camera.position.distanceToSquared(_reflTmpPos) > maxDist * maxDist) return;
     frameCounter++;
-    if (hasRenderedOnce && ((frameCounter & 1) === 1 || _renderedThisFrame)) return;
+    if (hasRenderedOnce && ((frameCounter % 3) !== 0 || _renderedThisFrame)) return;
     hasRenderedOnce = true;
     _renderedThisFrame = true;
     _inReflectionPass = true;
+    // Skip sub-pixel grass blades & pedestrians inside tiny 256px planar water mirror pass (saves ~140k tris & ~35 DCs!)
+    const hideNodes = [];
+    const extRoot = scene.getObjectByName('exterior-root');
+    if (extRoot) {
+      for (const nm of ['campus-3d-grass', 'campus-pedestrians']) {
+        const n = extRoot.getObjectByName(nm);
+        if (n && n.visible) { n.visible = false; hideNodes.push(n); }
+      }
+    }
     try {
       origBeforeRender.call(this, renderer, scene, camera, geo, mat, grp);
     } finally {
+      for (const n of hideNodes) n.visible = true;
       _inReflectionPass = false;
     }
   };

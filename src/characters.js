@@ -50,14 +50,15 @@ export class CharacterSystem {
    */
   _createBackpackMesh(colorHex = '#2c3e50') {
     if (!this._packGeo) {
-      const main = new THREE.BoxGeometry(0.27, 0.36, 0.14);
-      main.translate(0, 0.01, -0.175);
-      const pocket = new THREE.BoxGeometry(0.21, 0.16, 0.05);
-      pocket.translate(0, -0.07, -0.255);
-      const strapL = new THREE.BoxGeometry(0.045, 0.32, 0.12);
-      strapL.translate(0.11, 0.03, -0.06);
-      const strapR = new THREE.BoxGeometry(0.045, 0.32, 0.12);
-      strapR.translate(-0.11, 0.03, -0.06);
+      // Positioned cleanly in mid-back below shoulders (sleek student daypack profile!)
+      const main = new THREE.BoxGeometry(0.24, 0.31, 0.11);
+      main.translate(0, -0.09, -0.155);
+      const pocket = new THREE.BoxGeometry(0.18, 0.14, 0.045);
+      pocket.translate(0, -0.155, -0.22);
+      const strapL = new THREE.BoxGeometry(0.038, 0.28, 0.10);
+      strapL.translate(0.095, -0.05, -0.055);
+      const strapR = new THREE.BoxGeometry(0.038, 0.28, 0.10);
+      strapR.translate(-0.095, -0.05, -0.055);
       const parts = [main, pocket, strapL, strapR].map((g) => g.toNonIndexed());
       // Merge manually into single BufferGeometry without extra imports
       let totalVerts = 0;

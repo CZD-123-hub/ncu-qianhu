@@ -19,7 +19,8 @@ import { createBeveledBoxGeometry } from './facadeGen.js';
  * - Every landmark registers a clean slot so dropping a .glb into public/models/ swaps ONLY
  *   the architectural model while preserving plazas, pools, trees, lighting & enterable portals!
  */
-export function buildCampusLandmarks({ landmarks, terrain, textures, env, physics, modelManager, propLib }) {
+export function buildCampusLandmarks({ landmarks, terrain, textures, env, physics, modelManager, propLib, quality = null }) {
+  const isLow = quality?.id === 'low';
   const root = new THREE.Group();
   root.name = 'campus-landmarks';
   const animators = [];
@@ -237,6 +238,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.position.set(lm.x, gy, lm.z);
     const facing = 0.55;
     g.rotation.y = facing;
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = isLow ? 520 : 760;
+    g.userData.cullCenter = [lm.x, lm.z];
 
     // GTA 5 NaturalVision sunlit post-rain granite plaza: organic damp borders + mirror sky-reflecting puddles!
     const gatePlazaMat = applyGroundMacroShader(
@@ -784,6 +788,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const g = new THREE.Group();
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = isLow ? 420 : 620;
+    g.userData.cullCenter = [lm.x, lm.z];
 
     const ppMat = applyGroundMacroShader(
       makeStoneMat(textures.pbr.granite_paving, 22, 22, '#dcd8d0', 0.74, 0.95),
@@ -854,6 +861,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const g = new THREE.Group();
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = isLow ? 380 : 580;
+    g.userData.cullCenter = [lm.x, lm.z];
 
     // Wet-granite ceremonial plaza terrace + 3 wide dark-granite dais steps matching ref/wiki_2.jpg!
     const mwPlazaMat = applyGroundMacroShader(
@@ -1035,6 +1045,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
     g.rotation.y = Math.PI / 2;
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = isLow ? 780 : 1200;
+    g.userData.cullCenter = [lm.x, lm.z];
 
     // Plaza & reflecting pool always persist even when user drops a custom library.glb!
     const libPlazaMat = applyGroundMacroShader(
@@ -1056,22 +1069,31 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       );
       soil.position.set(sx, 0.40, 66); soil.receiveShadow = true;
       g.add(curb, soil);
-      for (let pz = 34; pz <= 98; pz += 3.4) {
-        const key = (Math.round(pz) % 3 === 0 && propLib?.has('fern'))
-          ? 'fern'
-          : (Math.round(pz) % 2 === 0 && propLib?.has('shrub_wide'))
-            ? 'shrub_wide'
-            : (propLib?.has('shrub_tall') ? 'shrub_tall' : null);
-        if (key) {
-          const pl = propLib.cloneProp(key, {
-            x: sx + ((pz % 2) - 0.5) * 0.4,
-            y: 0.62,
-            z: pz,
-            rotY: pz * 1.37 + sx,
-            scale: key === 'fern' ? 1.15 : 1.05 + ((pz * 0.31) % 0.3),
-          });
-          if (pl) g.add(pl);
+      if (!isLow) {
+        for (let pz = 34; pz <= 98; pz += 3.4) {
+          const key = (Math.round(pz) % 3 === 0 && propLib?.has('fern'))
+            ? 'fern'
+            : (Math.round(pz) % 2 === 0 && propLib?.has('shrub_wide'))
+              ? 'shrub_wide'
+              : (propLib?.has('shrub_tall') ? 'shrub_tall' : null);
+          if (key) {
+            const pl = propLib.cloneProp(key, {
+              x: sx + ((pz % 2) - 0.5) * 0.4,
+              y: 0.62,
+              z: pz,
+              rotY: pz * 1.37 + sx,
+              scale: key === 'fern' ? 1.15 : 1.05 + ((pz * 0.31) % 0.3),
+            });
+            if (pl) g.add(pl);
+          }
         }
+      } else {
+        const hedgeLow = new THREE.Mesh(
+          new THREE.BoxGeometry(2.4, 0.72, 68.0),
+          new THREE.MeshStandardMaterial({ map: textures.grassPbr.map, color: '#2b5222', roughness: 0.90 }),
+        );
+        hedgeLow.position.set(sx, 0.84, 66);
+        g.add(hedgeLow);
       }
     }
 
@@ -1288,8 +1310,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     addEntryPortal(libFallback, 0, 1.5, 15.2, 0, { variant: 'library', width: 11.4, height: 4.1, bays: 4 });
     addLocalDeck(lm, gy, Math.PI / 2, 0, 15.65, 12.6, 2.2, 1.66);
 
-    // Brushed stainless-steel stair handrails flanking & dividing the 5 monumental Library entrance steps!
-    for (const rx of [-12.5, 0, 12.5]) {
+    // Brushed stainless-steel stair handrails flanking the wide unobstructed central walkway on all 5 granite steps!
+    for (const rx of [-12.5, -5.8, 5.8, 12.5]) {
       const railCurve = new THREE.LineCurve3(new THREE.Vector3(rx, 2.32, 17.6), new THREE.Vector3(rx, 1.16, 24.1));
       const railBar = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 4, 0.042, 8, false), brushedSteel);
       railBar.castShadow = true;
@@ -1368,6 +1390,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const g = new THREE.Group();
     const centerY = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, centerY, lm.z);
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = isLow ? 440 : 680;
+    g.userData.cullCenter = [lm.x, lm.z];
 
     const floorMat = applyGroundMacroShader(
       makeStoneMat(textures.pbr.granite_paving, 28, 28, '#e4e2dc', 0.76, 1.0),
@@ -1501,6 +1526,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const g = new THREE.Group();
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = isLow ? 480 : 720;
+    g.userData.cullCenter = [lm.x, lm.z];
 
     const courtMat = applyGroundMacroShader(
       makeStoneMat(textures.pbr.granite_paving, 22, 18, '#e4e2dc', 0.74, 0.95),
@@ -1597,7 +1625,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       balRail.position.set(-16, fy + 1.28, -3.15);
       eyeFallback.add(slab, balGlass, balRail);
     }
-    for (let px = -34; px <= 2; px += 9.0) {
+    for (const px of [-34, -25, -16, -7]) {
       const colF = new THREE.Mesh(createBeveledBoxGeometry(0.95, 15.6, 1.15, 0.05, { uTile: 3.0, vTile: 5.0 }), eyeWhite);
       colF.position.set(px, 8.0, -3.2); colF.castShadow = true; colF.receiveShadow = true;
       const colShoe = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.42, 1.32), portalFrameMat);
@@ -1657,9 +1685,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const porticoTrim = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.22, 5.4), orangeWall);
     porticoTrim.position.set(0, 6.05, -0.6);
     for (const cx of [-6.4, 6.4]) {
-      const pCol = new THREE.Mesh(new THREE.BoxGeometry(0.85, 4.9, 0.85), eyeWhite);
+      const pCol = new THREE.Mesh(createBeveledBoxGeometry(0.85, 4.9, 0.85, 0.04), eyeWhite);
       pCol.position.set(cx, 2.7, 1.5); pCol.castShadow = true;
-      eyeFallback.add(pCol);
+      const pShoe = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.36, 1.04), portalFrameMat);
+      pShoe.position.set(cx, 0.44, 1.5);
+      eyeFallback.add(pCol, pShoe);
     }
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(11.8, 1.35),
@@ -1698,7 +1728,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const g = new THREE.Group();
     const gy = terrain.getHeight(lm.x, lm.z) + 0.24;
     g.position.set(lm.x, gy, lm.z);
-    g.userData.cullDist = 520;
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = isLow ? 380 : 520;
     g.userData.cullCenter = [lm.x, lm.z];
 
     const deckMat = makeStoneMat(textures.woodDeck, 8, 4, '#c7a480', 0.8, 1.0);
@@ -1924,42 +1955,30 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     g.add(bridge);
 
-    // Phase 3 (v19): Natural stacked lakeshore stone revetments, swaying aquatic reeds/cattails & floating lotus pads along Runxi Lake!
+    // Phase 3 (v19): Natural stacked lakeshore stone revetments, swaying aquatic reeds/cattails & floating lotus pads strictly on real water/shoreline!
     {
       const waterLocalY = 0.04 - gy;
-      // 1. Stacked weathered granite shoreline revetment boulders softening water-land edges around bridge abutments & pavilion bank
-      const revSpots = [
+      // 1. Stacked weathered granite shoreline revetment boulders strictly along true water-land margins (terrainH <= 0.65!)
+      const revCandidates = [
         [-45.5, -3.6, 1.35], [-46.2, -5.8, 1.15], [-44.0, -7.8, 1.45], [-41.8, -9.6, 1.20],
         [-45.5, 3.6, 1.40], [-46.0, 5.9, 1.25], [-43.2, 8.2, 1.35], [-40.4, 10.2, 1.15],
         [-13.2, -4.4, 1.15], [-11.8, -6.8, 1.30], [-13.4, 4.4, 1.20], [-11.4, 7.0, 1.35],
-        [12.8, -5.2, 1.45], [13.5, -2.0, 1.20], [13.2, 2.2, 1.35], [12.5, 5.8, 1.40],
-        [9.8, 8.5, 1.25], [4.5, 9.8, 1.30], [-1.5, 9.6, 1.20], [-6.8, 9.0, 1.15],
-        [9.5, -8.6, 1.30], [3.5, -9.8, 1.25], [-3.0, -9.5, 1.15], [-8.0, -8.8, 1.20],
+        [-6.8, 9.0, 1.15], [-1.5, 9.6, 1.20], [4.5, 9.8, 1.30], [-8.0, -8.8, 1.20], [-3.0, -9.5, 1.15], [3.5, -9.8, 1.25],
       ];
-      if (propLib?.has('lake_rock')) {
+      const revSpots = revCandidates.filter(([rx, rz]) => {
+        const th = terrain.getHeight(lm.x + rx, lm.z + rz);
+        return th >= -0.45 && th <= 0.65;
+      });
+      if (revSpots.length && propLib?.has('lake_rock')) {
         const rockItems = revSpots.map(([rx, rz, sc], idx) => ({
           x: lm.x + rx,
-          y: Math.max(-0.22, terrain.getHeight(lm.x + rx, lm.z + rz) - 0.25),
+          y: Math.max(-0.22, terrain.getHeight(lm.x + rx, lm.z + rz) - 0.22),
           z: lm.z + rz,
           rotY: idx * 1.47,
           scale: sc * 0.92,
           scaleY: 0.56 + (idx % 3) * 0.14,
         }));
         root.add(propLib.createInstanced('lake_rock', rockItems, { castShadow: false, receiveShadow: true, chunkSize: 160, maxDist: 260 }));
-      } else {
-        const ripGeo = new THREE.DodecahedronGeometry(0.9, 1);
-        const ripInst = new THREE.InstancedMesh(ripGeo, darkGranite, revSpots.length);
-        const rd = new THREE.Object3D();
-        revSpots.forEach(([rx, rz, sc], idx) => {
-          rd.position.set(rx, waterLocalY + 0.12, rz);
-          rd.rotation.set(idx * 0.4, idx * 1.2, 0);
-          rd.scale.set(sc * 1.2, sc * 0.55, sc);
-          rd.updateMatrix();
-          ripInst.setMatrixAt(idx, rd.matrix);
-        });
-        ripInst.instanceMatrix.needsUpdate = true;
-        ripInst.receiveShadow = true;
-        g.add(ripInst);
       }
 
       // 2. Swaying aquatic lakeside reeds & cattails (芦苇与香蒲 — 1 single InstancedMesh DC!)
@@ -1992,8 +2011,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         blade.computeVertexNormals();
         stalkParts.push(blade.toNonIndexed());
       }
-      // Signature brown cylindrical cattail seed head on tallest reed stem
+      // Signature brown cylindrical cattail seed head on tallest reed stem (delete uv to match blade attribute layout!)
       const catHead = new THREE.CylinderGeometry(0.036, 0.036, 0.26, 6).toNonIndexed();
+      catHead.deleteAttribute('uv');
       catHead.translate(0.12, 1.32, 0.04);
       const chCols = new Float32Array(catHead.attributes.position.count * 3);
       for (let k = 0; k < catHead.attributes.position.count; k++) {
@@ -2026,55 +2046,66 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const rRnd = () => { rSeed = (rSeed * 1664525 + 1013904223) >>> 0; return rSeed / 4294967296; };
       const reedClusters = [
         [-42.5, -5.6, 12], [-42.0, 5.8, 12], [-15.2, -6.5, 10], [-14.8, 6.4, 10],
-        [-3.5, -7.8, 10], [5.8, -8.0, 10], [12.0, -6.6, 8], [12.0, 6.8, 8],
-        [-2.8, 7.8, 10], [5.2, 8.2, 10], [-29.0, -7.5, 8], [-29.0, 7.6, 8],
+        [-3.5, -7.8, 10], [-2.8, 7.8, 10], [-29.0, -7.5, 10], [-29.0, 7.6, 10],
+        [-22.0, -9.5, 10], [-22.0, 9.5, 10], [-36.0, -9.2, 10], [-36.0, 9.2, 10],
       ];
       for (const [cx, cz, cnt] of reedClusters) {
         for (let i = 0; i < cnt; i++) {
-          reedPts.push([cx + (rRnd() - 0.5) * 4.4, cz + (rRnd() - 0.5) * 3.4, 0.78 + rRnd() * 0.52, rRnd() * Math.PI * 2]);
+          const rx = cx + (rRnd() - 0.5) * 4.4;
+          const rz = cz + (rRnd() - 0.5) * 3.4;
+          // Strictly place reeds ONLY in submerged shallow lake water (never stranded on dry grass banks!)
+          if (terrain.getHeight(lm.x + rx, lm.z + rz) > 0.10) continue;
+          reedPts.push([rx, rz, 0.78 + rRnd() * 0.52, rRnd() * Math.PI * 2]);
         }
       }
-      const reedInst = new THREE.InstancedMesh(reedGeo, reedMat, reedPts.length);
       const rDum = new THREE.Object3D();
-      reedPts.forEach(([rx, rz, sc, rot], i) => {
-        rDum.position.set(rx, waterLocalY - 0.12, rz);
-        rDum.rotation.set(0, rot, 0);
-        rDum.scale.set(sc, sc * (0.9 + (i % 3) * 0.12), sc);
-        rDum.updateMatrix();
-        reedInst.setMatrixAt(i, rDum.matrix);
-      });
-      reedInst.instanceMatrix.needsUpdate = true;
-      reedInst.computeBoundingBox(); reedInst.computeBoundingSphere();
-      reedInst.userData.noBatch = true;
-      g.add(reedInst);
+      if (reedPts.length) {
+        const reedInst = new THREE.InstancedMesh(reedGeo, reedMat, reedPts.length);
+        reedPts.forEach(([rx, rz, sc, rot], i) => {
+          rDum.position.set(rx, waterLocalY - 0.12, rz);
+          rDum.rotation.set(0, rot, 0);
+          rDum.scale.set(sc, sc * (0.9 + (i % 3) * 0.12), sc);
+          rDum.updateMatrix();
+          reedInst.setMatrixAt(i, rDum.matrix);
+        });
+        reedInst.instanceMatrix.needsUpdate = true;
+        reedInst.computeBoundingBox(); reedInst.computeBoundingSphere();
+        reedInst.userData.noBatch = true;
+        g.add(reedInst);
+      }
 
-      // 3. Floating water-lily pads & occasional pale pink lotus blooms (睡莲 — 1 single InstancedMesh DC!)
+      // 3. Floating water-lily pads & occasional pale pink lotus blooms strictly in open water (睡莲 — 1 single InstancedMesh DC!)
       const padGeo = new THREE.CircleGeometry(0.32, 10, 0.25, Math.PI * 1.86);
       padGeo.rotateX(-Math.PI / 2);
       const padMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.42, metalness: 0.04, envMapIntensity: 0.9 });
       const padPts = [];
-      const padZones = [[-36, -6.5, 16], [-21, -7.2, 16], [-36, 6.8, 16], [-20, 7.2, 16], [-6, -7.8, 12], [-6, 7.8, 12]];
+      const padZones = [[-36, -6.5, 16], [-21, -7.2, 16], [-36, 6.8, 16], [-20, 7.2, 16], [-10, -8.5, 14], [-10, 8.5, 14]];
       for (const [cx, cz, cnt] of padZones) {
         for (let i = 0; i < cnt; i++) {
-          padPts.push([cx + (rRnd() - 0.5) * 6.5, cz + (rRnd() - 0.5) * 4.2, 0.65 + rRnd() * 0.75, rRnd() * Math.PI * 2]);
+          const px = cx + (rRnd() - 0.5) * 6.5;
+          const pz = cz + (rRnd() - 0.5) * 4.2;
+          if (terrain.getHeight(lm.x + px, lm.z + pz) > -0.05) continue;
+          padPts.push([px, pz, 0.65 + rRnd() * 0.75, rRnd() * Math.PI * 2]);
         }
       }
-      const padInst = new THREE.InstancedMesh(padGeo, padMat, padPts.length);
-      const padCol = new THREE.Color();
-      padPts.forEach(([px, pz, sc, rot], i) => {
-        rDum.position.set(px, waterLocalY + 0.03, pz);
-        rDum.rotation.set(0, rot, 0);
-        rDum.scale.setScalar(sc);
-        rDum.updateMatrix();
-        padInst.setMatrixAt(i, rDum.matrix);
-        padCol.set(i % 13 === 0 ? '#f4c6d0' : (i % 2 === 0 ? '#2f5d28' : '#3d7030'));
-        padInst.setColorAt(i, padCol);
-      });
-      padInst.instanceMatrix.needsUpdate = true;
-      if (padInst.instanceColor) padInst.instanceColor.needsUpdate = true;
-      padInst.computeBoundingBox(); padInst.computeBoundingSphere();
-      padInst.userData.noBatch = true;
-      g.add(padInst);
+      if (padPts.length) {
+        const padInst = new THREE.InstancedMesh(padGeo, padMat, padPts.length);
+        const padCol = new THREE.Color();
+        padPts.forEach(([px, pz, sc, rot], i) => {
+          rDum.position.set(px, waterLocalY + 0.03, pz);
+          rDum.rotation.set(0, rot, 0);
+          rDum.scale.setScalar(sc);
+          rDum.updateMatrix();
+          padInst.setMatrixAt(i, rDum.matrix);
+          padCol.set(i % 13 === 0 ? '#f4c6d0' : (i % 2 === 0 ? '#2f5d28' : '#3d7030'));
+          padInst.setColorAt(i, padCol);
+        });
+        padInst.instanceMatrix.needsUpdate = true;
+        if (padInst.instanceColor) padInst.instanceColor.needsUpdate = true;
+        padInst.computeBoundingBox(); padInst.computeBoundingSphere();
+        padInst.userData.noBatch = true;
+        g.add(padInst);
+      }
 
       // 4. Warm Jiangnan lakeside wooden lantern bollards at boardwalk corners
       const bollardGlow = new THREE.MeshStandardMaterial({
@@ -2109,6 +2140,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const g = new THREE.Group();
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = isLow ? 460 : 720;
+    g.userData.cullCenter = [lm.x, lm.z];
 
     const stFallback = new THREE.Group();
     g.add(stFallback);
@@ -2231,6 +2265,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const g = new THREE.Group();
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = isLow ? 460 : 700;
+    g.userData.cullCenter = [lm.x, lm.z];
 
     // Full paved wet-granite entrance plaza (zero bare grass under spawn or entrance!)
     const gymPlazaMat = applyGroundMacroShader(
@@ -2338,8 +2375,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     arenaCanopy.position.set(0, 6.4, 36.6); arenaCanopy.castShadow = true;
     for (const rx of [-17.5, -5.5, 5.5, 17.5]) {
       const rCurve = new THREE.LineCurve3(new THREE.Vector3(rx, 2.15, 34.9), new THREE.Vector3(rx, 1.18, 39.4));
-      const rBar = new THREE.Mesh(new THREE.TubeGeometry(rCurve, 3, 0.036, 8, false), brushedSteel);
+      const rBar = new THREE.Mesh(new THREE.TubeGeometry(rCurve, 3, 0.038, 8, false), brushedSteel);
       gymFallback.add(rBar);
+      for (const [pz, py] of [[35.0, 1.32], [37.1, 0.84], [39.2, 0.36]]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.86, 6), brushedSteel);
+        post.position.set(rx, py + 0.42, pz);
+        gymFallback.add(post);
+      }
     }
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(18.5, 2.8),
@@ -2372,6 +2414,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
     g.rotation.y = Math.PI / 2;
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = isLow ? 420 : 620;
+    g.userData.cullCenter = [lm.x, lm.z];
 
     // Full paved wet-granite dining terrace plaza (zero bare grass under doorway or spawn!)
     const canPlazaMat = applyGroundMacroShader(
@@ -2469,6 +2514,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const g = new THREE.Group();
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
+    g.userData.batchBoundary = true;
+    g.userData.cullDist = isLow ? 420 : 620;
+    g.userData.cullCenter = [lm.x, lm.z];
 
     // Full paved residential granite/concrete courtyard directly in front of the 58m South balcony facade (ZERO bare grass under spawn!)
     const dormCourtMat = applyGroundMacroShader(

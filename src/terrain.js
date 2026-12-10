@@ -496,6 +496,7 @@ export class CampusTerrain {
       { x: 998, z: -512, r: 88 },
       { x: -487, z: -250, r: 54 },
       { x: -524, z: -170, r: 62 },
+      { x: -476, z: -194, r: 19 },
     ];
 
     const blocked = (x, z) => {

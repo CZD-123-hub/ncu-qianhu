@@ -217,7 +217,7 @@ async function boot() {
   setProgress(84, '精雕核心中轴地标与 AI 真模型 (.glb) 槽位…');
   const modelManager = new CustomModelManager();
   await modelManager.loadManifest();
-  const landmarkGroup = buildCampusLandmarks({ landmarks, terrain, textures, env, physics, modelManager, propLib });
+  const landmarkGroup = buildCampusLandmarks({ landmarks, terrain, textures, env, physics, modelManager, propLib, quality });
   setWaterReflectorsEnabled(quality.id !== 'low');
   exteriorRoot.add(landmarkGroup.root);
   await modelManager.applyAllEnabled();

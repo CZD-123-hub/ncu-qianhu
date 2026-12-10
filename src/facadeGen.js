@@ -257,10 +257,10 @@ export function createBeveledBoxGeometry(w, h, d, bevel = 0.08, uvScale = null) 
  * spatially-chunked InstancedMeshes with distance culling (budget: <= 30 active DCs, <= 120k active tris).
  */
 export function createFacadeDetailBuilder({ env, quality, landmarks }) {
-  const CELL = 230;
+  const CELL = 380;
   const isLow = quality?.id === 'low';
-  const winCullDist = isLow ? 155 : quality?.id === 'high' ? 310 : 265;
-  const detailCullDist = isLow ? 115 : quality?.id === 'high' ? 210 : 175;
+  const winCullDist = isLow ? 0 : quality?.id === 'high' ? 310 : 265;
+  const detailCullDist = isLow ? 0 : quality?.id === 'high' ? 210 : 175;
   const focusPoints = (landmarks || []).map((l) => [l.x, l.z]);
 
   const cellKey = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
@@ -333,6 +333,7 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
   const unitAccentGeo = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
 
   const isNearFocus = (cx, cz) => {
+    if (isLow) return false;
     for (let i = 0; i < focusPoints.length; i++) {
       const dx = cx - focusPoints[i][0];
       const dz = cz - focusPoints[i][1];

@@ -1,14 +1,32 @@
-# 工作交接文档（v18.0 阶段 2 里程碑：445 栋普通楼程序化 3D 立面 + 真实层数/6套校色模板 + 全校外棱倒角）
+# 工作交接文档（v21.0 阶段 3–5 里程碑：5 大地标精修 + 水杉/垂柳/远景替身/磨损路面 + 共享单车/菜鸟驿站/双骨骼台阶 IK/校园声景）
 
 ## 1. 项目概况
 
 - **项目目录**：`C:\Users\ZDCHEN\.gemini\antigravity\scratch\ncu-qianhu`
 - **GitHub 仓库**：`https://github.com/CZD-123-hub/ncu-qianhu`（已接通 GitHub Actions 自动部署至 Cloudflare Pages 与 8 视角自动截图）
-- **开发路线图**：见根目录 [ROADMAP.md](./ROADMAP.md)（阶段 0、1、2 已完成，阶段 3–6 按序推进）
-- **线上永久公网地址（Cloudflare Pages）**：`https://ncu-qianhu.pages.dev/`（推到 `main` 自动上线，推到非 `main` 分支自动生成 `https://<branch>.ncu-qianhu.pages.dev` 预览地址）。
-- **核心性能与实测指标（0 控制台/着色器/网络报错，50/50 HTTP 200）**：前湖图书馆普通帧 **286 DC / 84.9 万面**（仅较 v17.1 增加 `+15 DC`、`+11.9 万面`，严格处于预算内）；同步为 `src/water.js` 加入单帧最多 1 处实时水面倒影限制，使智慧之眼双倒影池 Draw Call 减半。
+- **开发路线图**：见根目录 [ROADMAP.md](./ROADMAP.md)（阶段 0–5 已全部完成上线，下一步为阶段 6：KTX2/Basis 纹理压缩与移动端低画质进一步减 DC）
+- **线上永久公网地址（Cloudflare Pages）**：`https://ncu-qianhu.pages.dev/`（推到 `main` 自动上线，推到非 `main` 分支自动生成 `https://<branch>.ncu-qianhu.pages.dev` 预览地址；支持 `?cam=gate_front|motto_wall|library_front|library_door|zhengqi|wisdom_eye|runxi_bridge|gym_front|dorm_zone|cainiao` 与 `?debug=1`）。
+- **核心性能与实测指标（0 控制台/着色器/网络报错，50/50 HTTP 200）**：
+  - 桌面均衡档（`medium`）：正校门 **342 DC / 70.3 万面**、图书馆门口 **261 DC / 71.6 万面**、智慧之眼 **183 DC / 59.5 万面**、润溪湖 **155 DC / 67.2 万面**、综合体育馆 **166 DC / 27.9 万面**、西区菜鸟驿站 **184 DC / 89.7 万面**（全部满足桌面端 `DC ≤ 350 / 面数 ≤ 100 万` 预算）；
+  - 移动端省电档（`quality=low`）：图书馆全景三角面由 90.3 万骤降至 **41.8 万面**，Draw Call 降至 **267**（后续阶段 6 可通过 KTX2 与地标跨材质合批进一步压向 150 DC）。
 
-### 本轮 v18.0（阶段 2：445 栋普通楼真实化）核心升级亮点
+### 本轮 v19.0–v21.0（阶段 3 + 阶段 4 + 阶段 5 连贯交付）核心升级亮点
+- **阶段 3（v19.0：5 大核心地标逐栋对照实拍精修 — [src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[src/landmarks.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/landmarks.js)、[src/aoBaker.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/aoBaker.js)）**：
+  - **3D 视差室内大堂玻璃门厅（`makeLobbyParallaxGlassMaterial`）**：淘汰平板深蓝假镜门，为前湖图书馆（4 跨宽廊大堂）、智慧之眼（3 跨教学大厅）、体育馆、食堂与修贤园门厅换装带天花 LED 灯带、大理石地面、服务台/书架/闸机绿灯纵深的 3D 室内视差玻璃、红外感应器、门口地垫与对称不锈钢台阶扶手，同时图书馆增设世纪广场双校旗杆、入馆须知导视牌与划线自行车停放区；
+  - **正校门 & 校训墙细节增强**：合成对齐 128px 干挂石材网格的 1024px 凹缝法线贴图（`whiteGateStoneNorm`）与强化檐口雨痕/柱脚风化，细化红白反光道闸杆、蓝顶车牌识别柱、减速带与右侧玻璃「保卫处·一号门执勤岗亭」，校训墙台阶微倒角并加设石质校训释义碑；
+  - **智慧之眼（主教学楼）校色与立面深化**：将暖橘红由高饱和积木橙校准为实拍风化陶土暖赭（`#b65838`）配干挂石缝，补齐右翼竖向深青铜遮阳百叶、白框连廊通透玻璃护栏、柱脚深金属收口靴与倒角棱边，清除旧版穿插雨棚的多余立柱；
+  - **润溪湖自然水际生态 & 体育馆/食堂/宿舍立面升级**：严格按水深过滤铺设水际驳岸石、风吹摇曳的芦苇/香蒲簇（1 DC）、漂浮睡莲荷叶（1 DC）与栈道角隅江南木灯桩；体育馆加暗钢幕墙龙骨与对称台阶护栏、食堂加遮阳眉檐与屋顶不锈钢排风设备、修贤园宿舍升级 3D 内凹阳台门/空调外机/不锈钢护栏顶管。
+- **阶段 4（v20.0：前湖典型植被、远景替身与磨损地面 — [src/foliage.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/foliage.js)、[src/textures.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/textures.js)、[src/worldBuilder.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/worldBuilder.js)、[src/terrain.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/terrain.js)）**：
+  - **前湖水杉（`metasequoia`）与垂帘风动垂柳（`willow`）**：新增高大锥形羽叶水杉（垂直骨架+6 层渐收羽枝+无竖向明暗接缝平滑法线）密植于润溪湖、智慧之眼、龙腾湖与前湖水岸；升级垂柳为 14 面外飘垂帘并增强裙摆迎风摇曳；
+  - **远景多角度树替身（impostor）翻倍林木天际线**：以 6 三角面/棵的三面星形平滑法线替身森林补足全校外围林带与天际线密度，仅耗数个 Draw Call 且零竖缝穿帮；
+  - **真实磨损路面 & 2-LOD 自适应草坪**：为沥青主干道与斑马线注入轮胎磨损/裂缝/路缘落叶质感，新增全校单 Draw Call 铸铁雨水箅子（`stormGrates`），3D 草坪拆分为近距 56m 密草与中距 118m 过渡草，兼顾近景丰茂与远距省面；同步实施地标独立裁剪（`batchBoundary` + `cullDist`）与水面倒影跳过细草/路人优化。
+- **阶段 5（v21.0：校园烟火气、人物双骨骼台阶 IK 与声景 — [src/campusLife.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/campusLife.js)、[src/characters.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/characters.js)、[src/player.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/player.js)、[src/audio.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/audio.js)、[src/main.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/main.js)）**：
+  - **成排共享单车 & 校园电动车（仅 6 Draw Call）**：在图书馆、智慧之眼、食堂、修贤园宿舍、综合体育馆、和平/正气广场入口停放成排美团黄/哈啰蓝/青桔青共享单车与各色学生电动车（带成排实体碰撞盒）；
+  - **中式高校生活设施**：新增 3 处迎风轻拂的校园红色横幅、西区硬化地坪上的「菜鸟驿站·西区快递服务中心」（含开放式三层黄铁货架与堆叠纸箱）、4 处带顶棚的四分类环保垃圾亭（蓝/绿/红/灰）及小白车站牌路线图；
+  - **生动校园人群 & 主角体感升级**：扩充至 30 条师生路线，约 2/3 师生背上随步态摆动的双肩书包，按上下课高峰/平日/深夜自动调节人流疏密与步速，并具备师生间及对玩家的柔和侧步避让；主角实装基于精确大腿/小腿骨长（`0.458m / 0.444m`）的**解析式双骨骼台阶/斜坡脚部 IK**、空闲镜头注视头转与超过 62° 丝滑原地转身动画、以及三射线弹簧阻尼防穿墙镜头；
+  - **校园环境声景**：在原有风声/雨声/喷泉/鸟鸣基础上新增白天教学区远处五声音阶校园下课铃声、江南夏夜蟋蟀虫鸣与区分沥青/石砖/木栈道/草地/室内的真实鞋底摩擦脚步声。
+
+### v18.0（阶段 2：445 栋普通楼真实化）核心升级亮点
 - **真实层数与前湖 6 套实拍校色模板（[data/building-overrides.json](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/data/building-overrides.json)、[src/facadeGen.js](file:///C:/Users/ZDCHEN/.gemini/antigravity/scratch/ncu-qianhu/src/facadeGen.js)）**：
   - 按南昌大学前湖校区实景资料建立 20 个片区 + 34 栋重点建筑的真实层数与风格映射（行政办公楼 4–5 层米白石材、智华科技楼 8–9 层现代玻璃幕墙、慧源/人文/外经楼 5 层米白/暖赭红、建工/机电楼 5–6 层理性灰白工科、修贤/天健/康健园 6 层学生公寓等）；
   - 其余建筑按占地面积与类型结合确定性哈希分配层高、窗距与 ±6% 墙体明暗冷暖微差，消除全校建筑“复制粘贴克隆感”；

@@ -723,7 +723,7 @@ function _buildCampusLifeStructures(root, terrain, textures, env, physics) {
     bannerAnimList.push({ geo: clothGeo, base: basePos, phase: b.x * 0.13 });
   }
 
-  // 2. West Campus CaiNiao Parcel Pickup Station ("菜鸟驿站 · 西区快递服务中心") between Canteen & Xiuxian Dorm!
+  // 2. West Campus CaiNiao Parcel Pickup Station ("菜鸟驿站 · 西区快递服务中心") on a crisp concrete apron with open multi-tier shelves!
   {
     const px = -476, pz = -194;
     const py = terrain.getWalkHeight(px, pz);
@@ -731,35 +731,59 @@ function _buildCampusLifeStructures(root, terrain, textures, env, physics) {
     g.position.set(px, py, pz);
     g.rotation.y = Math.PI / 2;
 
+    // Paved raised concrete courtyard apron pad cleanly above surrounding lawn (zero grass bleed!)
+    const apronMat = new THREE.MeshStandardMaterial({
+      map: textures.pbr?.granite_paving?.map || textures.graniteWall.map,
+      normalMap: textures.pbr?.granite_paving?.normalMap || textures.graniteWall.normalMap,
+      color: '#dbd8d0',
+      roughness: 0.84,
+    });
+    const apronPad = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.72, 12.5), apronMat);
+    apronPad.position.set(0, 0.04, 1.8); apronPad.receiveShadow = true;
+    terrain.addFlatDeck(px + 1.8, pz, 6.25, 8.0, py + 0.40);
+
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.24, 5.2), steelMat);
-    plinth.position.set(0, 0.12, 0); plinth.receiveShadow = true;
+    plinth.position.set(0, 0.50, 0); plinth.receiveShadow = true;
     const body = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.2, 4.2), whiteMat);
-    body.position.set(0, 1.84, -0.2); body.castShadow = true; body.receiveShadow = true;
+    body.position.set(0, 2.22, -0.2); body.castShadow = true; body.receiveShadow = true;
     const fascia = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.92, 4.9), cainiaoBlue);
-    fascia.position.set(0, 3.68, 0.1); fascia.castShadow = true;
+    fascia.position.set(0, 4.06, 0.1); fascia.castShadow = true;
     const header = new THREE.Mesh(
       new THREE.PlaneGeometry(9.4, 0.78),
       new THREE.MeshBasicMaterial({
         map: makeSignTexture('菜鸟驿站 · 前湖西区快递服务中心', { bg: '#1d66d6', fg: '#ffffff', border: '#93c5fd', w: 920, h: 96, fontSize: 44, shadow: false }),
       }),
     );
-    header.position.set(0, 3.68, 2.57);
-    const winGlass = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.75, 0.12), glassMat);
-    winGlass.position.set(0, 2.05, 1.92);
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.14, 0.72), steelMat);
-    counter.position.set(0, 1.15, 2.15);
-    g.add(plinth, body, fascia, header, winGlass, counter);
-    // Yellow pickup shelf & neatly stacked cardboard parcels sitting on outdoor self-pickup counter!
-    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.65, 0.55), rackYellow);
-    shelf.position.set(-3.4, 1.06, 2.08); shelf.castShadow = true;
-    g.add(shelf);
+    header.position.set(0, 4.06, 2.57);
+    const winGlass = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.75, 0.12), glassMat);
+    winGlass.position.set(0.6, 2.43, 1.92);
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.14, 0.72), steelMat);
+    counter.position.set(0.6, 1.53, 2.15);
+    g.add(apronPad, plinth, body, fascia, header, winGlass, counter);
+
+    // Open 3-tier yellow steel parcel pickup shelf rack cleanly positioned beside (not intersecting!) the pickup counter!
+    const rackX = -3.75, rackZ = 2.22;
+    for (const lx of [-0.95, 0.95]) for (const lz of [-0.24, 0.24]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.82, 0.055), rackYellow);
+      post.position.set(rackX + lx, 1.46, rackZ + lz); post.castShadow = true;
+      g.add(post);
+    }
+    for (const sy of [0.83, 1.40, 1.96, 2.36]) {
+      const tier = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.045, 0.54), rackYellow);
+      tier.position.set(rackX, sy, rackZ); tier.receiveShadow = true;
+      g.add(tier);
+    }
+    // Neatly stacked cardboard parcels both on the open pickup shelves AND on the counter!
     for (const [bx, by, bz, bw, bh, bd] of [
-      [-1.1, 1.36, 2.12, 0.42, 0.28, 0.34], [-0.5, 1.33, 2.10, 0.32, 0.22, 0.28],
-      [0.4, 1.40, 2.14, 0.48, 0.36, 0.38], [1.2, 1.34, 2.12, 0.36, 0.24, 0.32],
-      [2.1, 1.38, 2.10, 0.40, 0.32, 0.34], [2.1, 1.66, 2.10, 0.28, 0.22, 0.26],
+      [rackX - 0.55, 1.01, rackZ, 0.44, 0.30, 0.38], [rackX + 0.15, 0.98, rackZ, 0.38, 0.24, 0.34], [rackX + 0.65, 1.02, rackZ, 0.32, 0.32, 0.32],
+      [rackX - 0.42, 1.58, rackZ, 0.48, 0.30, 0.36], [rackX + 0.38, 1.56, rackZ, 0.40, 0.26, 0.34],
+      [rackX - 0.18, 2.12, rackZ, 0.42, 0.26, 0.34], [rackX + 0.48, 2.10, rackZ, 0.34, 0.22, 0.30],
+      [-0.8, 1.74, 2.12, 0.42, 0.28, 0.34], [-0.15, 1.71, 2.10, 0.32, 0.22, 0.28],
+      [0.65, 1.78, 2.14, 0.48, 0.36, 0.38], [1.45, 1.72, 2.12, 0.36, 0.24, 0.32],
+      [2.35, 1.76, 2.10, 0.40, 0.32, 0.34], [2.35, 2.04, 2.10, 0.28, 0.22, 0.26],
     ]) {
       const pkg = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), boxCardboard);
-      pkg.position.set(bx, by, bz); pkg.rotation.y = bx * 0.4; pkg.castShadow = true;
+      pkg.position.set(bx, by, bz); pkg.rotation.y = bx * 0.3; pkg.castShadow = true;
       g.add(pkg);
     }
     root.add(g);
