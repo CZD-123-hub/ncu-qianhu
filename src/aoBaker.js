@@ -63,9 +63,9 @@ export function bakeArchitecturalVertexAO(landmarkRoot, { radius = 2.6, maxDarke
         return;
       }
       const m = node.material;
-      // Only bake opaque non-emissive PBR architectural surfaces (never water, glass, signs, or foliage!)
+      // Only bake opaque non-emissive PBR architectural surfaces (never water, glass, parallax lobbies, signs, or foliage!)
       if (!m.isMeshStandardMaterial) return;
-      if (m.transparent || m.alphaTest > 0 || (m.emissiveIntensity || 0) > 0.12) return;
+      if (m.transparent || m.alphaTest > 0 || (m.emissiveIntensity || 0) > 0.12 || m.userData?.nightUniform) return;
       if ((m.metalness || 0) > 0.65 && (m.roughness ?? 1) < 0.25) return;
       if (node.geometry.attributes?.color) return;
       candidates.push(node);

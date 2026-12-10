@@ -178,6 +178,189 @@ export function makeParallaxGlassMaterial(env, {
 }
 
 /**
+ * Architectural Ground-Floor Entrance Vestibule 3D Parallax Glass Material (v19):
+ * Projects a real illuminated university building interior (coffered ceiling LED panels,
+ * marble floor reflections, reception desk, security turnstiles, and variant-specific
+ * backdrop — warm library bookshelves / bright teaching atrium / warm canteen counters /
+ * timber gym hall / dorm lobby notice board) behind sky-mirroring low-E glass!
+ */
+export function makeLobbyParallaxGlassMaterial(env, {
+  variant = 'library',
+  baysX = 2.0,
+  tint = '#1b354c',
+} = {}) {
+  const variantCode =
+    variant === 'library' ? 0.0 :
+    variant === 'teaching' ? 1.0 :
+    variant === 'canteen' ? 2.0 :
+    variant === 'gym' ? 3.0 : 4.0;
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: tint,
+    metalness: 0.28,
+    roughness: 0.045,
+    envMapIntensity: 2.15,
+    emissive: new THREE.Color('#ffdfa8'),
+    emissiveIntensity: 0,
+  });
+
+  const nightUniform = { value: 0 };
+  mat.userData.nightUniform = nightUniform;
+  env.registerParallaxMaterial?.(mat, nightUniform);
+  mat.customProgramCacheKey = () => `lobbyParallax_${variant}_${baysX}`;
+
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uBaysX = { value: baysX };
+    shader.uniforms.uVariant = { value: variantCode };
+    shader.uniforms.uNight = nightUniform;
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec2 vLobUv;
+        varying vec3 vLobWPos;
+        varying vec3 vLobWNrm;`,
+      )
+      .replace(
+        '#include <uv_vertex>',
+        `#include <uv_vertex>
+        vLobUv = uv;`,
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+        vLobWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vLobWNrm = normalize(mat3(modelMatrix) * objectNormal);`,
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uBaysX;
+        uniform float uVariant;
+        uniform float uNight;
+        varying vec2 vLobUv;
+        varying vec3 vLobWPos;
+        varying vec3 vLobWNrm;`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        // Door mullion grid & glass transom bars
+        vec2 bayUv = vec2(fract(vLobUv.x * uBaysX), vLobUv.y);
+        float mX = smoothstep(0.018, 0.032, bayUv.x) * smoothstep(0.018, 0.032, 1.0 - bayUv.x);
+        float transomBar = 1.0 - smoothstep(0.018, 0.0, abs(vLobUv.y - 0.78));
+        float kickPlate = smoothstep(0.045, 0.06, vLobUv.y);
+        float paneMask = mX * transomBar * kickPlate;
+
+        // Orthonormal tangent basis for deep single-hallway interior ray-box projection
+        vec3 N = normalize(vLobWNrm);
+        vec3 upRef = abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        vec3 T = normalize(cross(upRef, N));
+        vec3 B = cross(N, T);
+        vec3 Vw = normalize(vLobWPos - cameraPosition);
+        vec3 Vt = vec3(dot(Vw, T), dot(Vw, B), dot(Vw, N));
+
+        // Project into wide open university lobby box (x: -1..1, y: -1..1, depth z: -1..1.4)
+        vec3 ro = vec3(vLobUv.x * 2.0 - 1.0, vLobUv.y * 2.0 - 1.0, -1.0);
+        vec3 rd = normalize(vec3(Vt.x * 0.72, Vt.y * 0.85, -abs(Vt.z) - 0.16));
+        vec3 boxMax = vec3(1.18, 1.0, 1.35);
+        vec3 boxMin = vec3(-1.18, -1.0, -1.05);
+        vec3 tA = (boxMax - ro) / (rd + vec3(1e-4));
+        vec3 tB = (boxMin - ro) / (rd + vec3(1e-4));
+        vec3 tFar = max(tA, tB);
+        float tHit = min(min(tFar.x, tFar.y), tFar.z);
+        vec3 hit = ro + rd * tHit;
+
+        vec3 lobCol = vec3(0.54, 0.50, 0.44);
+        float isCeil = step(0.95, hit.y);
+        float isFloor = step(0.95, -hit.y);
+        float isBack = step(1.28, hit.z);
+
+        if (isCeil > 0.5) {
+          // Coffered lobby ceiling with bright warm linear LED strips & downlight grid
+          float stripX = smoothstep(0.24, 0.12, abs(fract(hit.x * 1.6 + 0.5) - 0.5));
+          float stripZ = smoothstep(0.32, 0.18, abs(fract(hit.z * 1.35 + 0.5) - 0.5));
+          float led = max(stripX * 0.65, stripX * stripZ * 1.25);
+          lobCol = mix(vec3(0.62, 0.60, 0.57), vec3(1.55, 1.42, 1.18), led);
+        } else if (isFloor > 0.5) {
+          // Honed warm cream granite lobby floor with subtle mirrored ceiling light pool
+          float tile = 0.93 + 0.07 * step(0.04, fract(hit.x * 3.0)) * step(0.04, fract(hit.z * 3.0));
+          float reflGlow = smoothstep(0.85, 0.0, abs(hit.x)) * 0.24;
+          vec3 floorBase = (uVariant > 2.5 && uVariant < 3.5) ? vec3(0.58, 0.42, 0.25) : vec3(0.60, 0.56, 0.50);
+          lobCol = floorBase * tile + vec3(0.32, 0.28, 0.22) * reflGlow;
+        } else if (isBack > 0.5) {
+          // Variant-specific deep lobby architecture
+          if (uVariant < 0.5) {
+            // Library: warm oak reception counter, recessed golden signage header & stacked reading shelves
+            float counter = step(hit.y, -0.34) * smoothstep(0.75, 0.68, abs(hit.x));
+            float shelfBand = step(-0.22, hit.y) * step(hit.y, 0.58);
+            float books = step(0.18, fract(hit.y * 5.2)) * (0.68 + 0.32 * sin(hit.x * 26.0 + floor(hit.y * 5.2) * 3.1));
+            float headerSign = smoothstep(0.62, 0.66, hit.y) * smoothstep(0.88, 0.84, hit.y) * smoothstep(0.55, 0.48, abs(hit.x));
+            vec3 wallCol = mix(vec3(0.58, 0.53, 0.46), vec3(0.42, 0.31, 0.21) * books, shelfBand * 0.72);
+            wallCol = mix(wallCol, vec3(0.86, 0.72, 0.42), headerSign * 0.85);
+            lobCol = mix(wallCol, vec3(0.36, 0.27, 0.19), counter);
+          } else if (uVariant < 1.5) {
+            // Wisdom Eye teaching hall: crisp ivory atrium gallery + warm timber acoustic wall & stairs
+            float slat = 0.82 + 0.18 * step(0.35, fract(hit.x * 11.0));
+            float gallery = smoothstep(0.06, 0.0, abs(hit.y - 0.15));
+            lobCol = mix(vec3(0.68, 0.64, 0.58) * slat, vec3(0.28, 0.30, 0.34), gallery * 0.6);
+          } else if (uVariant < 2.5) {
+            // Student Canteen: glowing warm food-stall menu lightboxes & tiled counter
+            float menuGlow = step(0.22, hit.y) * step(hit.y, 0.66);
+            float stallDiv = smoothstep(0.04, 0.08, fract(hit.x * 2.5));
+            lobCol = mix(vec3(0.62, 0.54, 0.45), vec3(1.38, 1.08, 0.68) * stallDiv, menuGlow);
+          } else if (uVariant < 3.5) {
+            // Comprehensive Gym: high arena banner wall + sunlit court backdrop
+            float stripe = step(0.0, sin(hit.x * 9.0)) * 0.12;
+            lobCol = vec3(0.45, 0.50, 0.58) + vec3(stripe);
+          } else {
+            // Dormitory: warm tiled foyer + guard window + crimson campus notice board
+            float board = step(-0.1, hit.y) * step(hit.y, 0.52) * step(abs(hit.x), 0.58);
+            lobCol = mix(vec3(0.64, 0.60, 0.54), vec3(0.72, 0.24, 0.20), board * 0.82);
+          }
+        } else {
+          // Side marble pilasters & vertical light bounce
+          float pil = 0.84 + 0.16 * step(0.2, fract(hit.z * 2.0));
+          lobCol = vec3(0.56, 0.53, 0.48) * pil * (0.76 + 0.24 * (hit.y * 0.5 + 0.5));
+        }
+
+        // Foreground library / building entry turnstile silhouettes & subtle green LED dots!
+        if (uVariant < 1.5 && ro.y < -0.18) {
+          float gateX = abs(fract((vLobUv.x - 0.08) * 4.5) - 0.5);
+          float turnstilePost = smoothstep(0.11, 0.07, gateX) * smoothstep(-0.22, -0.30, ro.y);
+          float ledDot = smoothstep(0.055, 0.02, length(vec2(gateX * 0.8, ro.y + 0.31)));
+          lobCol = mix(lobCol, vec3(0.28, 0.31, 0.35), turnstilePost * 0.72);
+          lobCol += vec3(0.15, 0.95, 0.42) * ledDot * 0.85;
+        }
+
+        // Soft interior depth occlusion & Fresnel glass sky-mirror blend (see sky at steep angles, warm lobby straight on!)
+        float depthFade = mix(1.0, 0.68, smoothstep(-0.6, 1.35, hit.z));
+        vec3 Vdir = normalize(cameraPosition - vLobWPos);
+        float fresnel = pow(1.0 - max(dot(N, Vdir), 0.0), 3.0);
+        float interiorLum = mix(0.74, 1.38, uNight);
+        vec3 warmInterior = lobCol * depthFade * interiorLum * mix(vec3(0.95, 0.93, 0.88), vec3(1.08, 0.92, 0.72), uNight);
+        vec3 glassMix = mix(warmInterior, diffuseColor.rgb * 0.42, clamp(0.18 + fresnel * 0.68, 0.16, 0.84));
+        vec3 frameCol = vec3(0.10, 0.13, 0.17);
+        diffuseColor.rgb = mix(frameCol, glassMix, paneMask);`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        roughnessFactor = mix(0.38, 0.045, paneMask);`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        totalEmissiveRadiance += warmInterior * paneMask * mix(0.26, 0.82, uNight);`,
+      );
+  };
+  return mat;
+}
+
+/**
  * Loads ALL real CC0 photographic PBR texture suites (Poly Haven) + builds
  * photo-composited road markings, architectural facades, and crisp typography plaques.
  */
@@ -353,6 +536,45 @@ export async function createTextureLibrary(renderer) {
     }
   }, true, maxAniso);
   lib.whiteGateStone.wrapS = lib.whiteGateStone.wrapT = THREE.RepeatWrapping;
+
+  // Aligned 1024x1024 dressed-stone panel joint normal map (beveled ashlar seams + subtle granite micro-relief & rainwater grooves!)
+  lib.whiteGateStoneNorm = makeCanvas(1024, 1024, (ctx, w, h) => {
+    ctx.fillStyle = 'rgb(128, 128, 255)';
+    ctx.fillRect(0, 0, w, h);
+    const cell = 128;
+    let s = 44129;
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    // Subtle granite grain & per-panel normal tilt so adjacent stone panels catch sunlight slightly differently!
+    for (let y = 0; y < h; y += cell) {
+      for (let x = 0; x < w; x += cell) {
+        const nx = Math.round(128 + (rnd() - 0.5) * 14);
+        const ny = Math.round(128 + (rnd() - 0.5) * 14);
+        ctx.fillStyle = `rgb(${nx}, ${ny}, 252)`;
+        ctx.fillRect(x + 4, y + 4, cell - 8, cell - 8);
+        // Subtle vertical rainwater micro-streaks below horizontal expansion joints
+        for (let k = 0; k < 5; k++) {
+          const rx = x + 10 + rnd() * (cell - 20);
+          const rLen = 14 + rnd() * 34;
+          ctx.fillStyle = 'rgba(136, 124, 248, 0.35)';
+          ctx.fillRect(rx, y + 4, 2, rLen);
+        }
+      }
+    }
+    // Crisp recessed V-groove panel bevel normals along every 128px horizontal & vertical stone seam!
+    for (let i = 0; i < w; i += cell) {
+      // Left bevel of vertical groove (-X) & right bevel (+X)
+      ctx.fillStyle = 'rgb(64, 128, 235)';
+      ctx.fillRect(i, 0, 3, h);
+      ctx.fillStyle = 'rgb(192, 128, 235)';
+      ctx.fillRect(Math.min(w - 3, i + 3), 0, 3, h);
+      // Top bevel of horizontal groove (-Y) & bottom bevel (+Y)
+      ctx.fillStyle = 'rgb(128, 64, 235)';
+      ctx.fillRect(0, i, w, 3);
+      ctx.fillStyle = 'rgb(128, 192, 235)';
+      ctx.fillRect(0, Math.min(h - 3, i + 3), w, 3);
+    }
+  }, false, maxAniso);
+  lib.whiteGateStoneNorm.wrapS = lib.whiteGateStoneNorm.wrapT = THREE.RepeatWrapping;
 
   // Feathery alpha-cutout Canary Island Date Palm frond texture (matching lush palms behind NCU Main Gate in ref/wiki_0.jpg!)
   lib.palmFrond = makeCanvas(256, 512, (ctx, w, h) => {

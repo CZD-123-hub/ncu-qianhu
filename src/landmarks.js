@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { clonePbrSet, makeParallaxGlassMaterial, makeSignTexture } from './textures.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
 import { applyGroundMacroShader, applyArchitectureWeatheringShader, applyArchitecturalGIShader, getSoftContactAoTexture } from './photoRealShader.js';
 import { createWaterReflector } from './water.js';
 import { makeCypressSprayTexture } from './foliage.js';
@@ -56,24 +57,24 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   };
 
   const makeWhiteGateMat = (rx = 1, ry = 1) => {
-    // Authentic pure cool-white dressed large-panel cladding matching real NCU Qianhu Gate photo (ref/wiki_0.jpg!)
+    // Authentic pure cool-white dressed large-panel cladding with aligned ashlar expansion-joint normals & rainwater weathering (ref/wiki_0.jpg!)
     const src = {
       map: textures.whiteGateStone,
-      normalMap: textures.archStone.normalMap,
+      normalMap: textures.whiteGateStoneNorm || textures.archStone.normalMap,
       roughnessMap: textures.archStone.roughnessMap,
     };
     const t = clonePbrSet(src, rx, ry);
     const mat = new THREE.MeshStandardMaterial({
       map: t.map,
       normalMap: t.normalMap,
-      normalScale: new THREE.Vector2(0.42, 0.42),
+      normalScale: new THREE.Vector2(0.72, 0.72),
       roughnessMap: t.roughnessMap,
       color: '#ffffff',
       roughness: 0.64,
       metalness: 0.03,
       envMapIntensity: 1.15,
     });
-    return applyArchitectureWeatheringShader(mat, { baseY: 2.5, aoHeight: 1.8, aoDarken: 0.14, weatherStrength: 0.06 });
+    return applyArchitectureWeatheringShader(mat, { baseY: 2.5, aoHeight: 2.2, aoDarken: 0.22, weatherStrength: 0.11 });
   };
 
   const makeRealFacadeMat = (key, rx = 1, ry = 1, tint = '#ffffff') => {
@@ -132,39 +133,58 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   });
   env.registerLampMaterial(entryGlow);
 
-  // Realistic recessed dark-anodized architectural automatic sliding glass entrance vestibule (ZERO flat baby-blue boxes!)
-  function addEntryPortal(parent, x, y, z, rotY = 0) {
+  const lobbyMatCache = new Map();
+  const getLobbyParallaxMat = (variant = 'library', bays = 2) => {
+    const key = `${variant}_${bays}`;
+    if (!lobbyMatCache.has(key)) {
+      lobbyMatCache.set(key, makeLobbyParallaxGlassMaterial(env, { variant, baysX: bays }));
+    }
+    return lobbyMatCache.get(key);
+  };
+  const welcomeMatMeshMat = new THREE.MeshStandardMaterial({ color: '#242930', roughness: 0.96, metalness: 0.02 });
+
+  // Realistic recessed dark-anodized architectural automatic sliding glass vestibule with 3D illuminated lobby parallax (v19)!
+  function addEntryPortal(parent, x, y, z, rotY = 0, { variant = 'library', width = 4.8, height = 3.55, bays = 2 } = {}) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = rotY;
-    // Honed granite threshold step + recessed dark vestibule shadow cavity
-    const step = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.16, 2.2), darkGranite);
+    const hw = width * 0.5;
+    // Honed granite threshold step + ribbed dark entrance welcome mat + recessed dark vestibule cavity
+    const step = new THREE.Mesh(new THREE.BoxGeometry(width + 1.4, 0.16, 2.2), darkGranite);
     step.position.set(0, 0.08, 0.45); step.receiveShadow = true;
-    const recessBack = new THREE.Mesh(new THREE.BoxGeometry(4.8, 3.6, 0.35), portalRecessMat);
-    recessBack.position.set(0, 1.9, -0.35);
-    // Deep dark sky-mirroring architectural tinted glass sliding doors + flanking sidelites
-    const glassDoor = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.45, 0.08), curtainGlass);
-    glassDoor.position.set(0, 1.85, -0.02);
-    // Crisp dark-bronze anodized aluminum perimeter jambs, transom, central mullions & brushed-steel push handles
-    const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.85, 0.65), portalFrameMat);
-    jambL.position.set(-2.45, 1.98, -0.05); jambL.castShadow = true;
-    const jambR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.85, 0.65), portalFrameMat);
-    jambR.position.set(2.45, 1.98, -0.05); jambR.castShadow = true;
-    const transom = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 0.22), portalFrameMat);
-    transom.position.set(0, 2.85, 0.04);
-    const midBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.45, 0.14), portalFrameMat);
-    midBar.position.set(0, 1.85, 0.04);
+    const matPad = new THREE.Mesh(new THREE.BoxGeometry(Math.min(width - 0.6, 4.4), 0.025, 1.35), welcomeMatMeshMat);
+    matPad.position.set(0, 0.17, 0.62); matPad.receiveShadow = true;
+    const recessBack = new THREE.Mesh(new THREE.BoxGeometry(width, height + 0.15, 0.35), portalRecessMat);
+    recessBack.position.set(0, height * 0.5 + 0.15, -0.35);
+    // 3D Parallax illuminated lobby glass (shows warm ceiling LEDs, reception desk, turnstiles & interior depth behind reflective glass!)
+    const glassDoor = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.16, height - 0.1), getLobbyParallaxMat(variant, bays));
+    glassDoor.position.set(0, height * 0.5 + 0.12, 0.02);
+    // Crisp dark-bronze anodized aluminum perimeter jambs, transom, vertical mullions, infrared sensor & brushed-steel push handles
+    const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.24, height + 0.35, 0.68), portalFrameMat);
+    jambL.position.set(-hw - 0.05, height * 0.5 + 0.22, -0.05); jambL.castShadow = true;
+    const jambR = new THREE.Mesh(new THREE.BoxGeometry(0.24, height + 0.35, 0.68), portalFrameMat);
+    jambR.position.set(hw + 0.05, height * 0.5 + 0.22, -0.05); jambR.castShadow = true;
+    const transom = new THREE.Mesh(new THREE.BoxGeometry(width + 0.12, 0.14, 0.24), portalFrameMat);
+    transom.position.set(0, height * 0.78 + 0.12, 0.05);
+    const sensorBox = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.09, 0.14), portalRecessMat);
+    sensorBox.position.set(0, height * 0.78 + 0.24, 0.14);
+    for (let m = 1; m < bays; m++) {
+      const mx = -hw + (m / bays) * width;
+      const mull = new THREE.Mesh(new THREE.BoxGeometry(0.08, height - 0.08, 0.14), portalFrameMat);
+      mull.position.set(mx, height * 0.5 + 0.12, 0.05);
+      g.add(mull);
+    }
     for (const hx of [-0.22, 0.22]) {
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 8), brushedSteel);
-      handle.position.set(hx, 1.38, 0.10);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.88, 8), brushedSteel);
+      handle.position.set(hx, 1.38, 0.11);
       g.add(handle);
     }
     // Overhanging dark-bronze architectural entrance canopy + warm recessed ceiling cove strip
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.9, 0.24, 1.85), portalFrameMat);
-    canopy.position.set(0, 3.92, 0.55); canopy.castShadow = true;
-    const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.05, 0.16), entryGlow);
-    lightStrip.position.set(0, 3.78, 0.55);
-    g.add(step, recessBack, glassDoor, jambL, jambR, transom, midBar, canopy, lightStrip);
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(width + 1.15, 0.24, 1.95), portalFrameMat);
+    canopy.position.set(0, height + 0.40, 0.58); canopy.castShadow = true;
+    const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(width - 0.25, 0.05, 0.18), entryGlow);
+    lightStrip.position.set(0, height + 0.26, 0.58);
+    g.add(step, matPad, recessBack, glassDoor, jambL, jambR, transom, sensorBox, canopy, lightStrip);
     parent.add(g);
   }
 
@@ -277,9 +297,29 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const totalH = 15.85;
     const clearH = 10.45;
 
-    // Subtle low-profile automated campus boom-gate arms (preserving clean monolithic open-air Main Gate arches from ref/wiki_0.jpg!)
-    const gateBoxMat = new THREE.MeshStandardMaterial({ color: '#c83228', roughness: 0.38, metalness: 0.35 });
-    const armPoleMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35, metalness: 0.25 });
+    // Realistic NCU automated vehicle boom-gate checkpoints, LPR scanner columns, speed bumps & glazed guard kiosk (v19)!
+    const gateBoxMat = new THREE.MeshStandardMaterial({ color: '#b82a24', roughness: 0.36, metalness: 0.38 });
+    const lprBlueMat = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.34, metalness: 0.42 });
+    const boomStripeC = document.createElement('canvas');
+    boomStripeC.width = 256; boomStripeC.height = 32;
+    const bsCtx = boomStripeC.getContext('2d');
+    for (let k = 0; k < 16; k++) {
+      bsCtx.fillStyle = k % 2 === 0 ? '#dc2626' : '#f8fafc';
+      bsCtx.fillRect(k * 16, 0, 16, 32);
+    }
+    const boomStripeTex = new THREE.CanvasTexture(boomStripeC);
+    boomStripeTex.colorSpace = THREE.SRGBColorSpace;
+    const armPoleMat = new THREE.MeshStandardMaterial({ map: boomStripeTex, roughness: 0.36, metalness: 0.22 });
+    const gateBumpC = document.createElement('canvas');
+    gateBumpC.width = 256; gateBumpC.height = 32;
+    const gbCtx = gateBumpC.getContext('2d');
+    for (let k = 0; k < 16; k++) {
+      gbCtx.fillStyle = k % 2 === 0 ? '#eab308' : '#1f2937';
+      gbCtx.fillRect(k * 16, 0, 16, 32);
+    }
+    const gateBumpTex = new THREE.CanvasTexture(gateBumpC);
+    gateBumpTex.colorSpace = THREE.SRGBColorSpace;
+    const gateBumpMat = new THREE.MeshStandardMaterial({ map: gateBumpTex, roughness: 0.72 });
 
     for (const side of [-1, 1]) {
       const px = side * (openHalfW + mainPierW / 2);
@@ -296,7 +336,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
 
       // Clean low honed granite plinth base + soft floor-contact AO shadow collar
-      const plinth = new THREE.Mesh(new THREE.BoxGeometry(mainPierW + 0.38, 0.52, mainPierD + 0.38), copingMat);
+      const plinth = new THREE.Mesh(createBeveledBoxGeometry(mainPierW + 0.38, 0.52, mainPierD + 0.38, 0.05, { uTile: 3.0, vTile: 2.0 }), copingMat);
       plinth.position.set(px, 0.40, -R); plinth.castShadow = true; plinth.receiveShadow = true;
       gateModel.add(plinth);
       addPierContactShadow(gateModel, px, -R, mainPierW + 3.6, mainPierD + 3.4);
@@ -311,16 +351,47 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       notch.position.set(px + side * 0.45, clearH + 2.02, -R + mainPierD / 2 - 0.04);
       gateModel.add(notch);
 
-      // Sleek low-profile automatic campus vehicle boom-gate barrier tucked neatly inside the inner lane edge
-      const gateBox = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.96, 0.38), gateBoxMat);
-      gateBox.position.set(side * (openHalfW - 0.75), 0.64, -R - 2.0); gateBox.castShadow = true;
-      const armPole = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.08, 0.05), armPoleMat);
-      armPole.position.set(side * (openHalfW - 2.15), 1.76, -R - 2.0);
-      armPole.rotation.z = side * 0.56;
-      gateModel.add(gateBox, armPole);
+      // Sleek low-profile automatic campus vehicle boom-gate barrier + LPR camera column + yellow-black rubber speed bump
+      const gateBox = new THREE.Mesh(createBeveledBoxGeometry(0.42, 1.04, 0.42, 0.03), gateBoxMat);
+      gateBox.position.set(side * (openHalfW - 0.78), 0.67, -R - 2.0); gateBox.castShadow = true;
+      const gateBoxCap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.46), portalFrameMat);
+      gateBoxCap.position.set(side * (openHalfW - 0.78), 1.22, -R - 2.0);
+      const armPole = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.09, 0.06), armPoleMat);
+      armPole.position.set(side * (openHalfW - 2.22), 1.82, -R - 2.0);
+      armPole.rotation.z = side * 0.54;
+      const lprStand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.48, 0.22), lprBlueMat);
+      lprStand.position.set(side * (openHalfW - 0.78), 0.89, -R - 0.65); lprStand.castShadow = true;
+      const lprHead = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.28), portalFrameMat);
+      lprHead.position.set(side * (openHalfW - 0.78), 1.68, -R - 0.65);
+      const laneBump = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.06, 0.38), gateBumpMat);
+      laneBump.position.set(side * (openHalfW - 3.3), 0.18, -R - 3.15); laneBump.receiveShadow = true;
+      gateModel.add(gateBox, gateBoxCap, armPole, lprStand, lprHead, laneBump);
 
       const wp = new THREE.Vector3(px, totalH / 2, -R).applyAxisAngle(new THREE.Vector3(0, 1, 0), facing);
       physics.addBox(lm.x + wp.x, gy + totalH / 2, lm.z + wp.z, mainPierW / 2, totalH / 2, mainPierD / 2, facing, 'exterior');
+    }
+
+    // Modern glazed campus security guard kiosk ("保卫处值班室") tucked neatly beside the inner right gate pier (clear of central vista!)
+    {
+      const kx = openHalfW + mainPierW + 2.8;
+      const kz = -R - 5.2;
+      const kPlinth = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 2.5), darkGranite);
+      kPlinth.position.set(kx, 0.26, kz); kPlinth.receiveShadow = true;
+      const kLower = new THREE.Mesh(createBeveledBoxGeometry(3.1, 1.02, 2.2, 0.04), whitePierMat);
+      kLower.position.set(kx, 0.86, kz); kLower.castShadow = true; kLower.receiveShadow = true;
+      const kGlass = new THREE.Mesh(new THREE.BoxGeometry(2.96, 1.42, 2.06), getLobbyParallaxMat('dorm', 2));
+      kGlass.position.set(kx, 2.02, kz);
+      const kRoof = new THREE.Mesh(createBeveledBoxGeometry(3.85, 0.24, 2.95, 0.04), portalFrameMat);
+      kRoof.position.set(kx, 2.86, kz); kRoof.castShadow = true;
+      const kTrim = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.10, 3.02), whiteStone);
+      kTrim.position.set(kx, 3.01, kz);
+      const kSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.3, 0.34),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture('保卫处 · 一号门执勤岗亭', { bg: '#1e3a8a', fg: '#ffffff', border: '#93c5fd', w: 512, h: 72, fontSize: 32, shadow: false }) }),
+      );
+      kSign.position.set(kx, 2.88, kz + 1.49);
+      gateModel.add(kPlinth, kLower, kGlass, kRoof, kTrim, kSign);
+      addLocalBoxCollider(lm, gy, facing, kx, 1.5, kz, 3.3, 3.0, 2.4);
     }
 
     // Continuous smooth upper white stone beam + overhanging honed coping cornice casting crisp shadow line!
@@ -805,10 +876,26 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const stepW = 28 - st * 1.4;
       const stepD = 6.2 - st * 1.2;
       const stepZ = 1.8 - st * 0.5;
-      const step = new THREE.Mesh(new THREE.BoxGeometry(stepW, 0.24, stepD), darkGranite);
+      const step = new THREE.Mesh(createBeveledBoxGeometry(stepW, 0.24, stepD, 0.03, { uTile: 8.0, vTile: 2.0 }), darkGranite);
       step.position.set(0, 0.34 + st * 0.22, stepZ); step.receiveShadow = true; step.castShadow = true;
       g.add(step);
       addLocalDeck(lm, gy, 0, 0, stepZ, stepW, stepD, 0.46 + st * 0.22);
+    }
+    // Carved granite historical motto inscription lectern flanking the left dais edge
+    {
+      const lecBase = new THREE.Mesh(createBeveledBoxGeometry(1.05, 0.92, 0.68, 0.04), darkGranite);
+      lecBase.position.set(-12.2, 0.68, 5.2); lecBase.castShadow = true; lecBase.receiveShadow = true;
+      const lecFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.92, 0.54),
+        new THREE.MeshStandardMaterial({
+          map: makeSignTexture('校训释义', { bg: '#261e18', fg: '#f6d16a', border: '#c99b2e', w: 420, h: 240, fontSize: 44, sub: '格物致新 · 厚德泽人 (1921)', shadow: false }),
+          metalness: 0.45, roughness: 0.35,
+        }),
+      );
+      lecFace.position.set(-12.2, 1.18, 5.24);
+      lecFace.rotation.x = -0.58;
+      g.add(lecBase, lecFace);
+      addLocalBoxCollider(lm, gy, 0, -12.2, 0.68, 5.2, 1.15, 1.35, 0.78);
     }
 
     // Sweeping gently curved warm terracotta-sandstone motto wall (built cleanly from 9 faceted arc segments!)
@@ -1004,8 +1091,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const pureWhiteLib = applyArchitecturalGIShader(
       new THREE.MeshStandardMaterial({
         map: textures.whiteGateStone,
-        normalMap: textures.archStone.normalMap,
-        normalScale: new THREE.Vector2(0.42, 0.42),
+        normalMap: textures.whiteGateStoneNorm || textures.archStone.normalMap,
+        normalScale: new THREE.Vector2(0.58, 0.58),
         color: '#ffffff',
         roughness: 0.60,
         metalness: 0.03,
@@ -1197,8 +1284,72 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     );
     sign.position.set(0, 15.6, 15.4);
     libFallback.add(sign);
-    addEntryPortal(libFallback, 0, 1.5, 15.2, 0);
-    addLocalDeck(lm, gy, Math.PI / 2, 0, 15.65, 6.2, 2.2, 1.66);
+    // Grand 4-bay 3D illuminated parallax Library vestibule (shows warm ceiling LEDs, reception desk, turnstiles & bookshelves!)
+    addEntryPortal(libFallback, 0, 1.5, 15.2, 0, { variant: 'library', width: 11.4, height: 4.1, bays: 4 });
+    addLocalDeck(lm, gy, Math.PI / 2, 0, 15.65, 12.6, 2.2, 1.66);
+
+    // Brushed stainless-steel stair handrails flanking & dividing the 5 monumental Library entrance steps!
+    for (const rx of [-12.5, 0, 12.5]) {
+      const railCurve = new THREE.LineCurve3(new THREE.Vector3(rx, 2.32, 17.6), new THREE.Vector3(rx, 1.16, 24.1));
+      const railBar = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 4, 0.042, 8, false), brushedSteel);
+      railBar.castShadow = true;
+      libFallback.add(railBar);
+      for (const [pz, py] of [[17.8, 1.48], [20.9, 0.92], [23.9, 0.36]]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.92, 8), brushedSteel);
+        post.position.set(rx, py + 0.44, pz);
+        libFallback.add(post);
+      }
+    }
+
+    // Library Hours Info Kiosk ("开馆时间 07:30-22:30") & twin ceremonial campus flagpoles flanking Century Plaza reflecting pool
+    {
+      const kPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.9, 0.14), portalFrameMat);
+      kPost.position.set(-14.2, 1.2, 26.8); kPost.castShadow = true;
+      const kBoard = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.98, 0.10), portalFrameMat);
+      kBoard.position.set(-14.2, 1.85, 26.8); kBoard.castShadow = true;
+      const kFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.26, 0.86),
+        new THREE.MeshStandardMaterial({
+          map: makeSignTexture('前湖图书馆 · 入馆须知', { bg: '#0f172a', fg: '#fde68a', border: '#c99b2e', w: 512, h: 340, fontSize: 42, sub: '开放时间 07:30 – 22:30 · 请刷校园卡入馆', shadow: false }),
+          roughness: 0.32,
+        }),
+      );
+      kFace.position.set(-14.2, 1.85, 26.86);
+      libFallback.add(kPost, kBoard, kFace);
+      addLocalBoxCollider(lm, gy, Math.PI / 2, -14.2, 1.2, 26.8, 1.45, 2.2, 0.35);
+
+      const libFlagTex = makeSignTexture('南 昌 大 学', { bg: '#1a3a6c', fg: '#fde68a', border: '#e0b74f', w: 512, h: 320, fontSize: 66, sub: 'NANCHANG UNIVERSITY', shadow: false });
+      const libFlagMat = new THREE.MeshStandardMaterial({ map: libFlagTex, roughness: 0.55, side: THREE.DoubleSide });
+      for (const fx of [-17.6, 17.6]) {
+        const fBase = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.72, 0.52, 12), paleGranite);
+        fBase.position.set(fx, 0.50, 52.0); fBase.castShadow = true; fBase.receiveShadow = true;
+        const fPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.095, 11.2, 10), brushedSteel);
+        fPole.position.set(fx, 6.1, 52.0); fPole.castShadow = true;
+        const fTip = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), brushedGold);
+        fTip.position.set(fx, 11.78, 52.0);
+        const fBanner = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.4), libFlagMat);
+        fBanner.position.set(fx + (fx > 0 ? -1.1 : 1.1), 10.6, 52.0);
+        g.add(fBase, fPole, fTip, fBanner);
+        addLocalBoxCollider(lm, gy, Math.PI / 2, fx, 1.0, 52.0, 1.35, 2.0, 1.35);
+      }
+
+      // Painted bicycle parking bays + stainless U-racks along outer Library plaza edges (ready for parked campus bikes!)
+      const bayLineMat = new THREE.MeshBasicMaterial({ color: '#e2e8f0', transparent: true, opacity: 0.72 });
+      for (const bx of [-21.0, 21.0]) {
+        const bayOutline = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 13.5), bayLineMat);
+        bayOutline.rotation.x = -Math.PI / 2;
+        bayOutline.position.set(bx, 0.275, 34.5);
+        const bayInner = new THREE.Mesh(new THREE.PlaneGeometry(2.96, 13.26), libPlazaMat);
+        bayInner.rotation.x = -Math.PI / 2;
+        bayInner.position.set(bx, 0.278, 34.5);
+        g.add(bayOutline, bayInner);
+        for (let rz = 29.0; rz <= 40.0; rz += 2.2) {
+          const rackBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.65, 1.15), brushedSteel);
+          rackBar.position.set(bx + Math.sign(bx) * 1.1, 0.58, rz);
+          g.add(rackBar);
+        }
+      }
+    }
 
     modelManager?.registerSlot('library', {
       anchor: g,
@@ -1366,8 +1517,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const eyeWhite = applyArchitecturalGIShader(
       new THREE.MeshStandardMaterial({
         map: textures.whiteGateStone,
-        normalMap: textures.archStone.normalMap,
-        normalScale: new THREE.Vector2(0.42, 0.42),
+        normalMap: textures.whiteGateStoneNorm || textures.archStone.normalMap,
+        normalScale: new THREE.Vector2(0.58, 0.58),
         color: '#ffffff',
         roughness: 0.60,
         metalness: 0.03,
@@ -1375,8 +1526,28 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }),
       { baseY: 2.2, aoHeight: 2.6, aoDarken: 0.22, underDarken: 0.44, fresnelBoost: 0.07 },
     );
-    const orangeWall = makeStoneMat(textures.archStone, 4, 3, '#cf5b30', 0.72, 0.82);
+    // Photo-calibrated weathered terracotta-ochre cladding (de-saturated from toy orange + crisp vertical/horizontal panel seams!)
+    const orangeSrc = clonePbrSet({
+      map: textures.whiteGateStone,
+      normalMap: textures.whiteGateStoneNorm || textures.archStone.normalMap,
+      roughnessMap: textures.archStone.roughnessMap,
+    }, 3.5, 2.8);
+    const orangeWall = applyArchitectureWeatheringShader(
+      new THREE.MeshStandardMaterial({
+        map: orangeSrc.map,
+        normalMap: orangeSrc.normalMap,
+        normalScale: new THREE.Vector2(0.75, 0.75),
+        roughnessMap: orangeSrc.roughnessMap,
+        color: '#b65838',
+        roughness: 0.74,
+        metalness: 0.04,
+        envMapIntensity: 0.85,
+      }),
+      { baseY: 2.2, aoHeight: 2.6, aoDarken: 0.24, weatherStrength: 0.12 },
+    );
     const eyeGlass = makeRealFacadeMat('glass_curtain', 2.4, 1.1, '#bdd9f2');
+    const eyeLouverMat = new THREE.MeshStandardMaterial({ color: '#3b332d', metalness: 0.62, roughness: 0.36 });
+    const eyeRailGlass = new THREE.MeshStandardMaterial({ color: '#b8d8ee', transparent: true, opacity: 0.34, roughness: 0.08, metalness: 0.25 });
 
     // Waterfront reflecting pools flanking the central granite entry bridge (echoing the iconic lakeside mirror in ref/ncu_wisdom_eye.jpg!)
     for (const sx of [-18.5, 18.5]) {
@@ -1390,46 +1561,67 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addLocalBoxCollider(lm, gy, 0, sx, 0.75, 9.5, 26.5, 1.2, 7.6);
     }
 
-    // 1. Tall 6-story warm burnt-orange rear teaching tower (matching the iconic orange tower rising behind in ref/ncu_wisdom_eye.jpg!)
-    const rearOrange = new THREE.Mesh(new THREE.BoxGeometry(36, 22.0, 16), orangeWall);
+    // 1. Tall 6-story photo-calibrated weathered terracotta rear teaching tower with bevels & sun-shading louvers!
+    const rearOrange = new THREE.Mesh(createBeveledBoxGeometry(36, 22.0, 16, 0.09, { uTile: 8.0, vTile: 6.0 }), orangeWall);
     rearOrange.position.set(16, 11.2, -25); rearOrange.castShadow = true; rearOrange.receiveShadow = true;
     const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(31, 17.5, 16.5), eyeGlass);
     rearGlass.position.set(16, 11.4, -25);
     for (let fl = 1; fl <= 5; fl++) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(37.0, 0.45, 17.0), eyeWhite);
+      const band = new THREE.Mesh(createBeveledBoxGeometry(37.0, 0.48, 17.0, 0.04), eyeWhite);
       band.position.set(16, 0.26 + fl * 3.8, -25);
-      eyeFallback.add(band);
+      const sunShade = new THREE.Mesh(new THREE.BoxGeometry(31.8, 0.09, 0.85), eyeLouverMat);
+      sunShade.position.set(16, 0.26 + fl * 3.8 - 0.58, -16.4); sunShade.castShadow = true;
+      eyeFallback.add(band, sunShade);
+    }
+    for (let vx = 2; vx <= 30; vx += 7) {
+      const vSeam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 21.8, 0.22), eyeLouverMat);
+      vSeam.position.set(vx, 11.2, -16.85);
+      eyeFallback.add(vSeam);
     }
     eyeFallback.add(rearOrange, rearGlass);
 
-    // 2. Left & Center Pure Snow-White 4-Story Interlocking Modernist Open-Frame Colonnade Pavilions (recessed glass behind crisp white frames!)
+    // 2. Left & Center Pure Snow-White 4-Story Interlocking Modernist Open-Frame Colonnade Pavilions (glass balustrades + plinth shoes!)
     const whiteWing = new THREE.Mesh(new THREE.BoxGeometry(36, 15.2, 16), eyeGlass);
     whiteWing.position.set(-16, 7.9, -12); whiteWing.castShadow = true; whiteWing.receiveShadow = true;
     const whiteRoof = new THREE.Mesh(createBeveledBoxGeometry(39, 1.05, 19.2, 0.07, { uTile: 10.0, vTile: 4.0 }), eyeWhite);
     whiteRoof.position.set(-16, 15.9, -12); whiteRoof.castShadow = true; whiteRoof.receiveShadow = true;
     eyeFallback.add(whiteWing, whiteRoof);
     for (let fl = 1; fl <= 3; fl++) {
+      const fy = 0.26 + fl * 3.85;
       const slab = new THREE.Mesh(createBeveledBoxGeometry(38.6, 0.65, 18.8, 0.05, { uTile: 10.0, vTile: 4.0 }), eyeWhite);
-      slab.position.set(-16, 0.26 + fl * 3.85, -12); slab.castShadow = true; slab.receiveShadow = true;
-      eyeFallback.add(slab);
+      slab.position.set(-16, fy, -12); slab.castShadow = true; slab.receiveShadow = true;
+      // Sleek architectural glass balcony balustrade & dark aluminum handrail along each open gallery floor!
+      const balGlass = new THREE.Mesh(new THREE.BoxGeometry(35.4, 0.92, 0.06), eyeRailGlass);
+      balGlass.position.set(-16, fy + 0.80, -3.15);
+      const balRail = new THREE.Mesh(new THREE.BoxGeometry(35.6, 0.07, 0.10), portalFrameMat);
+      balRail.position.set(-16, fy + 1.28, -3.15);
+      eyeFallback.add(slab, balGlass, balRail);
     }
     for (let px = -34; px <= 2; px += 9.0) {
       const colF = new THREE.Mesh(createBeveledBoxGeometry(0.95, 15.6, 1.15, 0.05, { uTile: 3.0, vTile: 5.0 }), eyeWhite);
       colF.position.set(px, 8.0, -3.2); colF.castShadow = true; colF.receiveShadow = true;
-      eyeFallback.add(colF);
+      const colShoe = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.42, 1.32), portalFrameMat);
+      colShoe.position.set(px, 0.47, -3.2);
+      eyeFallback.add(colF, colShoe);
     }
 
-    // 3. Right Interlocking Burnt-Orange Framed Modernist Pavilion Wing
+    // 3. Right Interlocking Terracotta-Framed Modernist Pavilion Wing with exterior vertical sunshade fins!
     const rightGlass = new THREE.Mesh(new THREE.BoxGeometry(24, 12.6, 14), eyeGlass);
     rightGlass.position.set(18, 6.6, -9); rightGlass.castShadow = true;
-    const rightTop = new THREE.Mesh(new THREE.BoxGeometry(26.6, 1.25, 16.4), orangeWall);
+    const rightTop = new THREE.Mesh(createBeveledBoxGeometry(26.6, 1.25, 16.4, 0.07, { uTile: 8.0, vTile: 4.0 }), orangeWall);
     rightTop.position.set(18, 13.4, -9); rightTop.castShadow = true; rightTop.receiveShadow = true;
-    const rightSlab = new THREE.Mesh(new THREE.BoxGeometry(26.4, 0.68, 16.2), orangeWall);
+    const rightSlab = new THREE.Mesh(createBeveledBoxGeometry(26.4, 0.68, 16.2, 0.05, { uTile: 8.0, vTile: 4.0 }), orangeWall);
     rightSlab.position.set(18, 7.2, -9); rightSlab.castShadow = true;
-    const rightPierL = new THREE.Mesh(new THREE.BoxGeometry(1.8, 13.8, 16.0), orangeWall);
+    const rightPierL = new THREE.Mesh(createBeveledBoxGeometry(1.8, 13.8, 16.0, 0.06, { uTile: 4.0, vTile: 6.0 }), orangeWall);
     rightPierL.position.set(5.8, 7.1, -9); rightPierL.castShadow = true;
     const rightPierR = rightPierL.clone(); rightPierR.position.x = 30.2;
     eyeFallback.add(rightGlass, rightTop, rightSlab, rightPierL, rightPierR);
+    // Vertical architectural sun-shading louver blades framing right pavilion windows
+    for (let lx = 8.4; lx <= 27.6; lx += 2.4) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 11.8, 0.68), eyeLouverMat);
+      blade.position.set(lx, 6.8, -1.55); blade.castShadow = true;
+      eyeFallback.add(blade);
+    }
 
     // 4. TRUE 3D HOLLOW OPEN Burnt-Orange Architectural Stair Frames with Real Zigzag White Concrete Flights & Landings!
     for (const [sx, sz] of [[-29.5, -1.8], [26.0, -0.6]]) {
@@ -1478,8 +1670,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     );
     sign.position.set(0, 5.18, 2.04);
     eyeFallback.add(atriumGlass, porticoBeam, porticoTrim, sign);
-    addEntryPortal(eyeFallback, 0, 0.26, -3.2, 0);
-    addLocalDeck(lm, gy, 0, 0, -2.75, 6.2, 2.2, 0.42);
+    addEntryPortal(eyeFallback, 0, 0.26, -3.2, 0, { variant: 'teaching', width: 7.4, height: 3.7, bays: 3 });
+    addLocalDeck(lm, gy, 0, 0, -2.75, 8.6, 2.2, 0.42);
     // Split facade colliders so player can walk under the portico up to the glass door without clipping wings/columns/stairs!
     addLocalBoxCollider(lm, gy, 0, -18.5, 7, -12, 31, 14, 18);
     addLocalBoxCollider(lm, gy, 0, 18.5, 7, -10.5, 25, 14, 17);
@@ -1732,6 +1924,174 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     g.add(bridge);
 
+    // Phase 3 (v19): Natural stacked lakeshore stone revetments, swaying aquatic reeds/cattails & floating lotus pads along Runxi Lake!
+    {
+      const waterLocalY = 0.04 - gy;
+      // 1. Stacked weathered granite shoreline revetment boulders softening water-land edges around bridge abutments & pavilion bank
+      const revSpots = [
+        [-45.5, -3.6, 1.35], [-46.2, -5.8, 1.15], [-44.0, -7.8, 1.45], [-41.8, -9.6, 1.20],
+        [-45.5, 3.6, 1.40], [-46.0, 5.9, 1.25], [-43.2, 8.2, 1.35], [-40.4, 10.2, 1.15],
+        [-13.2, -4.4, 1.15], [-11.8, -6.8, 1.30], [-13.4, 4.4, 1.20], [-11.4, 7.0, 1.35],
+        [12.8, -5.2, 1.45], [13.5, -2.0, 1.20], [13.2, 2.2, 1.35], [12.5, 5.8, 1.40],
+        [9.8, 8.5, 1.25], [4.5, 9.8, 1.30], [-1.5, 9.6, 1.20], [-6.8, 9.0, 1.15],
+        [9.5, -8.6, 1.30], [3.5, -9.8, 1.25], [-3.0, -9.5, 1.15], [-8.0, -8.8, 1.20],
+      ];
+      if (propLib?.has('lake_rock')) {
+        const rockItems = revSpots.map(([rx, rz, sc], idx) => ({
+          x: lm.x + rx,
+          y: Math.max(-0.22, terrain.getHeight(lm.x + rx, lm.z + rz) - 0.25),
+          z: lm.z + rz,
+          rotY: idx * 1.47,
+          scale: sc * 0.92,
+          scaleY: 0.56 + (idx % 3) * 0.14,
+        }));
+        root.add(propLib.createInstanced('lake_rock', rockItems, { castShadow: false, receiveShadow: true, chunkSize: 160, maxDist: 260 }));
+      } else {
+        const ripGeo = new THREE.DodecahedronGeometry(0.9, 1);
+        const ripInst = new THREE.InstancedMesh(ripGeo, darkGranite, revSpots.length);
+        const rd = new THREE.Object3D();
+        revSpots.forEach(([rx, rz, sc], idx) => {
+          rd.position.set(rx, waterLocalY + 0.12, rz);
+          rd.rotation.set(idx * 0.4, idx * 1.2, 0);
+          rd.scale.set(sc * 1.2, sc * 0.55, sc);
+          rd.updateMatrix();
+          ripInst.setMatrixAt(idx, rd.matrix);
+        });
+        ripInst.instanceMatrix.needsUpdate = true;
+        ripInst.receiveShadow = true;
+        g.add(ripInst);
+      }
+
+      // 2. Swaying aquatic lakeside reeds & cattails (芦苇与香蒲 — 1 single InstancedMesh DC!)
+      const stalkParts = [];
+      for (let b = 0; b < 5; b++) {
+        const ang = (b / 5) * Math.PI * 2 + b * 0.3;
+        const ox = Math.cos(ang) * 0.18, oz = Math.sin(ang) * 0.18;
+        const h = 1.15 + (b % 3) * 0.28;
+        const lean = 0.14 + (b % 2) * 0.09;
+        const blade = new THREE.BufferGeometry();
+        const tx = -Math.sin(ang) * 0.045, tz = Math.cos(ang) * 0.045;
+        const lx = Math.cos(ang) * lean, lz = Math.sin(ang) * lean;
+        const verts = new Float32Array([
+          ox - tx, 0, oz - tz,
+          ox + tx, 0, oz + tz,
+          ox - tx * 0.5 + lx * 0.45, h * 0.55, oz - tz * 0.5 + lz * 0.45,
+          ox + tx * 0.5 + lx * 0.45, h * 0.55, oz + tz * 0.5 + lz * 0.45,
+          ox + lx, h, oz + lz,
+        ]);
+        const cols = new Float32Array([
+          0.14, 0.25, 0.10,
+          0.14, 0.25, 0.10,
+          0.26, 0.40, 0.15,
+          0.26, 0.40, 0.15,
+          0.42, 0.48, 0.20,
+        ]);
+        blade.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+        blade.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+        blade.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
+        blade.computeVertexNormals();
+        stalkParts.push(blade.toNonIndexed());
+      }
+      // Signature brown cylindrical cattail seed head on tallest reed stem
+      const catHead = new THREE.CylinderGeometry(0.036, 0.036, 0.26, 6).toNonIndexed();
+      catHead.translate(0.12, 1.32, 0.04);
+      const chCols = new Float32Array(catHead.attributes.position.count * 3);
+      for (let k = 0; k < catHead.attributes.position.count; k++) {
+        chCols[k * 3] = 0.34; chCols[k * 3 + 1] = 0.19; chCols[k * 3 + 2] = 0.09;
+      }
+      catHead.setAttribute('color', new THREE.BufferAttribute(chCols, 3));
+      stalkParts.push(catHead);
+      const reedGeo = mergeGeometries(stalkParts, false);
+      const reedTimeU = { value: 0 };
+      const reedMat = new THREE.MeshStandardMaterial({
+        vertexColors: true, roughness: 0.86, side: THREE.DoubleSide, envMapIntensity: 0.35,
+      });
+      reedMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = reedTimeU;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nuniform float uTime;')
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            float tip = smoothstep(0.15, 1.35, position.y);
+            float ph = instanceMatrix[3][0] * 0.31 + instanceMatrix[3][2] * 0.27;
+            transformed.x += sin(uTime * 1.85 + ph) * 0.14 * tip;
+            transformed.z += cos(uTime * 1.4 + ph * 1.2) * 0.09 * tip;`,
+          );
+      };
+      animators.push((t) => { reedTimeU.value = t; });
+
+      const reedPts = [];
+      let rSeed = 77319;
+      const rRnd = () => { rSeed = (rSeed * 1664525 + 1013904223) >>> 0; return rSeed / 4294967296; };
+      const reedClusters = [
+        [-42.5, -5.6, 12], [-42.0, 5.8, 12], [-15.2, -6.5, 10], [-14.8, 6.4, 10],
+        [-3.5, -7.8, 10], [5.8, -8.0, 10], [12.0, -6.6, 8], [12.0, 6.8, 8],
+        [-2.8, 7.8, 10], [5.2, 8.2, 10], [-29.0, -7.5, 8], [-29.0, 7.6, 8],
+      ];
+      for (const [cx, cz, cnt] of reedClusters) {
+        for (let i = 0; i < cnt; i++) {
+          reedPts.push([cx + (rRnd() - 0.5) * 4.4, cz + (rRnd() - 0.5) * 3.4, 0.78 + rRnd() * 0.52, rRnd() * Math.PI * 2]);
+        }
+      }
+      const reedInst = new THREE.InstancedMesh(reedGeo, reedMat, reedPts.length);
+      const rDum = new THREE.Object3D();
+      reedPts.forEach(([rx, rz, sc, rot], i) => {
+        rDum.position.set(rx, waterLocalY - 0.12, rz);
+        rDum.rotation.set(0, rot, 0);
+        rDum.scale.set(sc, sc * (0.9 + (i % 3) * 0.12), sc);
+        rDum.updateMatrix();
+        reedInst.setMatrixAt(i, rDum.matrix);
+      });
+      reedInst.instanceMatrix.needsUpdate = true;
+      reedInst.computeBoundingBox(); reedInst.computeBoundingSphere();
+      reedInst.userData.noBatch = true;
+      g.add(reedInst);
+
+      // 3. Floating water-lily pads & occasional pale pink lotus blooms (睡莲 — 1 single InstancedMesh DC!)
+      const padGeo = new THREE.CircleGeometry(0.32, 10, 0.25, Math.PI * 1.86);
+      padGeo.rotateX(-Math.PI / 2);
+      const padMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.42, metalness: 0.04, envMapIntensity: 0.9 });
+      const padPts = [];
+      const padZones = [[-36, -6.5, 16], [-21, -7.2, 16], [-36, 6.8, 16], [-20, 7.2, 16], [-6, -7.8, 12], [-6, 7.8, 12]];
+      for (const [cx, cz, cnt] of padZones) {
+        for (let i = 0; i < cnt; i++) {
+          padPts.push([cx + (rRnd() - 0.5) * 6.5, cz + (rRnd() - 0.5) * 4.2, 0.65 + rRnd() * 0.75, rRnd() * Math.PI * 2]);
+        }
+      }
+      const padInst = new THREE.InstancedMesh(padGeo, padMat, padPts.length);
+      const padCol = new THREE.Color();
+      padPts.forEach(([px, pz, sc, rot], i) => {
+        rDum.position.set(px, waterLocalY + 0.03, pz);
+        rDum.rotation.set(0, rot, 0);
+        rDum.scale.setScalar(sc);
+        rDum.updateMatrix();
+        padInst.setMatrixAt(i, rDum.matrix);
+        padCol.set(i % 13 === 0 ? '#f4c6d0' : (i % 2 === 0 ? '#2f5d28' : '#3d7030'));
+        padInst.setColorAt(i, padCol);
+      });
+      padInst.instanceMatrix.needsUpdate = true;
+      if (padInst.instanceColor) padInst.instanceColor.needsUpdate = true;
+      padInst.computeBoundingBox(); padInst.computeBoundingSphere();
+      padInst.userData.noBatch = true;
+      g.add(padInst);
+
+      // 4. Warm Jiangnan lakeside wooden lantern bollards at boardwalk corners
+      const bollardGlow = new THREE.MeshStandardMaterial({
+        color: '#fff6de', emissive: new THREE.Color('#ffca72'), emissiveIntensity: 0.45, roughness: 0.25,
+      });
+      env.registerLampMaterial(bollardGlow);
+      for (const [bx, bz] of [[-11.2, -5.2], [-11.2, 5.2], [11.2, -5.2], [11.2, 5.2]]) {
+        const bPost = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.05, 0.24), railTimber);
+        bPost.position.set(bx, 1.0, bz); bPost.castShadow = true;
+        const bGlass = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.18), bollardGlow);
+        bGlass.position.set(bx, 1.58, bz);
+        const bCap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 4), darkEaveTrim);
+        bCap.position.set(bx, 1.79, bz); bCap.rotation.y = Math.PI / 4;
+        g.add(bPost, bGlass, bCap);
+      }
+    }
+
     modelManager?.registerSlot('runxi_lake', {
       anchor: g,
       fallbackGroup: pav,
@@ -1889,17 +2249,33 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       color: '#dde4ec', metalness: 0.68, roughness: 0.26, envMapIntensity: 1.85,
     });
 
-    // Recessed dark-glass lower sports hall + bright aluminum flank bays
-    const bodyCore = new THREE.Mesh(new THREE.BoxGeometry(84, 11.2, 66), silverShell);
+    // Recessed dark-glass lower sports hall + beveled aluminum flank bays + crisp curtain-wall mullions & louver bands (v19)
+    const bodyCore = new THREE.Mesh(createBeveledBoxGeometry(84, 11.2, 66, 0.10, { uTile: 10.0, vTile: 4.0 }), silverShell);
     bodyCore.position.set(0, 6.2, 0); bodyCore.castShadow = true; bodyCore.receiveShadow = true;
     const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(56, 9.6, 1.4), gymGlass);
     frontGlass.position.set(0, 5.8, 33.0);
-    // Vertical architectural silver louver fins flanking the front glass atrium
+    // Crisp dark-steel vertical & horizontal curtain-wall mullions framing the 56m glazed sports atrium
+    for (let mx = -24; mx <= 24; mx += 6.0) {
+      const vMull = new THREE.Mesh(new THREE.BoxGeometry(0.18, 9.6, 0.32), portalFrameMat);
+      vMull.position.set(mx, 5.8, 33.76);
+      gymFallback.add(vMull);
+    }
+    for (const my of [4.2, 7.6]) {
+      const hMull = new THREE.Mesh(new THREE.BoxGeometry(56.2, 0.18, 0.30), portalFrameMat);
+      hMull.position.set(0, my, 33.76);
+      gymFallback.add(hMull);
+    }
+    // Vertical architectural silver louver fins & dark ventilation grilles flanking the front glass atrium
     for (let fx = -40; fx <= 40; fx += 4.0) {
       if (Math.abs(fx) < 27) continue;
       const fin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 10.6, 1.1), silverShell);
       fin.position.set(fx, 5.9, 33.4); fin.castShadow = true;
       gymFallback.add(fin);
+    }
+    for (const side of [-1, 1]) {
+      const ventGrille = new THREE.Mesh(new THREE.BoxGeometry(11.0, 2.2, 0.22), portalFrameMat);
+      ventGrille.position.set(side * 34.5, 8.6, 33.12);
+      gymFallback.add(ventGrille);
     }
 
     // Monumental sweeping parabolic silver-aluminum arch barrel roof (rising dramatically to y = 23m with aerodynamic overhanging eaves!)
@@ -1958,8 +2334,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       gymFallback.add(step);
       addLocalDeck(lm, gy, 0, 0, stepZ, 36, stepD, 0.46 + st * 0.22);
     }
-    const arenaCanopy = new THREE.Mesh(new THREE.BoxGeometry(26, 0.55, 7.2), silverShell);
+    const arenaCanopy = new THREE.Mesh(createBeveledBoxGeometry(26, 0.55, 7.2, 0.06, { uTile: 8.0, vTile: 3.0 }), silverShell);
     arenaCanopy.position.set(0, 6.4, 36.6); arenaCanopy.castShadow = true;
+    for (const rx of [-17.5, -5.5, 5.5, 17.5]) {
+      const rCurve = new THREE.LineCurve3(new THREE.Vector3(rx, 2.15, 34.9), new THREE.Vector3(rx, 1.18, 39.4));
+      const rBar = new THREE.Mesh(new THREE.TubeGeometry(rCurve, 3, 0.036, 8, false), brushedSteel);
+      gymFallback.add(rBar);
+    }
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(18.5, 2.8),
       new THREE.MeshStandardMaterial({
@@ -1969,8 +2350,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     );
     sign.position.set(0, 12.2, 33.8);
     gymFallback.add(bodyCore, frontGlass, roofShell, tympF, tympB, arenaCanopy, sign);
-    addEntryPortal(gymFallback, 0, 1.32, 33.5, 0);
-    addLocalDeck(lm, gy, 0, 0, 33.95, 6.2, 2.2, 1.48);
+    addEntryPortal(gymFallback, 0, 1.32, 33.5, 0, { variant: 'gym', width: 7.6, height: 3.7, bays: 3 });
+    addLocalDeck(lm, gy, 0, 0, 33.95, 8.8, 2.2, 1.48);
     physics.addBox(lm.x, gy + 8, lm.z, 43, 8, 34, 0, 'exterior');
 
     modelManager?.registerSlot('gym_arena', {
@@ -2017,33 +2398,46 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     hallCore.position.set(0, 6.5, 0); hallCore.castShadow = true; hallCore.receiveShadow = true;
     const warmBackdrop = new THREE.Mesh(new THREE.BoxGeometry(42, 4.2, 46), warmDiningWall);
     warmBackdrop.position.set(0, 2.4, 0);
-    const roofParapet = new THREE.Mesh(new THREE.BoxGeometry(49.5, 1.35, 53.5), canWhite);
+    const roofParapet = new THREE.Mesh(createBeveledBoxGeometry(49.5, 1.35, 53.5, 0.07, { uTile: 10.0, vTile: 4.0 }), canWhite);
     roofParapet.position.set(0, 13.3, 0); roofParapet.castShadow = true;
-    const roofAccent = new THREE.Mesh(new THREE.BoxGeometry(50.0, 0.42, 54.0), terracotta);
+    const roofAccent = new THREE.Mesh(createBeveledBoxGeometry(50.0, 0.42, 54.0, 0.04, { uTile: 10.0, vTile: 2.0 }), terracotta);
     roofAccent.position.set(0, 14.1, 0);
+    // Rooftop stainless kitchen ventilation exhaust ducts & AC chiller cabinets (real campus dining-hall roofline!)
+    for (const [hx, hz, hw, hd] of [[-12, -8, 4.2, 3.2], [11, -10, 4.8, 3.6], [0, -14, 3.4, 2.6]]) {
+      const hvac = new THREE.Mesh(new THREE.BoxGeometry(hw, 1.6, hd), brushedSteel);
+      hvac.position.set(hx, 14.7, hz); hvac.castShadow = true;
+      canFallback.add(hvac);
+    }
     canFallback.add(hallCore, warmBackdrop, roofParapet, roofAccent);
 
     for (const fy of [4.6, 8.9]) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(48.8, 0.62, 52.8), canWhite);
+      const band = new THREE.Mesh(createBeveledBoxGeometry(48.8, 0.62, 52.8, 0.05, { uTile: 10.0, vTile: 2.0 }), canWhite);
       band.position.y = fy; band.castShadow = true; band.receiveShadow = true;
-      canFallback.add(band);
+      const eyebrow = new THREE.Mesh(new THREE.BoxGeometry(46.8, 0.12, 1.25), portalFrameMat);
+      eyebrow.position.set(0, fy + 0.18, 25.9); eyebrow.castShadow = true;
+      canFallback.add(band, eyebrow);
     }
     for (let cx = -21; cx <= 21; cx += 7) {
-      const col = new THREE.Mesh(new THREE.BoxGeometry(0.95, 13.0, 1.1), canWhite);
+      const col = new THREE.Mesh(createBeveledBoxGeometry(0.95, 13.0, 1.1, 0.05, { uTile: 3.0, vTile: 6.0 }), canWhite);
       col.position.set(cx, 6.6, 25.4); col.castShadow = true;
       canFallback.add(col);
+      if (cx < 21) {
+        const midMull = new THREE.Mesh(new THREE.BoxGeometry(0.14, 12.6, 0.24), portalFrameMat);
+        midMull.position.set(cx + 3.5, 6.5, 25.15);
+        canFallback.add(midMull);
+      }
     }
 
     // 3 wide granite entry steps + sleek entrance canopy cleanly at y=4.35 + crisp signboard mounted ABOVE at y=8.5 (ZERO clipping!)
     for (let st = 0; st < 3; st++) {
       const stepD = 3.6 - st * 0.85;
       const stepZ = 27.6 - st * 0.4;
-      const step = new THREE.Mesh(new THREE.BoxGeometry(18, 0.22, stepD), paleGranite);
+      const step = new THREE.Mesh(createBeveledBoxGeometry(18, 0.22, stepD, 0.03), paleGranite);
       step.position.set(0, 0.32 + st * 0.18, stepZ); step.receiveShadow = true;
       canFallback.add(step);
       addLocalDeck(lm, gy, Math.PI / 2, 0, stepZ, 18, stepD, 0.43 + st * 0.18);
     }
-    const awning = new THREE.Mesh(new THREE.BoxGeometry(20, 0.36, 4.4), portalFrameMat);
+    const awning = new THREE.Mesh(createBeveledBoxGeometry(20, 0.36, 4.4, 0.04), portalFrameMat);
     awning.position.set(0, 4.35, 27.8); awning.castShadow = true;
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(14.0, 2.5),
@@ -2054,8 +2448,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     );
     sign.position.set(0, 8.5, 26.6);
     canFallback.add(awning, sign);
-    addEntryPortal(canFallback, 0, 0.72, 25.5, 0);
-    addLocalDeck(lm, gy, Math.PI / 2, 0, 25.95, 6.2, 2.2, 0.88);
+    addEntryPortal(canFallback, 0, 0.72, 25.5, 0, { variant: 'canteen', width: 7.2, height: 3.55, bays: 3 });
+    addLocalDeck(lm, gy, Math.PI / 2, 0, 25.95, 8.4, 2.2, 0.88);
     physics.addBox(lm.x, gy + 6.5, lm.z, 26, 6.5, 24, 0, 'exterior');
 
     modelManager?.registerSlot('canteen', {
@@ -2088,28 +2482,71 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     const dormFallback = new THREE.Group();
     g.add(dormFallback);
-    const mat = makeRealFacadeMat('brick_dorm', 3.6, 1.5, '#fff0e6');
+    // Clean weathered warm-terracotta architectural wall behind real 3D recessed balcony doors, AC units & rails (ZERO double painted windows!)
+    const dormBrickMat = applyArchitectureWeatheringShader(
+      makeStoneMat(textures.archStone, 6, 3, '#b87660', 0.80, 0.85),
+      { baseY: 2.35, aoHeight: 2.2, aoDarken: 0.22, weatherStrength: 0.10 },
+    );
     const dormWhite = new THREE.MeshStandardMaterial({
-      map: textures.whiteGateStone, normalMap: textures.archStone.normalMap, normalScale: new THREE.Vector2(0.35, 0.35), color: '#f7f5f0', roughness: 0.68,
+      map: textures.whiteGateStone, normalMap: textures.whiteGateStoneNorm || textures.archStone.normalMap, normalScale: new THREE.Vector2(0.48, 0.48), color: '#f7f5f0', roughness: 0.68,
     });
-    const dorm = new THREE.Mesh(new THREE.BoxGeometry(58, 19.5, 16), mat);
+    const dorm = new THREE.Mesh(createBeveledBoxGeometry(58, 19.5, 16, 0.08, { uTile: 10.0, vTile: 6.0 }), dormBrickMat);
     dorm.position.set(0, 9.95, 0); dorm.castShadow = true; dorm.receiveShadow = true;
     // Protruding 3D white concrete student balcony slabs + crisp balcony parapet rails & dividers across the full 58m front facade!
+    const dormWinGlass = new THREE.MeshStandardMaterial({
+      color: '#182838', roughness: 0.08, metalness: 0.45, envMapIntensity: 2.0,
+      emissive: new THREE.Color('#ffd48c'), emissiveIntensity: 0,
+    });
+    env.registerBuildingMaterial(dormWinGlass);
+    const acBoxMat = new THREE.MeshStandardMaterial({ color: '#dde1e6', roughness: 0.56, metalness: 0.22 });
+
+    const bayXs = [-24, -16, -8, 0, 8, 16, 24];
+    const doorGeo = new THREE.BoxGeometry(2.6, 2.25, 0.16);
+    const frameGeo = new THREE.BoxGeometry(2.85, 2.45, 0.22);
+    const acGeo = new THREE.BoxGeometry(0.76, 0.54, 0.32);
+    const totalBays = 5 * bayXs.length;
+    const doorInst = new THREE.InstancedMesh(doorGeo, dormWinGlass, totalBays);
+    const frameInst = new THREE.InstancedMesh(frameGeo, portalFrameMat, totalBays);
+    const acInst = new THREE.InstancedMesh(acGeo, acBoxMat, totalBays);
+    const dDum = new THREE.Object3D();
+    let dIdx = 0;
+
     for (let fl = 1; fl <= 5; fl++) {
       const fy = 0.22 + fl * 3.25;
-      const ledge = new THREE.Mesh(new THREE.BoxGeometry(59.2, 0.34, 18.8), dormWhite);
+      const ledge = new THREE.Mesh(createBeveledBoxGeometry(59.2, 0.34, 18.8, 0.04), dormWhite);
       ledge.position.y = fy; ledge.castShadow = true; ledge.receiveShadow = true;
       const railF = new THREE.Mesh(new THREE.BoxGeometry(56.4, 0.96, 0.16), dormWhite);
       railF.position.set(0, fy + 0.60, 9.32); railF.castShadow = true;
+      const topRailF = new THREE.Mesh(new THREE.BoxGeometry(56.6, 0.06, 0.08), brushedSteel);
+      topRailF.position.set(0, fy + 1.14, 9.32);
       const railB = railF.clone(); railB.position.z = -9.32;
-      dormFallback.add(ledge, railF, railB);
+      dormFallback.add(ledge, railF, topRailF, railB);
+      for (const bx of bayXs) {
+        dDum.position.set(bx, fy + 1.28, 8.02);
+        dDum.rotation.set(0, 0, 0);
+        dDum.scale.setScalar(1);
+        dDum.updateMatrix();
+        doorInst.setMatrixAt(dIdx, dDum.matrix);
+        dDum.position.set(bx, fy + 1.28, 7.98);
+        dDum.updateMatrix();
+        frameInst.setMatrixAt(dIdx, dDum.matrix);
+        dDum.position.set(bx + 2.55, fy + 0.56, 8.35);
+        dDum.updateMatrix();
+        acInst.setMatrixAt(dIdx, dDum.matrix);
+        dIdx++;
+      }
     }
-    for (let bx = -24; bx <= 24; bx += 8) {
+    doorInst.instanceMatrix.needsUpdate = true;
+    frameInst.instanceMatrix.needsUpdate = true;
+    acInst.instanceMatrix.needsUpdate = true;
+    doorInst.userData.noBatch = true; frameInst.userData.noBatch = true; acInst.userData.noBatch = true;
+    dormFallback.add(doorInst, frameInst, acInst);
+    for (let bx = -28; bx <= 28; bx += 8) {
       const div = new THREE.Mesh(new THREE.BoxGeometry(0.24, 16.0, 1.45), dormWhite);
       div.position.set(bx, 11.4, 8.7);
       dormFallback.add(div);
     }
-    const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(59.6, 1.05, 19.0), dormWhite);
+    const roofTrim = new THREE.Mesh(createBeveledBoxGeometry(59.6, 1.05, 19.0, 0.06), dormWhite);
     roofTrim.position.set(0, 20.15, 0);
     // Rooftop solar water-heater array tilted clearly toward the front courtyard!
     const solarArr = new THREE.Mesh(
@@ -2121,14 +2558,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     physics.addBox(lm.x, gy + 9.95, lm.z, 29, 9.95, 8, 0, 'exterior');
 
     // 修贤园 stone courtyard entrance archway standing solidly on the paved South front courtyard framing the full 58m balcony facade!
-    const archL = new THREE.Mesh(new THREE.BoxGeometry(1.15, 5.2, 1.15), dormWhite);
+    const archL = new THREE.Mesh(createBeveledBoxGeometry(1.15, 5.2, 1.15, 0.05), dormWhite);
     archL.position.set(-5.2, 2.8, 22); archL.castShadow = true;
-    const archR = new THREE.Mesh(new THREE.BoxGeometry(1.15, 5.2, 1.15), dormWhite);
+    const archR = new THREE.Mesh(createBeveledBoxGeometry(1.15, 5.2, 1.15, 0.05), dormWhite);
     archR.position.set(5.2, 2.8, 22); archR.castShadow = true;
-    const archBaseL = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.45, 1.45), darkGranite);
+    const archBaseL = new THREE.Mesh(createBeveledBoxGeometry(1.45, 0.45, 1.45, 0.04), darkGranite);
     archBaseL.position.set(-5.2, 0.44, 22);
     const archBaseR = archBaseL.clone(); archBaseR.position.x = 5.2;
-    const archTop = new THREE.Mesh(new THREE.BoxGeometry(12.4, 1.75, 1.55), terracotta);
+    const archTop = new THREE.Mesh(createBeveledBoxGeometry(12.4, 1.75, 1.55, 0.06), terracotta);
     archTop.position.set(0, 5.8, 22); archTop.castShadow = true;
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(9.2, 1.45),
@@ -2141,8 +2578,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     dormFallback.add(archL, archR, archBaseL, archBaseR, archTop, sign);
     addLocalBoxCollider(lm, gy, 0, -5.2, 2.8, 22, 1.45, 5.6, 1.45);
     addLocalBoxCollider(lm, gy, 0, 5.2, 2.8, 22, 1.45, 5.6, 1.45);
-    addEntryPortal(dormFallback, 0, 0.22, 8.2, 0);
-    addLocalDeck(lm, gy, 0, 0, 8.65, 6.2, 2.2, 0.38);
+    addEntryPortal(dormFallback, 0, 0.22, 8.2, 0, { variant: 'dorm', width: 5.4, height: 3.45, bays: 2 });
+    addLocalDeck(lm, gy, 0, 0, 8.65, 6.6, 2.2, 0.38);
 
     modelManager?.registerSlot('dorm_zone', {
       anchor: g,
