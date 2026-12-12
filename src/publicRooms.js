@@ -45,7 +45,7 @@ export function addLift(room,upper){
   for(const leaf of leaves)leaf.userData.roomBox=false;
   const floors=[];
   for(let i=0;i<5;i++){
-    const lamp=box(.092,.054,.024,-11.32+i*.16,2.26,10.83,light.clone());
+    const lamp=box(.092,.054,.024,-11.32+i*.16,2.26,10.83,new THREE.MeshStandardMaterial({color:'#374045',emissive:'#ffbf58'}));
     lamp.userData.roomBox=false;
     floors.push(lamp);
   }
@@ -180,12 +180,12 @@ export function buildAnnex(room,id){
         box(.49,.08,.48,sx,.412,sz,fabric);
         box(.49,.52,.065,sx,.68,sz+side*.22,wood);
         for(const leg of [-1,1])box(.048,.42,.4,sx+leg*.18,.21,sz,metal);
-        room.seats.push({x:sx,z:sz,y:0,yaw:side===1?0:Math.PI,study:true,top:.79,indoor:true,name:'自习座位'});
+        room.seats.push({x:sx,z:sz,y:0,yaw:side===1?0:Math.PI,study:true,top:.79,deskEdge:.44,indoor:true,name:'自习座位'});
       }
     }
     for(const [x,z] of [[4.02,-5.01],[7.98,2.99],[1.98,6.99]]){
       const reader=room._spawnInteriorNpc({x,z,state:'Sit',variant:x>6?'female':'male'});
-      studyDesk(reader,{study:true,top:.79},x>6?'book':x>3?'laptop':'phone');
+      studyDesk(reader,room.seats.find(s=>Math.abs(s.x-x)<.01&&Math.abs(s.z-z)<.01),x>6?'book':x>3?'laptop':'phone');
     }
     label(room,'5F  学科文献阅览室',-4,2.6,10.9,Math.PI,4);
     room._addPottedPlant(-12,-9,1.2);

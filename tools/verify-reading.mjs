@@ -42,6 +42,9 @@ try {
        for(const n of people){
          n.root.updateMatrixWorld(true);
          const base=n.prop;
+         const edge=id==='library'?.34:.44;
+         const margin=-n.studyKit.position.z-base.scale.z/2-edge;
+         if(margin<.0249)throw Error('道具靠近桌沿 '+margin);
          const bottom=base.matrixWorld.elements[13]-base.scale.y/2;
          if(Math.abs(bottom-(id==='library'?.78:.79))>.0001)throw Error('桌面接触异常 '+bottom);
        }
