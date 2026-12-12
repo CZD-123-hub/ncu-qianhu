@@ -4,6 +4,8 @@ import {makeSignTexture} from './textures.js';
 
 // 楼层用途据校方开放通知。门的位置和家具布局是场景示意。
 export const annexes={
+  lab:{label:'教学楼 · 机房示意'},
+  laundry:{label:'宿舍 · 洗衣房示意'},
   stairs:{label:'图书馆 · 1–5F 步行楼梯（示意）'},
   library5:{label:'5F 学科文献阅览室 · 示意'},
   sampleDorm:{label:'宿舍样板间 · 示意'}
@@ -54,6 +56,46 @@ export function buildAnnex(room,id){
   const light=new THREE.MeshStandardMaterial({color:'#fff4d7',emissive:'#ffdda1',emissiveIntensity:.52});
   const floor=new THREE.MeshStandardMaterial({map:room.textures.woodDeck.map.clone(),roughness:.65});
   floor.map.repeat.set(6,8);
+  if(id==='lab'||id==='laundry'){
+    room._addRoomShell(10,3.7,12,floor,wall,wall.clone());
+    room._addExitDoor(0,5.8,Math.PI);
+    if(id==='lab'){
+      label(room,'计算机实验室',0,2.8,-5.88,0,3);
+      box(6.1,1.55,.09,0,1.7,-5.9,forest);
+      for(const side of [-1,1])for(const z of [-3.1,-.8,1.5]){
+        box(3.3,.07,.75,side*2.6,.735,z,oak,true);
+        for(const dx of [-1.5,1.5])box(.08,.7,.71,side*2.6+dx,.35,z,metal,true);
+        for(const dx of [-.78,.78]){
+          const x=side*2.6+dx;
+          box(.075,.25,.07,x,.89,z-.18,metal);
+          box(.63,.382,.05,x,1.13,z-.18,metal);
+          box(.6,.35,.01,x,1.13,z-.149,fabric);
+          box(.45,.025,.16,x,.784,z+.18,metal);
+          box(.46,.08,.43,x,.417,z+.69,fabric);
+          box(.46,.48,.07,x,.68,z+.9,fabric);
+          for(const sign of [-1,1])box(.04,.39,.39,x+.18*sign,.195,z+.69,metal);
+          room.seats.push({x,y:0,z:z+.69,yaw:0,indoor:true,name:'机房座位'});
+        }
+      }
+    }else{
+      label(room,'公共洗衣房',0,2.4,-5.9,0,3);
+      const drum=new THREE.CylinderGeometry(.29,.29,.08,24);
+      for(const side of [-1,1])for(let i=0;i<5;i++){
+        const x=side*4.38,z=-4+i*1.54;
+        box(1.14,1.19,1.15,x,.595,z,paper,true);
+        box(.05,.18,1.02,x-side*.574,1,z,metal);
+        const glass=new THREE.Mesh(drum,fabric);
+        glass.rotation.z=Math.PI/2;
+        glass.position.set(x-side*.57,.51,z);
+        room.root.add(glass);
+        const line=box(.035,.07,.43,x-side*.62,.51,z,wall);
+        if(i%2)room.interiorAnimators.push(dt=>line.rotation.x+=dt*2.5);
+      }
+      box(1.62,.91,3.4,0,.455,-1,wood,true);
+      for(let i=0;i<5;i++)box(.68,.072,.46,.31,.95+i*.074,-1.6,[forest,wall,fabric][i%3]);
+    }
+    return;
+  }
   if(id==='stairs'){
     room._addRoomShell(10,18,11.2,floor,wall,wall.clone());
     room.exitDoor={upper:[3.75,5.3],x:-3.75,z:5.3,yaw:Math.PI,open:0};

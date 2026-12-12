@@ -901,7 +901,7 @@ export class InteriorManager {
             this._box(0.14, 0.04, 0.14, tx + lx, tblTopY + 0.02, tz, brass, false);
             this._box(0.04, 0.24, 0.04, tx + lx, tblTopY + 0.15, tz, brass, false);
           }
-          this._box(0.30, 0.10, 0.16, tx + lx, tblTopY + 0.31, tz, lampShade, false);
+          if(!this.propLib?.has('desk_lamp')) this._box(.31,.065,.16,tx+lx,tblTopY+.305,tz,lampShade);
         }
         if (this.propLib?.has('books_set')) {
           libBooks.push({ x: tx, y: tblTopY, z: tz + 0.14, rotY: r * 0.8, scale: 1.0 });
@@ -957,6 +957,12 @@ export class InteriorManager {
 
     this._addRoomShell(22, 4.9, 16, floorMat, wallMat, ceilMat);
     this._addExitDoor(-10.8, 5.2, Math.PI / 2);
+    this._box(2.22,2.57,.09,2.1,1.285,7.94,wallMat);
+    const labSign=new THREE.Mesh(new THREE.PlaneGeometry(2.15,.46),new THREE.MeshBasicMaterial({
+      map:makeSignTexture('机房 · 向前走',{w:512,h:100,fontSize:54,bg:'#124346',fg:'#fff5db'})
+    }));
+    labSign.position.set(2.1,2.22,7.86);labSign.rotation.y=Math.PI;this.root.add(labSign);
+    for(const x of [1.58,2.62])this._box(.91,1.72,.06,x,1.03,7.86,new THREE.MeshStandardMaterial({color:'#507381'}));
 
     // Corridor partition with open doorway
     this._box(0.28, 4.9, 9.8, -5.5, 2.45, -3.1, wallMat, true);
@@ -1286,6 +1292,15 @@ export class InteriorManager {
     );
     score.position.set(0, 7.2, -11.8);
     this.root.add(score);
+    this.practiceScore=0;
+    this.recordBasket=()=>{
+      const previous=score.material.map;
+      score.material.map=makeSignTexture('投篮练习   '+this.practiceScore+' 球',{
+        bg:'#090d16',fg:'#facc15',border:'#ef4444',w:640,h:224,fontSize:54,sub:'南昌大学前湖校区综合体育馆'
+      });
+      previous.dispose();
+    };
+    this.recordBasket();
 
     // Hanging NCU Championship Banners suspended cleanly via steel cables from ceiling trusses!
     const cableMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.8, roughness: 0.3 });
@@ -1457,7 +1472,7 @@ export class InteriorManager {
       this._box(1.05, 2.2, 0.10, dx, 1.1, side, doorMat, false);
       const plate = new THREE.Mesh(
         new THREE.PlaneGeometry(0.42, 0.22),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture(i===4?'样板间':doorNums[i], { bg: '#0f172a', fg: '#fde68a', border: '#d97706', w: 128, h: 64, fontSize: 32, shadow: false }) }),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture(i===4?'样板间':i===3?'洗衣房':doorNums[i], { bg: '#0f172a', fg: '#fde68a', border: '#d97706', w: 128, h: 64, fontSize: 32, shadow: false }) }),
       );
       plate.position.set(dx, 2.38, side + (side < 0 ? 0.08 : -0.08));
       if (side > 0) plate.rotation.y = Math.PI;

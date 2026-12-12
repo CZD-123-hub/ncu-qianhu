@@ -88,6 +88,16 @@ try {
      if(r.activeId!==(start==='library5'?'library':'library5'))throw Error('出口错误');
    }
  });
+ for(const [building,id,x,z] of [['classroom','lab',2.1,7.23],['dorm','laundry',5.95,4.24]]){
+   await page.evaluate(async ([building,id,x,z])=>{
+     await __enterInterior(building);
+     const {player:p,interiors:r,passages:a}=__gta;
+     p.teleport(x,z,Math.PI);p.velZ=1;a.update(.03);
+     if(r.activeId!==id||!r.map.path(0,4.5).length)throw Error('附属空间不可达 '+id);
+     p.teleport(0,5.17,Math.PI);p.velZ=1;a.update(.03);
+     if(r.activeId!==building)throw Error('返回失败 '+id);
+   },[building,id,x,z]);
+ }
  if(errors.length)throw Error(errors.join(' '));
  await page.close();
  }

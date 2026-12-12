@@ -53,6 +53,24 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
        player.ridingShuttle || player.shuttleTransfer) return;
     const inside=interiors.activeId;
     const door=inside?interiors.exitDoor:null;
+    if(inside==='lab'||inside==='laundry'){
+      const lab=inside==='lab';
+      const depth=door.z-player.pos.z;
+      door.open=MathUtils.damp(door.open,depth<2.7?1:0,9,dt);
+      door.leaves.forEach((m,i)=>m.position.x=(i?1:-1)*door.open);
+      if(depth<.78&&Math.abs(player.pos.x)<.8&&player.velZ>.08){
+        changeRoom(lab?'classroom':'dorm');
+        player.teleport(lab?2.1:5.95,lab?6.64:3.55,0,0,-.06);
+      }
+      return;
+    }
+    const lab=inside==='classroom';
+    if((lab||inside==='dorm')&&Math.abs(player.pos.x-(lab?2.1:5.95))<(lab?.9:.5)&&player.pos.z>(lab?7.1:4.06)&&player.velZ>.08){
+      const next=lab?'lab':'laundry';
+      changeRoom(next,annexes[next].label);
+      player.teleport(0,4.5,0,0,-.06);
+      return;
+    }
     if(inside==='stairs'){
       const {x,z}=player.pos;
       if(z>4.93 && Math.abs(x)>2.7 && player.velZ>.05){

@@ -663,7 +663,7 @@ async function boot() {
     },canvas});
   doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler});
   ui.entrances=passages.portals;
-  ui.currentEntrance=()=>passages.portals.find(d=>d.id===({stairs:'library',library5:'library',sampleDorm:'dorm'}[interiors.activeId]||interiors.activeId));
+  ui.currentEntrance=()=>passages.portals.find(d=>d.id===({lab:'classroom',laundry:'dorm',stairs:'library',library5:'library',sampleDorm:'dorm'}[interiors.activeId]||interiors.activeId));
   const activities=roomActivities(interiors,player,audio);
   window.__gta = { activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
   window.__boardShuttle = () => {

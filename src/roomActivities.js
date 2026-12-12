@@ -114,8 +114,13 @@ export function roomActivities(interiors,player,audio){
       }else if(flight){
         const v=flight.velocity;
         flight.age+=dt;
+        const before=ball.position.y;
         ball.position.addScaledVector(v,dt);
         ball.position.y-=4.905*dt*dt;v.y-=9.81*dt;
+        if(!flight.counted&&before>3.05&&ball.position.y<=3.05&&Math.hypot(Math.abs(ball.position.x)-12.25,ball.position.z)<.16){
+          flight.counted=true;interiors.practiceScore++;
+          interiors.recordBasket();
+        }
         ball.rotation.z+=dt*6;
         if(flight.age>1.15){
           v.x*=Math.exp(-dt*11);v.z*=Math.exp(-dt*11);
