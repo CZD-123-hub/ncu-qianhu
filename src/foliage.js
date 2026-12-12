@@ -927,6 +927,16 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     }
   };
 
+  // The plaza ring intersects both approaches. Filter after sampling to keep
+  // the seeded layout stable and exclude trunks, pits and ground shadows together.
+  const inWalk = ({x,z}) =>
+    (Math.abs(x-191)<5.8 && z>-238 && z<-101) ||
+    (Math.abs(z+254)<6 && x>-16 && x<161);
+  for (const trees of [camphors, willows, ginkgos, metasequoias]) {
+    for (let i=trees.length-1; i>=0; --i) {
+      if (inWalk(trees[i])) trees.splice(i,1);
+    }
+  }
   addSpecies(camphors, 'camphor');
   addSpecies(willows, 'willow');
   addSpecies(ginkgos, 'ginkgo');
@@ -950,6 +960,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       const y = terrain.getHeight(x, z);
       if (y < 0.72) continue;
       if (nearRoad(x, z) || nearObstacle(x, z)) continue;
+      if (inWalk({x,z})) continue;
       impList.push({ x, y, z, scale: 0.95 + rand() * 0.72, rot: rand() * Math.PI });
     }
     if (impList.length) {
