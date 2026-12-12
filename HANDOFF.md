@@ -1,3 +1,11 @@
+# v82 首轮已上线 · 2026-12-13 02:31 北京时间
+
+ChatGPT Work，codex/v82-release-notes，基线 main@a93570d。本轮按要求先发布片区步行精修。已用 Git fetch 核对开发提交 86fdbd6 与合并提交 a93570d。仅补记 HANDOFF、TASKS、CHANGELOG，文档提交随本次同步，提交号待推后核对。
+
+完整构建退出 0，八条分道复测通过。沿用同一代码的 Chromium 桌面与模拟手机各 11 条验路和画面检查。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49009631790)，Cloudflare Pages 部署 9060cd15。[正式站](https://ncu-qianhu.pages.dev/) 首页及 index-DYurlvWv.js 均为 HTTP 200，脚本与本地构建逐字节一致。[主线截图回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49009631773) 通过，核对 57 张截图和 57 份性能记录。
+
+下一轮从最新 main 接手。西桥头仍为观景端，岸线和宿舍接路需实景核对，继续检查真机性能。保留原站地址。
+
 # v82 片区步行精修首轮 · 2026-12-13 01:53 北京时间
 
 ChatGPT Work，codex/v82-district-paths，基线 main@90bcf5d。目标为修正润溪湖桥端落脚和两组广场往返。src/landmarks.js 补西桥头平台、护栏碰撞、桥面嵌石、修贤园接路与排水格栅、体育馆东侧台阶。广场边缘原高差 34 厘米，分为两级，保持全局跨步限制。src/districtPaths.js 与 src/walkGuide.js 共用片区路点，遇阻保留原寻路。tools/verify-guidance.mjs 增加五条验路。任务、更新和风险见同目录文档。
