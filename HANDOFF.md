@@ -1,3 +1,11 @@
+# v61 计划补充 · 正式站仍为 v60
+
+2026-12-12 20:55 北京时间，电脑 Codex，`codex/v61-reading-and-entry-plan`，基于 `origin/main` 的 `a948ca8`。本轮只记录计划，未修改场景、人物或镜头代码。
+
+- [任务清单](TASKS.md) 增加图书馆一楼、五楼的桌面阅读、电脑、手机活动，以及五栋建筑进出镜头的优先验收项。[路线图](ROADMAP.md) 记录 v61–v70 顺序，[已知问题](KNOWN_ISSUES.md) 记录用户反馈和代码排查线索。
+- 两项均待开发。先录制 v60 过门过程和阅览桌侧视画面，核实髋骨挂载和过门相机距离变化的影响。注意分开处理室内桌面与户外长椅，镜头防穿墙仍须保留。
+- `npm run build` 退出码 0，入口 `index-DgY-kLjW.js` 与 v60 一致。未做新功能测试。已通过 fetch 核实远端基线，计划文档提交后核对 GitHub 引用，不触发新部署。正式站沿用下方 v60 发布记录。
+
 # v60 已上线 · 2026-12-12 20:40 北京时间
 
 电脑 Codex，codex/v60-release-notes 记录验收，下一轮从最新 main 开独立分支。v57–60 四个开发分支已核对远程提交。main 发布提交 0e1a326，部署 7e5eab2a，Actions 48974708582 成功。[正式站](https://ncu-qianhu.pages.dev/?v=60-0e1a326) 和 index-DgY-kLjW.js 均返回 HTTP 200。正式站 Chromium 实测从 library_door 按 W 进入图书馆，已检查第三人称截图。18 视角回归 48974708517 通过，ci-shots 为 55e1aa7。
