@@ -1,3 +1,12 @@
+# v60 进出门与导览整合验收
+
+2026-12-12 20:31 北京时间，电脑 Codex，codex/v60-integration 基于 b09b1af。目标是走到实际模型入口、看见门后空间、连续步行出入并保留双视角。
+
+- doorViews、passages、player 修正预加载、过门速度、相机偏移和切换后门扇状态。ui 在靠近入口时收起遮挡提示。tools/verify-passages.mjs 加入停步、退回及继续步行等回归。
+- 构建通过 index-DgY-kLjW.js、index-s76COFa3.css，最大文件 5451493 字节。verify-passages 桌面与模拟触屏各 100 次穿门，覆盖五栋建筑、双视角和室内活动。verify-route、verify-crowd、verify-guidance 通过，七处采样观察到 26 名室外人物，双端各六条导航回放到门前。已查看两端截图。
+- 采用室内外分区及限频取景。仍需实测真机内存、补齐真实平面和楼梯、复核窗外近墙、跨楼日程及多人排队。接手时先核对 CAMPUS_REFERENCE.md，勿将示意楼层当作实测。
+- v56 已部署 f939aa34，截图运行 48972380916 成功，ci-shots 为 6fd6b2d。v57–60 待推送与正式部署核验。
+
 # v59 双向门厅取景
 
 2026-12-12 20:22 北京时间，电脑 Codex，codex/v59-door-views 基于 ec9ba16。doorViews、main、passages、landmarks 增加从室外观察室内的视窗和室内门外视野，离开取景时恢复场景、阴影和物理模式。构建 index-Cri9b_94.js，通过桌面和模拟手机五门预览及六条导航验证。门厅缓存按接近时加载，仍为分区坐标，需检查交错出入及显存。GitHub 和正式站 v56，下一步整合验收。

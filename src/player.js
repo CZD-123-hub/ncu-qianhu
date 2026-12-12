@@ -1042,7 +1042,7 @@ export class PlayerController {
       const dirY = -Math.sin(camPitch);
       const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
 
-      const desiredDist = THREE.MathUtils.lerp(indoor ? 2.15 : sprinting && moving ? 3.85 : 3.45,
+      const desiredDist = THREE.MathUtils.lerp(indoor ? (this.camera.aspect<.8 ? 2.72 : 2.28) : sprinting && moving ? 3.85 : 3.45,
         .92,this.doorApproach||0);
       const safeC = this.physics.raycastCamera(shoulderX, shoulderY, shoulderZ, dirX, dirY, dirZ, desiredDist);
       const safeL = this.physics.raycastCamera(shoulderX - rightX * 0.24, shoulderY, shoulderZ - rightZ * 0.24, dirX, dirY, dirZ, desiredDist);

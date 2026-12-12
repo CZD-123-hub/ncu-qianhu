@@ -8,11 +8,14 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
     const n=d.portal.getWorldDirection(new Vector3());
     return {x:p.x,z:p.z,y:p.y+.16,yaw:Math.atan2(n.x,n.z),id:d.id,door:d};
   });
-  let loading=false,ready=false;
+  let loading=null,ready=false,retryAt=0;
   function preload(){
-    if(loading || ready) return;
-    loading=true;
-    return propLib.preloadInterior().then(()=>{ready=true;},()=>{loading=false;});
+    if(ready || loading || performance.now()<retryAt)return loading;
+    loading=propLib.preloadInterior().then(()=>{ready=true;},()=>{
+      retryAt=performance.now()+5000;
+      loading=null;
+    });
+    return loading;
   }
   function cross(from,to,offset,id){
     const {velX,velZ,avatarYaw,targetYaw,yaw,pitch}=player;
@@ -23,18 +26,24 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
     });
     switchZone(id,landing(from,offset,1.4));
     const dest=id?interiors.exitDoor:to;
-    const delta=dest.yaw+Math.PI-from.yaw;
+    const turn=dest.yaw+Math.PI-from.yaw;
+    const delta=Math.atan2(Math.sin(turn),Math.cos(turn));
     const c=Math.cos(delta), s=Math.sin(delta);
-    const pos=landing(dest,-offset,1.22);
+    const pos=landing(dest,-offset,.96);
     player.teleport(pos.x,pos.z,yaw+delta,undefined,pitch);
     player.avatarYaw=avatarYaw+delta;
     player.targetYaw=targetYaw+delta;
     player.velX=velX*c+velZ*s;
     player.velZ=velZ*c-velX*s;
-    player.camDistSmooth=.82;
+    if(id){
+      dest.open=1;
+      dest.leaves[0].position.x=-1;
+      dest.leaves[1].position.x=1;
+    }else dest.door.open=1;
+    player.camDistSmooth=.79;
     player.doorApproach=0;
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      canvas.animate([{filter:'blur(4px) brightness(1.15)'},{filter:'none'}],{duration:280,easing:'ease-out'});
+    if(canvas.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      canvas.animate([{filter:'blur(2px) brightness(1.06)'},{filter:'none'}],{duration:190,easing:'ease-out'});
   }
   function update(dt){
     player.doorApproach=0;
@@ -99,7 +108,7 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
         const facing=Math.max(0,Math.cos(player.yaw-from.yaw));
         player.doorApproach=facing*(1-MathUtils.smoothstep(depth,.85,3.4))*(1-MathUtils.smoothstep(Math.abs(offset),.62,1.3));
       }
-      if(!player.grounded || depth<-.12 || depth>.88 || Math.abs(offset)>.69 ||
+      if(!player.grounded || depth<-.12 || depth>.76 || Math.abs(offset)>.69 ||
          (door||outside.door).open<.58 || player.velX*s+player.velZ*c>-.16) continue;
       if(inside) cross(door,outside,offset,null);
       else cross(outside,null,offset,outside.id);

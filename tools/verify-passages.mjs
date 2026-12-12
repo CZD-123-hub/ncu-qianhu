@@ -29,6 +29,17 @@ try {
       player.keys.clear();
       return interiors.activeId!==start;
     };
+    if(round===0){
+      player.teleport(d.x+Math.sin(d.yaw)*1.05,d.z+Math.cos(d.yaw)*1.05,d.yaw);
+      for(let i=0;i<12;i++)passages.update(.04);
+      if(interiors.activeId)throw Error('门口停留误触发 '+d.id);
+      player.keys.add('KeyS');
+      for(let i=0;i<10;i++){player.update(.04);passages.update(.04);}
+      player.keys.clear();
+      if(interiors.activeId)throw Error('门口折返误触发 '+d.id);
+      window.__captureJpeg();
+      if(interiors.activeId||player.physics.isInterior)throw Error('门口预览后物理状态错误');
+    }
     d.door.open=0;
     const entered=walk(d,2.6);
     if(player.mode!==mode || interiors.activeId!==d.id) throw Error(d.id+' enter');
@@ -50,6 +61,13 @@ try {
           if(!player.sitOnBench(seat)||player.avatarYaw!==seat.yaw||!player.standUp())throw Error('起坐异常');
         }
       }
+    }
+    if(round===0){
+      const mode=player.mode;
+      const btn=document.getElementById('btn-view');
+      btn.click();
+      if(mode===player.mode)throw Error('视角按钮失效');
+      btn.click();
     }
     const back=entered&&walk(interiors.exitDoor,2);
     log.push([d.id,d.x,d.z,d.y,d.yaw,entered,back,player.pos.toArray()]);

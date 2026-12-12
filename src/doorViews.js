@@ -29,11 +29,16 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       const eye=camera.position.y-base;
       const tag=(id?'out':'in')+outer.id;
       const now=performance.now();
-      if(key!==tag||(now-time>(low?180:80)&&prev.distanceToSquared(camera.position)>.008)){
+      if(key!==tag||now-time>650||(now-time>(low?180:80)&&prev.distanceToSquared(camera.position)>.008)){
         const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
         const avatar=player.avatar?.root,shown=avatar?.visible;
         try{
-          if(!id)interiors.enter(outer.id);
+          if(!id){
+            interiors.enter(outer.id);
+            // 预览只推进可见门厅的活动。窗景缓存可能仍属于上一个房间。
+            interiors.update(.04,now*.001);
+            for(const p of interiors.panes)p.mesh.material.map=interiors.textures.windowView;
+          }
           const dest=id?outer:interiors.exitDoor;
           const s=Math.sin(dest.yaw),c=Math.cos(dest.yaw);
           view.position.set(dest.x-s*depth-c*u,(id?outer.y:0)+eye,dest.z-c*depth+s*u);

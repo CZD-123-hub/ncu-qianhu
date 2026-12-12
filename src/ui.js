@@ -1238,17 +1238,18 @@ export class UIManager {
           cardEl.classList.add('hidden');
         }
       }
-      if (driving) {
+      const atDoor = this.entrances?.some(d=>Math.hypot(this.player.pos.x-d.x,this.player.pos.z-d.z)<6);
+      if (driving || atDoor) {
         cardEl?.classList.add('hidden');
       }
       if (doorBtn) {
-        const showDoor = !driving && Boolean(nearest?.interiorId) && cardEl.classList.contains('hidden');
+        const showDoor = !driving && !sitting && !transferring && !riding && Boolean(nearest?.interiorId) && cardEl.classList.contains('hidden');
         if (showDoor !== this._lastDoorVis) {
           this._lastDoorVis = showDoor;
           doorBtn.classList.toggle('hidden', !showDoor);
         }
         if (showDoor) {
-          const txt = `走至门前自动进入 · E 快捷进入`;
+          const txt = atDoor ? '向前走进门 · 点此快捷进入' : '走至门前自动进入 · E 快捷进入';
           if (txt !== this._lastDoorText) {
             this._lastDoorText = txt;
             doorBtn.textContent = txt;
