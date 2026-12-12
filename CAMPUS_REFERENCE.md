@@ -18,7 +18,7 @@
 
 - 主门、红道和白帆体育场用 `?cam=main_gate`、`?cam=red_path`、`?cam=stadium` 检查。室内可用 `?interior=library`、`?interior=classroom`、`?interior=canteen`、`?interior=dorm`、`?interior=gym` 直接进入。
 - 门口向前走即可进出。V 或相机按钮切换视角，R 或就座按钮起坐。大厅电梯在进馆后左后方，走进轿厢停留后换层。宿舍走廊末端可进样板间。E 或情境按钮取餐、用餐、还餐盘、拿球和投篮。
-- 先执行 `npm run build`，然后运行 `node tools/verify-athletics.mjs`。安装 Playwright 和 Chromium 后依次运行 `node tools/verify-route.mjs`、`node tools/verify-passages.mjs` 和 `node tools/verify-crowd.mjs`。本轮使用本机已有的 Playwright 模块和 Chromium，未将本机路径写入项目源码。
+- 先执行 `npm run build`，然后运行 `node tools/verify-athletics.mjs`。安装 Playwright 和 Chromium 后依次运行 `node tools/verify-route.mjs`、`node tools/verify-passages.mjs`、`node tools/verify-crowd.mjs` 和 `node tools/verify-guidance.mjs`。本轮使用本机已有的 Playwright 模块和 Chromium，未将本机路径写入项目源码。
 
 ## v60 取景依据
 
