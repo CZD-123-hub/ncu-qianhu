@@ -1,3 +1,7 @@
+# v58 室内窗外校园视差
+
+2026-12-12 20:19 北京时间，电脑 Codex，codex/v58-window-views 基于 05a21cd。windowViews、interiors、main 将图书馆、教室和宿舍的窗景改为从校园场景按整排窗户取景，按档位限频，离开后恢复渲染状态。构建 index-D6MIN91F.js 双端通行、交互测试通过。截图发现五楼西侧近墙遮挡，已改为东侧示意，整合后复测。正式站 v56，截图工作流 48972380916 已成功。尚未推送本分支。下一步补门口可见空间。
+
 # v57 步行导航至建筑门口
 
 2026-12-12 20:14 北京时间，电脑 Codex，codex/v57-walk-guidance 基于 b39a836。v56 正式部署 [48972380915](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48972380915) 成功，部署 f939aa34，正式首页及 index-CKuOTuy1.js 均 HTTP 200。已逐一核实六条分支。index.html、ui、atlas、style、main、walkGuide 加入选择目的地、分帧搜索、大小地图蓝线与偏航重算。verify-guidance 双端各 6 条路线物理回放到各门前 1.45 米，构建 index-tsQvjYT_.js。随后调整地图提示与室内定位，待整合复测。长距离搜索可能失败，不承诺无障碍或最短路径。当前本地待推送，下一步替换重复窗景。

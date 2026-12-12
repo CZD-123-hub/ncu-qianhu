@@ -1,3 +1,4 @@
+import {windowViews} from './windowViews.js';
 import {roomActivities} from './roomActivities.js';
 import { createPassages } from './passages.js';
 import { buildShoreDetails } from './shoreDetails.js';
@@ -437,7 +438,9 @@ async function boot() {
   });
   if (cleanMode) perfMonitor.setDynamicDprEnabled(false);
 
+  const views=windowViews({renderer,scene,interiors,exteriorRoot,camera,env,player,culler,quality});
   const renderFrame = () => {
+    views.update();
     renderer.info.reset();
     // Default Medium & Low tiers run direct hardware-MSAA + baked vertex AO + native AgX (fast on phones & laptops!).
     // High tier (or user-enabled N8AO toggle) engages lazy Half-Res N8AO + Bloom + AgX + SMAA.
@@ -603,6 +606,7 @@ async function boot() {
     }
   });
   canvas.addEventListener('webglcontextrestored', () => {
+    views.reset();
     renderer.shadowMap.needsUpdate = true;
     env._lastEnvX = 1e9;
     culler.update(1, player.pos, true);

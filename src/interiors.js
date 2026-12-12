@@ -36,6 +36,7 @@ export class InteriorManager {
     this.seats = [];
     this.exitDoor = null;
     this.link=null;
+    this.panes=[];
     this.physics.clearInteriorColliders();
   }
 
@@ -464,6 +465,8 @@ export class InteriorManager {
     const fR = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.14), mullion); fR.position.x = w / 2;
     const midV = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, 0.1), mullion);
     const midH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, 0.1), mullion); midH.position.y = h * 0.18;
+    const side=rotY===-Math.PI/2;
+    this.panes.push({mesh:view,side,y,w,h,u:side?z:x,plane:side?x:z});
     g.add(view, fTop, fBot, fL, fR, midV, midH);
     this.root.add(g);
   }
@@ -625,6 +628,7 @@ export class InteriorManager {
       this.exitDoor=room.door;
       this.map=room.map;
       this.link=room.link;
+      this.panes=room.panes;
       this.physics.interiorBoxes=room.boxes;
       this.physics.interiorDecks=room.decks;
     } else if (id === 'library') this._buildLibrary();
@@ -636,7 +640,7 @@ export class InteriorManager {
     if(!room){
       this.map=roomMap(this.floorSize,this.physics.interiorBoxes,this.exitDoor);
       if(!annexes[id])this.addVisitors(id);
-      this.rooms.set(id,{link:this.link,map:this.map,nodes:[...this.root.children],people:this.interiorNpcs,
+      this.rooms.set(id,{panes:this.panes,link:this.link,map:this.map,nodes:[...this.root.children],people:this.interiorNpcs,
         animators:this.interiorAnimators,seats:this.seats,door:this.exitDoor,
         boxes:this.physics.interiorBoxes,decks:this.physics.interiorDecks});
     }
