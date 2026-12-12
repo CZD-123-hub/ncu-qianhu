@@ -1,3 +1,7 @@
+# v54 图书馆五楼、宿舍样板间与中轴植被
+
+2026-12-12 19:53 北京时间，电脑 Codex，codex/v54-public-spaces 基于 c0c0b32。publicRooms、passages、main、interiors 增加图书馆电梯和宿舍样板间，campusAxis、landmarks、foliage 根据 04:46 增加红道树列。校方仅确认五楼用途，室内布局均为示意。verify-passages 双端验证五处入口与两个新增区域往返，复看截图后补书架、梯架、桌面，构建 index-B_8dsZrg.js，通过后待整合再测。正式站 v50，GitHub main 176204a。下一步餐饮、教学、运动交互。
+
 # v53 人物避障、座位和学习动作
 
 2026-12-12 19:47 北京时间，电脑 Codex，codex/v53-campus-motion 基于 bdf7f89。walkingPaths、characters、main 使室外路线避开障碍和水面，转角和停留仍需长测。campusLife、player、interiors 限制靠背后入座，叠加转身及重心变化，阅览座位显示笔记本。构建 index-BOY5yYrn.js、双端 200 次门口出入和通行、起坐、地图、乘车回归通过。GitHub main 176204a，正式站 v50，待整合发布。下一步补公共室内分区，保留估算标识。

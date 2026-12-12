@@ -1,0 +1,114 @@
+import * as THREE from 'three';
+import {makeSignTexture} from './textures.js';
+
+// 楼层用途据校方开放通知。门的位置和家具布局是场景示意。
+export const annexes={
+  library5:{label:'5F 学科文献阅览室 · 示意'},
+  sampleDorm:{label:'宿舍样板间 · 示意'}
+};
+function label(room,text,x,y,z,rot=0,w=2.6){
+  const map=makeSignTexture(text,{bg:'#123e3b',fg:'#ffedc3',border:'#c5ac75',w:640,h:104,fontSize:42,shadow:false});
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,.43),new THREE.MeshBasicMaterial({map}));
+  mesh.position.set(x,y,z);mesh.rotation.y=rot;room.root.add(mesh);
+}
+function material(color,metalness=0){
+  return new THREE.MeshStandardMaterial({color,roughness:.57,metalness});
+}
+export function addLift(room,upper){
+  const box=room._box.bind(room);
+  const steel=material('#aeb9bf',.52),trim=material('#394954',.32);
+  for(const side of [-1,1]){
+    box(.15,3.3,2.72,-11+side*1.52,1.65,9.6,steel,true);
+    box(.62,2.58,.24,-11+side*1.2,1.29,8.34,trim,true);
+    box(.08,.08,2.3,-11+side*1.4,1.05,9.65,trim);
+  }
+  box(3.2,.72,.26,-11,2.94,8.34,trim);
+  box(3.2,.14,2.8,-11,3.3,9.6,steel);
+  box(3,3.2,.12,-11,1.6,10.92,steel,true);
+  box(2.2,.08,.08,-11,1.06,10.81,trim);
+  label(room,upper?'电梯 ↓ 返回门厅':'电梯 ↑ 5F 学科文献阅览室',-11,2.93,8.19,Math.PI);
+  label(room,upper?'5F · 阅览区':'门厅 · 进梯上楼',-11,1.86,10.82,Math.PI,1.85);
+  const leaves=[-1,1].map(side=>box(.91,2.56,.076,-11+side*.455,1.28,8.34,steel));
+  room.link={id:upper?'library':'library5',leaves,open:0,elapsed:0,armed:true};
+  if(upper)room.exitDoor={x:-11,z:8.35,yaw:Math.PI,open:0};
+}
+
+export function buildAnnex(room,id){
+  const box=room._box.bind(room);
+  const wood=material('#a1724e'), metal=material('#374d54',.24), fabric=material('#658e92');
+  const wall=material('#efeadf'), oak=material('#dbb27d');
+  wood.map=room.textures.woodDeck.map;
+  oak.map=room.textures.woodDeck.map;
+  const paper=material('#faf0d7'),forest=material('#375e46'),rust=material('#b86341');
+  const light=new THREE.MeshStandardMaterial({color:'#fff4d7',emissive:'#ffdda1',emissiveIntensity:.52});
+  const floor=new THREE.MeshStandardMaterial({map:room.textures.woodDeck.map.clone(),roughness:.65});
+  floor.map.repeat.set(6,8);
+  if(id==='library5'){
+    room._addRoomShell(28,4.5,22,floor,wall,wall.clone());
+    addLift(room,true);
+    for(let x=-10;x<=10;x+=5)room._addWindowWithView(4.2,2.6,x,2.13,-10.88,0);
+    const set=room.textures.v33?.bookshelf;
+    const books=new THREE.MeshStandardMaterial({map:set&&!set.map.isDataTexture?set.map:room._getBookSpineTex(),roughness:.8});
+    for(const x of [-11,-7,-3])for(const z of [-6,-2,2]){
+      box(2.96,2.25,.76,x,1.125,z,wood,true);
+      box(2.8,2.04,.795,x,1.11,z,books);
+      box(2.98,.085,.85,x,2.27,z,oak);
+      for(const side of [-1,1])box(.07,2.25,.82,x+side*.48,1.125,z,wood);
+      if(z===2) label(room,x===-11?'01  文学':x===-7?'02  社会科学':'03  自然科学',x,2.05,z+.416,0,1.52);
+    }
+    for(const x of [3,9])for(const z of [-6,-2,2,6]){
+      box(4,.08,1.1,x,.75,z,oak,true);
+      for(const side of [-1,1])box(.09,.73,.93,x+1.81*side,.365,z,metal);
+      box(3.7,.33,.045,x,.96,z,fabric);
+      box(.045,.71,.045,x,1.15,z,metal);
+      box(2.76,.04,.13,x,1.505,z,metal);
+      box(2.68,.025,.11,x,1.473,z,light);
+      box(.28,.05,.2,x-.45,.82,z+.27,rust);
+      box(.28,.035,.2,x-.46,.86,z+.27,paper);
+      for(const dx of [-1.02,1.02])for(const side of [-1,1]){
+        const sx=x+dx,sz=z+side*.99;
+        box(.49,.08,.48,sx,.412,sz,fabric);
+        box(.49,.52,.065,sx,.68,sz+side*.22,wood);
+        for(const leg of [-1,1])box(.048,.42,.4,sx+leg*.18,.21,sz,metal);
+        room.seats.push({x:sx,z:sz,y:0,yaw:side===1?0:Math.PI,study:true,indoor:true,name:'自习座位'});
+      }
+    }
+    for(const [x,z] of [[4.02,-5.01],[7.98,2.99],[1.98,6.99]]){
+      room._spawnInteriorNpc({x,z,state:'Sit',propMode:'sit_study',variant:x>6?'female':'male'});
+    }
+    label(room,'5F  学科文献阅览室',-4,2.6,10.9,Math.PI,4);
+    room._addPottedPlant(-12,-9,1.2);
+    return;
+  }
+  room._addRoomShell(7.2,3.65,10,floor,wall,wall.clone());
+  room._addExitDoor(0,4.8,Math.PI);
+  room._addWindowWithView(4,2.5,0,1.95,-4.88,0);
+  const bedding=['#acbdcf','#a4c6c0','#caad95','#abb6c8'].map(c=>material(c));
+  for(const side of [-1,1])for(const z of [-2.5,1]){
+    const x=side*2.9;
+    box(1.22,.12,2.31,x,1.86,z,metal);
+    box(1.15,.15,2.21,x,2,z,bedding[(side>0?2:0)+(z>0?1:0)]);
+    box(.86,.12,.4,x,2.13,z-.8,wall);
+    for(const dz of [-1.1,1.1]){
+      box(1.18,1.88,.08,x,.94,z+dz,wood,true);
+      box(.08,2.35,.08,x-side*.56,1.175,z+dz,metal);
+    }
+    box(.06,.24,1.38,x-side*.56,2.21,z-.38,metal);
+    box(.74,.78,2.12,x+side*.19,.39,z,oak,true);
+    box(.53,1.79,.67,x-side*.24,.895,z-.74,wood,true);
+    for(const edge of [.44,.96])box(.09,1.9,.056,x-side*.62,.95,z+edge,metal,true);
+    for(let j=0;j<6;j++)box(.12,.055,.5,x-side*.62,.29+j*.32,z+.7,metal);
+    box(.46,.46,.43,x-side*.86,.23,z,fabric,true);
+    box(.07,.4,.43,x-side*1.05,.61,z,fabric);
+    box(.48,.06,1.37,x+side*.17,1.48,z+.32,oak);
+    for(let i=0;i<7;i++){
+      const h=.21+.07*Math.sin(i*1.8+z);
+      box(.19,h,.05,x+side*.22,.78+h/2,z+.46+i*.06,[paper,forest,rust,fabric][i%4]);
+    }
+    box(.31,.026,.46,x,.8,z,metal);
+    box(.026,.29,.46,x+side*.15,.94,z,metal);
+    box(.012,.245,.417,x+side*.127,.94,z,fabric);
+    box(.055,.08,.14,x-side*.53,1,z-.5,metal);
+  }
+  label(room,'宿舍样板间',0,3.42,-4.89);
+}

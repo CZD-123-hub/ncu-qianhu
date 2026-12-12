@@ -1,3 +1,4 @@
+import { addLift, buildAnnex, annexes } from './publicRooms.js';
 import { roomMap } from './roomMap.js';
 import { activityPose } from './motion.js';
 import * as THREE from 'three';
@@ -34,6 +35,7 @@ export class InteriorManager {
     this.interiorAnimators = [];
     this.seats = [];
     this.exitDoor = null;
+    this.link=null;
     this.physics.clearInteriorColliders();
   }
 
@@ -622,6 +624,7 @@ export class InteriorManager {
       this.seats=room.seats;
       this.exitDoor=room.door;
       this.map=room.map;
+      this.link=room.link;
       this.physics.interiorBoxes=room.boxes;
       this.physics.interiorDecks=room.decks;
     } else if (id === 'library') this._buildLibrary();
@@ -629,13 +632,15 @@ export class InteriorManager {
     else if (id === 'canteen') this._buildCanteen();
     else if (id === 'gym') this._buildGym();
     else if (id === 'dorm') this._buildDorm();
+    else if(annexes[id])buildAnnex(this,id);
     if(!room){
       this.map=roomMap(this.floorSize,this.physics.interiorBoxes,this.exitDoor);
-      this.addVisitors(id);
-      this.rooms.set(id,{map:this.map,nodes:[...this.root.children],people:this.interiorNpcs,
+      if(!annexes[id])this.addVisitors(id);
+      this.rooms.set(id,{link:this.link,map:this.map,nodes:[...this.root.children],people:this.interiorNpcs,
         animators:this.interiorAnimators,seats:this.seats,door:this.exitDoor,
         boxes:this.physics.interiorBoxes,decks:this.physics.interiorDecks});
     }
+    if(this.link)Object.assign(this.link,{armed:true,elapsed:0,open:0});
     this.exitDoor.open=0;
     this.root.visible = true;
     this.physics.setMode(true, 0);
@@ -724,6 +729,7 @@ export class InteriorManager {
 
     this._addRoomShell(28, 7.8, 22, floorMat, wallMat, ceilMat);
     this._addExitDoor(0, 10.8, Math.PI);
+    addLift(this,false);
 
     // Sunlit floor-to-ceiling north curtain windows showing outdoor sky & treetops + delicate sunbeams & floor sunlight patches!
     for (let x = -10; x <= 10; x += 5) {
@@ -1363,7 +1369,7 @@ export class InteriorManager {
       this._box(1.05, 2.2, 0.10, dx, 1.1, side, doorMat, false);
       const plate = new THREE.Mesh(
         new THREE.PlaneGeometry(0.42, 0.22),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture(doorNums[i], { bg: '#0f172a', fg: '#fde68a', border: '#d97706', w: 128, h: 64, fontSize: 32, shadow: false }) }),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture(i===4?'样板间':doorNums[i], { bg: '#0f172a', fg: '#fde68a', border: '#d97706', w: 128, h: 64, fontSize: 32, shadow: false }) }),
       );
       plate.position.set(dx, 2.38, side + (side < 0 ? 0.08 : -0.08));
       if (side > 0) plate.rotation.y = Math.PI;

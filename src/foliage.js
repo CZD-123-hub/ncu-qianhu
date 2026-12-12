@@ -1,6 +1,6 @@
 import { breeze } from './survey.js';
 import { gateWorld as gateLocal } from './entranceProfile.js';
-import { axisBedTrees, onWalk } from './campusAxis.js';
+import { axisBedTrees, onWalk, northVerge } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getSoftContactAoTexture } from './photoRealShader.js';
@@ -938,6 +938,10 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     if(!onWalk(x,z,1.5)) pushCurated(camphors,x,z,0.73,{noPit:true});
   }
   // 隆基路北侧的林缘，留出两个步行路口和墙前视线。
+  for(const [i,{x,z}] of northVerge.entries()){
+    const y=terrain.getWalkHeight(x,z);
+    if(y>.72)camphors.push({x,z,y,scale:.84+.13*Math.sin(i*1.6),rot:i*1.33,noPit:true});
+  }
   for(let x=-186;x<140;x+=8) {
     const z=-331+Math.sin(x*0.31)*2.5;
     if(!nearRoad(x,z) && !nearObstacle(x,z)) pushCurated(camphors,x,z,1.05,{noPit:true});

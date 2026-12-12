@@ -1,7 +1,7 @@
 import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
-import { walks, beds, court, axisBedTrees } from './campusAxis.js';
+import { walks, beds, court, axisBedTrees, northVerge } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -1057,6 +1057,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       topiary.scale.set(1.15,.55,1.13);
       topiary.castShadow=topiary.receiveShadow=true;
       g.add(topiary);
+    }
+    for(const {x,z} of northVerge){
+      const y=terrain.getWalkHeight(x,z);
+      if(y>.72)physics.addBox(x,y+1.6,z,.18,1.6,.18,0,'exterior');
     }
     for (const bed of beds) raisedBed(bed.x,bed.z,12.4,5.6,0,axisBedTrees.includes(bed));
     for (const r of [12,20,28,31]) {

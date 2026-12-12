@@ -62,6 +62,27 @@ try {
  await page.evaluate(async()=>{await __enterInterior('library');__gta.player.toggleMode();__setPaused(false)});
  await page.waitForTimeout(2500);
  await page.screenshot({path:'.ci-shots/v51-'+mobile+'.jpg'});
+ await page.evaluate(()=>__setPaused(true));
+ for(const [id,x,z,yaw,steps] of [['library5',-11,9.5,0,48],['library',-11,9.5,0,48],['sampleDorm',8,-4.1,0,1],['dorm',0,4.13,Math.PI,1]]){
+   if(id==='sampleDorm')await page.evaluate(()=>__enterInterior('dorm'));
+   await page.evaluate(([id,x,z,yaw,steps])=>{
+     const {player,passages,interiors}=__gta;
+     if(id==='library'){
+       player.teleport(-11,7,0);
+       passages.update(.05);
+     }
+     player.teleport(x,z,yaw);
+     if(id==='sampleDorm'||id==='dorm')player.velZ=id==='dorm'?1:-1;
+     for(let i=0;i<steps;i++)passages.update(.04);
+     if(interiors.activeId!==id)throw Error('分区切换失败 '+id+' '+interiors.activeId);
+     if(!interiors.map.path(player.pos.x,player.pos.z).length)throw Error('无出口路线 '+id);
+     if(id==='library5'||id==='sampleDorm')player.teleport(0,id==='library5'?8:3.45,0);
+     __setPaused(false);
+   },[id,x,z,yaw,steps]);
+   await page.waitForTimeout(1400);
+   await page.screenshot({path:'.ci-shots/'+id+'-'+mobile+'.jpg'});
+   await page.evaluate(()=>__setPaused(true));
+ }
  await page.close();
  if(errors.length||results.length!==50||results.some(r=>!r[6])) process.exitCode=1;
  }

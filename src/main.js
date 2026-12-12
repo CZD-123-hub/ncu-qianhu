@@ -634,6 +634,14 @@ async function boot() {
   ui.roomPlan = ctx => interiors.map.draw(ctx,player,interiors.interiorNpcs,interiors.seats);
   ui.indoorSeat = pos => interiors.nearestSeat(pos);
   const passages=createPassages({player,interiors,doors:landmarkGroup.autoDoors,propLib,
+    changeRoom(id,label){
+      audio.playDoor();
+      interiors.enter(id);
+      physics.syncWorld();
+      ui.setInteriorState(id);
+      if(label)document.getElementById('interior-name').textContent=label;
+      renderer.shadowMap.needsUpdate=true;
+    },
     switchZone(id,returnPose){
       audio.playDoor();
       if(id) {

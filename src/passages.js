@@ -1,7 +1,8 @@
+import { annexes } from './publicRooms.js';
 import { Vector3, MathUtils } from 'three';
 
 // 两侧法向均指向可行走区域。通过时保持相对朝向、横向偏移与步速。
-export function createPassages({player,interiors,doors,propLib,switchZone,canvas}) {
+export function createPassages({player,interiors,doors,propLib,switchZone,changeRoom,canvas}) {
   const portals=doors.map(d=>{
     const p=d.portal.getWorldPosition(new Vector3());
     const n=d.portal.getWorldDirection(new Vector3());
@@ -41,6 +42,36 @@ export function createPassages({player,interiors,doors,propLib,switchZone,canvas
        player.ridingShuttle || player.shuttleTransfer) return;
     const inside=interiors.activeId;
     const door=inside?interiors.exitDoor:null;
+    const lift=interiors.link;
+    if(lift){
+      const dx=player.pos.x+11,z=player.pos.z;
+      const inCabin=Math.abs(dx)<1.37 && z>9.08;
+      if(z<8.6)lift.armed=true;
+      lift.elapsed=inCabin&&lift.armed?lift.elapsed+dt:0;
+      const show=Math.abs(dx)<2.3 && z>5.1 && lift.elapsed<.42;
+      lift.open=MathUtils.damp(lift.open,show?1:0,8,dt);
+      lift.leaves.forEach((mesh,i)=>mesh.position.x=-11+(i?1:-1)*(.455+.9*lift.open));
+      if(lift.elapsed>1.42){
+        changeRoom(lift.id,annexes[lift.id]?.label);
+        interiors.link.armed=false;
+        player.teleport(-11,9.65,0,0,-.04);
+        return;
+      }
+    }
+    if(inside==='dorm'&&Math.abs(player.pos.x-8)<.55&&player.pos.z< -4.02&&player.velZ<-.15){
+      changeRoom('sampleDorm',annexes.sampleDorm.label);
+      player.teleport(0,3.6,0,0,-.04);
+      return;
+    }
+    if(inside==='sampleDorm'){
+      door.open=MathUtils.damp(door.open,Math.hypot(player.pos.x,player.pos.z-4.8)<2.8?1:0,9,dt);
+      door.leaves.forEach((mesh,i)=>mesh.position.x=(i?1:-1)*door.open);
+      if(Math.abs(player.pos.x)<.7&&player.pos.z>4.02&&player.velZ>.15){
+        changeRoom('dorm');
+        player.teleport(8,-3.56,Math.PI,0,-.04);
+      }
+      return;
+    }
     for(const outside of portals){
       if(inside && outside.id!==inside) continue;
       const from=door || outside;
