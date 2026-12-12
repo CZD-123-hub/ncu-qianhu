@@ -1,3 +1,4 @@
+import { sunVector } from './survey.js';
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { updateGroundEnvUniforms, GROUND_ENV_UNIFORMS } from './photoRealShader.js';
@@ -664,16 +665,13 @@ export class EnvironmentSystem {
 
   apply() {
     const h = this.timeHours;
-    const sunAngle = ((h - 6) / 12) * Math.PI;
-    const elev = Math.sin(sunAngle);
-    const horiz = Math.cos(sunAngle);
+    const solar = sunVector(h, this.season);
+    const elev = solar.y;
     const isNight = elev < -0.05;
-
     if (isNight) {
-      this.sunDir.set(-horiz * 0.65, Math.max(0.32, -elev * 0.78), 0.45).normalize();
+      this.sunDir.set(-solar.x, Math.max(0.32, -elev), -solar.z).normalize();
     } else {
-      // GTA 5 Golden-Hour raking afternoon sunlight: dramatic long shadows & sculpted architectural relief!
-      this.sunDir.set(horiz * 0.78 + 0.36, Math.max(0.24, elev * 0.56), 0.42).normalize();
+      this.sunDir.set(solar.x, Math.max(0.075, elev), solar.z).normalize();
     }
 
     const dusk = Math.max(0, 1 - Math.abs(elev - 0.06) / 0.28);
@@ -690,13 +688,14 @@ export class EnvironmentSystem {
 
     // Rich sunlit architectural contrast by day + authentic deep velvety indigo night sky by night (v34)!
     let sunInt = THREE.MathUtils.lerp(3.95, 0.15, night) * (1 - dusk * 0.06);
+    sunInt *= 0.34 + 0.66 * THREE.MathUtils.smoothstep(Math.abs(elev), 0, 0.33);
     let hemiInt = THREE.MathUtils.lerp(0.42, 0.085, night);
     let envInt = THREE.MathUtils.lerp(0.95, 0.13, night) * (1 + dusk * 0.14);
     let bgInt = THREE.MathUtils.lerp(1.06, 0.062, night);
     if (this.season === 'autumn' && this.weather === 'clear' && night < 0.3) {
       sunInt *= 1.12; envInt *= 1.10; bgInt *= 1.06;
     }
-    let fogDensity = 0.00040;
+    let fogDensity = 0.00078;
     let fogNear = 240, fogFar = this.quality.viewDist;
 
     if (this.weather === 'after_rain') {

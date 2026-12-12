@@ -128,7 +128,7 @@ export class DistanceCuller {
         obj.getWorldPosition(tmp);
         cx = tmp.x; cz = tmp.z;
       }
-      this.entries.push({ obj, x: cx, z: cz, r2: maxDist * maxDist });
+      this.entries.push({ bounds: obj.userData.cullBounds, obj, x: cx, z: cz, r2: maxDist * maxDist });
     });
   }
 
@@ -142,9 +142,36 @@ export class DistanceCuller {
     const px = playerPos.x, pz = playerPos.z;
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
-      const dx = e.x - px, dz = e.z - pz;
+      // World-space instanced cells can span hundreds of metres. Distance
+      // to their centroid incorrectly hid trees and windows beside the visitor.
+      const box = e.bounds;
+      const dx = box ? Math.max(0, box.min.x - px, px - box.max.x) : e.x - px;
+      const dz = box ? Math.max(0, box.min.z - pz, pz - box.max.z) : e.z - pz;
       const vis = dx * dx + dz * dz <= e.r2;
       if (e.obj.visible !== vis) e.obj.visible = vis;
     }
   }
+}
+
+// Preserve large silhouettes. Local architectural accents occupy only a handful
+// of pixels beyond their detail tier. Do not override animated object visibility.
+export function assignDetailRanges(group, quality) {
+  group.updateMatrixWorld(true);
+  const centre = new THREE.Vector3();
+  const factor = quality.id === 'low' ? 1 : quality.id === 'medium' ? 1.45 : 2;
+  function visit(node) {
+    if (!node.visible || node.userData.noBatch || node.isSkinnedMesh || node.isInstancedMesh) return;
+    if (node.isMesh && !node.userData.cullDist && node.material?.isMeshStandardMaterial) {
+      const geo = node.geometry;
+      if (!geo.boundingSphere) geo.computeBoundingSphere();
+      const radius = geo.boundingSphere.radius * node.matrixWorld.getMaxScaleOnAxis();
+      if (radius < 14) {
+        centre.copy(geo.boundingSphere.center).applyMatrix4(node.matrixWorld);
+        node.userData.cullCenter = [centre.x,centre.z];
+        node.userData.cullDist = factor * Math.max(65, radius * 20);
+      }
+    }
+    node.children.forEach(visit);
+  }
+  visit(group);
 }

@@ -223,6 +223,9 @@ export const INTERIORS_META = {
  * Used by mobile/desktop visual regression tests and GitHub Actions CI screenshots.
  */
 export const CAM_PRESETS = {
+  causeway: { id: 'causeway', label: '迎宾步道', x:191, z:-142, yaw:0, pitch:0.015 },
+  century: { id: 'century', label: '世纪广场步道', x:123, z:-254, yaw:1.54, pitch:0.08 },
+  gate_detail: { id:'gate_detail', label:'校名与门柱', x:142.7, z:-63.75, yaw:0.55, pitch:0.21 },
   gate_front: { id: 'gate_front', label: '正校门', x: 149.0, z: -53.5, yaw: 0.55, pitch: -0.04 },
   peace_plaza: { id: 'peace_plaza', label: '和平女神广场', x: 205.0, z: -237.0, yaw: 0.48, pitch: 0.08 },
   motto_wall: { id: 'motto_wall', label: '校训文化墙', x: 55.5, z: -269.5, yaw: 0.25, pitch: 0.02 },

@@ -209,6 +209,32 @@ export class UIManager {
     }
     syncViewBtn();
 
+    const share = document.getElementById('share-campus');
+    share.onclick = async () => {
+      // Only share a known outdoor spawn, never arbitrary coordinates or URL tokens.
+      const nearest = this.landmarks.filter(l => l.spawn).reduce((best, lm) => {
+        const dist = Math.hypot(lm.spawn.x-this.player.pos.x, lm.spawn.z-this.player.pos.z);
+        return dist < best.dist ? { dist, lm } : best;
+      }, { dist: Infinity }).lm;
+      if (!nearest) return;
+      const link = new URL(location.pathname, location.origin);
+      link.search = new URLSearchParams({
+        cam: nearest.id, time: this.env.timeHours.toFixed(2), weather: this.env.weather,
+        season: this.env.season, view: this.player.mode,
+      });
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: '南昌大学前湖校区 · ' + nearest.name, url: link.href });
+        } else {
+          await navigator.clipboard.writeText(link.href);
+          share.textContent = '已复制 · ' + nearest.name.split('（')[0];
+          setTimeout(() => { share.textContent = '分享附近地标'; }, 2200);
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') window.prompt('复制附近地标链接', link.href);
+      }
+    };
+
     const btnTour = document.getElementById('btn-tour');
     if (btnTour) {
       btnTour.onclick = () => this.toggleAutoTour();
@@ -882,6 +908,18 @@ export class UIManager {
         lookTo: [126.8, 9.2, -90.0],
       },
       {
+        title: '迎宾步道 · 走向和平广场',
+        duration: 6, time: 9,
+        from: [191, 4.4, -145], to: [191, 4.6, -189],
+        lookFrom: [190, 7.0, -266], lookTo: [190, 8.4, -266],
+      },
+      {
+        title: '和平女神广场 · 环池步道',
+        duration: 6.5, time: 9.0,
+        from: [202, 6.4, -233], to: [191, 4.6, -245],
+        lookFrom: [190, 9.0, -266], lookTo: [190, 9.5, -266],
+      },
+      {
         title: '校训文化墙 · 山峦红岩长卷与青花樟树校徽',
         duration: 7.4,
         time: 15.6,
@@ -898,6 +936,12 @@ export class UIManager {
         to: [-52.0, 6.8, -254.0],
         lookFrom: [-133.0, 32.0, -264.0],
         lookTo: [-133.0, 26.0, -264.0],
+      },
+      {
+        title: '正气广场 · 临水观龙',
+        duration: 7, time: 17.5,
+        from: [503, 7.8, -488], to: [481.5, 4.2, -496],
+        lookFrom: [481.5, 7.0, -539.5], lookTo: [481.5, 6.5, -539.5],
       },
       {
         title: '智慧之眼 · 钢构采光天窗与慧源楼拱廊',

@@ -536,7 +536,10 @@ export class CharacterSystem {
     ];
 
     this.maxActiveNpcs = quality?.id === 'low' ? 16 : routes.length;
-    routes.slice(0, this.maxActiveNpcs).forEach((r, idx) => {
+    // Sample the full campus on phones, not just the first sixteen gate/library paths.
+    const activeRoutes = quality?.id === 'low'
+      ? routes.filter((_,i) => i % 2 === 0).slice(0, this.maxActiveNpcs) : routes;
+    activeRoutes.forEach((r, idx) => {
       const behavior = r.behavior || (idx % 6 === 1 ? 'phone_walk' : 'walk');
       const hasPack = behavior !== 'jog' && idx % 3 !== 2;
       const hasCap = behavior === 'jog' || idx % 4 === 0;
@@ -574,6 +577,9 @@ export class CharacterSystem {
         dist: (idx * 0.29 * total) % total,
         speed: r.speed,
         priority: r.priority ?? 0.5,
+        zone: behavior === 'jog' ? 'track' : pts[0][0] < -410 ? 'residence'
+          : pts[0][1] < -1150 ? 'lake' : pts[0][1] < -910 ? 'class'
+          : pts[0][0] < 0 ? 'library' : 'plaza',
         behavior,
         groundY,
         wx: pts[0][0],
@@ -735,13 +741,23 @@ export class CharacterSystem {
       (timeHours >= 13.7 && timeHours <= 14.3) ||
       (timeHours >= 17.4 && timeHours <= 18.6);
     const isLateNight = timeHours >= 22.3 || timeHours < 6.4;
-    const densityThreshold = isLateNight ? 0.30 : isPeak ? 1.0 : 0.78;
+    const meals = (timeHours >= 11.4 && timeHours <= 13) || (timeHours >= 17 && timeHours <= 19);
+    const study = timeHours >= 18.5 && timeHours <= 21.8;
+    const exercise = (timeHours >= 6 && timeHours < 8) || (timeHours >= 16.5 && timeHours < 21);
+    const density = {
+      plaza: isLateNight ? 0.08 : isPeak ? 1 : 0.56,
+      class: isLateNight ? 0 : isPeak ? 1 : 0.44,
+      residence: meals || (timeHours >= 20 && timeHours < 22.8) ? 1 : isLateNight ? 0.18 : 0.38,
+      library: study || isPeak ? 1 : isLateNight ? 0.1 : 0.6,
+      lake: isRaining || isLateNight ? 0 : exercise ? 1 : 0.5,
+      track: isRaining || isLateNight ? 0 : exercise ? 1 : 0.27,
+    };
     const paceMult = isLateNight ? 0.86 : isPeak ? 1.12 : 1.0;
 
     // Pass 1: advance path coordinates & compute visibility
     const visiblePeds = [];
     for (const p of this.pedestrians) {
-      if (p.priority > densityThreshold) {
+      if (p.priority > density[p.zone]) {
         p.inst.root.visible = false;
         continue;
       }

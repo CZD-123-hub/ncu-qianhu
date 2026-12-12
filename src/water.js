@@ -1,3 +1,4 @@
+import { shoreField } from './survey.js';
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 
@@ -189,7 +190,7 @@ export function updateWaterReflectors(dt, env) {
     u.uTime.value += dt;
     if (env) {
       u.uSunDir.value.copy(env.sunDir);
-      u.uSunColor.value.copy(env.sunColor);
+      u.uSunColor.value.copy(env.sunColor).multiplyScalar(env.weather === 'clear' || env.weather === 'after_rain' ? 1 : 0.15);
       u.uNight.value = env.nightFactor;
       if (u.uRain) u.uRain.value = env.weather === 'rain' ? 1.0 : 0.0;
     }
@@ -203,6 +204,10 @@ export function updateWaterReflectors(dt, env) {
  * - Deep emerald-jade Jiangnan water transmission + Fresnel grazing shore shadow + crisp sun glints
  */
 export function buildCampusWater(waterPolys, waterY = 0.0) {
+  const { values, size } = shoreField(waterPolys || []);
+  const shore = new THREE.DataTexture(values, size, size, THREE.RedFormat);
+  shore.magFilter = shore.minFilter = THREE.LinearFilter;
+  shore.needsUpdate = true;
   const dummyTex = new THREE.DataTexture(new Uint8Array([140, 185, 225, 255]), 1, 1);
   dummyTex.needsUpdate = true;
 
@@ -220,6 +225,9 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
     uHasHdri: { value: 0.0 },
     uBgIntensity: { value: 0.95 },
     uHdriRotY: { value: 0.0 },
+    uShore: { value: shore },
+    uShoreWidth: { value: size*2 },
+    uRainStrength: { value: 0 },
   };
 
   const mat = new THREE.ShaderMaterial({
@@ -247,6 +255,9 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
       uniform float uHasHdri;
       uniform float uBgIntensity;
       uniform float uHdriRotY;
+      uniform sampler2D uShore;
+      uniform float uShoreWidth;
+      uniform float uRainStrength;
       varying vec3 vWorldPos;
 
       const float PI = 3.14159265359;
@@ -284,6 +295,14 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         float hz = waveHeight(p + vec2(0.0, e), uTime);
         vec3 N = normalize(vec3((h0 - hx) * 0.19 * detailDamp, 1.0, (h0 - hz) * 0.19 * detailDamp));
 
+        if (uRainStrength > 0.0) {
+          vec2 tile = p * 1.7;
+          vec2 delta = fract(tile) - 0.5;
+          float cycle = fract(uTime * 1.6 + fract(sin(dot(floor(tile),vec2(46.7,87.1)))*2178.3));
+          float ring = length(delta) - cycle * 0.45;
+          N.xz += delta * exp(-ring*ring*650.0) * (1.0-cycle) * detailDamp * 0.26;
+          N = normalize(N);
+        }
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 R = reflect(-V, N);
 
@@ -295,11 +314,11 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         float treeBand = 1.0 - smoothstep(0.0, 0.11, max(R.y, 0.0));
         skyRefl = mix(skyRefl, vec3(0.09, 0.18, 0.15) * uBgIntensity, treeBand * 0.42);
 
-        float depthNoise = 0.5 + 0.5 * sin(p.x * 0.018) * cos(p.y * 0.021);
-        vec3 waterBody = mix(uDeepColor, uShallowColor, depthNoise * 0.55) * (0.92 + h0 * 0.1) * max(0.28, uBgIntensity);
+        float depthNoise = smoothstep(0.0,0.95,texture2D(uShore, p/uShoreWidth + 0.5).r);
+        vec3 waterBody = mix(uDeepColor, uShallowColor, depthNoise * 0.94) * (0.92 + h0 * 0.1) * max(0.28, uBgIntensity);
         // Subtle animated sunlit shallow-water caustic shimmer dancing beneath the surface (v22 #3!)
         float caust = pow(max(0.0, sin(p.x * 1.9 + uTime * 1.4) * cos(p.y * 2.1 - uTime * 1.2) + 0.35 * sin((p.x + p.y) * 3.2 + uTime * 2.1)), 3.0);
-        waterBody += vec3(0.06, 0.14, 0.13) * caust * detailDamp * max(0.0, uSunDir.y);
+        waterBody += vec3(0.06, 0.14, 0.13) * caust * detailDamp * depthNoise * max(0.0, uSunDir.y) * uBgIntensity;
 
         vec3 col = mix(waterBody, skyRefl, fresnel);
 
@@ -349,7 +368,9 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
       uniforms.uTime.value += dt;
       if (env) {
         uniforms.uSunDir.value.copy(env.sunDir);
-        uniforms.uSunColor.value.copy(env.sunColor);
+        uniforms.uRainStrength.value = env.weather === 'rain' ? 1 : 0;
+        uniforms.uSunColor.value.copy(env.sunColor).multiplyScalar((1 - env.nightFactor * 0.94) *
+          (env.weather === 'clear' || env.weather === 'after_rain' ? 1 : 0.15));
         uniforms.uSkyTop.value.copy(env.skyTop);
         uniforms.uSkyHorizon.value.copy(env.skyHorizon);
         uniforms.uFogColor.value.copy(env.fogColor);

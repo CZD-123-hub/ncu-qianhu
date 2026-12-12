@@ -55,6 +55,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     for (let column = 1; column < columns; column++) {
       addBuildingBox(facade, frame, x + width * (column / columns - 0.5), y, 0.12, 0.055, height, 0.044);
     }
+    // Projecting drip edge below classroom and dormitory windows.
+    if (!isLow && width > 1.5) {
+      addBuildingBox(facade, frame, x, y - height / 2 - 0.04, 0.14, width + 0.23, 0.09, 0.32);
+    }
     if (columns > 1) addBuildingBox(facade, frame, x, y + height * 0.23, 0.12, width, 0.05, 0.041);
   };
   const addPoolRimBarrier = (cx, baseY, cz, radius, height = 1.25, segs = 12) => {
@@ -489,15 +493,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     plaqueBacking.position.set(0, clearH + 2.15, -R);
     plaqueBacking.receiveShadow = true;
     gateModel.add(topBeam, topCoping, topSoffit, lowBeam, lowSoffit, plaqueBacking);
-    // 5 recessed rectangular clerestory cutouts along the upper gate lintel (matching NCU 360° Main Gate!)
-    for (let ci = -2; ci <= 2; ci++) {
-      for (const fz of [-1, 1]) {
-        const slot = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.52, 0.18), revealDarkMat);
-        slot.position.set(ci * 4.4, totalH - 0.92, -R + fz * (mainPierD * 0.5 + 0.03));
-        gateModel.add(slot);
-      }
+    // Frontal photograph: continuous limestone fascia with vertical joints.
+    for (let i = -7; i <= 7; i++) {
+      addBuildingBox(gateModel, copingMat, i * 1.95, totalH - 0.95, -R + mainPierD / 2 + 0.08, 0.018, 2, 0.035);
     }
-
     // Authentic bold Zhao Puchu metallic-gold "南 昌 大 学" calligraphy set cleanly inside the shadowed recess!
     const signFront = new THREE.Mesh(
       new THREE.PlaneGeometry(openHalfW * 2 - 0.2, 2.55),
@@ -513,7 +512,25 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     );
     signBack.rotation.y = Math.PI;
     signBack.position.set(0, clearH + 2.15, -R - (mainPierD - 0.88) / 2 - 0.04);
+    // The upper lintel is a shadow recess. Mount a shallow bronze casting
+    // traced from ref/wiki_0.jpg, keeping the canvas if the asset is unavailable.
+    signFront.userData.noBatch = true;
     gateModel.add(signFront, signBack);
+    modelManager?.loader.load('./models/gate-relief.glb', ({ scene }) => {
+      const metal = new THREE.MeshStandardMaterial({
+        color: '#965018', metalness: 0.58, roughness: 0.35,
+        emissive: '#562302', emissiveIntensity: 0.24,
+      });
+      scene.traverse(part => {
+        if (!part.isMesh) return;
+        part.material = metal;
+        part.castShadow = part.receiveShadow = true;
+      });
+      scene.position.copy(signFront.position);
+      scene.position.z += 0.10;
+      gateModel.add(scene);
+      signFront.visible = false;
+    }, undefined, () => { signFront.visible = true; });
 
     // 1b. Asymmetric Real-World Sweeping Semi-Circular Colonnade Wings (matching NCU 360° Main Gate!):
     // Left wing (side === -1) is a stepped-down polished dark terracotta-red granite colonnade with silver English lettering;
@@ -904,6 +921,41 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.add(ppFloor);
     terrain.addFlatDeck(lm.x, lm.z, 35, 35, gy + 0.16);
 
+    // The satellite mosaic shows a narrow north–south causeway between
+    // the two service roads and an east–west promenade to the library.
+    // Never cover the entrance or the flower beds with a full-width plaza.
+    const promenade = applyGroundMacroShader(
+      makeStoneMat(plazaPbr, 5, 44, '#d6cebe', 0.83, 0.42),
+      {macroScale:0.048, colorStrength:0.15, roughMin:0.48, roughMax:0.91, puddleStrength:0.48},
+    );
+    const spine = (x,z,length,width,angle,level) => {
+      const dx = x-lm.x, dz = z-lm.z;
+      const lane = addBuildingBox(g,promenade,dx,level-0.24,dz,width,0.48,length);
+      lane.rotation.y = angle;
+      addLocalDeck(lm,gy,angle,
+        dx*Math.cos(angle)-dz*Math.sin(angle), dx*Math.sin(angle)+dz*Math.cos(angle),
+        width,length,level);
+      for(const side of [-1,1]){
+        const offset=side*(width*0.5-0.26);
+        const trim=addBuildingBox(g,darkGranite,dx+offset*Math.cos(angle),
+          level-0.023,dz-offset*Math.sin(angle),0.38,0.055,length);
+        trim.rotation.y=angle;
+      }
+    };
+    spine(191,-167,130,9.2,0,0.195);
+    spine(71,-254,170,9.6,Math.PI/2,0.205);
+    // Short repeated balusters are grouped into two continuous collision rails.
+    for (const side of [-1,1]) {
+      const offset=1+side*4.55;
+      for(let j=0;j<=33;j++){
+        addBuildingBox(g,paleGranite,offset,0.77,56+2.4*j,0.34,1.2,0.34,true);
+        addBuildingBox(g,paleGranite,offset,1.38,56+2.4*j,0.42,0.10,0.42);
+      }
+      for (const h of [0.52,0.85,1.17]) {
+        addBuildingBox(g,paleGranite,offset,h,95.6,0.17,0.14,79.2);
+      }
+      addLocalBoxCollider(lm,gy,0,offset,0.78,95.6,0.40,1.32,79.6);
+    }
     const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(16.8, 17.8, 0.58, 48), paleGranite);
     baseRing.position.y = 0.18; baseRing.receiveShadow = true; baseRing.castShadow = true;
     const poolCoping = new THREE.Mesh(new THREE.TorusGeometry(14.1, 0.24, 10, 48), poolGranite);
@@ -1714,6 +1766,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       skyRail.rotation.z = 0.56;
       libFallback.add(skyStair, skyRail);
     }
+    // Deep reveals and rain ledges, one batched material for both sides.
+    for (let row = 0; row < 7; row++) {
+      for (let col = 0; col < 6; col++) {
+        const x = 3.25 + col * 1.65, y = 19.2 + row * 4.55;
+        addBuildingBox(libFallback, pureWhiteLib, x, y - 0.97, 14.25, 1.38, 0.13, 0.58, true);
+        addBuildingBox(libFallback, pureWhiteLib, x, y + 0.95, 14.23, 1.38, 0.10, 0.54, true);
+      }
+    }
     const towerFrameTop = new THREE.Mesh(new THREE.BoxGeometry(37.0, 2.6, 33.6), pureWhiteLib);
     towerFrameTop.position.set(0.5, 71.8, -2); towerFrameTop.castShadow = true;
     const towerFrameSide = new THREE.Mesh(new THREE.BoxGeometry(2.4, 73.0, 33.6), pureWhiteLib);
@@ -1748,6 +1808,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       t.colorSpace = THREE.SRGBColorSpace;
       return t;
     })();
+    for (let level = 4; level < 20; level++) {
+      addBuildingBox(libFallback, libMullionMat, -7.7, level * 3.4, 13.08, 16.8, 0.115, 0.22);
+    }
     const libCrownLed = new THREE.MeshStandardMaterial({
       color: '#fff4d6', emissive: '#ffbe62', emissiveIntensity: 0, roughness: 0.25,
     });

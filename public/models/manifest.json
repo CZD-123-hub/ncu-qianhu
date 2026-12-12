@@ -18,6 +18,7 @@
     "peace_plaza": {
       "enabled": true,
       "file": "peace_goddess.glb",
+      "previewFile": "peace_goddess.lod.glb",
       "targetHeight": 13.5,
       "offsetX": 0,
       "offsetY": 0.42,
@@ -41,6 +42,7 @@
     "zhengqi_plaza": {
       "enabled": true,
       "file": "zhengqi_dragon.glb",
+      "previewFile": "zhengqi_dragon.lod.glb",
       "targetWidth": 22.5,
       "scaleX": 1.55,
       "scaleY": 1.35,

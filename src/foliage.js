@@ -582,7 +582,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     }
   }
   for (let a = -1.65; a <= 1.65; a += 0.24) {
-    if (Math.abs(a) < 0.26) continue;
+    if (Math.abs(a) < 0.30) continue;
     const [wx, wz] = gateLocal(Math.sin(a) * 95, -Math.cos(a) * 95);
     pushCurated(camphors, wx, wz, 1.25);
   }
@@ -596,9 +596,10 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
 
   // Century Plaza <-> Peace Plaza lush double-row Camphor & Golden Ginkgo avenue framing the 21-story Library & Motto Wall!
   for (let x = -98; x <= 148; x += 18) {
-    pushCurated(camphors, x, -230, 1.24);
+    const drift = Math.sin(x * 0.74) * 0.8;
+    pushCurated(camphors, x + drift, -230 + drift, 1.04 + 0.15 * Math.cos(x));
     if (x < 12 || x > 84) pushCurated(camphors, x, -298, 1.24);
-    if (x % 36 === 0) {
+    if ((x + 98) % 36 === 0) {
       pushCurated(ginkgos, x + 6, -219, 1.12);
       if (x < 10 || x > 86) pushCurated(ginkgos, x + 6, -308, 1.12);
     }
@@ -667,6 +668,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           const z = z1 + (z2 - z1) * t + nz * offset * s;
           const y = terrain.getHeight(x, z);
           if (y < 0.8 || nearObstacle(x, z)) continue;
+          if (Math.abs(x-191)<6 && z>-232 && z<-102) continue;
+          if (Math.abs(z+254)<6 && x>-14 && x<156) continue;
           camphors.push({ x, y, z, scale: 0.98 + rand() * 0.45, rot: rand() * Math.PI * 2 });
         }
       }
@@ -871,7 +874,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     speciesMaterials[species] = leafMat;
 
     // Partition trees into coarse spatial grid cells (slashes tree chunk DCs by 60% while keeping smooth culling!)
-    const cellSize = species === 'camphor' ? (isLow ? 700 : 540) : 1400;
+    const cellSize = isLow ? 310 : 360;
     const cells = new Map();
     for (const p of list) {
       const k = `${Math.floor(p.x / cellSize)},${Math.floor(p.z / cellSize)}`;
@@ -918,6 +921,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       trunks.userData.cullCenter = [cx, cz];
       crowns.userData.cullDist = species === 'camphor' ? crownCull : (isLow ? 460 : 880);
       crowns.userData.cullCenter = [cx, cz];
+      trunks.userData.cullBounds = trunks.boundingBox;
+      crowns.userData.cullBounds = crowns.boundingBox;
       group.add(trunks, crowns);
     }
   };

@@ -120,14 +120,44 @@ export class CustomModelManager {
         const slot = this.slots.get(id);
         if (!slot) return;
         try {
-          const gltf = await this.loader.loadAsync(`./models/${cfg.file}`);
+          const file = cfg.previewFile || cfg.file;
+          const gltf = await this.loader.loadAsync('./models/' + file);
           this._mountIntoSlot(slot, gltf.scene, cfg);
-          console.info(`[NCU Models] Mounted custom .glb for "${id}" (${cfg.file})`);
+          if (cfg.previewFile) slot.preview = slot.customGroup;
+          console.info('[NCU Models] Mounted', file);
         } catch (err) {
           console.warn(`[NCU Models] Could not load ./models/${cfg.file} for "${id}", keeping fallback:`, err.message);
         }
       }),
     );
+  }
+
+  /**
+   * Stream the detailed sculptures only on approach. Preserve the lighter model
+   * across failed loads and respect changes made through the local model picker.
+   */
+  updateDetail(pos, quality, renderer) {
+    for (const [id, slot] of this.slots) {
+      if (!slot.preview) continue;
+      const d = Math.hypot(pos.x - slot.landmark.x, pos.z - slot.landmark.z);
+      const allow = quality.id !== 'low' && !navigator.connection?.saveData;
+      if (slot.full) {
+        const near = allow && d < (slot.full.visible ? 145 : 115);
+        if (near !== slot.full.visible) renderer.shadowMap.needsUpdate = true;
+        slot.preview.visible = !near;
+        slot.full.visible = near;
+      } else if (allow && d < 175 && !slot.pending && performance.now() >= (slot.retryAt || 0)) {
+        const cfg = this.manifest[id];
+        slot.pending = this.loader.loadAsync('./models/' + cfg.file).then(({scene}) => {
+          if (!slot.preview) return;
+          slot.full = this._normalizeAndCalibrate(scene, cfg, slot.defaultTarget);
+          slot.full.visible = false;
+          slot.anchor.add(slot.full);
+        }).catch(() => {
+          slot.retryAt = performance.now() + 60000;
+        }).finally(() => { slot.pending = null; });
+      }
+    }
   }
 
   /**
@@ -148,6 +178,8 @@ export class CustomModelManager {
   }
 
   _mountIntoSlot(slot, sceneRoot, cfg) {
+    if (slot.full) slot.anchor.remove(slot.full);
+    slot.preview = slot.full = null;
     if (slot.customGroup) {
       slot.anchor.remove(slot.customGroup);
       slot.customGroup = null;

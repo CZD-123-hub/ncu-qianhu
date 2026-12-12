@@ -82,6 +82,8 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
     const swPosR = [], swUvR = [], swIdxR = [];
     let accLen = 0;
     let prevValid = false;
+    const edges = [[], [], [], []];
+    const edgeTriangles = [];
 
     for (let i = 0; i < dense.length; i++) {
       const [x, z] = dense[i];
@@ -132,8 +134,18 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
 
       // 3D Raised concrete sidewalk + curb apron flanking every main campus boulevard (adds crisp road-to-grass edge!)
       if (isMain) {
-        const swY = y + 0.12;
+        // Flush transitions at junctions, raised granite edge elsewhere.
+        const taper = Math.min(1, accLen / 4, Math.hypot(x-dense.at(-1)[0], z-dense.at(-1)[1]) / 4);
+        const swY = y + 0.12 * taper;
         const swW = 2.15;
+        for (const [j, off] of [-hw-swW, -hw, hw, hw+swW].entries()) {
+          const depth = j === 0 || j === 3 ? 0.40 : 0.015;
+          edges[j].push(x+nx*off, swY, z+nz*off, x+nx*off, y-depth, z+nz*off);
+        }
+        if (i > 0 && !inSkip && prevValid) {
+          const k=i*2;
+          edgeTriangles.push(k-2,k-1,k,k-1,k+1,k);
+        }
         const bL = swPosL.length / 3;
         swPosL.push(x - nx * (hw + swW), swY, z - nz * (hw + swW));
         swPosL.push(x - nx * hw, swY, z - nz * hw);
@@ -153,6 +165,16 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
     }
 
     if (!indices.length) continue;
+    terrain.street.add(positions, indices);
+    for (const edge of edges) {
+      if (!edgeTriangles.length) break;
+      const curb = new THREE.BufferGeometry();
+      curb.setAttribute('position', new THREE.Float32BufferAttribute(edge,3));
+      curb.setAttribute('uv', new THREE.Float32BufferAttribute(swUvL,2));
+      curb.setIndex(edgeTriangles);
+      curb.computeVertexNormals();
+      sidewalkGeos.push(curb.toNonIndexed());
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
@@ -164,6 +186,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
 
     if (isMain && swIdxL.length) {
       for (const [sp, su, si] of [[swPosL, swUvL, swIdxL], [swPosR, swUvR, swIdxR]]) {
+        terrain.street.add(sp, si);
         const sg = new THREE.BufferGeometry();
         sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
         sg.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2));
@@ -200,7 +223,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
   if (laneGeos.length) {
     const m = new THREE.Mesh(
       mergeGeometries(laneGeos, false),
-      new THREE.MeshStandardMaterial({
+      applyGroundMacroShader(new THREE.MeshStandardMaterial({
         map: textures.roadCampus,
         normalMap: asphaltNorm,
         normalScale: new THREE.Vector2(0.7, 0.7),
@@ -212,6 +235,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       }),
+      { macroScale: 0.057, colorStrength: 0.17, roughMin: 0.40, roughMax: 0.92, puddleStrength: 0.65 }),
     );
     m.receiveShadow = true;
     root.add(m);
@@ -220,6 +244,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
     const m = new THREE.Mesh(
       mergeGeometries(sidewalkGeos, false),
       new THREE.MeshStandardMaterial({
+        side: THREE.DoubleSide,
         map: textures.sidewalkPbr.map,
         normalMap: textures.sidewalkPbr.normalMap,
         normalScale: new THREE.Vector2(0.85, 0.85),
@@ -276,7 +301,8 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
     headShape.lineTo(0.48, 0);
     headShape.closePath();
     const headGeo = new THREE.ShapeGeometry(headShape);
-    headGeo.rotateX(dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    headGeo.rotateX(-Math.PI / 2);
+    // Both lanes point towards the crossing, with upward-facing normals.
     if (dir < 0) headGeo.rotateY(Math.PI);
     headGeo.translate(dir * 1.80, 0, dir * 5.05);
     stripeGeos.push(headGeo.toNonIndexed());
@@ -287,19 +313,19 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
       map: textures.crosswalkWear || null,
       color: '#e8eaee', roughness: 0.90, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
     });
-    const cwInst = new THREE.InstancedMesh(cwGeo, cwMat, crosswalkSpots.length);
-    cwInst.receiveShadow = true;
-    const cwDum = new THREE.Object3D();
-    for (let i = 0; i < crosswalkSpots.length; i++) {
-      const [cx, cy, cz, rot] = crosswalkSpots[i];
-      cwDum.position.set(cx, cy, cz);
-      cwDum.rotation.set(0, rot, 0);
-      cwDum.updateMatrix();
-      cwInst.setMatrixAt(i, cwDum.matrix);
+    const stripes = [];
+    for (const [cx, , cz, rot] of crosswalkSpots) {
+      const painted = cwGeo.clone().rotateY(rot).translate(cx, 0, cz);
+      const attr = painted.attributes.position;
+      for (let i=0; i<attr.count; i++) {
+        const x=attr.getX(i), z=attr.getZ(i);
+        attr.setY(i, terrain.street.height(x,z,terrain.getHeight(x,z)) + 0.012);
+      }
+      stripes.push(painted);
     }
-    cwInst.instanceMatrix.needsUpdate = true;
-    cwInst.computeBoundingBox(); cwInst.computeBoundingSphere();
-    root.add(cwInst);
+    const markings = new THREE.Mesh(mergeGeometries(stripes,false), cwMat);
+    markings.receiveShadow = true;
+    root.add(markings);
   }
 }
 
@@ -407,12 +433,8 @@ function _buildLakeBridges(root, roads, terrain, textures) {
 function _buildBuildings(root, buildings, terrain, textures, env, physics, inExclusion, quality, landmarks) {
   // Coarser spatial cell chunking cuts building DCs dramatically on both mobile low & desktop!
   const isLow = quality?.id === 'low';
-  const CELL = isLow ? 1750 : 1050;
+  const CELL = isLow ? 520 : 410;
   const bCell = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
-  const cellCenter = (ck) => {
-    const [ix, iz] = ck.split(',').map(Number);
-    return [(ix + 0.5) * CELL, (iz + 0.5) * CELL];
-  };
   const wallBuckets = {};
   const stoneWallBuckets = {};
   const roofBuckets = {};
@@ -691,7 +713,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
       mesh.receiveShadow = true;
       mesh.name = 'buildings-' + kind;
       mesh.userData.cullDist = 780;
-      mesh.userData.cullCenter = cellCenter(ck);
+      mesh.userData.cullBounds = geo.boundingBox;
       root.add(mesh);
     }
   }
@@ -720,7 +742,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     mesh.receiveShadow = true;
     mesh.name = 'buildings-procedural-stone';
     mesh.userData.cullDist = 780;
-    mesh.userData.cullCenter = cellCenter(ck);
+    mesh.userData.cullBounds = geo.boundingBox;
     root.add(mesh);
   }
   facadeGen.finalize(root);
@@ -777,7 +799,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     const m = new THREE.Mesh(geo, roofMat);
     m.receiveShadow = true;
     m.userData.cullDist = isLow ? 420 : 560;
-    m.userData.cullCenter = cellCenter(ck);
+    m.userData.cullBounds = geo.boundingBox;
     detailGroup.add(m);
   }
   const trimPbr = textures.v31?.castConcrete || textures.archStone;
@@ -799,7 +821,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     const m = new THREE.Mesh(geo, trimMat);
     m.castShadow = true; m.receiveShadow = true;
     m.userData.cullDist = 440;
-    m.userData.cullCenter = cellCenter(ck);
+    m.userData.cullBounds = geo.boundingBox;
     detailGroup.add(m);
   }
   const plinthMat = new THREE.MeshStandardMaterial({
@@ -816,7 +838,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     const m = new THREE.Mesh(geo, plinthMat);
     m.receiveShadow = true;
     m.userData.cullDist = 360;
-    m.userData.cullCenter = cellCenter(ck);
+    m.userData.cullBounds = geo.boundingBox;
     detailGroup.add(m);
   }
   if (solarGeos.length) {
@@ -866,7 +888,7 @@ function _buildReal3DCoreNature(root, world, terrain, propLib, physics, quality 
     const y = terrain.getHeight(x, z);
     if (y < 0.72 || !propLib.has('tree_tall')) return;
     heroTall.push({ x, y: y - 0.12, z, rotY: rand() * Math.PI * 2, scale: sBase * (0.88 + rand() * 0.28) });
-    physics?.addBox(x, y + 2.0, z, 0.36, 2.0, 0.36, 0, 'exterior');
+    if (!isLow && propLib.has('tree_tall')) physics?.addBox(x, y + 2.0, z, 0.36, 2.0, 0.36, 0, 'exterior');
   };
 
   for (let i = 0; i < 12; i++) {

@@ -449,15 +449,7 @@ export class PlayerController {
     ) {
       return 'stone';
     }
-    // Campus asphalt boulevards (Wusi Ave, Yinke Rd, entrance avenues & inner loops)
-    if (
-      (Math.abs(z + 215) < 10 && x > -520 && x < 1020) ||
-      (Math.abs(x - 180) < 10 && z > -1180 && z < 40) ||
-      (Math.abs(z + 950) < 12 && x > -200 && x < 680) ||
-      (Math.abs(x + 455) < 10 && z > -420 && z < 60)
-    ) {
-      return 'asphalt';
-    }
+    if (this.physics.terrain.street.height(x, z, -Infinity) > -Infinity) return 'asphalt';
     return 'grass';
   }
 

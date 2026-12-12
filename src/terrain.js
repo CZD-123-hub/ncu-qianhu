@@ -1,3 +1,4 @@
+import { StreetHeights } from './survey.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GROUND_ENV_UNIFORMS } from './photoRealShader.js';
@@ -19,6 +20,7 @@ export class CampusTerrain {
     this.baseElev = 24.0;
     this.sunkenPlazas = [];
     this.flatPads = [];
+    this.street = new StreetHeights();
     this.bridgeDecks = [];
     this.flatDecks = [];
     this.circleDecks = [];
@@ -120,7 +122,7 @@ export class CampusTerrain {
   }
 
   getWalkHeight(x, z) {
-    let h = this.getHeight(x, z);
+    let h = this.street.height(x, z, this.getHeight(x, z));
     for (let i = 0; i < this.bridgeDecks.length; i++) {
       const b = this.bridgeDecks[i];
       const dx = b.x2 - b.x1, dz = b.z2 - b.z1;

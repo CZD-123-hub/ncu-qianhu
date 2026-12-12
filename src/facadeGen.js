@@ -258,7 +258,7 @@ export function createBeveledBoxGeometry(w, h, d, bevel = 0.08, uvScale = null) 
  * spatially-chunked InstancedMeshes with distance culling (budget: <= 30 active DCs, <= 120k active tris).
  */
 export function createFacadeDetailBuilder({ env, quality, landmarks }) {
-  const CELL = 380;
+  const CELL = 160;
   const isLow = quality?.id === 'low';
   const winCullDist = isLow ? 0 : quality?.id === 'high' ? 310 : 265;
   const detailCullDist = isLow ? 0 : quality?.id === 'high' ? 210 : 175;
@@ -476,15 +476,20 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vWinWPos;\nvarying vec2 vWinUv;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWinUv = uv;')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWinWPos = worldPosition.xyz;');
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWinWPos = (modelMatrix * instanceMatrix * vec4(0.0,0.0,0.0,1.0)).xyz;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vWinWPos;\nvarying vec2 vWinUv;')
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
-          vec3 cellId = floor(vWinWPos * vec3(0.28, 0.30, 0.28));
+          vec3 cellId = floor(vWinWPos * vec3(1.0, 0.50, 1.0));
           float rHash = fract(sin(dot(cellId, vec3(127.1, 311.7, 74.7))) * 43758.5453);
-          float litMask = step(0.36, rHash);
+          // One stable blind height per bay, independent of viewer position.
+          float blindLine = 1.08 - 0.77 * smoothstep(0.32, 0.95, rHash);
+          float shade = smoothstep(blindLine, blindLine + 0.015, vWinUv.y);
+          float slat = 0.91 + 0.07 * sin(vWinUv.y * 113.1) * (1.0 - smoothstep(0.01,0.04,fwidth(vWinUv.y)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22,0.235,0.215) * slat, shade * 0.64);
+          float litMask = step(0.36, rHash) * (1.0 - shade * 0.55);
           float isCool = step(0.76, rHash);
           vec3 roomCol = mix(vec3(1.15, 0.86, 0.50), vec3(0.84, 0.96, 1.18), isCool);
           float curtain = mix(0.68, 1.18, smoothstep(0.15, 0.85, vWinUv.y)) * (0.78 + 0.22 * step(0.14, abs(vWinUv.x - 0.5)));
@@ -542,6 +547,7 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
       inst.computeBoundingSphere();
       inst.userData.cullDist = maxDist;
       inst.userData.cullCenter = [cx, cz];
+      inst.userData.cullBounds = inst.boundingBox;
       return inst;
     };
 

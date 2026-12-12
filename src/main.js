@@ -21,7 +21,7 @@ import { InteriorManager } from './interiors.js';
 import { PlayerController } from './player.js';
 import { UIManager } from './ui.js';
 import { CharacterSystem } from './characters.js';
-import { batchStaticContainer, DistanceCuller } from './perfOptimizer.js';
+import { batchStaticContainer, DistanceCuller, assignDetailRanges } from './perfOptimizer.js';
 import { bakeArchitecturalVertexAO } from './aoBaker.js';
 import { installPhotorealAtmosphereShader } from './photoRealShader.js';
 import { PerfMonitor } from './perfHud.js';
@@ -106,7 +106,7 @@ async function boot() {
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.07;
   renderer.shadowMap.enabled = quality.shadows;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   // On-demand shadow map updates eliminate redundant full-scene shadow re-renders when panning camera!
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
@@ -278,6 +278,8 @@ async function boot() {
   // Batch static landmark & campus-life geometry by material (slashes ~650 draw calls -> ~65!)
   batchStaticContainer(landmarkGroup.root);
   batchStaticContainer(campusLife.root);
+  assignDetailRanges(landmarkGroup.root, quality);
+  assignDetailRanges(campusLife.root, quality);
 
   const audio = new CampusAudio();
   const btnAudio = document.getElementById('btn-audio');
@@ -297,6 +299,7 @@ async function boot() {
   const interiors = new InteriorManager(scene, textures, physics, worldBuilt.leafTexture, propLib, characters);
   const player = new PlayerController(scene, camera, canvas, physics);
   player.characters = characters;
+  if (params.get('view') === 'first') player.toggleMode();
   player.onJump = () => audio.playJumpPush();
   player.onLand = (surf, imp) => audio.playLandImpact(surf, imp);
   player.attachAvatar(characters.createInstance({ scale: 0.97, castShadow: true, umbrellaColor: '#991b1b' }));
@@ -356,6 +359,11 @@ async function boot() {
     culler.update(1, player.pos, true);
   }
   window.__setCam = (id) => applyCameraPreset(id);
+  window.__prepareDetail = async () => {
+    modelManager.updateDetail(player.pos, quality, renderer);
+    await Promise.all(Array.from(modelManager.slots.values(), s => s.pending));
+    modelManager.updateDetail(player.pos, quality, renderer);
+  };
   window.__setSeason = (s) => { applySeason(s); ui?.syncSeasonUI(s); };
   window.__setWeather = (w) => { if (['clear', 'after_rain', 'overcast', 'rain', 'fog'].includes(w)) env.setWeather(w); };
   window.__setTime = (h) => { if (Number.isFinite(h)) env.setTime(h); };
@@ -520,7 +528,9 @@ async function boot() {
     if (b) player.sitOnBench(b);
   } else if (quality.id !== 'low') {
     // Quietly stream interior props in background idle time 3.5s after first frame!
-    setTimeout(() => propLib.preloadInterior().catch(() => {}), 3500);
+    if (!navigator.connection?.saveData && !/2g|3g/.test(navigator.connection?.effectiveType || '')) {
+      setTimeout(() => propLib.preloadInterior().catch(() => {}), 6500);
+    }
   }
 
   window.addEventListener('resize', () => {
@@ -553,6 +563,17 @@ async function boot() {
   }
 
   let loopPaused = false;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      clock.reset();
+      renderer.shadowMap.needsUpdate = true;
+    }
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    renderer.shadowMap.needsUpdate = true;
+    env._lastEnvX = 1e9;
+    culler.update(1, player.pos, true);
+  });
   window.__setPaused = (p) => { loopPaused = Boolean(p); };
   window.__captureJpeg = (q = 0.85) => {
     const inInterior = Boolean(interiors.activeId);
@@ -585,13 +606,15 @@ async function boot() {
   window.__startTour = () => ui.startAutoTour();
   window.__stopTour = () => ui.stopAutoTour();
 
-  const clock = new THREE.Clock();
+  const clock = new THREE.Timer();
+  clock.connect(document);
   let elapsed = 0;
   let lastX = player.pos.x, lastZ = player.pos.z;
   let lastSplashStep = 1;
   function animate() {
     requestAnimationFrame(animate);
-    if (loopPaused) return;
+    if (loopPaused || document.hidden) return;
+    clock.update();
     const rawDt = clock.getDelta();
     const dt = Math.min(rawDt, 0.05);
     elapsed += dt;
@@ -603,6 +626,7 @@ async function boot() {
     env.update(dt, player.pos, inInterior, player.avatar?.root || null);
     if (!inInterior) {
       culler.update(dt, player.pos);
+      modelManager.updateDetail(player.pos, quality, renderer);
       water.update(dt, env);
       updateWaterReflectors(dt, env);
       grassField.update(elapsed);
@@ -655,7 +679,19 @@ boot().catch((err) => {
   console.error(err);
   stopSplashTips();
   const ls = document.getElementById('loading-screen');
-  if (ls) ls.classList.add('is-error');
+  if (ls) {
+    ls.classList.add('is-error');
+    const retry = document.createElement('button');
+    retry.className = 'chip';
+    retry.textContent = '使用省电画质重试';
+    retry.style.cssText = 'position:absolute;top:45%;left:50%;transform:translateX(-50%);z-index:20;pointer-events:auto';
+    retry.onclick = () => {
+      const next = new URL(location.href);
+      next.searchParams.set('quality','low');
+      location.replace(next.href);
+    };
+    ls.appendChild(retry);
+  }
   const pillLabel = document.getElementById('splash-pill-label');
   if (pillLabel) pillLabel.textContent = '加载中断';
   const reason = err?.message || (err?.target?.src ? `资源加载失败 (${err.target.src})` : (err?.type ? `网络资源中断 (${err.type})` : String(err || '未知错误')));

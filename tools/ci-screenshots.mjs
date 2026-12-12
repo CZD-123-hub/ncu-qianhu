@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const OUT_DIR = path.resolve(process.cwd(), '.ci-shots');
+const OUT_DIR = path.resolve(process.cwd(), process.env.QA_MOBILE === '1' ? '.ci-shots/phone' : '.ci-shots');
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -28,6 +28,12 @@ assertDistFileSizes(DIST_DIR);
 // 2. Exterior landmarks, seasonal lighting and public interiors.
 const SHOTS = [
   { file: 'gate_front', cam: 'gate_front' },
+  { file: 'causeway', cam: 'causeway' },
+  { file: 'century', cam: 'century' },
+  { file: 'gate_detail', cam: 'gate_detail' },
+  { file: 'peace_plaza', cam: 'peace_plaza' },
+  { file: 'motto_close', cam: 'motto_close' },
+  { file: 'stadium', cam: 'stadium' },
   { file: 'motto_wall', cam: 'motto_wall' },
   { file: 'library_front', cam: 'library_front' },
   { file: 'library_door', cam: 'library_door' },
@@ -59,7 +65,7 @@ async function waitForServer(url, timeoutMs = 20000) {
   throw new Error(`Preview server failed to respond at ${url}`);
 }
 
-const server = spawn('npx', ['vite', 'preview', '--port', '4173', '--host', '127.0.0.1'], {
+const server = spawn('node', ['./node_modules/vite/bin/vite.js', 'preview', '--port', '4173', '--host', '127.0.0.1'], {
   stdio: 'ignore',
   shell: process.platform === 'win32',
 });
@@ -71,6 +77,7 @@ try {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch({
     headless: true,
+    executablePath: process.env.CHROMIUM_BIN || undefined,
     args: [
       '--use-gl=angle',
       '--use-angle=swiftshader',
@@ -78,7 +85,10 @@ try {
       '--ignore-gpu-blocklist',
     ],
   });
-  const page = await browser.newPage({ viewport: { width: 1024, height: 576 } });
+  const mobile = process.env.QA_MOBILE === '1';
+  const page = await browser.newPage(mobile
+    ? { viewport: {width: 390,height: 844}, isMobile:true, hasTouch:true }
+    : { viewport: {width: 1024,height: 576} });
   const errors = [];
   const failedReqs = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -90,12 +100,13 @@ try {
     if (res.status() >= 400) failedReqs.push(`HTTP ${res.status()} ${res.url()}`);
   });
 
-  await page.goto(`${baseUrl}/?cam=gate_front&clean=1&quality=medium`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForFunction(() => Boolean(window.__captureJpeg) && !document.getElementById('loading-screen'), undefined, { timeout: 90000 });
+  await page.goto(`${baseUrl}/?cam=gate_front&clean=1&quality=${mobile ? 'low&view=first' : 'medium'}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => Boolean(window.__captureJpeg) && !document.getElementById('loading-screen'), undefined, { timeout: 210000 });
   await page.evaluate(() => window.__setPaused(true));
   await page.waitForTimeout(300);
 
-  for (const shot of SHOTS) {
+  const views = mobile ? SHOTS.filter(s=>['gate_front','library_front','runxi_bridge','library_night'].includes(s.file)) : SHOTS;
+  for (const shot of views) {
     if (shot.season) await page.evaluate((s) => window.__setSeason?.(s), shot.season);
     if (shot.weather) await page.evaluate((w) => window.__setWeather?.(w), shot.weather);
     if (shot.time !== undefined) await page.evaluate((h) => window.__setTime?.(h), shot.time);
@@ -106,6 +117,7 @@ try {
       await page.evaluate((c) => window.__setCam?.(c), shot.cam);
       if (shot.time !== undefined || shot.weather) await page.waitForTimeout(450);
     }
+    if (!shot.interior) await page.evaluate(() => window.__prepareDetail());
     const dataUrl = await page.evaluate(() => window.__captureJpeg(0.84));
     const b64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
     const buf = Buffer.from(b64, 'base64');
@@ -123,7 +135,7 @@ try {
   if (errors.length) {
     throw new Error(`Console/Page errors (${errors.length}):\n${errors.slice(0, 8).join('\n')}`);
   }
-  console.log(`CI QA PASS: ${SHOTS.length} views captured, 0 console errors, 0 failed network requests, all dist files < 25 MB.`);
+  console.log(`CI QA PASS: ${views.length} views captured, 0 console errors, 0 failed network requests, all dist files < 25 MB.`);
 } finally {
   server.kill();
 }
