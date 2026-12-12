@@ -38,11 +38,7 @@ export class InteriorManager {
     for (let i = 0; i < this.interiorNpcs.length; i++) {
       const n = this.interiorNpcs[i];
       n.inst.advance(cdt);
-      activityPose(n.inst,n.inst.propMode);
-      if (n.inst.bones?.head) {
-        n.inst.bones.head.rotation.y = Math.sin(elapsed * 0.7 + n.phase) * 0.14;
-        if (n.lookDown) n.inst.bones.head.rotation.x = 0.22;
-      }
+      activityPose(n.inst, n.inst.propMode || (n.lookDown ? 'read' : 'Idle'));
     }
     for (let i = 0; i < this.interiorAnimators.length; i++) {
       this.interiorAnimators[i](cdt, elapsed);
@@ -388,6 +384,7 @@ export class InteriorManager {
       bottomTint,
       scale: variant === 'female' ? 0.94 : 0.97,
       castShadow: false,
+      appearance: Math.abs(Math.round(x * 13 + z * 23)),
       propMode,
     });
     if (!inst) return null;
@@ -397,7 +394,7 @@ export class InteriorManager {
     inst.advance(Math.abs(x*.31+z*.71));
     if (state === 'Sit' && inst.footShadow) inst.footShadow.visible = false;
     this.root.add(inst.root);
-    this.interiorNpcs.push({ inst, phase: (x * 1.7 + z * 2.3), lookDown });
+    this.interiorNpcs.push({inst, lookDown});
     return inst;
   }
 

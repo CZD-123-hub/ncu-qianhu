@@ -122,17 +122,57 @@ const checks=await page.evaluate(()=>{
       check(Math.abs(sum-1)<.001,'动作混合权重 '+name+' '+sum);
     }
   }
-  for(const rider of characters.cyclists){
-    const pos={x:rider.wx+2,z:rider.wz+2};
-    for(let i=0;i<10;i++)characters.update(.03,pos);
+  let maxHandGap = 0;
+  let maxFootGap = 0;
+  function checkContacts(inst, contacts, label) {
+    for (const [index, side] of ['l', 'r'].entries()) {
+      const hand = inst.bones[side + 'Hand'].getWorldPosition(player.pos.clone());
+      const foot = inst.bones[side + 'Foot'].getWorldPosition(player.pos.clone());
+      const handGap = hand.distanceTo(contacts.grips[index].getWorldPosition(player.pos.clone()));
+      const footGap = foot.distanceTo(contacts.feet[index].getWorldPosition(player.pos.clone()));
+      check(handGap < .07 && footGap < .025, label + ' 手脚偏差 ' + handGap + '/' + footGap);
+      maxHandGap = Math.max(maxHandGap, handGap);
+      maxFootGap = Math.max(maxFootGap, footGap);
+    }
+  }
+  for (const rider of characters.cyclists) {
+    for (let i = 0; i < 24; i++) {
+      characters.update(.035, {x: rider.wx + 2, z: rider.wz + 2}, false, 10.1, 'clear');
+      checkContacts(rider.inst, rider.vehicle, rider.scooter ? '电动车' : '单车');
+    }
     const knee=rider.inst.bones.rLeg.getWorldPosition(player.pos.clone());
     const hip=rider.inst.bones.hips.getWorldPosition(player.pos.clone());
     const forward=rider.root.worldToLocal(knee).z-rider.root.worldToLocal(hip).z;
     check(forward<-.08,'骑行屈膝方向 '+forward);
   }
+  const shuttle = campusLife.shuttles[0];
+  check(player.boardShuttle(shuttle), '无法乘坐观光车');
+  for (let frame = 0; frame < 24; frame++) {
+    campusLife.update(.045, frame * .045, player.pos);
+    player.update(.045);
+    const seat = shuttle.riderSeat.origin.getWorldPosition(player.pos.clone());
+    check(player.pos.distanceTo(seat) < .001, '车辆行进时座位与玩家脱离');
+    checkContacts(player.avatar, shuttle.riderSeat, '玩家乘车');
+    for (const {inst, seat, mode} of shuttle.passengers) {
+      checkContacts(inst, seat, mode);
+      const knee = shuttle.group.worldToLocal(inst.bones.rLeg.getWorldPosition(player.pos.clone()));
+      const hip = shuttle.group.worldToLocal(inst.bones.hips.getWorldPosition(player.pos.clone()));
+      check(knee.z - hip.z > .10, '观光车乘客朝向 '+mode);
+    }
+  }
+  check(player.exitShuttle() && !player.ridingShuttle, '观光车无法下车');
+  const female = readers.find(n => n.inst.model.getObjectByName('Wolf3D_Head')?.morphTargetDictionary?.eyeBlinkLeft !== undefined)?.inst;
+  check(female, '女角色眨眼形态缺失');
+  const head = female.model.getObjectByName('Wolf3D_Head');
+  let maxBlink = 0;
+  for (let time = 0; time <= 6; time += .045) {
+    female.express(time, 'passenger');
+    maxBlink = Math.max(maxBlink, head.morphTargetInfluences[head.morphTargetDictionary.eyeBlinkLeft]);
+  }
+  check(maxBlink > .7, '眨眼权重没有随时间变化');
   player.mode=old;
   player.teleport(191,-64,0);
-  return {readers:readers.length,seats:seats.length,riders:characters.cyclists.length};
+  return {readers:readers.length,seats:seats.length,riders:characters.cyclists.length,maxHandGap,maxFootGap,maxBlink};
 });
 console.log(checks);
 await page.evaluate(()=>document.getElementById('btn-teleport').click());

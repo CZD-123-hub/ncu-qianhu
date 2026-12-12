@@ -1,3 +1,4 @@
+import { activityPose, vehiclePose } from './motion.js';
 import * as THREE from 'three';
 
 /**
@@ -100,10 +101,9 @@ export class PlayerController {
     const pose = shuttle.getSeatPose();
     this.pos.set(pose.x, pose.y, pose.z);
     this.avatarYaw = pose.yaw;
-    this.yaw = pose.yaw;
-    this.targetYaw = pose.yaw;
-    this.pitch = -0.05;
-    this.targetPitch = -0.05;
+    this.yaw = this.targetYaw = pose.yaw + (this.mode === 'third' ? .48 : 0);
+    this.pitch = this.targetPitch = -.05;
+    this.avatar?.setState('Sit', 0, 1, true);
     this._syncAvatarVisibility();
     return true;
   }
@@ -604,6 +604,9 @@ export class PlayerController {
     if (this.ridingShuttle) {
       const pose = this.ridingShuttle.getSeatPose();
       this.pos.set(pose.x, pose.y, pose.z);
+      const turn = pose.yaw - this.avatarYaw;
+      this.yaw += turn;
+      this.targetYaw += turn;
       this.avatarYaw = pose.yaw;
       this.grounded = true;
       this.sprinting = false;
@@ -611,25 +614,27 @@ export class PlayerController {
       this._syncAvatarVisibility();
       if (this.avatar && this.mode === 'third') {
         this.avatar.root.position.set(pose.x, pose.y, pose.z);
-        this.avatar.root.rotation.set(0, pose.yaw, 0);
-        this.avatar.setState('Sit', 0.14, 1.0);
+        this.avatar.root.rotation.order = 'YXZ';
+        this.avatar.root.rotation.set(pose.pitch, pose.yaw, pose.roll);
         this.avatar.advance(clampedDt);
+        vehiclePose(this.avatar, this.ridingShuttle.riderSeat, 'passenger', pose.inertia);
       }
       const camPitch = THREE.MathUtils.clamp(this.pitch, -0.65, 0.52);
       const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
       const dirY = -Math.sin(camPitch);
       const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
       if (this.mode === 'third') {
-        const anchorY = pose.y + 1.55;
-        const dist = 4.9;
+        const anchorY = pose.y + 1.05;
+        const dist = 5.25;
         const cx = pose.x + dirX * dist;
         const cz = pose.z + dirZ * dist;
         const minY = (this.physics.terrain?.getWalkHeight(cx, cz) ?? 0) + 0.6;
-        this.camera.position.set(cx, Math.max(minY, anchorY + dirY * dist), cz);
-        this.camera.lookAt(pose.x - dirX * 12, anchorY - dirY * 12, pose.z - dirZ * 12);
+        this.camera.position.set(cx, Math.max(minY, pose.y + 1.82 + dirY * dist * .42), cz);
+        this.camera.lookAt(pose.x, anchorY + .12, pose.z);
       } else {
-        this.camera.position.set(pose.x, pose.y + 1.25, pose.z);
-        this.camera.lookAt(pose.x - dirX * 14, pose.y + 1.25 - dirY * 14, pose.z - dirZ * 14);
+        const eyeY = pose.y + 1.23;
+        this.camera.position.set(pose.x, eyeY, pose.z);
+        this.camera.lookAt(pose.x - dirX * 14, eyeY - dirY * 14, pose.z - dirZ * 14);
       }
       return;
     }
@@ -655,6 +660,7 @@ export class PlayerController {
           this.avatar.root.rotation.set(0, b.yaw, 0);
           this.avatar.setState('Sit', 0.34, 1.0);
           this.avatar.advance(clampedDt);
+          activityPose(this.avatar, 'Sit');
         }
         const camPitch = THREE.MathUtils.clamp(this.pitch, -0.55, 0.50);
         const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
@@ -852,6 +858,7 @@ export class PlayerController {
         this.avatar.setState('Idle', 0.22, 1.0);
       }
       this.avatar.advance(clampedDt);
+      this.avatar.express(this.avatar.mixer.time, horizSpeed > 3.1 ? 'Run' : 'Idle', camLookDiff);
       this._applyProceduralPosePostProcess(clampedDt, horizSpeed, camLookDiff);
     }
 

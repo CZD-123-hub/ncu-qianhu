@@ -1,3 +1,5 @@
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { vehiclePose } from './motion.js';
 import { buildSeats } from './seating.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -13,11 +15,11 @@ import { batchStaticContainer } from './perfOptimizer.js';
  * - Graceful white swans gliding on Runxi Lake + circling white egrets overhead
  * - Stone-curbed landscaped campus flowerbeds with organic layered botanical foliage
  */
-export function buildCampusLife({ world, terrain, textures, env, propLib, physics, quality }) {
+export function buildCampusLife({ world, terrain, textures, env, propLib, physics, quality, characters }) {
   const root = new THREE.Group();
   root.name = 'campus-life';
 
-  const shuttles = _buildShuttleBuses(root, world.roads || [], terrain, env);
+  const shuttles = _buildShuttleBuses(root, world.roads || [], terrain, env, characters);
   const busStops = _buildBusStopsAndWayfinding(root, terrain, textures, propLib);
   _buildCampusBikesAndScooters(root, terrain, physics, quality);
   const bannerAnim = _buildCampusLifeStructures(root, terrain, textures, env, physics);
@@ -63,15 +65,15 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
     scenicBenches,
     findNearestShuttleOrStop,
     findNearestBench,
-    update(dt, elapsed) {
-      for (const s of shuttles) s.update(dt);
+    update(dt, elapsed, playerPos) {
+      for (const s of shuttles) s.update(dt, playerPos);
       wildlife.update(dt, elapsed);
       bannerAnim(elapsed);
     },
   };
 }
 
-function _buildShuttleBuses(root, roads, terrain, env) {
+function _buildShuttleBuses(root, roads, terrain, env, characters) {
   const byName = (prefix) => roads.filter((r) => r.name && r.name.startsWith(prefix) && r.pts?.length >= 2);
 
   function chainRoadGroup(list) {
@@ -105,7 +107,7 @@ function _buildShuttleBuses(root, roads, terrain, env) {
 
   const whiteBody = new THREE.MeshStandardMaterial({ color: '#f3f5f8', roughness: 0.24, metalness: 0.18, envMapIntensity: 1.5 });
   const accentBlue = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.34, metalness: 0.22 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: '#1e354a', roughness: 0.04, metalness: 0.35, envMapIntensity: 2.2 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#87b4c4', roughness: .14, metalness: .18, envMapIntensity: 1.2, transparent: true, opacity: .28, depthWrite: false });
   const seatMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.82 });
   const tireMat = new THREE.MeshStandardMaterial({ color: '#171b21', roughness: 0.9 });
   const rimMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.82, roughness: 0.25 });
@@ -120,16 +122,29 @@ function _buildShuttleBuses(root, roads, terrain, env) {
 
   function makeShuttleMesh() {
     const g = new THREE.Group();
-    // Sleek sculpted NCU electric sightseeing shuttle body (beveled extruded side profile!)
+    g.rotation.order = 'YXZ';
+    function part(w, h, d, x, y, z, mat, radius = .025) {
+      const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 1, radius), mat);
+      mesh.position.set(x, y, z);
+      g.add(mesh);
+      return mesh;
+    }
+    function anchor(parent, x, y, z) {
+      const point = new THREE.Object3D();
+      point.position.set(x, y, z);
+      parent.add(point);
+      return point;
+    }
+    // Chassis stops at the cabin floor. The taller nose remains ahead of the driver's feet.
     const sideProfile = new THREE.Shape();
     sideProfile.moveTo(-2.3, 0.34);
-    sideProfile.lineTo(2.45, 0.34);
-    sideProfile.quadraticCurveTo(2.74, 0.36, 2.74, 0.68);
-    sideProfile.quadraticCurveTo(2.72, 1.02, 2.24, 1.1);
-    sideProfile.lineTo(1.85, 1.1);
-    sideProfile.lineTo(1.75, 0.94);
-    sideProfile.lineTo(-2.05, 0.94);
-    sideProfile.lineTo(-2.3, 1.06);
+    sideProfile.lineTo(2.42, 0.34);
+    sideProfile.quadraticCurveTo(2.69, 0.35, 2.72, 0.61);
+    sideProfile.quadraticCurveTo(2.65, 0.88, 2.36, 0.95);
+    sideProfile.lineTo(1.96, 0.95);
+    sideProfile.lineTo(1.78, 0.50);
+    sideProfile.lineTo(-2.18, 0.50);
+    sideProfile.lineTo(-2.3, 0.58);
     sideProfile.closePath();
 
     const bodyGeo = new THREE.ExtrudeGeometry(sideProfile, {
@@ -145,8 +160,14 @@ function _buildShuttleBuses(root, roads, terrain, env) {
     body.castShadow = true; body.receiveShadow = true;
     g.add(body);
 
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.81, 0.14, 4.72), accentBlue);
-    stripe.position.set(0, 0.68, 0.12);
+    part(1.56, .036, 3.91, 0, .555, -.18, bumperMat, .012);
+    for (const x of [-.88, .88]) {
+      part(.037, .094, 4.55, x, .452, .12, accentBlue, .013);
+      part(.13, .072, 2.85, x, .345, -.36, bumperMat);
+      part(.044, .10, .14, x, .719, 2.06, rimMat);
+      part(.058, .16, .22, x * 1.14, 1.54, 1.91, bumperMat);
+      part(.018, .117, .17, x * 1.17, 1.54, 1.93, rimMat, .007);
+    }
     const bumperF = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.2, 0.22), bumperMat);
     bumperF.position.set(0, 0.42, 2.72);
     const bumperR = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.2, 0.18), bumperMat);
@@ -155,11 +176,18 @@ function _buildShuttleBuses(root, roads, terrain, env) {
     // Sloped wrap-around panoramic windshield with slender pillars
     const wind = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.92, 0.06), glassMat);
     wind.position.set(0, 1.5, 2.12); wind.rotation.x = -0.28;
-    const dash = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.26, 0.48), bumperMat);
-    dash.position.set(0, 1.04, 1.98);
-    const wheelSteer = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 8, 16), bumperMat);
-    wheelSteer.position.set(-0.44, 1.24, 1.64); wheelSteer.rotation.x = -0.55;
-    g.add(dash, wheelSteer);
+    part(1.57, .14, .34, 0, 1.035, 2.02, bumperMat, .055);
+    part(.24, .046, .106, -.35, 1.117, 1.95, accentBlue, .016);
+    const steering = anchor(g, -.35, 1.31, 1.355);
+    steering.rotation.order = 'XYZ';
+    steering.rotation.x = -.53;
+    const wheelSteer = new THREE.Mesh(new THREE.TorusGeometry(.144, .019, 7, 18), tireMat);
+    const steeringHub = new THREE.Mesh(new THREE.BoxGeometry(.19, .027, .023), bumperMat);
+    steering.add(wheelSteer, steeringHub);
+    const column = part(.065, .065, .56, -.35, 1.21, 1.62, bumperMat, .020);
+    column.rotation.x = .38;
+    steering.userData.noBatch = true;
+    const driverGrips = [anchor(steering, .138, .027, -.025), anchor(steering, -.138, .02, -.025)];
 
     // Aerodynamic beveled fiberglass roof canopy
     const roofShape = new THREE.Shape();
@@ -185,16 +213,34 @@ function _buildShuttleBuses(root, roads, terrain, env) {
       pil.position.set(px, 1.5, pz);
       g.add(pil);
     }
-    // Contoured passenger seats with backrests & chrome grab rails
-    for (const sz of [-1.45, -0.35, 0.75]) {
-      const cushion = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 0.46), seatMat);
-      cushion.position.set(0, 0.84, sz);
-      const backrest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.48, 0.1), seatMat);
-      backrest.position.set(0, 1.08, sz - 0.2); backrest.rotation.x = -0.14;
-      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.5, 8), rimMat);
-      rail.rotation.z = Math.PI / 2; rail.position.set(0, 1.34, sz - 0.22);
-      g.add(cushion, backrest, rail);
+    const seatY = .92;
+    for (const z of [-1.48, -.35, .86]) {
+      part(1.44, .12, .445, 0, seatY - .06, z, seatMat, .053);
+      part(1.44, .43, .088, 0, 1.10, z - .219, seatMat, .038).rotation.x = -.10;
+      for (const x of [-.57, .57]) {
+        part(.10, .28, .095, x, .705, z, bumperMat);
+        part(.09, .037, .36, x * 1.27, 1.11, z + .055, bumperMat, .013);
+      }
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, 1.39, 8), rimMat);
+      rail.rotation.z = Math.PI / 2;
+      rail.position.set(0, 1.342, z - .246);
+      g.add(rail);
     }
+
+    function seat(x, z, driver = false) {
+      const origin = anchor(g, x, seatY - .49, z - .037);
+      // +Z is the vehicle's nose. A rider facing the nose has their left hand on +X.
+      const feet = [anchor(g, x + .115, .648, z + .46), anchor(g, x - .115, .648, z + .48)];
+      const grips = driver ? driverGrips : [
+        anchor(g, x + .117, 1.115, z + .32), anchor(g, x - .122, 1.095, z + .30),
+      ];
+      return {origin, feet, grips};
+    }
+    const riderSeat = seat(.34, -.35);
+    const passengers = [
+      {seat: seat(-.35, .86, true), mode: 'driver'},
+      {seat: seat(.34, -1.48), mode: 'passenger'},
+    ];
     const signL = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.3), roofSignMat);
     signL.position.set(-0.92, 2.1, 0); signL.rotation.y = -Math.PI / 2;
     const signR = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.3), roofSignMat);
@@ -211,7 +257,6 @@ function _buildShuttleBuses(root, roads, terrain, env) {
     for (const wx of [-0.86, 0.86]) for (const wz of [-1.42, 1.56]) {
       const wg = new THREE.Group();
       wg.userData.noBatch = true;
-      wg.position.set(wx, 0.34, wz);
       const tire = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.1, 10, 20), tireMat);
       tire.rotation.y = Math.PI / 2;
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.18, 14), rimMat);
@@ -219,13 +264,15 @@ function _buildShuttleBuses(root, roads, terrain, env) {
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.21, 10), bumperMat);
       cap.rotation.z = Math.PI / 2;
       wg.add(tire, hub, cap);
-      g.add(wg);
-      wheels.push(wg);
+      const axle = anchor(g, wx, .34, wz);
+      axle.add(wg);
+      axle.userData.noBatch = true;
+      wheels.push({axle, roll: wg, front: wz > 0});
     }
-    g.add(stripe, bumperF, bumperR, wind, roof, signL, signR);
+    g.add(bumperF, bumperR, wind, roof, signL, signR);
     batchStaticContainer(g);
     g.userData.noBatch = true;
-    return { g, wheels };
+    return {g, wheels, steering, riderSeat, passengers};
   }
 
   function makePathSampler(pts) {
@@ -263,41 +310,114 @@ function _buildShuttleBuses(root, roads, terrain, env) {
 
   configs.forEach((cfg, idx) => {
     const sampler = makePathSampler(routes[cfg.rIdx]);
-    const { g, wheels } = makeShuttleMesh();
+    const {g, wheels, steering, riderSeat, passengers} = makeShuttleMesh();
     root.add(g);
+    for (const [seatIndex, entry] of passengers.entries()) {
+      const driver = entry.mode === 'driver';
+      entry.inst = characters?.createInstance({
+        variant: (idx + seatIndex) % 2 ? 'female' : 'male',
+        topTint: driver ? '#628294' : ['#c8a796', '#b8cbc6', '#aebad6'][idx % 3],
+        bottomTint: '#3f4851', appearance: idx * 2 + seatIndex + 70,
+        scale: driver ? .96 : .95, castShadow: false,
+      });
+      if (!entry.inst) continue;
+      entry.seat.origin.add(entry.inst.root);
+      entry.inst.root.rotation.y = Math.PI;
+      entry.inst.footShadow.visible = false;
+      entry.inst.setState('Sit', 0);
+      entry.inst.advance(.19 * idx);
+    }
     let dist = sampler.total * cfg.startFrac;
     let dir = cfg.dir;
+    let turning = 0;
+    let velocity = cfg.speed;
+    let initialized = false;
+    let bodyLean = 0;
+    let steeringAngle = 0;
+    const lane = 1.9;
+    const turnLength = Math.PI * lane;
+    const seatWorld = new THREE.Vector3();
+    const exitWorld = new THREE.Vector3();
     const routeName = routeNames[cfg.rIdx] || '校园观光环线';
     const runner = {
       id: `shuttle_${idx}`,
       routeName,
       group: g,
       pos: g.position,
+      riderSeat,
+      passengers,
       getSeatPose() {
-        const rot = g.rotation.y;
-        const sin = Math.sin(rot), cos = Math.cos(rot);
-        // Passenger sits cleanly on the middle right sightseeing bench (local x=0.38, z=-0.35), facing forward along shuttle heading!
-        const lx = 0.36, lz = -0.35;
-        const wx = g.position.x + lx * cos + lz * sin;
-        const wz = g.position.z - lx * sin + lz * cos;
-        // Step cleanly onto right-hand roadside sidewalk curb on dismount
-        const ex = g.position.x - 2.55 * cos;
-        const ez = g.position.z + 2.55 * sin;
-        return { x: wx, y: g.position.y + 0.38, z: wz, yaw: rot + Math.PI, exitX: ex, exitZ: ez };
+        riderSeat.origin.getWorldPosition(seatWorld);
+        exitWorld.set(-2.55, 0, riderSeat.origin.position.z);
+        g.localToWorld(exitWorld);
+        return {
+          x: seatWorld.x, y: seatWorld.y, z: seatWorld.z, yaw: g.rotation.y + Math.PI,
+          pitch: -g.rotation.x, roll: -g.rotation.z, inertia: bodyLean,
+          exitX: exitWorld.x, exitZ: exitWorld.z,
+        };
       },
-      update(dt) {
-        dist += dir * cfg.speed * dt;
-        if (dist >= sampler.total) { dist = sampler.total; dir = -1; }
-        else if (dist <= 0) { dist = 0; dir = 1; }
+      update(dt, playerPos) {
         const p = sampler.sample(dist);
-        const fx = p.tx * dir, fz = p.tz * dir;
-        const rx = -fz, rz = fx;
-        const wx = p.x + rx * 1.9;
-        const wz = p.z + rz * 1.9;
-        const wy = terrain.getWalkHeight(wx, wz);
-        g.position.set(wx, wy + 0.08, wz);
-        g.rotation.y = Math.atan2(fx, fz);
-        for (const w of wheels) w.rotation.x += cfg.speed * dt * 2.5;
+        const before = sampler.sample(dist - 3);
+        const after = sampler.sample(dist + 3);
+        const bearing = Math.atan2(after.x - before.x, after.z - before.z);
+        const remaining = dir > 0 ? sampler.total - dist : dist;
+        const desired = turning > 0 ? 2.9 : Math.min(cfg.speed, Math.sqrt(2.9 ** 2 + 3.8 * remaining));
+        const previousSpeed = velocity;
+        velocity = THREE.MathUtils.damp(velocity, desired, 3.6, dt);
+        const step = dt * velocity;
+        if (turning > 0) {
+          turning += step;
+          if (turning >= turnLength) {
+            dist -= dir * (turning - turnLength);
+            dir *= -1;
+            turning = 0;
+          }
+        } else if (step >= remaining) {
+          dist = dir > 0 ? sampler.total : 0;
+          turning = Math.max(.0001, step - remaining);
+        } else dist += dir * step;
+
+        const point = sampler.sample(dist);
+        const smoothBefore = sampler.sample(dist - 3);
+        const smoothAfter = sampler.sample(dist + 3);
+        const tangent = Math.atan2(smoothAfter.x - smoothBefore.x, smoothAfter.z - smoothBefore.z);
+        const along = tangent + (dir < 0 ? Math.PI : 0);
+        const angle = turning / lane;
+        const across = lane * Math.cos(angle), forward = lane * Math.sin(angle);
+        const x = point.x - Math.cos(along) * across + Math.sin(along) * forward;
+        const z = point.z + Math.sin(along) * across + Math.cos(along) * forward;
+        const heading = along + angle;
+        const delta = heading - g.rotation.y;
+        const turn = initialized ? Math.atan2(Math.sin(delta), Math.cos(delta)) : 0;
+        const yaw = initialized ? g.rotation.y + turn * (1 - Math.exp(-11 * dt)) : heading;
+        const fx = Math.sin(yaw), fz = Math.cos(yaw);
+        const roadY = terrain.getWalkHeight(x, z);
+        const frontY = terrain.getWalkHeight(x + fx * 1.56, z + fz * 1.56);
+        const backY = terrain.getWalkHeight(x - fx * 1.42, z - fz * 1.42);
+        const tilt = THREE.MathUtils.clamp(Math.atan2(backY - frontY, 2.98), -.11, .11);
+        const height = Math.max(roadY, (frontY + backY) * .5) + .025;
+        g.position.set(x, initialized ? THREE.MathUtils.damp(g.position.y, height, 15, dt) : height, z);
+        bodyLean = THREE.MathUtils.damp(bodyLean, THREE.MathUtils.clamp((previousSpeed - velocity) * .16, -.035, .06), 5, dt);
+        const bank = THREE.MathUtils.damp(g.rotation.z, THREE.MathUtils.clamp(turn * .20, -.042, .042), 9, dt);
+        g.rotation.set(THREE.MathUtils.damp(g.rotation.x, tilt + bodyLean * .45, 9, dt), yaw, bank);
+        initialized = true;
+        const curve = Math.atan2(Math.sin(tangent - bearing), Math.cos(tangent - bearing));
+        steeringAngle = THREE.MathUtils.damp(steeringAngle,
+          THREE.MathUtils.clamp(turn * 1.55 + curve, -.46, .46), 8, dt);
+        steering.rotation.z = -steeringAngle * 1.5;
+        for (const {axle, roll, front} of wheels) {
+          if (front) axle.rotation.y = steeringAngle;
+          roll.rotation.x += step / .34;
+        }
+        const near = playerPos && (x - playerPos.x) ** 2 + (z - playerPos.z) ** 2 < 58 ** 2;
+        for (const entry of passengers) {
+          if (!entry.inst) continue;
+          entry.inst.root.visible = Boolean(near);
+          if (!near) continue;
+          entry.inst.advance(dt);
+          vehiclePose(entry.inst, entry.seat, entry.mode, bodyLean);
+        }
       },
     };
     runner.update(0.016);
@@ -616,23 +736,26 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
     hub.translate(0, 0.27, wz);
     sChrome.push(hub.toNonIndexed());
   }
-  const deck = new THREE.BoxGeometry(0.42, 0.12, 0.72);
+  const deck = new RoundedBoxGeometry(.38, .11, .69, 1, .045);
   deck.translate(0, 0.34, 0.02);
-  sDark.push(deck.toNonIndexed());
-  const seat = new THREE.BoxGeometry(0.32, 0.16, 0.62);
+  sDark.push(deck);
+  const seat = new RoundedBoxGeometry(.32, .10, .58, 1, .042);
   seat.translate(0, 0.80, -0.24);
-  sDark.push(seat.toNonIndexed());
+  sDark.push(seat);
   // Front leg-shield cowl, rear side fairing, fender & rear helmet box (painted per-instance!)
-  const frontCowl = new THREE.BoxGeometry(0.42, 0.62, 0.24);
+  const frontCowl = new RoundedBoxGeometry(.34, .55, .20, 1, .079);
   frontCowl.rotateX(-0.18);
   frontCowl.translate(0, 0.68, 0.44);
-  sPaint.push(frontCowl.toNonIndexed());
-  const rearBody = new THREE.BoxGeometry(0.38, 0.36, 0.70);
+  sPaint.push(frontCowl);
+  const rearBody = new RoundedBoxGeometry(.36, .34, .63, 1, .092);
   rearBody.translate(0, 0.56, -0.28);
-  sPaint.push(rearBody.toNonIndexed());
-  const topBox = new THREE.BoxGeometry(0.34, 0.28, 0.32);
+  sPaint.push(rearBody);
+  const topBox = new RoundedBoxGeometry(.34, .23, .32, 1, .08);
   topBox.translate(0, 0.94, -0.68);
-  sPaint.push(topBox.toNonIndexed());
+  sPaint.push(topBox);
+  sChrome.push(new RoundedBoxGeometry(.21, .057, .045, 1, .021).translate(0, .85, .55));
+  sDark.push(new RoundedBoxGeometry(.271, .064, .21, 1, .026).translate(0, .353, .55));
+  addTube(sDark, -.125, .30, -.06, -.19, .01, -.16, .012);
   // Handlebar, front fork & mirrors (chrome)
   addTube(sChrome, -0.10, 0.28, 0.56, -0.10, 0.98, 0.42, 0.022);
   addTube(sChrome, 0.10, 0.28, 0.56, 0.10, 0.98, 0.42, 0.022);

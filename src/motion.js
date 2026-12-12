@@ -82,9 +82,10 @@ function poseLimb(upper,lower,end,root,side,x,y,z,leg=false){
   aim(upper,lower,elbow);
   aim(lower,end,reach.multiplyScalar(d).sub(elbow));
 }
-export function activityPose(inst,mode,phase=0){
+export function activityPose(inst,mode,turn=0){
   const {bones:b,model,mixer,prop}=inst;
   const t=mixer.time;
+  inst.express(t, mode, turn);
   if(!b.head)return;
   if(mode==='photo_pose'||mode==='phone_walk'||mode==='parcel_walk'||mode==='sit_study'){
     const reading=mode==='sit_study';
@@ -106,34 +107,62 @@ export function activityPose(inst,mode,phase=0){
         aim(hand,middle,pole);
       }
     }
-  }else if(mode==='cycle'||mode==='scooter'){
-    const pedal=mode==='cycle';
-    if(b.spine)b.spine.rotation.x+=pedal?.24:.11;
-    b.head.rotation.x-=pedal?.14:.06;
-    for(const side of [-1,1]){
-      const p=phase+(side>0?Math.PI:0);
-      const foot=side>0?b.rFoot:b.lFoot;
-      if(foot){
-        // 膝盖沿模型正前方 (+Z) 弯曲，脚掌保持原有水平角度。
-        foot.getWorldQuaternion(shoe);
-        const y=pedal?.36+.14*Math.sin(p):.375;
-        const z=pedal?.24+.14*Math.cos(p):.41;
-        poseLimb(side>0?b.rUpLeg:b.lUpLeg,side>0?b.rLeg:b.lLeg,foot,
-          model,-side,-side*.14,(y-inst.root.position.y-model.position.y)/model.scale.y,z/model.scale.z,true);
-        foot.parent.getWorldQuaternion(q);
-        foot.quaternion.copy(q.invert().multiply(shoe));
-      }
-      poseLimb(side>0?b.rArm:b.lArm,side>0?b.rForeArm:b.lForeArm,side>0?b.rHand:b.lHand,
-        model,side,-side*.235,pedal?.60:.745,pedal?.55:.5);
-      const hand=side>0?b.rHand:b.lHand;
-      const middle=side>0?b.rFinger:b.lFinger;
-      if(hand&&middle){
-        pole.set(side*.2,-.5,1).transformDirection(model.matrixWorld);
-        aim(hand,middle,pole);
+  } else {
+    const phase = t + inst.gesturePhase;
+    const gaze = inst.glance;
+    const walking = mode === 'walk' || mode === 'jog';
+    b.head.rotation.y += gaze * (walking ? .45 : 1) * Math.sin(phase * .77)
+      + THREE.MathUtils.clamp(turn * .44, -.35, .35);
+    b.head.rotation.x += (mode === 'read' ? .20 : .022 * Math.sin(phase * 1.4));
+    if (b.spine2) b.spine2.rotation.x += .014 * Math.sin(phase * 2);
+    if (walking && b.spine) b.spine.rotation.z += THREE.MathUtils.clamp(turn * .08, -.10, .10);
+  }
+}
+
+export function vehiclePose(inst, contacts, mode, inertia = 0) {
+  const {bones: b, model, mixer} = inst;
+  const t = mixer.time + inst.gesturePhase;
+  inst.express(mixer.time, mode, inertia);
+  const cyclist = mode === 'cycle' || mode === 'scooter';
+  const driver = mode === 'driver';
+  if (b.spine) b.spine.rotation.x += (mode === 'cycle' ? .41 : cyclist ? .23 : driver ? .28 : .035) + inertia;
+  if (b.spine2) b.spine2.rotation.z += .019 * Math.sin(t * 1.8);
+  if (b.head) {
+    b.head.rotation.x -= (cyclist ? .09 : .025) + inertia * .6;
+    b.head.rotation.y += (cyclist || driver ? .06 : .21) * Math.sin(t * .91) + inertia * .5;
+  }
+  for (const side of [-1, 1]) {
+    const right = side > 0;
+    const index = Number(right);
+    const foot = right ? b.rFoot : b.lFoot;
+    const footTarget = contacts.feet[index];
+    if (foot && footTarget) {
+      foot.getWorldQuaternion(shoe);
+      footTarget.getWorldPosition(goal);
+      model.worldToLocal(goal);
+      poseLimb(right ? b.rUpLeg : b.lUpLeg, right ? b.rLeg : b.lLeg, foot,
+        model, -side, goal.x, goal.y, goal.z, true);
+      foot.parent.getWorldQuaternion(q);
+      foot.quaternion.copy(q.invert().multiply(shoe));
+    }
+    const hand = right ? b.rHand : b.lHand;
+    const middle = right ? b.rFinger : b.lFinger;
+    const grip = contacts.grips[index];
+    if (!hand || !grip) continue;
+    grip.getWorldPosition(goal);
+    model.worldToLocal(goal);
+    poseLimb(right ? b.rArm : b.lArm, right ? b.rForeArm : b.lForeArm, hand,
+      model, side, goal.x, goal.y, goal.z);
+    if (middle) {
+      pole.set(side * .16, cyclist ? -.72 : driver ? -.24 : -.58, 1).transformDirection(model.matrixWorld);
+      aim(hand, middle, pole);
+    }
+    if (cyclist || driver) {
+      const prefix = right ? 'RightHand' : 'LeftHand';
+      for (const finger of ['Index', 'Middle', 'Ring', 'Pinky']) {
+        b[prefix + finger + '2']?.rotateX(.34);
+        b[prefix + finger + '3']?.rotateX(.24);
       }
     }
-  }else if(mode==='Idle'){
-    b.head.rotation.y+=.18*Math.sin(.82*t);
-    b.head.rotation.x+=.03*Math.sin(t*1.67);
   }
 }

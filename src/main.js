@@ -276,7 +276,7 @@ async function boot() {
   exteriorRoot.add(landmarkGroup.root);
   await modelManager.applyAllEnabled();
 
-  const campusLife = buildCampusLife({ world, terrain, textures, env, propLib, physics, quality });
+  const campusLife = buildCampusLife({ world, terrain, textures, env, propLib, physics, quality, characters });
   exteriorRoot.add(campusLife.root);
 
   // Bake zero-runtime-cost geometric architectural vertex AO (corners, plinths, stairs, soffits) BEFORE static batching!
@@ -601,6 +601,7 @@ async function boot() {
   window.__setPaused = (p) => { loopPaused = Boolean(p); };
   window.__captureJpeg = (q = 0.85) => {
     const inInterior = Boolean(interiors.activeId);
+    if (!inInterior) campusLife.update(0, 0, player.pos);
     player.update(0.016);
     if (player.avatar?.umbrella) {
       player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle;
@@ -644,6 +645,7 @@ async function boot() {
     const dt = Math.min(rawDt, 0.05);
     elapsed += dt;
     const inInterior = Boolean(interiors.activeId);
+    if (!inInterior) campusLife.update(dt, elapsed, player.pos);
     player.update(dt);
     frameInspection(dt);
     if (player.avatar?.umbrella) {
@@ -658,7 +660,6 @@ async function boot() {
       grassField.update(elapsed);
       landmarkGroup.update(elapsed, player.pos);
       worldBuilt.update(elapsed, env);
-      campusLife.update(dt, elapsed);
       characters.update(dt, player.pos, inInterior, env.timeHours, env.weather);
     } else {
       interiors.update(dt, elapsed);
