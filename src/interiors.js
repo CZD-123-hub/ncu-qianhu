@@ -408,10 +408,37 @@ export class InteriorManager {
     return inst;
   }
 
+  // 只合并由 _box 创建的静态家具。门扇、可动部件、透明材质和角色保留独立变换。
+  _batchFurniture(){
+    const groups=new Map();
+    for(const m of this.root.children){
+      if(!m.userData.roomBox||m.material.transparent)continue;
+      const key=m.material.uuid+':'+m.castShadow;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(m);
+    }
+    for(const items of groups.values()){
+      if(items.length<4)continue;
+      const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(),items[0].material,items.length);
+      const size=new THREE.Vector3(),matrix=new THREE.Matrix4();
+      items.forEach((m,index)=>{
+        const {width,height,depth}=m.geometry.parameters;
+        matrix.compose(m.position,m.quaternion,size.set(width,height,depth).multiply(m.scale));
+        batch.setMatrixAt(index,matrix);
+        this.root.remove(m);
+        m.geometry.dispose();
+      });
+      batch.castShadow=items[0].castShadow;
+      batch.receiveShadow=true;
+      this.root.add(batch);
+    }
+  }
+
   _box(w, h, d, x, y, z, mat, collide = false) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
     m.receiveShadow = true;
+    m.userData.roomBox=true;
     m.castShadow = collide;
     this.root.add(m);
     if (collide) this.physics.addBox(x, y, z, w / 2, h / 2, d / 2, 0, 'interior');
@@ -643,6 +670,7 @@ export class InteriorManager {
       this.map=roomMap(this.floorSize,this.physics.interiorBoxes,this.exitDoor);
       if(id==='canteen')mealLine(this);
       if(!annexes[id])this.addVisitors(id);
+      this._batchFurniture();
       this.rooms.set(id,{panes:this.panes,link:this.link,map:this.map,nodes:[...this.root.children],people:this.interiorNpcs,
         animators:this.interiorAnimators,seats:this.seats,door:this.exitDoor,
         boxes:this.physics.interiorBoxes,decks:this.physics.interiorDecks});

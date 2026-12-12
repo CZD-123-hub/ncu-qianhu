@@ -42,6 +42,7 @@ export function addLift(room,upper){
     box(.07,.56,.13,11+side*.18,1.03,10.76,trim);
   }
   label(room,'向前走 · 进入楼梯间',11,1.7,10.78,Math.PI,1.94);
+  for(const leaf of leaves)leaf.userData.roomBox=false;
   room.link={id:upper?'library':'library5',leaves,open:0,elapsed:0,armed:true};
   if(upper)room.exitDoor={x:-11,z:8.35,yaw:Math.PI,open:0};
 }
@@ -89,6 +90,7 @@ export function buildAnnex(room,id){
         glass.position.set(x-side*.57,.51,z);
         room.root.add(glass);
         const line=box(.035,.07,.43,x-side*.62,.51,z,wall);
+        line.userData.roomBox=false;
         if(i%2)room.interiorAnimators.push(dt=>line.rotation.x+=dt*2.5);
       }
       box(1.62,.91,3.4,0,.455,-1,wood,true);

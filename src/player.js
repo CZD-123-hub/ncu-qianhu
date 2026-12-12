@@ -1072,7 +1072,7 @@ export class PlayerController {
         const dot=dirX*sn+dirZ*cs;
         const d=-(dx*sn+dz*cs)/dot;
         if(dot<-.71 && d>.42 && Math.abs((dx+d*dirX)*cs-(dz+d*dirZ)*sn)<.94
-          && safeDist>d-.59){
+          && safeDist>d-(indoor?.59:.81)){
           threshold=d;
           safeDist=desiredDist-.08;
         }

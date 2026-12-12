@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {makeSignTexture} from './textures.js';
 import {search} from './walkGuide.js';
 import {activityPose,carryPose,steer} from './motion.js';
 
@@ -73,7 +74,14 @@ export function commute(characters,physics,portals,low){
 // 两桌之间保留双向通道，依次到窗口停留，后方等前一人让开。
 export function mealLine(room){
   const line=[];
-  const route=[[-6.17,-6.35],[-5.02,-6.35],[-5.02,6.52],[-6.17,6.52]];
+  const steel=new THREE.MeshStandardMaterial({color:'#b3c3bf',metalness:.36});
+  room._box(1.36,.93,.72,-5,.465,7.46,steel,true);
+  for(let i=0;i<4;i++)room._box(.5,.042,.33,-5,.95+i*.044,7.46,steel);
+  const returnSign=new THREE.Mesh(new THREE.PlaneGeometry(1.32,.35),new THREE.MeshBasicMaterial({
+    map:makeSignTexture('餐盘回收',{w:320,h:80,fontSize:42,bg:'#17554c',fg:'#f8f2dc'})
+  }));
+  returnSign.position.set(-5,.65,7.09);returnSign.rotation.y=Math.PI;
+  room.root.add(returnSign);
   for(let i=0;i<3;i++){
     const inst=room._spawnInteriorNpc({x:-6.17,z:-5.95+i*1.08,variant:i===1?'female':'male',
       topTint:['#9caabd','#eed8c2','#aac5bc'][i]});
@@ -84,20 +92,46 @@ export function mealLine(room){
     bowl.position.y=.055;tray.add(base,bowl);tray.visible=false;
     room.root.add(tray);
     inst.queued=true;
-    line.push({inst,tray,next:0,hold:0,speed:0});
+    const seat=room.seats.find(s=>Math.abs(s.x+3.42)<.02&&Math.abs(s.z-(5.58-4*i))<.02);
+    const aisle=seat.z+.68;
+    const route=[[-6.17,-6.35],[-5.02,-6.35],[-5.02,aisle],[seat.x,aisle],
+      [seat.x,seat.z],[seat.x,aisle],[-5.02,aisle],[-5.02,6.52],[-6.17,6.52]];
+    line.push({inst,tray,seat,route,next:0,hold:0});
   }
   room.interiorAnimators.push(dt=>{
     for(const a of line){
-      const {inst,tray}=a,p=inst.root.position;
+      const {inst,tray,route,seat}=a,p=inst.root.position;
       const [x,z]=route[a.next];
       const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
       const ahead=q=>q&&Math.hypot(q.x-p.x,q.z-p.z)<.96&&dx*(q.x-p.x)+dz*(q.z-p.z)>.001;
       const blocked=ahead(room.playerPos)||room.interiorNpcs.some(n=>n.inst!==inst&&ahead(n.inst.root.position));
+      if(a.next===2 && d<.045 && a.hold===0){
+        if(seat.reserved||room.playerPos&&Math.hypot(room.playerPos.x-seat.x,room.playerPos.z-seat.z)<.76){
+          inst.setState('Idle',.2);
+          continue;
+        }
+        seat.reserved=true;
+      }
+      const sitting=a.next===4&&d<.045;
+      if(sitting){
+        a.hold+=dt;
+        const t=a.hold;
+        const weight=THREE.MathUtils.smoothstep(Math.min(t,13-t),0,.68);
+        steer(inst.root,0,dt);
+        inst.setState(t<12.62?'Sit':'Idle',.38);
+        if(inst.footShadow)inst.footShadow.visible=weight<.5;
+        tray.position.set(seat.x,1.02-.212*weight,seat.z-.39-.13*weight);
+        tray.rotation.y=0;
+        carryPose(inst,tray.position,'tray',true,t>.68&&t<12?t-.68:0);
+        if(t>=13){a.hold=0;a.next=5;inst.meals=(inst.meals||0)+1;}
+        continue;
+      }
       if(d<.045){
         a.hold+=dt;
         if(a.next===0&&a.hold>2.8)tray.visible=true;
-        if(a.next===2)tray.visible=false;
-        if(a.hold>(a.next===0?3.8:a.next===2?2:.12)){
+        if(a.next===5)seat.reserved=false;
+        if(a.next===7&&a.hold>.78)tray.visible=false;
+        if(a.hold>(a.next===0?3.8:a.next===7?1.3:.12)){
           a.next=(a.next+1)%route.length;a.hold=0;
         }
       }else if(!blocked){

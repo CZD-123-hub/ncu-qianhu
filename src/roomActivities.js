@@ -27,7 +27,7 @@ export function roomActivities(interiors,player,audio){
     if(room==='canteen'){
       if(stage==='')return z< -5.35 && Math.abs(x)<10.7?'取餐':'';
       if(stage==='full'&&player.sittingBench)return '开始用餐';
-      if(stage==='empty'&&!player.sittingBench&&Math.hypot(x-10,z-7.9)<2)return '归还餐盘';
+      if(stage==='empty'&&!player.sittingBench&&Math.min(Math.hypot(x-10,z-7.9),Math.hypot(x+5,z-7.46))<2)return '归还餐盘';
     }
     if(room==='gym'&&!player.sittingBench&&!flight){
       if(!stage&&Math.hypot(x+10.2,z-8.6)<2)return '拿篮球';

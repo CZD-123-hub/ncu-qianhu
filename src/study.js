@@ -52,7 +52,7 @@ export function studyDesk(inst,seat,kind){
   inst.page=null;
   const kit=inst.studyKit=new THREE.Group();
   inst.root.add(kit);
-  kit.position.set(0,seat.top,-.52);
+  kit.position.set(0,seat.top,kind==='phone'?-.576:-.52);
   inst.studyKind=kind;
   inst.propMode='sit_study';
   const box=(...a)=>part(kit,...a);

@@ -55,7 +55,7 @@ try {
        walked+=last.distanceTo(person.root.position);
        last.copy(person.root.position);
      }
-     if(queued.length!==moved.size)throw Error('取餐队列停滞');
+     if(queued.length!==moved.size||queued.some(n=>!n.inst.meals))throw Error('取餐队列停滞');
      result.push({id,seated,freed,walked:Math.round(walked)});
    }
    return result;
