@@ -1,3 +1,4 @@
+import { paintTrack } from './athletics.js';
 import * as THREE from 'three';
 
 function makeCanvas(w, h, draw, srgb = true, aniso = 8) {
@@ -1107,8 +1108,7 @@ export async function createTextureLibrary(renderer, quality = null) {
 
   const trackSz = isLow ? 1024 : 2048;
   lib.trackOval = makeCanvas(trackSz, trackSz, (ctx, w, h) => {
-    ctx.fillStyle = '#9b3e31';
-    ctx.fillRect(0, 0, w, h);
+    paintTrack(ctx,w,h);
     let ts = 77311;
     const tRnd = () => { ts = (ts * 1664525 + 1013904223) >>> 0; return ts / 4294967296; };
     const grainN = isLow ? 18000 : 48000;
@@ -1116,15 +1116,7 @@ export async function createTextureLibrary(renderer, quality = null) {
       ctx.fillStyle = tRnd() > 0.5 ? 'rgba(255,220,200,0.06)' : 'rgba(55,14,10,0.08)';
       ctx.fillRect(tRnd() * w, tRnd() * h, 2, 2);
     }
-    const sc = w / 1024;
-    ctx.strokeStyle = 'rgba(248,250,252,0.92)';
-    ctx.lineWidth = Math.max(2.5, 3.2 * sc);
-    const cx = w / 2, cy = h / 2;
-    for (let lane = 0; lane < 8; lane++) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, (345 + lane * 20) * sc, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+
   }, true, maxAniso);
 
   lib.lampPool = makeCanvas(128, 128, (ctx, w, h) => {

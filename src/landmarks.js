@@ -1,3 +1,4 @@
+import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { walks, beds, court, axisBedTrees } from './campusAxis.js';
@@ -973,7 +974,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       {cutStone:true,macroScale:0.048, colorStrength:0.15, roughMin:0.48, roughMax:0.91, puddleStrength:0.48},
     );
     // 04:46–04:52 图书馆东侧的圆形前庭、三排绿岛和双通道。
-    const redTrack = applyGroundMacroShader(new THREE.MeshStandardMaterial({color:'#a5463e',roughness:0.91}), {
+    const redTrack = applyGroundMacroShader(new THREE.MeshStandardMaterial({color:'#bb3939',roughness:0.91}), {
       track:true, puddleStrength:.17, colorStrength:.12, roughMin:.74, roughMax:.96,
     });
     const chalk = new THREE.MeshStandardMaterial({color:'#ede2cf',roughness:0.84});
@@ -1021,8 +1022,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           w.level-0.019,w.z-lm.z-offset*s,track?0.07:0.21,0.05,w.length);
         trim.rotation.y=w.angle;
       }
-      if (track) for(let d=2;d<w.length;d+=5) {
-        addBuildingBox(g,chalk,w.x1-lm.x+d*s,w.level+0.007,w.z1-lm.z+d*c,0.08,0.008,1.7).rotation.y=w.angle;
+      if (track) for(let d=2;d<w.length;d+=6) {
+        addBuildingBox(g,chalk,w.x1-lm.x+d*s,w.level+0.007,w.z1-lm.z+d*c,0.065,0.008,1.28).rotation.y=w.angle;
       }
     }
     // 西侧南北车道保持连续，过街处只画斑马线，不用石板覆盖沥青。
@@ -3045,14 +3046,27 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const stFallback = new THREE.Group();
     g.add(stFallback);
 
+    // 与跑道纹理、行人路径共用直段与弧心，避免旧椭圆裁掉外圈。
+    const bound=radius+8*laneWidth+3.2;
+    const outline=new THREE.Shape();
+    outline.absarc(0,straight/2,bound,0,Math.PI,false);
+    outline.absarc(0,-straight/2,bound,Math.PI,Math.PI*2,false);
+    outline.closePath();
+    const surface=new THREE.ExtrudeGeometry(outline,{depth:.85,bevelEnabled:false,curveSegments:48});
+    const {position,uv}=surface.attributes;
+    for(let i=0;i<position.count;i++){
+      uv.setXY(i,.5+position.getX(i)/112.64,.5+position.getY(i)/181.76);
+    }
+    surface.rotateX(-Math.PI/2);
     const track = new THREE.Mesh(
-      new THREE.CylinderGeometry(64, 65, 0.85, 56),
+      surface,
       applyGroundMacroShader(new THREE.MeshStandardMaterial({map:textures.trackOval,roughness:.87}),
         {track:true,colorStrength:.09,puddleStrength:.15,roughMin:.74,roughMax:.96}),
     );
-    track.scale.set(0.88, 1, 1.42); track.position.y = -0.15; track.receiveShadow = true;
+    track.position.y = -.575; track.receiveShadow = true;
     stFallback.add(track);
-    terrain.addFlatDeck(lm.x, lm.z, 56, 90, gy + 0.275);
+    terrain.addFlatDeck(lm.x,lm.z,bound,straight/2,gy+.275);
+    for(const side of [-1,1])terrain.addCircleDeck(lm.x,lm.z+side*straight/2,bound,gy+.275);
 
     const pitch = new THREE.Mesh(
       new THREE.PlaneGeometry(68, 108),
@@ -3090,7 +3104,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       stFallback.add(new THREE.LineSegments(net,new THREE.LineBasicMaterial({color:'#d1c9be',transparent:true,opacity:.68})));
     }
 
-    const seatBlue = new THREE.Color('#527e98');
+    const seatBlue = new THREE.Color('#91bed2');
+    const seatSand = new THREE.Color('#d7aa81');
     const seatRed = new THREE.Color('#a76258');
     const seatMat = new THREE.MeshStandardMaterial({ roughness: 0.66 });
     const seatGeometry = mergeGeometries([
@@ -3109,7 +3124,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         seatDummy.position.set(x, y, z);
         seatDummy.updateMatrix();
         seats.setMatrixAt(seatCount, seatDummy.matrix);
-        seats.setColorAt(seatCount, rowColor);
+        seats.setColorAt(seatCount, !westStand && z>24 ? seatSand : rowColor);
         seatCount++;
       }
     };
@@ -3198,7 +3213,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     for (const [tx, tz] of [[-58, -72], [58, -72], [-58, 72], [58, 72]]) {
       const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.78, 30, 10), brushedSteel);
       mast.position.set(tx, 15, tz);
-      const bank = new THREE.Mesh(new THREE.BoxGeometry(6.5, 2.5, 1.2), floodBulb);
+      addLocalBoxCollider(lm,gy,0,tx,15,tz,1.42,30,1.42);
+      const bank=new THREE.Group();
+      addBuildingBox(bank,portalFrameMat,0,0,0,5.4,3.2,.32);
+      for(let row=-1;row<=1;row++) for(let col=-2;col<=2;col++){
+        addBuildingBox(bank,brushedSteel,col,row,.22,.88,.85,.34);
+        addBuildingBox(bank,floodBulb,col,row,.42,.72,.68,.065);
+      }
       bank.position.set(tx, 30, tz); bank.lookAt(0, 2, 0);
       stFallback.add(mast, bank);
     }
@@ -3603,6 +3624,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     for (let x = -23; x <= 23; x += 4.6) {
       const panel = addBuildingBox(dormFallback, roofSolar, x, height + 0.93, -0.4, 4.2, 0.16, 3.55);
       panel.rotation.x = 0.24;
+      // 02:12 宿舍楼顶连续倾斜集热板，支架与板面按同一坡度定位。
+      for(const dx of [-1.86,1.86]){
+        addBuildingBox(dormFallback,brushedSteel,x+dx,height+.865,-1.9,.08,.93,.08);
+        addBuildingBox(dormFallback,brushedSteel,x+dx,height+.47,1.1,.08,.14,.08);
+      }
+      for(const dx of [-2.07,0,2.07]){
+        const rail=addBuildingBox(dormFallback,brushedSteel,x+dx,height+1.01,-.38,.056,.056,3.56);
+        rail.rotation.x=.24;
+      }
     }
     // 5 symmetrical dark-slate pitched gable attic dormers along the 6F dormitory roofline (matching NCU 360° Xiuxian Dorm!)
     {

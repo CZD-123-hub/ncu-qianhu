@@ -324,6 +324,7 @@ async function boot() {
     env.setSeason(season);
     worldBuilt.setSeason?.(season);
     grassField.setSeason?.(season);
+    shoreDetails.setSeason(season);
     terrain.setSeason?.(season);
   };
   const weatherParam = params.get('weather');

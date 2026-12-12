@@ -1,3 +1,4 @@
+import { runningLine } from './athletics.js';
 import { addCanvasSatchel, addCycleHelmet, addEyewear, appearanceProfile, faceController } from './characterAppearance.js';
 import { motionController, steer, activityPose, vehiclePose } from './motion.js';
 import { makeCampusTwoWheeler } from './campusTransport.js';
@@ -417,13 +418,8 @@ export class CharacterSystem {
       { pts: [[-471, -193], [-488, -184], [-512, -162], [-488, -188]], speed: 1.32, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.40, behavior: 'parcel_walk' },
       // Athletic student joggers running laps around the 400m Baifan Stadium track (v23 #8!)
       ...[0, 1, 2, 3].map((ji) => {
-        const trackPts = [];
-        for (let k = 0; k < 16; k++) {
-          const a = (k / 16) * Math.PI * 2 + ji * 1.5;
-          trackPts.push([1038 + Math.cos(a) * (44 + ji * 1.4), -831 + Math.sin(a) * (66 + ji * 1.4)]);
-        }
         return {
-          pts: trackPts,
+          pts: runningLine(ji*2,1038,-831),
           speed: 3.15 + ji * 0.18,
           variant: ji % 2 === 0 ? 'male' : 'female',
           topTint: ['#ef4444', '#38bdf8', '#facc15', '#f8fafc'][ji],
