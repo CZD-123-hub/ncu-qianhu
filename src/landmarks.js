@@ -1,7 +1,7 @@
 import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
-import { walks, beds, court, axisBedTrees, northVerge } from './campusAxis.js';
+import { northRoad, walks, beds, court, axisBedTrees, northVerge } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -920,6 +920,29 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     wingBox(copingMat,0,0.3,-124,9.6,0.22,32,0);
     wingBox(turf,0,0.44,-124,9.2,0.16,31.6,0);
+    // 00:18 中央草坪上的曲线色带。全部收在原有树池碰撞内。
+    const shrub=new THREE.MeshStandardMaterial({color:'#425f28',roughness:.94});
+    const blossom=new THREE.MeshStandardMaterial({color:'#a24349',roughness:.89});
+    const curves=[[],[]];
+    for(let i=0;i<78;i++){
+      const t=i/77;
+      const x=2.35*Math.sin(t*3*Math.PI),z=-138.6+t*29.2;
+      const bush=new THREE.DodecahedronGeometry(.47,0);
+      bush.scale(1.52,.83,1.2).translate(x,.68,z);
+      curves[0].push(bush);
+      const bud=new THREE.IcosahedronGeometry(.16,0);
+      bud.scale(1.5,.68,1.36).translate(x+.21*Math.cos(i*3),.982,z);
+      curves[1].push(bud);
+    }
+    curves.forEach((pieces,i)=>{
+      const ribbon=new THREE.Mesh(mergeGeometries(pieces),i?blossom:shrub);
+      ribbon.castShadow=true;ribbon.receiveShadow=true;g.add(ribbon);
+    });
+    for(const side of [-1,1]){
+      for(let i=0;i<12;i++){
+        addBuildingBox(g,darkGranite,side*4.7,.413,-138.6+i*2.66,.18,.006,.015);
+      }
+    }
     for (const side of [-1,1]) {
       const x=side*17;
       addBuildingBox(g,roadSurface,x,0.186,-130,7,0.06,92);
@@ -1003,7 +1026,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     floor(41,-267,184,65,0.155,ppMat);
     for(const w of walks) {
       if (w.kind==='crossing') {
-        const centre=w.id==='library_link' ? -314.85 : -311;
+        const [a,b]=w.id==='library_link'?northRoad.slice(0,2):northRoad.slice(2);
+        const centre=a[1]+(b[1]-a[1])*(w.x-a[0])/(b[0]-a[0]);
         // 路口只在沥青上绘制标线，两侧石板止于车道边。
         for (const [start,end] of [[w.z1,centre-4.4],[centre+4.4,w.z2]]) {
           floor(w.x,(start+end)/2,w.width,end-start,w.level,promenade);
@@ -1471,6 +1495,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     floralCrown.receiveShadow = true;
     g.add(floralCrown);
 
+    // 04:56 花坛外围浅色径向分格，贴地收边。
+    for(let i=-5;i<=5;i++){
+      const angle=i*.24, x=8.85*Math.sin(angle), z=parterreZ+5.42*Math.cos(angle);
+      const y=terrain.getWalkHeight(lm.x+x,lm.z+z)-gy;
+      const trim=addBuildingBox(g,paleGranite,x,y+.006,z,.17,.012,2.15);
+      trim.rotation.y=angle;
+    }
     // Solid collider covering the raised elliptical parterre so player walks cleanly around the stone curb
     for (const [pxCol, pzCol, hwCol, hdCol] of [
       [0, 2.5, 5.4, 2.7], [-5.2, 1.8, 2.5, 2.0], [5.2, 1.8, 2.5, 2.0],
@@ -1627,6 +1658,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.add(libPlaza);
     addLocalDeck(lm, gy, Math.PI / 2, 0, 66, 74, 108, 0.25);
 
+    // 门前石铺面的分区拼缝，保留正中主通行带。
+    for(const side of [-1,1]){
+      for(let i=0;i<21;i++){
+        addBuildingBox(g,darkGranite,side*16,.252,25+4*i,15.8,.005,.021);
+      }
+      addBuildingBox(g,darkGranite,side*8,.252,65,.13,.005,82);
+    }
     // Low granite planter beds flanking Century Plaza filled with real photo-scanned 3D shrubs & ferns (ZERO boxy green bricks!)
     for (const sx of [-26, 26]) {
       const curb = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.44, 70), paleGranite);
@@ -1817,6 +1855,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       finF.position.set(mx, 34.5, 13.1);
       const finB = finF.clone(); finB.position.z = -17.1;
       libFallback.add(finF, finB);
+    }
+    // 湖侧可见的白框塔楼，后立面窗距按正面同层估算。
+    for(let level=5;level<=19;level++){
+      addBuildingBox(libFallback,libMullionMat,-7.5,level*3.4,-17.09,16,.135,.23);
+      if(level<15)for(const x of [4,8,12]){
+        addBuildingBox(libFallback,towerGlass,x,level*3.4,-18.035,2.48,1.78,.075);
+        addBuildingBox(libFallback,pureWhiteLib,x,level*3.4-.93,-18.15,2.72,.135,.42);
+        addBuildingBox(libFallback,libMullionMat,x,level*3.4,-18.1,.062,1.78,.07);
+      }
     }
     const libPenthouse = new THREE.Mesh(new THREE.BoxGeometry(18, 4.5, 16), pureWhiteLib);
     libPenthouse.position.set(2, 74.8, -2);
@@ -3513,6 +3560,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         for (const y of [4.12, 10.78]) addBuildingBox(face, trim, bx, y, 0.03, border, 0.19, 0.17);
         for (const y of [5.45, 9.14]) {
           addFramedWindow(face, windowFrame, windowGlass, bx, y, bayWidth - 1.28, 1.72, 3);
+          if(!front && !isLow){
+            const shade=addBuildingBox(face,windowFrame,bx,y+1.02,.34,bayWidth-.91,.075,.68);
+            shade.rotation.x=.13;
+            for(const side of [-1,1])
+              addBuildingBox(face,trim,bx+side*(bayWidth/2-.7),y+.91,.31,.07,.16,.48);
+          }
           addBuildingBox(face, canWall, bx, y - 0.91, 0.2, bayWidth - 1.03, 0.14, 0.43);
         }
         if (!front || Math.abs(bx - entryX) > entryWidth * 0.5 + bayWidth * 0.5) {
@@ -3707,6 +3760,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           addFramedWindow(face, windowFrame, glass, bx, y, isLanding ? 1.15 : 2.86, isLanding ? 0.81 : 1.66, isLanding ? 2 : 4);
           if (isLanding) continue;
           addBuildingBox(face, dormWall, bx, y - 0.89, 0.19, 3.09, 0.16, 0.46);
+          if(!isLow){
+            const line=bx+1.56;
+            addBuildingBox(face,acCase,line,y-.025,.25,.069,3.06,.065);
+            for(const dy of [-1.08,.6])
+              addBuildingBox(face,portalFrameMat,line,y+dy,.2,.105,.045,.19);
+          }
           const acX = bx + (floor % 2 === 0 ? 0.95 : -0.95);
           addBuildingBox(face, acCase, acX, y - 1.25, 0.22, 0.63, 0.41, 0.43);
           addBuildingBox(face, portalFrameMat, acX - 0.12, y - 1.25, 0.448, 0.29, 0.28, 0.04);

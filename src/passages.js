@@ -2,12 +2,13 @@ import { annexes } from './publicRooms.js';
 import { Vector3, MathUtils } from 'three';
 
 // 两侧法向均指向可行走区域。通过时保持相对朝向、横向偏移与步速。
-export function createPassages({player,interiors,doors,propLib,switchZone,changeRoom,canvas}) {
+export function createPassages({player,interiors,doors,propLib,switchZone,changeRoom}) {
   const portals=doors.map(d=>{
     const p=d.portal.getWorldPosition(new Vector3());
     const n=d.portal.getWorldDirection(new Vector3());
     return {x:p.x,z:p.z,y:p.y+.16,yaw:Math.atan2(n.x,n.z),id:d.id,door:d};
   });
+  interiors.portalFrames=new Map(portals.map(p=>[p.id,p]));
   let loading=null,ready=false,retryAt=0;
   function preload(){
     if(ready || loading || performance.now()<retryAt)return loading;
@@ -18,7 +19,8 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
     return loading;
   }
   function cross(from,to,offset,id){
-    const {velX,velZ,avatarYaw,targetYaw,yaw,pitch}=player;
+    const {velX,velZ,avatarYaw,targetYaw,yaw,pitch,targetPitch}=player;
+    const depth=(player.pos.x-from.x)*Math.sin(from.yaw)+(player.pos.z-from.z)*Math.cos(from.yaw);
     const landing=(door,lateral,dist)=>({
       x:door.x+Math.sin(door.yaw)*dist+Math.cos(door.yaw)*lateral,
       z:door.z+Math.cos(door.yaw)*dist-Math.sin(door.yaw)*lateral,
@@ -29,10 +31,12 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
     const turn=dest.yaw+Math.PI-from.yaw;
     const delta=Math.atan2(Math.sin(turn),Math.cos(turn));
     const c=Math.cos(delta), s=Math.sin(delta);
-    const pos=landing(dest,-offset,.96);
-    player.teleport(pos.x,pos.z,yaw+delta,undefined,pitch);
+    // 保留跨越碰撞边界的步幅余量，预留墙厚与角色半径。
+    const pos=landing(dest,-offset,MathUtils.clamp(1.39-depth,.63,.86));
+    player.teleport(pos.x,pos.z,yaw+delta,undefined,pitch,true);
     player.avatarYaw=avatarYaw+delta;
     player.targetYaw=targetYaw+delta;
+    player.targetPitch=targetPitch;
     player.velX=velX*c+velZ*s;
     player.velZ=velZ*c-velX*s;
     if(id){
@@ -40,17 +44,48 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       dest.leaves[0].position.x=-1;
       dest.leaves[1].position.x=1;
     }else dest.door.open=1;
-    player.camDistSmooth=.79;
-    player.doorApproach=0;
-    if(canvas.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-      canvas.animate([{filter:'blur(2px) brightness(1.06)'},{filter:'none'}],{duration:190,easing:'ease-out'});
+    player.portalBehind=dest;
   }
   function update(dt){
-    player.doorApproach=0;
+    player.portalBehind=null;
+
     if(player.autoTour || player.photoMode || player.sittingBench || player.driving ||
        player.ridingShuttle || player.shuttleTransfer) return;
     const inside=interiors.activeId;
     const door=inside?interiors.exitDoor:null;
+    if(inside==='lab'||inside==='laundry'){
+      const lab=inside==='lab';
+      const depth=door.z-player.pos.z;
+      door.open=MathUtils.damp(door.open,depth<2.7?1:0,9,dt);
+      door.leaves.forEach((m,i)=>m.position.x=(i?1:-1)*door.open);
+      if(depth<.78&&Math.abs(player.pos.x)<.8&&player.velZ>.08){
+        changeRoom(lab?'classroom':'dorm');
+        player.teleport(lab?2.1:5.95,lab?6.64:3.55,0,0,-.06);
+      }
+      return;
+    }
+    const lab=inside==='classroom';
+    if((lab||inside==='dorm')&&Math.abs(player.pos.x-(lab?2.1:5.95))<(lab?.9:.5)&&player.pos.z>(lab?7.1:4.06)&&player.velZ>.08){
+      const next=lab?'lab':'laundry';
+      changeRoom(next,annexes[next].label);
+      player.teleport(0,4.5,0,0,-.06);
+      return;
+    }
+    if(inside==='stairs'){
+      const {x,z}=player.pos;
+      if(z>4.93 && Math.abs(x)>2.7 && player.velZ>.05){
+        const id=x<0?'library':'library5';
+        changeRoom(id,annexes[id]?.label);
+        player.teleport(11,9.25,0,0,-.06);
+      }
+      return;
+    }
+    if((inside==='library'||inside==='library5')&&Math.abs(player.pos.x-11)<1.08&&player.pos.z>9.95&&player.velZ>.05){
+      changeRoom('stairs',annexes.stairs.label);
+      const upper=inside==='library5';
+      player.teleport(upper?3.75:-3.75,4.38,0,undefined,upper?-.42:.12);
+      return;
+    }
     const lift=interiors.link;
     if(lift){
       const dx=player.pos.x+11,z=player.pos.z;
@@ -104,10 +139,8 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
         preload();
         if(!ready || Math.abs(player.pos.y-from.y)>.69) continue;
       }
-      if(depth>0 && depth<3.4 && Math.abs(offset)<1.3) {
-        const facing=Math.max(0,Math.cos(player.yaw-from.yaw));
-        player.doorApproach=facing*(1-MathUtils.smoothstep(depth,.85,3.4))*(1-MathUtils.smoothstep(Math.abs(offset),.62,1.3));
-      }
+      if(depth>0 && depth<4.2 && Math.abs(offset)<1.15 && (door||outside.door).open>.55)
+        player.portalBehind=from;
       if(!player.grounded || depth<-.12 || depth>.76 || Math.abs(offset)>.69 ||
          (door||outside.door).open<.58 || player.velX*s+player.velZ*c>-.16) continue;
       if(inside) cross(door,outside,offset,null);

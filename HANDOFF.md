@@ -1,3 +1,24 @@
+# v61–v70 本轮开发与验收
+
+2026-12-12 21:47 北京时间，电脑 Codex。基线 main@691bce1，当前 codex/v70-integration。目标为消除桌面穿插和进楼推近，推进实景、室内和校园活动。以下为已实现范围，待核实项见[任务清单](TASKS.md)。
+
+| 开发分支（均为 codex/ 下） | 提交 | 文件与决策 |
+| --- | --- | --- |
+| v61-study | f2e5180 | study、interiors、motion、player、passages、publicRooms 和 verify-reading 按桌面定位并复核三种活动，campusAxis、landmarks 对齐两处过街点 |
+| v62-axis | ede882e | landmarks 根据航拍补绿带、花坛分格和石铺面 |
+| v63-facades | 6e667a0 | landmarks、worldBuilder 细化宿舍、食堂、塔楼估算立面和屋顶 |
+| v64-portals | b618031 | player、passages、doorViews、windowViews 保留镜头与步态、对准门窗 |
+| v65-stairs | 1f0984c | publicRooms、roomMap、roomActivities、study、main、player、passages 与测试增加四段示意楼梯和桌面活动切换 |
+| v66-rooms | 50c36fc | interiors、publicRooms、main、passages、roomActivities 与测试补机房、洗衣房和练习计数 |
+| v67-motion | 025ad94 | characters、interiors、motion、player、study 调整转弯减速、学习、进食和起坐 |
+| v68-routines | f5910be | routines、interiors、main、walkGuide 和 verify-crowd 复用步行搜索模拟门间通勤和队列 |
+| v69-shore | 34444cb | shoreDetails、water 更新芦苇、湿石和低日照水光 |
+| v70-integration | 本次 | 静态家具实例化、门框碰撞容差、桌面手位、餐盘回收与座位预约，增加 verify-thresholds、食堂测试与 9 个截图场景。管理文档记录依据、进展与未完成项 |
+
+构建通过 index-kEBiLe52.js、index-s76COFa3.css。桌面与模拟触屏 200 次出入、60 次镜头检查、12 条导航、桌面接触、1F–5F 楼梯往返与附属空间测试通过。verify-route、verify-athletics 通过，verify-crowd 暴露自占座等待，已修复并复测。新增 9 个室内画面与 8 个室外及食堂画面检查通过。手机为模拟环境，低画质校门等机位超出目标绘制次数，下一轮需真机检查。教室机房、楼梯等属示意。保留分区坐标，室内外人群尚未共用同一身份。请勿以版本号推断全部建筑已实测。
+
+GitHub 通过 fetch 核对 origin/main@691bce1，无其他新业务分支。本轮十个分支待推送核验，线上此前为 v60。下一步核对部署、入口与截图后附发布记录。
+
 # v61 计划补充 · 正式站仍为 v60
 
 2026-12-12 20:55 北京时间，电脑 Codex，`codex/v61-reading-and-entry-plan`，基于 `origin/main` 的 `a948ca8`。本轮只记录计划，未修改场景、人物或镜头代码。

@@ -700,6 +700,13 @@ export class CharacterSystem {
       const a = p.pts[seg];
       const b = p.pts[(seg + 1) % p.pts.length];
       const t = rem / Math.max(0.001, p.lens[seg]);
+      // 在折角前减速，头部与上身略早于脚步转向。
+      const after=p.pts[(seg+2)%p.pts.length];
+      const dx1=b[0]-a[0],dz1=b[1]-a[1],dx2=after[0]-b[0],dz2=after[1]-b[1];
+      const cosine=(dx1*dx2+dz1*dz2)/Math.max(.001,p.lens[seg]*Math.hypot(dx2,dz2));
+      const braking=(1-THREE.MathUtils.smoothstep(p.lens[seg]-rem,.12,1.36))*(1-cosine)*.5;
+      p.nextPace=Math.min(p.nextPace,1-.76*braking);
+      p.lookAhead=Math.sign(dz1*dx2-dx1*dz2)*braking;
       const baseX = a[0] + (b[0] - a[0]) * t;
       const baseZ = a[1] + (b[1] - a[1]) * t;
       const d2 = (baseX - playerPos.x) ** 2 + (baseZ - playerPos.z) ** 2;
@@ -794,7 +801,7 @@ export class CharacterSystem {
       if(p._d2<55*55||p._accum>=.065){
         p.inst.advance(p._accum);
         p._accum=0;
-        activityPose(p.inst,p.behavior,turn);
+        activityPose(p.inst,p.behavior,turn+p.lookAhead*.83);
       }
     }
 

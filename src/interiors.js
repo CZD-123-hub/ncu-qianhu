@@ -1,6 +1,8 @@
+import {mealLine} from './routines.js';
+import {studyDesk} from './study.js';
 import { addLift, buildAnnex, annexes } from './publicRooms.js';
 import { roomMap } from './roomMap.js';
-import { activityPose } from './motion.js';
+import { activityPose,carryPose } from './motion.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { clonePbrSet, makeSignTexture } from './textures.js';
@@ -406,10 +408,37 @@ export class InteriorManager {
     return inst;
   }
 
+  // 只合并由 _box 创建的静态家具。门扇、可动部件、透明材质和角色保留独立变换。
+  _batchFurniture(){
+    const groups=new Map();
+    for(const m of this.root.children){
+      if(!m.userData.roomBox||m.material.transparent)continue;
+      const key=m.material.uuid+':'+m.castShadow;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(m);
+    }
+    for(const items of groups.values()){
+      if(items.length<4)continue;
+      const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(),items[0].material,items.length);
+      const size=new THREE.Vector3(),matrix=new THREE.Matrix4();
+      items.forEach((m,index)=>{
+        const {width,height,depth}=m.geometry.parameters;
+        matrix.compose(m.position,m.quaternion,size.set(width,height,depth).multiply(m.scale));
+        batch.setMatrixAt(index,matrix);
+        this.root.remove(m);
+        m.geometry.dispose();
+      });
+      batch.castShadow=items[0].castShadow;
+      batch.receiveShadow=true;
+      this.root.add(batch);
+    }
+  }
+
   _box(w, h, d, x, y, z, mat, collide = false) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
     m.receiveShadow = true;
+    m.userData.roomBox=true;
     m.castShadow = collide;
     this.root.add(m);
     if (collide) this.physics.addBox(x, y, z, w / 2, h / 2, d / 2, 0, 'interior');
@@ -639,7 +668,9 @@ export class InteriorManager {
     else if(annexes[id])buildAnnex(this,id);
     if(!room){
       this.map=roomMap(this.floorSize,this.physics.interiorBoxes,this.exitDoor);
+      if(id==='canteen')mealLine(this);
       if(!annexes[id])this.addVisitors(id);
+      this._batchFurniture();
       this.rooms.set(id,{panes:this.panes,link:this.link,map:this.map,nodes:[...this.root.children],people:this.interiorNpcs,
         animators:this.interiorAnimators,seats:this.seats,door:this.exitDoor,
         boxes:this.physics.interiorBoxes,decks:this.physics.interiorDecks});
@@ -703,6 +734,11 @@ export class InteriorManager {
     const pace=id==='gym'?2.85:1.28;
     let next=1, wait=0, speed=0, seated=0;
     actor.visitor=true;
+    if(targetSeat?.study){
+      studyDesk(actor,targetSeat,'phone');
+      actor.studyKit.visible=false;
+      actor.propMode=null;
+    }
     this.interiorAnimators.push(dt=>{
       const pos=actor.root.position;
       const [x,z,pause,yaw,seat]=route[next];
@@ -715,6 +751,10 @@ export class InteriorManager {
         actor.root.rotation.y+=Math.atan2(Math.sin(yaw-actor.root.rotation.y),Math.cos(yaw-actor.root.rotation.y))*(1-Math.exp(-10*dt));
         actor.setState(hold>.51?'Sit':'Idle',.32);
         if(actor.footShadow)actor.footShadow.visible=hold<=.51;
+        if(actor.studyKit){
+          actor.studyKit.visible=hold>.91;
+          actor.propMode=actor.studyKit.visible?'sit_study':null;
+        }
         if(wait<=0){
           seat.reserved=false;
           next=(next+1)%route.length;
@@ -891,13 +931,13 @@ export class InteriorManager {
             this._box(0.14, 0.04, 0.14, tx + lx, tblTopY + 0.02, tz, brass, false);
             this._box(0.04, 0.24, 0.04, tx + lx, tblTopY + 0.15, tz, brass, false);
           }
-          this._box(0.30, 0.10, 0.16, tx + lx, tblTopY + 0.31, tz, lampShade, false);
+          if(!this.propLib?.has('desk_lamp')) this._box(.31,.065,.16,tx+lx,tblTopY+.305,tz,lampShade);
         }
         if (this.propLib?.has('books_set')) {
           libBooks.push({ x: tx, y: tblTopY, z: tz + 0.14, rotY: r * 0.8, scale: 1.0 });
         }
         for (const ox of [-0.78, 0.78]) {
-          for(const side of [-1,1]) this.seats.push({indoor:true,x:tx+ox,y:0,z:tz+side*1.03,yaw:side<0?Math.PI:0,study:true,name:'阅览座位'});
+          for(const side of [-1,1]) this.seats.push({indoor:true,x:tx+ox,y:0,z:tz+side*1.03,yaw:side<0?Math.PI:0,study:true,top:tblTopY,name:'阅览座位'});
           if (this.propLib?.has('school_chair')) {
             libChairs.push({ x: tx + ox, y: 0, z: tz - 1.03, rotY: 0, scale: 1.0 });
             libChairs.push({ x: tx + ox, y: 0, z: tz + 1.03, rotY: Math.PI, scale: 1.0 });
@@ -915,9 +955,9 @@ export class InteriorManager {
       for (const tx of [-3.4, 3.4]) aoPads.push([tx, -6.5 + r * 3.4, 3.8, 2.35]);
     }
     this._addFurnitureContactAO(aoPads);
-    for (const s of studyStudents) {
+    for (const [index,s] of studyStudents.entries()) {
       const tz = -6.5 + s.r * 3.4;
-      this._spawnInteriorNpc({
+      const reader=this._spawnInteriorNpc({
         x: s.tx + s.ox,
         z: tz + s.side * 1.01,
         yaw: s.side < 0 ? Math.PI : 0,
@@ -925,9 +965,9 @@ export class InteriorManager {
         topTint: s.topTint,
         bottomTint: s.bottomTint,
         state: 'Sit',
-        propMode: 'sit_study',
-        lookDown: true,
+        lookDown:true,
       });
+      studyDesk(reader,{study:true,top:tblTopY},['book','laptop','phone','book'][index]);
     }
   }
 
@@ -947,6 +987,12 @@ export class InteriorManager {
 
     this._addRoomShell(22, 4.9, 16, floorMat, wallMat, ceilMat);
     this._addExitDoor(-10.8, 5.2, Math.PI / 2);
+    this._box(2.22,2.57,.09,2.1,1.285,7.94,wallMat);
+    const labSign=new THREE.Mesh(new THREE.PlaneGeometry(2.15,.46),new THREE.MeshBasicMaterial({
+      map:makeSignTexture('机房 · 向前走',{w:512,h:100,fontSize:54,bg:'#124346',fg:'#fff5db'})
+    }));
+    labSign.position.set(2.1,2.22,7.86);labSign.rotation.y=Math.PI;this.root.add(labSign);
+    for(const x of [1.58,2.62])this._box(.91,1.72,.06,x,1.03,7.86,new THREE.MeshStandardMaterial({color:'#507381'}));
 
     // Corridor partition with open doorway
     this._box(0.28, 4.9, 9.8, -5.5, 2.45, -3.1, wallMat, true);
@@ -1218,7 +1264,14 @@ export class InteriorManager {
       { x: 8.4 + 0.62, z: 0.8 - 0.78, yaw: Math.PI, variant: 'male', topTint: '#cbd5e1', bottomTint: '#334155' },
     ];
     for (const d of diners) {
-      this._spawnInteriorNpc({ x: d.x, z: d.z, yaw: d.yaw, variant: d.variant, topTint: d.topTint, bottomTint: d.bottomTint, state: 'Sit', lookDown: true });
+      const diner=this._spawnInteriorNpc({ x: d.x, z: d.z, yaw: d.yaw, variant: d.variant, topTint: d.topTint, bottomTint: d.bottomTint, state: 'Sit', lookDown: true });
+      if(diner){
+        const point=new THREE.Vector3(d.x,.81,d.z-.59*Math.cos(d.yaw));
+        this.interiorAnimators.push(()=>{
+          const t=(diner.mixer.time+diner.gesturePhase)%6.2;
+          carryPose(diner,point,'tray',true,t<1.8?t:0);
+        });
+      }
     }
     this._addPottedPlant(-11.2, 7.6, 1.3);
     this._addPottedPlant(11.2, 7.6, 1.3);
@@ -1276,6 +1329,15 @@ export class InteriorManager {
     );
     score.position.set(0, 7.2, -11.8);
     this.root.add(score);
+    this.practiceScore=0;
+    this.recordBasket=()=>{
+      const previous=score.material.map;
+      score.material.map=makeSignTexture('投篮练习   '+this.practiceScore+' 球',{
+        bg:'#090d16',fg:'#facc15',border:'#ef4444',w:640,h:224,fontSize:54,sub:'南昌大学前湖校区综合体育馆'
+      });
+      previous.dispose();
+    };
+    this.recordBasket();
 
     // Hanging NCU Championship Banners suspended cleanly via steel cables from ceiling trusses!
     const cableMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.8, roughness: 0.3 });
@@ -1447,7 +1509,7 @@ export class InteriorManager {
       this._box(1.05, 2.2, 0.10, dx, 1.1, side, doorMat, false);
       const plate = new THREE.Mesh(
         new THREE.PlaneGeometry(0.42, 0.22),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture(i===4?'样板间':doorNums[i], { bg: '#0f172a', fg: '#fde68a', border: '#d97706', w: 128, h: 64, fontSize: 32, shadow: false }) }),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture(i===4?'样板间':i===3?'洗衣房':doorNums[i], { bg: '#0f172a', fg: '#fde68a', border: '#d97706', w: 128, h: 64, fontSize: 32, shadow: false }) }),
       );
       plate.position.set(dx, 2.38, side + (side < 0 ? 0.08 : -0.08));
       if (side > 0) plate.rotation.y = Math.PI;

@@ -29,7 +29,7 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       const eye=camera.position.y-base;
       const tag=(id?'out':'in')+outer.id;
       const now=performance.now();
-      if(key!==tag||now-time>650||(now-time>(low?180:80)&&prev.distanceToSquared(camera.position)>.008)){
+      if(key!==tag||now-time>650||(now-time>(low?115:55)&&prev.distanceToSquared(camera.position)>.0025)){
         const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
         const avatar=player.avatar?.root,shown=avatar?.visible;
         try{

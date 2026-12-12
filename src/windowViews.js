@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // 外墙中点及外法线按建筑模型估计。大厅取西侧景观，五楼示意区取面向广场的东侧窗景。
 const facades={
-  library:[-161,4,-264,-1,0],
+  library:[-172,4,-264,-1,0],
   library5:[-112,18,-264,1,0],
   classroom:[300,3,-1038,0,-1],
   dorm:[-524,3,-180,0,-1],
@@ -22,7 +22,18 @@ export function windowViews({renderer,scene,interiors,exteriorRoot,camera,env,pl
     const now=performance.now();
     const stamp=[room,env.weather,Math.round(env.timeHours*12),env.season].join('/');
     if(key===stamp&&(now-last<(low?420:150)||prev.distanceToSquared(camera.position)<.0225))return;
-    const [x,y,z,nx,nz]=anchor;
+    let [x,y,z,nx,nz]=anchor;
+    const entrance=interiors.portalFrames?.get(room);
+    if(entrance){
+      // 从入口将窗排中心映到外墙。纵深仍以建筑外沿为准，避开自身裙房。
+      const d=interiors.exitDoor;
+      const turn=entrance.yaw+Math.PI-d.yaw;
+      const tx=(panes[0].side?panes[0].plane:0)-d.x;
+      const tz=(panes[0].side?0:panes[0].plane)-d.z;
+      if(nx)z=entrance.z+tz*Math.cos(turn)-tx*Math.sin(turn);
+      else x=entrance.x+tx*Math.cos(turn)+tz*Math.sin(turn);
+      y=entrance.y;
+    }
     const sideways=panes[0].side;
     const lateral=sideways?camera.position.z:camera.position.x;
     const depth=sideways?panes[0].plane-camera.position.x:camera.position.z-panes[0].plane;

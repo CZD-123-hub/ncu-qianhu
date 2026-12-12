@@ -1,0 +1,84 @@
+import * as THREE from 'three';
+
+// 桌面坐标以座位正前方为 -Z，整套物品独立于骨骼。
+const block=new THREE.BoxGeometry();
+const finishes=new Map();
+function part(group,w,h,d,x,y,z,color){
+  if(!finishes.has(color))finishes.set(color,new THREE.MeshStandardMaterial({color,roughness:.6}));
+  const mesh=new THREE.Mesh(block,finishes.get(color));
+  mesh.scale.set(w,h,d);mesh.position.set(x,y,z);group.add(mesh);
+  return mesh;
+}
+const prints=new Map();
+function surface(kit,type,width,depth,x,y,z){
+  if(!prints.has(type)){
+    const canvas=document.createElement('canvas');
+    const keys=type==='keys',mobile=type==='mobile';
+    canvas.width=keys?512:256;canvas.height=keys?192:384;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle=keys?'#697584':mobile?'#e6eef6':'#fff9e8';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    if(keys){
+      ctx.fillStyle='#233243';
+      for(let j=0;j<6;j++)for(let i=0;i<14;i++)
+        ctx.fillRect(6+36*i,3+j*31,32,27);
+    }else{
+      ctx.fillStyle='#345165';
+      ctx.font='bold 21px sans-serif';
+      ctx.fillText(mobile?'学习笔记':'第三章   研究方法',18,39);
+      for(let i=0;i<15;i++){
+        ctx.fillStyle=mobile&&i%3===0?'#76b298':'#998e7d';
+        ctx.fillRect(18,64+i*20,i%5===4?135:216,mobile?9:4);
+      }
+    }
+    const map=new THREE.CanvasTexture(canvas);
+    map.colorSpace=THREE.SRGBColorSpace;
+    prints.set(type,new THREE.MeshBasicMaterial({map}));
+  }
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(width,depth),prints.get(type));
+  face.rotation.x=-Math.PI/2;face.position.set(x,y,z);kit.add(face);
+}
+export function studyDesk(inst,seat,kind){
+  if(!inst||!seat?.study)return;
+  inst.kits??={};
+  inst.studyKit?.removeFromParent();
+  if(inst.kits[kind]){
+    Object.assign(inst,inst.kits[kind]);
+    inst.root.add(inst.studyKit);
+    inst.studyKit.position.y=seat.top;
+    inst.studyKit.visible=true;
+    return;
+  }
+  inst.page=null;
+  const kit=inst.studyKit=new THREE.Group();
+  inst.root.add(kit);
+  kit.position.set(0,seat.top,kind==='phone'?-.576:-.52);
+  inst.studyKind=kind;
+  inst.propMode='sit_study';
+  const box=(...a)=>part(kit,...a);
+  if(kind==='book'){
+    inst.prop=box(.342,.012,.23,0,.006,0,0x305568);
+    for(const sign of [-1,1]){
+      box(.163,.015,.22,.083*sign,.0195,0,0xfff4d9);
+      surface(kit,'page',.153,.21,.083*sign,.0275,0);
+    }
+    const hinge=new THREE.Group();
+    hinge.position.y=.029;kit.add(hinge);
+    part(hinge,.162,.001,.217,.081,0,0,0xfff9ea);
+    inst.page=hinge;
+  }else if(kind==='phone'){
+    inst.prop=box(.081,.009,.158,0,.0045,0,0x192330);
+    box(.073,.001,.144,0,.0096,0,0xc5e2f3);
+    surface(kit,'mobile',.071,.142,0,.0105,0);
+  }else{
+    inst.prop=box(.32,.016,.219,0,.008,0,0x89939e);
+    surface(kit,'keys',.29,.105,0,.017,-.037);
+    box(.102,.001,.064,0,.0166,.063,0xb6bbc0);
+    const lid=new THREE.Group();lid.position.set(0,.016,-.106);
+    kit.add(lid);lid.rotation.x=-.24;
+    part(lid,.32,.204,.011,0,.102,0,0x243342);
+    part(lid,.302,.182,.002,0,.102,.006,0xa4cce6);
+    part(lid,.18,.163,.001,0,.102,.0075,0xf3f5f2);
+  }
+  inst.kits[kind]={studyKit:kit,prop:inst.prop,studyKind:kind,page:inst.page};
+}

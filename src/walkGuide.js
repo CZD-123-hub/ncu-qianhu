@@ -1,7 +1,7 @@
 import {onWalk} from './campusAxis.js';
 
 // 只为选中的目的地搜索，分帧进行，取消后立即丢弃旧搜索。
-function* search(physics,goal,player,step){
+export function* search(physics,goal,player,step){
   const start=[player.x,player.z];
   const height=(x,z)=>physics.terrain.getWalkHeight(x,z);
   function clear(a,b){

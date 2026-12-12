@@ -71,6 +71,15 @@ const SHOTS = [
   { file: 'interior_classroom', interior: 'classroom', time: 10.2 },
   { file: 'interior_gym', interior: 'gym', time: 10.2 },
   { file: 'interior_dorm', interior: 'dorm', time: 10.2 },
+  { file:'study_keys',interior:'library',eye:[5.63,-6.24,1.9,-.51] },
+  { file:'study_phone',interior:'library',eye:[-1.43,-3.54,1.9,-.49] },
+  { file:'study_book',interior:'library',eye:[-5.41,-6.76,-1.24,-.49] },
+  { file:'study_upper',interior:'library',annex:'library5',eye:[5.25,-5.76,1.9,-.51] },
+  { file:'walking_stairs',interior:'library',annex:'stairs',eye:[-3.75,4.8,0,.18] },
+  { file:'dorm_room',interior:'dorm',annex:'sampleDorm',eye:[0,4,0,-.13] },
+  { file:'laundry',interior:'dorm',annex:'laundry',eye:[0,4.6,0,-.15] },
+  { file:'computer_lab',interior:'classroom',annex:'lab',eye:[0,4.8,0,-.12] },
+  { file:'canteen_line',interior:'canteen',eye:[-6.15,.2,0,-.15] },
 ];
 
 async function waitForServer(url, timeoutMs = 20000) {
@@ -142,6 +151,13 @@ try {
     if (shot.time !== undefined) await page.evaluate((h) => window.__setTime?.(h), shot.time);
     if (shot.interior) {
       await page.evaluate((id) => window.__enterInterior?.(id), shot.interior);
+      if(shot.eye)await page.evaluate(({annex,eye})=>{
+        const {player,physics,interiors}=window.__gta;
+        if(annex){interiors.enter(annex);physics.syncWorld();}
+        if(player.mode!=='first')player.toggleMode();
+        player.teleport(eye[0],eye[1],eye[2],undefined,eye[3]);
+        for(let i=0;i<20;i++)interiors.update(.04,i*.04);
+      },shot);
       await page.waitForTimeout(300);
     } else if (shot.shuttle) {
       await page.evaluate(() => {
