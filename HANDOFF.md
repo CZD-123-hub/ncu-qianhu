@@ -1,4 +1,12 @@
-# 最新交接 · v50 全校园场景精修
+# 最新交接 · v50 正式发布
+
+- **时间与环境**：2026-12-12 18:49 北京时间，电脑 Codex。发布分支 `codex/v50-release`，当前分支 main。
+- **目标与结果**：核对并上线手机端最新开发成果。原 main@a3cb18a 运行 v47。远程 `codex/v50-campus-scene-refinement@ebb1389` 已包含 v48、v49 及南院步道接缝修复。合并提交 `c3b7532` 文件与该开发提交完全一致。本轮只更新 HANDOFF.md、TASKS.md、CHANGELOG.md 记录发布与验收。
+- **验证**：完整构建通过，`index-C_GYmnlJ.js`。通行、乘坐、起坐、骑行和地图回归通过。Chromium 桌面中画质与模拟手机低画质分别复核南院、正门、长椅、润溪桥、雨天图书馆与馆内，均无控制台或请求错误。
+- **同步与部署**：ls-remote 核实开发分支和 main 发布提交。[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48964202190) `d0bd07da` 成功，正式站首页和新版脚本均返回 HTTP 200。[全校截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48964202222)通过，已核实 ci-shots@e5aff2f 对应本次发布。
+- **接手与风险**：从最新 main 开新分支，无需再合并 v48–v50。场景细节待实景对照，真机长时帧率和耗电待验证。
+
+# 历史交接 · v50 全校园场景精修
 
 - **时间与环境**：2026-12-12 18:28 北京时间，ChatGPT Work。
 - **版本、分支与基线**：v50，`codex/v50-campus-scene-refinement`，基于 `codex/v49-campus-walk-and-rides@79cbe3c`。
