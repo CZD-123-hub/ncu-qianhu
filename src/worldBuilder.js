@@ -704,11 +704,17 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
         }
 
         if ((b.note && /solar/i.test(b.note)) || (kind === 'lab' && w > 28) || (kind === 'dorm' && w > 26)) {
-          const panel = new THREE.BoxGeometry(w * 0.62, 0.22, d * 0.42);
-          panel.rotateX(0.14);
-          panel.rotateY(rotY);
-          panel.translate(cx, baseY + H + 1.05, cz);
-          solarGeos.push(panel.toNonIndexed());
+          // 屋面分排，限制高侧与屋顶距离，避免低侧插入楼体。
+          const rows=Math.max(1,Math.ceil(d*.42/3.8));
+          const spacing=d*.42/rows;
+          for(let j=0;j<rows;j++){
+            const panel=new THREE.BoxGeometry(w*.62,.14,spacing*.9);
+            panel.rotateX(.2);
+            panel.translate(0,0,(j-(rows-1)/2)*spacing);
+            panel.rotateY(rotY);
+            panel.translate(cx,baseY+H+1.05,cz);
+            solarGeos.push(panel.toNonIndexed());
+          }
         }
       }
 

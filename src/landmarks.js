@@ -1856,6 +1856,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const finB = finF.clone(); finB.position.z = -17.1;
       libFallback.add(finF, finB);
     }
+    // 湖侧可见的白框塔楼，后立面窗距按正面同层估算。
+    for(let level=5;level<=19;level++){
+      addBuildingBox(libFallback,libMullionMat,-7.5,level*3.4,-17.09,16,.135,.23);
+      if(level<15)for(const x of [4,8,12]){
+        addBuildingBox(libFallback,towerGlass,x,level*3.4,-18.035,2.48,1.78,.075);
+        addBuildingBox(libFallback,pureWhiteLib,x,level*3.4-.93,-18.15,2.72,.135,.42);
+        addBuildingBox(libFallback,libMullionMat,x,level*3.4,-18.1,.062,1.78,.07);
+      }
+    }
     const libPenthouse = new THREE.Mesh(new THREE.BoxGeometry(18, 4.5, 16), pureWhiteLib);
     libPenthouse.position.set(2, 74.8, -2);
     const beacon = new THREE.Mesh(
@@ -3551,6 +3560,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         for (const y of [4.12, 10.78]) addBuildingBox(face, trim, bx, y, 0.03, border, 0.19, 0.17);
         for (const y of [5.45, 9.14]) {
           addFramedWindow(face, windowFrame, windowGlass, bx, y, bayWidth - 1.28, 1.72, 3);
+          if(!front && !isLow){
+            const shade=addBuildingBox(face,windowFrame,bx,y+1.02,.34,bayWidth-.91,.075,.68);
+            shade.rotation.x=.13;
+            for(const side of [-1,1])
+              addBuildingBox(face,trim,bx+side*(bayWidth/2-.7),y+.91,.31,.07,.16,.48);
+          }
           addBuildingBox(face, canWall, bx, y - 0.91, 0.2, bayWidth - 1.03, 0.14, 0.43);
         }
         if (!front || Math.abs(bx - entryX) > entryWidth * 0.5 + bayWidth * 0.5) {
@@ -3745,6 +3760,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           addFramedWindow(face, windowFrame, glass, bx, y, isLanding ? 1.15 : 2.86, isLanding ? 0.81 : 1.66, isLanding ? 2 : 4);
           if (isLanding) continue;
           addBuildingBox(face, dormWall, bx, y - 0.89, 0.19, 3.09, 0.16, 0.46);
+          if(!isLow){
+            const line=bx+1.56;
+            addBuildingBox(face,acCase,line,y-.025,.25,.069,3.06,.065);
+            for(const dy of [-1.08,.6])
+              addBuildingBox(face,portalFrameMat,line,y+dy,.2,.105,.045,.19);
+          }
           const acX = bx + (floor % 2 === 0 ? 0.95 : -0.95);
           addBuildingBox(face, acCase, acX, y - 1.25, 0.22, 0.63, 0.41, 0.43);
           addBuildingBox(face, portalFrameMat, acX - 0.12, y - 1.25, 0.448, 0.29, 0.28, 0.04);
