@@ -1,4 +1,10 @@
-# v80 首轮集成 · 2026-12-12 22:57 北京时间
+# v80 首轮正式发布 · 2026-12-12 23:13 北京时间
+
+电脑 Codex，codex/v80-release-notes。整合分支 codex/v80-integration@f92e1fe 与 main@317874e 已确认推送。[部署任务](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48989389522) 成功，Cloudflare Pages 部署 e059bcc4。[正式站](https://ncu-qianhu.pages.dev/?v=80-317874e) 与 index-_8405SZZ.js 均返回 HTTP 200。正式站 Chrome 从门外步行入馆，确认一楼指示、三种阅览活动，无脚本异常。
+
+[主分支回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48989389532) 通过，[53 张截图及 53 份性能记录](https://github.com/CZD-123-hub/ncu-qianhu/tree/1f686e4/shots/main-317874e) 已核对。本轮仅更新交接与发布记录。最终构建通过，verify-passages 桌面与模拟手机共 200 次进出通过，verify-reading 两端通过。红道模拟手机低画质首人称一帧 238 次绘制、362323 三角形，仍高于 150 次绘制目标。设备为 SwiftShader，不能推断实机帧率。下一轮从最新 main 建分支，优先补润溪湖拱桥、综合体育馆、食堂正面、图书馆门前台阶实拍。20 个对照位中 16 个有区域参考，尚未同机位配准。保留 [任务清单](TASKS.md) 中各阶段未完成项。
+
+## v80 首轮集成 · 2026-12-12 22:57 北京时间
 
 电脑 Codex，codex/v80-integration，基于 main@2ee4ec4。目标为按 v71–v80 计划先走通主轴、进馆、自习与食堂行为。分支与未完成项见 [任务](TASKS.md)。
 
