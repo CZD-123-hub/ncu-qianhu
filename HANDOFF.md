@@ -4,8 +4,8 @@
 
 - data/viewpoints、tools/review-views、CAMPUS_REFERENCE 关联本地航拍。src/main、截图脚本及工作流补门窗统计与电梯机位。
 - src/campusAxis、landmarks、walkGuide、foliage 统一两处路口、补植红道并细化宿舍。src/interiors、doorViews 将预览隔离。src/publicRooms、passages、motion、study 调整阅览与电梯。src/routines、audio 改进重试、换座和声源。
-- npm run build 通过，index-D4KcyIR4.js。tools/verify-axis、guidance、thresholds、reading、crowd 分阶段通过，覆盖模拟手机和桌面、五门预览、两层桌面与食堂换座。整合复测和线上核验待补。
-- 推送前记录，正式站上次核验 v70。接手请核对远端最新主线，勿单独发布中间提交。继续补行人同视角实景资料、入口背景连续性、跨区域人物和真机测试。详见 [已知问题](KNOWN_ISSUES.md)。
+- npm run build 通过，index-_8405SZZ.js。tools/verify-axis、guidance、thresholds、reading、crowd 分阶段通过，覆盖模拟手机和桌面、五门预览、两层桌面与食堂换座。整合复测通过 12 条导航和五门双向镜距，桌面 7 景和模拟手机 4 景无加载错误。预览提交 0e6ef5a 的 53 景回归通过（48988431071）。复查后调开打字双手、移动电梯机位并修复指示灯初始状态。
+- 整合分支已同步预览版，正式站上次核验 v70。接手请核对远端最新主线，勿单独发布中间提交。继续补行人同视角实景资料、入口背景连续性、跨区域人物和真机测试。详见 [已知问题](KNOWN_ISSUES.md)。
 
 # v70 正式站核验 · 2026-12-12 22:01 北京时间
 

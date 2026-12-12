@@ -94,7 +94,7 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       lift.elapsed=inCabin&&lift.armed?lift.elapsed+dt:0;
       const progress=MathUtils.clamp((lift.elapsed-.68)/.72,0,1);
       const current=Math.round(4*(inside==='library5'?1-progress:progress));
-      lift.floors.forEach((lamp,i)=>lamp.material.emissiveIntensity=i===current?2.4:0);
+      lift.showFloor(current);
       const show=Math.abs(dx)<2.3 && z>5.1 && lift.elapsed<.42;
       lift.open=MathUtils.damp(lift.open,show?1:0,8,dt);
       lift.leaves.forEach((mesh,i)=>mesh.position.x=-11+(i?1:-1)*(.455+.9*lift.open));

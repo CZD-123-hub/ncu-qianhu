@@ -705,7 +705,10 @@ export class InteriorManager {
 
   enter(id) {
     this._mount(id);
-    if(this.link)Object.assign(this.link,{armed:true,elapsed:0,open:0});
+    if(this.link){
+      Object.assign(this.link,{armed:true,elapsed:0,open:0});
+      this.link.showFloor();
+    }
     this.exitDoor.open=0;
     this.root.visible = true;
     this.physics.setMode(true, 0);

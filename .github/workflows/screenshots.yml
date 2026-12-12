@@ -64,10 +64,12 @@ jobs:
           git -C "$TMP_REPO" push -u origin ci-shots
           RAW_BASE="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/ci-shots/${SHOT_DIR}"
           {
-            echo "## 📸 18 视角自动视觉回归截图与零报错门禁（\`${GITHUB_REF_NAME}@${SHORT_SHA}\`）"
+            echo "## 📸 校园视觉回归截图与零报错检查（节选）（\`${GITHUB_REF_NAME}@${SHORT_SHA}\`）"
             echo ""
             echo "| 正校门 (\`gate_front\`) | 校训文化墙 (\`motto_wall\`) |"
             echo "| :---: | :---: |"
+            echo "| ![red_path](${RAW_BASE}/red_path.jpg) | ![study_upper](${RAW_BASE}/study_upper.jpg) |"
+            echo "| ![lift_indicator](${RAW_BASE}/lift_indicator.jpg) | ![walking_stairs](${RAW_BASE}/walking_stairs.jpg) |"
             echo "| ![gate_front](${RAW_BASE}/gate_front.jpg) | ![motto_wall](${RAW_BASE}/motto_wall.jpg) |"
             echo ""
             echo "| 前湖图书馆全景 (\`library_front\`) | 图书馆门前台阶 (\`library_door\`) |"

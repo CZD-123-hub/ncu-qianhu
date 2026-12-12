@@ -35,6 +35,8 @@ try {
    });
    const image=await page.evaluate(id=>{
      const {interiors:r,player:p}=__gta;
+     const lamps=r.link.floors.map(m=>m.material.emissiveIntensity);
+     if(lamps.filter(n=>n>0).length!==1||!lamps[id==='library'?0:4])throw Error('楼层指示灯异常');
      const people=r.interiorNpcs.map(n=>n.inst).filter(n=>n.studyKind&&!n.visitor);
      if(new Set(people.map(n=>n.studyKind)).size!==3)throw Error('缺少三种活动 '+id);
      for(let i=0;i<45;i++){

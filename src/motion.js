@@ -107,7 +107,7 @@ export function activityPose(inst,mode,turn=0){
     const reachPage=side=>side>0&&book?Math.sin(flip*Math.PI):0;
     for(const side of [-1,1]){
       if(mode==='phone_walk'&&side===-1)continue;
-      const span=reading?(phone?(side>0?.032:.19):book?.109:.084):mode==='parcel_walk'?.17:.05;
+      const span=reading?(phone?(side>0?.032:.19):book?.109:.105):mode==='parcel_walk'?.17:.05;
       poseLimb(side>0?b.rArm:b.lArm,side>0?b.rForeArm:b.lForeArm,side>0?b.rHand:b.lHand,
         model,side,x-side*span+(side>0?flip*.15*(1-flip)*4:0),
         y+(reading?.05+.009*(1-pause)*Math.sin(8*t+side)+.145*reachPage(side):-.03),
@@ -115,7 +115,7 @@ export function activityPose(inst,mode,turn=0){
       const hand=side>0?b.rHand:b.lHand;
       const middle=side>0?b.rFinger:b.lFinger;
       if(hand&&middle){
-        pole.set(side*.3,reading?-.2:.6,1).transformDirection(model.matrixWorld);
+        pole.set(side*(reading&&inst.studyKind==='laptop'?.075:.3),reading?-.2:.6,1).transformDirection(model.matrixWorld);
         aim(hand,middle,pole);
       }
     }

@@ -45,11 +45,15 @@ export function addLift(room,upper){
   for(const leaf of leaves)leaf.userData.roomBox=false;
   const floors=[];
   for(let i=0;i<5;i++){
-    const lamp=box(.092,.054,.024,-11.32+i*.16,2.26,10.83,new THREE.MeshStandardMaterial({color:'#374045',emissive:'#ffbf58'}));
+    const lamp=box(.092,.054,.024,-11.32+i*.16,2.26,10.83,new THREE.MeshStandardMaterial({color:'#374045',emissive:'#ffbf58',emissiveIntensity:0}));
     lamp.userData.roomBox=false;
     floors.push(lamp);
   }
-  room.link={floors,id:upper?'library':'library5',leaves,open:0,elapsed:0,armed:true};
+  room.link={floors,id:upper?'library':'library5',leaves,open:0,elapsed:0,armed:true,
+    showFloor(index=upper?4:0){
+      floors.forEach((lamp,i)=>lamp.material.emissiveIntensity=i===index?2.4:0);
+    }
+  };
   if(upper)room.exitDoor={x:-11,z:8.35,yaw:Math.PI,open:0};
 }
 
