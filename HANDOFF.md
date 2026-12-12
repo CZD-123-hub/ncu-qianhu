@@ -1,10 +1,10 @@
-## v43.0 正校门与校训墙外观校正
+## v43.1 正校门与校训墙外观校正
 
-从 edfe580 修订，构建入口 index-k8OJC6-f.js。Cloudflare 部署 ID 待确认。
+从 edfe580 修订，构建入口 index-BrGBd0to.js。Cloudflare 部署 ID 待确认。
 
 - [南昌大学学生工作处照片](https://xgc.ncu.edu.cn/images/2020-09/1192fba8f2eb4898aa40563874e81191.jpg)及[另一视角](https://aos-comment.amap.com/B031704T6Y/comment/content_media_external_images_media_8925_1736430874547_97257809.jpg)显示，从校园内面向校名，左边先有两跨白色门廊，随后才是较低的红色门廊。按交界附近同一地坪到两侧檐口的投影高度估算，红白高度比取 0.86。绝对高度和跨宽未经实测。英文校名移至红色段。对照机位为 gate_wings。
 - 对照 [校方侧面照片](https://english.ncu.edu.cn/__local/8/2F/AE/02EB388C25E55F16D75569ED070_12A45962_21D24.png)、[正面实拍](https://img1.qunarzz.com/travel/d1/1804/9d/7621189469db61b5.jpg)与 ref/wiki_2.jpg。校训墙八字所在主墙等高，两端在文字之外收低。校徽仍高于顶线。墙体、碰撞体和后排树高共用 src/entranceProfile.js。正对机位为 motto_front。
-- npm run build 检查文字等高、字框和墙顶间距、交界所在跨及檐高比例。tools/ci-screenshots.mjs 增加两个对照视角。照片仅用于形态分析，不部署原图。
+- npm run build 检查文字等高、字框和墙顶间距、交界所在跨及檐高比例。tools/ci-screenshots.mjs 增加两个对照视角。窄屏下这两个机位自动放宽取景，移动或转向后恢复普通镜头。照片仅用于形态分析，不部署原图。
 ## v42.0 前湖示范路线 · 2026-12-12
 
 本轮从 22d7444 顺序开发，合并发布。构建入口 index-FX_3WAeJ.js。生产部署以 GitHub Actions 与实际首页为准，Cloudflare 部署 ID 待确认。

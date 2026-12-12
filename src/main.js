@@ -332,6 +332,20 @@ async function boot() {
     env.setTime(timeParam);
   }
 
+  // Fit the two architectural comparison views in portrait. Leave normal
+  // walkthroughs alone and return to the normal lens once the visitor moves.
+  let inspection = null;
+  const frameInspection = (dt) => {
+    if (!inspection && camera.zoom===1) return;
+    if (inspection && (Math.hypot(player.pos.x-inspection.x,player.pos.z-inspection.z)>0.5 ||
+        Math.abs(player.yaw-inspection.yaw)>0.16 || Math.abs(player.pitch-inspection.pitch)>0.16)) inspection=null;
+    const target=inspection ? Math.min(1, camera.aspect/inspection.minAspect) : 1;
+    const next=dt ? THREE.MathUtils.damp(camera.zoom,target,6,dt) : target;
+    if (target!==camera.zoom) {
+      camera.zoom=Math.abs(next-target)<0.001 ? target : next;
+      camera.updateProjectionMatrix();
+    }
+  };
   const applyCameraPreset = (presetOrId) => {
     let p = typeof presetOrId === 'string' ? CAM_PRESETS[presetOrId] : presetOrId;
     if (!p && typeof presetOrId === 'string') {
@@ -346,6 +360,8 @@ async function boot() {
       ui?.setInteriorState(null);
     }
     player.teleport(p.x, p.z, p.yaw, undefined, p.pitch ?? -0.03);
+    inspection=p.minAspect ? p : null;
+    frameInspection(0);
     culler.update(1, player.pos, true);
     env._lastShadowSx = 1e9;
     env._lastMacroSx = 1e9;
@@ -539,6 +555,7 @@ async function boot() {
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
+    frameInspection(0);
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
     resizeComposer(renderer.getPixelRatio());
@@ -625,6 +642,7 @@ async function boot() {
     elapsed += dt;
     const inInterior = Boolean(interiors.activeId);
     player.update(dt);
+    frameInspection(dt);
     if (player.avatar?.umbrella) {
       player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle;
     }
