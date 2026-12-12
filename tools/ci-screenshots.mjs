@@ -33,6 +33,8 @@ const SHOTS = [
   { file: 'motto_front', cam: 'motto_front' },
   { file: 'gate_front', cam: 'gate_front' },
   { file: 'causeway', cam: 'causeway' },
+  { file: 'red_path', cam: 'red_path' },
+  { file: 'library_axis', cam: 'library_axis' },
   { file: 'century', cam: 'century' },
   { file: 'gate_detail', cam: 'gate_detail' },
   { file: 'peace_plaza', cam: 'peace_plaza' },
@@ -111,7 +113,7 @@ try {
   await page.evaluate(() => window.__setPaused(true));
   await page.waitForTimeout(300);
 
-  const views = mobile ? SHOTS.filter(s=>['gate_arc','gate_island','gate_detail','gate_wings','motto_front','gate_front','century','library_front','wisdom_eye','runxi_bridge','library_dawn','library_sunset','library_night'].includes(s.file)) : SHOTS;
+  const views = mobile ? SHOTS.filter(s=>['gate_arc','gate_island','gate_detail','gate_wings','motto_front','red_path','library_axis','gate_front','century','library_front','wisdom_eye','runxi_bridge','library_dawn','library_sunset','library_night'].includes(s.file)) : SHOTS;
   for (const shot of views) {
     if (shot.season) await page.evaluate((s) => window.__setSeason?.(s), shot.season);
     if (shot.weather) await page.evaluate((w) => window.__setWeather?.(w), shot.weather);

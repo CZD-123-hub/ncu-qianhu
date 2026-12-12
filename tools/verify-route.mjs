@@ -24,6 +24,30 @@ const result=await page.evaluate(async bedAngle=>{
     }
     walks.push({x,z,end:pos,covered,miss:Math.hypot(pos.x-x-dx*n,pos.z-z-dz*n),jumps});
   }
+  // 先沿红色慢行道，再从路口进入广场，经两条通道抵达图书馆。
+  const paths=[
+    [[190,-318],[139.8,-319.2],[-58,-323],[-103,-322.85],[-103,-298],[-103,-264],[-109,-264]],
+    ...[-258,-278].map(z=>[[150,-319],[150,z],[14,z],[-22,z],[-22,-264],[-109,-264]])
+  ];
+  for(const path of paths) for(const points of [path,[...path].reverse()]){
+    const [x,z]=points[0];
+    physics.teleport(x,null,z);
+    let pos,miss=0,jumps=0,covered=0,prev=physics.terrain.getWalkHeight(x,z);
+    for(let i=1;i<points.length;i++){
+      const [a,b]=points[i-1], [u,v]=points[i];
+      const n=Math.ceil(Math.hypot(u-a,v-b)/0.125);
+      for(let k=0;k<n;k++){
+        pos=physics.movePlayer((u-a)/n,-0.04,(v-b)/n);
+        const deviation=Math.hypot(pos.x-a-(u-a)*(k+1)/n,pos.z-b-(v-b)*(k+1)/n);
+        if(deviation>0.1 && miss<=0.1) console.log('Blocked at',pos.x,pos.z);
+        miss=Math.max(miss,deviation);
+        if(Math.abs(pos.y-prev)>0.30) jumps++;
+        if(physics.terrain.getHeight(pos.x,pos.z)>pos.y+0.01) covered++;
+        prev=pos.y;
+      }
+    }
+    walks.push({x,z,miss,jumps,covered});
+  }
   // 校门局部坐标，验证真实场景中门洞、红廊和障碍物。
   const gateChecks=[];
   const c=Math.cos(0.55), s=Math.sin(0.55);

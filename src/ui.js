@@ -147,10 +147,10 @@ export class UIManager {
     ctx.strokeStyle='#ffdf97';
     ctx.lineWidth=2.6;
     for (const w of walks) {
-      const dx=w.angle?w.rx:0, dz=w.angle?0:w.rz;
+      ctx.strokeStyle=w.kind==='red'?'#d85147':'#ffdf97';
       ctx.beginPath();
-      ctx.moveTo(...this._worldToMap(w.x-dx,w.z-dz,W,H));
-      ctx.lineTo(...this._worldToMap(w.x+dx,w.z+dz,W,H));
+      ctx.moveTo(...this._worldToMap(w.x1,w.z1,W,H));
+      ctx.lineTo(...this._worldToMap(w.x2,w.z2,W,H));
       ctx.stroke();
     }
     ctx.restore();
@@ -946,10 +946,10 @@ export class UIManager {
         title: '校训文化墙 · 山峦红岩长卷与青花樟树校徽',
         duration: 7.4,
         time: 15.6,
-        from: [63.5, 5.1, -267.5],
-        to: [48.5, 4.7, -271.5],
-        lookFrom: [47.0, 5.7, -296.0],
-        lookTo: [48.0, 5.5, -296.0],
+        from: [205.5, 5.1, -313.5],
+        to: [190.5, 4.7, -317.5],
+        lookFrom: [189.0, 5.7, -342.0],
+        lookTo: [190.0, 5.5, -342.0],
       },
       {
         title: '前湖图书馆 · 深凹方窗与范曾题字主楼',

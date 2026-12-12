@@ -484,10 +484,10 @@ export class CharacterSystem {
       // Century Plaza & Motto Wall vibrant student flows
       { pts: [[-82, -252], [-18, -252], [-18, -276], [-82, -276]], speed: 1.42, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', scale: 0.94, priority: 0.15 },
       { pts: [[-80, -250], [-16, -250], [-16, -274], [-80, -274]], speed: 1.42, variant: 'female', topTint: '#fbcfe8', bottomTint: '#475569', scale: 0.92, priority: 0.35 },
-      { pts: [[10, -254], [95, -254], [95, -274], [10, -274]], speed: 1.36, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b', scale: 1.03, priority: 0.25 },
-      { pts: [[28, -264], [68, -264], [68, -282], [28, -282]], speed: 1.24, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.95, priority: 0.6 },
-      { pts: [[30, -262], [70, -262], [70, -280], [30, -280]], speed: 1.24, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.8 },
-      // Library reflecting pool promenade & entrance rush
+      { pts: [[14,-258],[75,-258],[75,-278],[14,-278]], speed: 1.36, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b', scale: 1.03, priority: 0.25 },
+      { pts: [[38,-258],[75,-258],[75,-278],[38,-278]], speed: 1.24, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.95, priority: 0.6 },
+      { pts: [[57,-258],[95,-258],[95,-278],[57,-278]], speed: 1.24, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.8 },
+      // Library forecourt & entrance rush
       { pts: [[-94, -244], [-42, -244], [-42, -284], [-94, -284]], speed: 1.30, variant: 'male', topTint: '#a7f3d0', bottomTint: '#334155', scale: 0.97, priority: 0.12 },
       { pts: [[-66, -240], [-20, -240], [-20, -250], [-66, -250]], speed: 1.35, variant: 'female', topTint: '#fed7aa', bottomTint: '#475569', scale: 0.95, priority: 0.45 },
       { pts: [[-108, -254], [-96, -254], [-96, -274], [-108, -274]], speed: 1.36, variant: 'female', topTint: '#e2e8f0', bottomTint: '#334155', scale: 0.96, priority: 0.82 },
@@ -601,8 +601,8 @@ export class CharacterSystem {
       // Runxi Lake boardwalk wooden benches
       { x: 378.5, z: -1214.4, yaw: Math.PI, mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#d1fae5', bottomTint: '#334155' },
       // Motto Wall photo-taking student pair standing on lawn stepping-stone footpath!
-      { x: 40.2, z: -282.8, yaw: Math.PI - 0.16, mode: 'Idle', propMode: 'photo_pose', variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155' },
-      { x: 41.6, z: -282.4, yaw: Math.PI - 0.30, mode: 'Idle', propMode: null, variant: 'male', topTint: '#475569', bottomTint: '#1e293b' },
+      { x: 182.2, z: -328.8, yaw: Math.PI - 0.16, mode: 'Idle', propMode: 'photo_pose', variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155' },
+      { x: 183.6, z: -328.4, yaw: Math.PI - 0.30, mode: 'Idle', propMode: null, variant: 'male', topTint: '#475569', bottomTint: '#1e293b' },
       // Main Gate plaza photo-taking tourist/student pair!
       { x: 141.5, z: -59.5, yaw: 0.55, mode: 'Idle', propMode: 'photo_pose', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
       { x: 143.2, z: -58.6, yaw: 0.55 + 0.22, mode: 'Idle', propMode: null, variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
@@ -631,12 +631,12 @@ export class CharacterSystem {
     this.cyclists = [];
     const bikeRoutes = [
       // Peace Plaza NE -> NW perimeter avenue (directly in view at ?cam=peace_plaza!)
-      { ax: 214.0, az: -246.0, bx: 162.0, bz: -286.0, speed: 3.9, color: '#0ea5e9', scooter: true, variant: 'male', top: '#f8fafc', bot: '#1e293b', pack: '#334155', cap: '#0f172a' },
-      { ax: 168.0, az: -236.0, bx: 214.0, bz: -268.0, speed: 3.5, color: '#f59e0b', scooter: false, variant: 'female', top: '#fde68a', bot: '#334155', pack: '#475569', cap: null },
+      { ax: 214.0, az: -236.0, bx: 162.0, bz: -236.0, speed: 3.9, color: '#0ea5e9', scooter: true, variant: 'male', top: '#f8fafc', bot: '#1e293b', pack: '#334155', cap: '#0f172a' },
+      { ax: 159.0, az: -236.0, bx: 159.0, bz: -296.0, speed: 3.5, color: '#f59e0b', scooter: false, variant: 'female', top: '#fde68a', bot: '#334155', pack: '#475569', cap: null },
       // Main Gate Plaza East-West outer avenue
       { ax: 168.0, az: -58.0, bx: 122.0, bz: -82.0, speed: 4.0, color: '#10b981', scooter: true, variant: 'male', top: '#93c5fd', bot: '#1f2937', pack: '#1e293b', cap: '#1e3a8a' },
       // Motto Wall / Century Boulevard North paved promenade edge
-      { ax: 16.0, az: -282.5, bx: 84.0, bz: -282.5, speed: 3.8, color: '#e2e8f0', scooter: true, variant: 'female', top: '#fbcfe8', bot: '#1e293b', pack: '#64748b', cap: '#f8fafc' },
+      { ax: 16.0, az: -278, bx: 128.0, bz: -278, speed: 3.8, color: '#e2e8f0', scooter: true, variant: 'female', top: '#fbcfe8', bot: '#1e293b', pack: '#64748b', cap: '#f8fafc' },
       // Library East promenade bike lane
       { ax: -86.0, az: -241.5, bx: -18.0, bz: -241.5, speed: 3.7, color: '#38bdf8', scooter: false, variant: 'male', top: '#cbd5e1', bot: '#0f172a', pack: '#334155', cap: null },
       // Wisdom Eye South waterfront avenue

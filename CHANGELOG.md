@@ -2,6 +2,12 @@
 
 本页按版本汇总，详细历史见 [HANDOFF.md](HANDOFF.md)。版本记录不代表部署已核验。
 
+## v45 · 校训墙至图书馆道路校准（2026-12-12）
+
+- 校训墙移至中心广场北侧，校正隆基路重复路段与两侧支路，补红色慢行道和过街连接。
+- 世纪广场按三排种植带、两条主通道和圆形前庭重排。图书馆门前恢复连续铺装，中心广场改为矩形水池。
+- 同步地图、路牌、行人和小白车路线。增加路线测试及本地卫星对照工具。
+
 ## v44 · 正校门航拍还原初版（2026-12-12 已上线）
 
 发布提交 `9f1671b`，Cloudflare Pages [部署 8afa433c](https://8afa433c.ncu-qianhu.pages.dev/)，正式站已核验 `index-eq_APTDX.js`。[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48941264060)和[截图回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48941264139)均通过。

@@ -29,7 +29,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
     { name: '润溪湖八角亭美人靠', x: 393.22, z: -1216.66, yaw: 1.18, yOff: 0.0 },
     { name: '润溪湖栈道湖畔长椅', x: 376.5, z: -1215.5, yaw: -1.1, yOff: 0.0 },
     { name: '世纪广场图书馆观景椅', x: -72.0, z: -245.5, yaw: Math.PI, yOff: 0.0 },
-    { name: '校训文化墙林荫长椅', x: 23.5, z: -278.5, yaw: -0.25, yOff: 0.0 },
+    { name: '校训文化墙林荫长椅', x: 165.5, z: -329.5, yaw: -0.25, yOff: 0.0 },
     { name: '中心广场池畔长椅', x: 174.0, z: -252.0, yaw: -0.75, yOff: 0.0 },
     { name: '正气广场水池观景椅', x: 465.0, z: -522.0, yaw: -0.7, yOff: 0.0 },
     { name: '智慧之眼临湖长椅', x: 288.0, z: -962.0, yaw: 0.0, yOff: 0.0 },
@@ -109,7 +109,7 @@ function _buildShuttleBuses(root, roads, terrain, env) {
   const routes = [];
   if (wusi.length >= 4) routes.push(wusi);
   if (yinke.length >= 4) routes.push(yinke);
-  routes.push([[-68, -264], [120, -264], [190, -245], [275, -365], [385, -490]]);
+  routes.push([[-180,-314.6],[-58,-315],[139.8,-311.2],[246.1,-308.7],[269.2,-330.8],[307.1,-355.6],[322.2,-362.8]]);
 
   const whiteBody = new THREE.MeshStandardMaterial({ color: '#f3f5f8', roughness: 0.24, metalness: 0.18, envMapIntensity: 1.5 });
   const accentBlue = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.34, metalness: 0.22 });
@@ -260,7 +260,7 @@ function _buildShuttleBuses(root, roads, terrain, env) {
   }
 
   const runners = [];
-  const routeNames = ['五四大道观光线', '寅恪路湖畔线', '中轴校园环线'];
+  const routeNames = ['五四大道观光线', '寅恪路湖畔线', '隆基路观光线'];
   const configs = [
     { rIdx: 0, startFrac: 0.15, dir: 1, speed: 7.4 },
     { rIdx: 0, startFrac: 0.58, dir: -1, speed: 7.1 },
