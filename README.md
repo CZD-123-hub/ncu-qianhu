@@ -25,4 +25,4 @@ npx vite preview --port 4173 --host # 预览生产版
 
 ## 双端协作与发布
 
-手机 ChatGPT Work 和电脑 Codex 均按 [AGENTS.md](AGENTS.md) 接手。先核对远程开发分支、[任务清单](TASKS.md)、[已知问题](KNOWN_ISSUES.md)、[路线图](ROADMAP.md)和[更新记录](CHANGELOG.md)。交接只同步开发分支，预览和生产发布须分别获授权。详见[开发手册](DEVELOPMENT.md)。
+手机 ChatGPT Work 和电脑 Codex 均按 [AGENTS.md](AGENTS.md) 接手。先核对远程开发分支、[任务清单](TASKS.md)、[已知问题](KNOWN_ISSUES.md)、[路线图](ROADMAP.md)和[更新记录](CHANGELOG.md)。交接只同步开发分支。用户已授权开发完成且验收通过后自动推送并正式上线，分支预览另行授权。详见[开发手册](DEVELOPMENT.md)。
