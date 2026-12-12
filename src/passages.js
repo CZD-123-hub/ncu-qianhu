@@ -79,6 +79,7 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       const c=Math.cos(from.yaw),s=Math.sin(from.yaw);
       const depth=dx*s+dz*c, offset=dx*c-dz*s;
       if(door){
+        if(!ready)preload();
         door.open=MathUtils.damp(door.open,Math.hypot(dx,dz)<3?1:0,9,dt);
         door.leaves[0].position.x=-door.open;
         door.leaves[1].position.x=door.open;
@@ -105,5 +106,5 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       break;
     }
   }
-  return {portals,update,preload};
+  return {portals,update,preload,ready:()=>ready};
 }
