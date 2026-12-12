@@ -1,3 +1,7 @@
+# v53 人物避障、座位和学习动作
+
+2026-12-12 19:47 北京时间，电脑 Codex，codex/v53-campus-motion 基于 bdf7f89。walkingPaths、characters、main 使室外路线避开障碍和水面，转角和停留仍需长测。campusLife、player、interiors 限制靠背后入座，叠加转身及重心变化，阅览座位显示笔记本。构建 index-BOY5yYrn.js、双端 200 次门口出入和通行、起坐、地图、乘车回归通过。GitHub main 176204a，正式站 v50，待整合发布。下一步补公共室内分区，保留估算标识。
+
 # v52 航拍对照与白帆跑道
 
 2026-12-12 19:42 北京时间，电脑 Codex，codex/v52-track-and-campus 基于 a351f92。目标为户外局部校正。

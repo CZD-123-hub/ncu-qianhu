@@ -844,7 +844,7 @@ export class InteriorManager {
           libBooks.push({ x: tx, y: tblTopY, z: tz + 0.14, rotY: r * 0.8, scale: 1.0 });
         }
         for (const ox of [-0.78, 0.78]) {
-          for(const side of [-1,1]) this.seats.push({indoor:true,x:tx+ox,y:0,z:tz+side*1.03,yaw:side<0?Math.PI:0,name:'阅览座位'});
+          for(const side of [-1,1]) this.seats.push({indoor:true,x:tx+ox,y:0,z:tz+side*1.03,yaw:side<0?Math.PI:0,study:true,name:'阅览座位'});
           if (this.propLib?.has('school_chair')) {
             libChairs.push({ x: tx + ox, y: 0, z: tz - 1.03, rotY: 0, scale: 1.0 });
             libChairs.push({ x: tx + ox, y: 0, z: tz + 1.03, rotY: Math.PI, scale: 1.0 });

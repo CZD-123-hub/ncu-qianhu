@@ -302,7 +302,8 @@ async function boot() {
   }
 
   // Spawn lively animated campus pedestrians & dynamic avenue cyclists!
-  characters.spawnPedestrians(exteriorRoot, terrain, quality, world.roads || []);
+  physics.syncWorld();
+  characters.spawnPedestrians(exteriorRoot, terrain, quality, world.roads || [],physics);
 
   const culler = new DistanceCuller();
   culler.collectFromScene(exteriorRoot);
@@ -313,7 +314,7 @@ async function boot() {
   if (params.get('view') === 'first') player.toggleMode();
   player.onJump = () => audio.playJumpPush();
   player.onLand = (surf, imp) => audio.playLandImpact(surf, imp);
-  player.attachAvatar(characters.createInstance({ scale: 0.97, castShadow: true, umbrellaColor: '#991b1b' }));
+  player.attachAvatar(characters.createInstance({ propMode:'sit_study', scale: 0.97, castShadow: true, umbrellaColor: '#991b1b' }));
 
   // Sync Rapier3D spatial collision BVH right after all exterior colliders are created (ZERO wall clipping!)
   physics.syncWorld();

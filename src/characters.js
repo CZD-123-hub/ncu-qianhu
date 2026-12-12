@@ -1,3 +1,4 @@
+import { walkingPaths } from './walkingPaths.js';
 import { runningLine } from './athletics.js';
 import { addCanvasSatchel, addCycleHelmet, addEyewear, appearanceProfile, faceController } from './characterAppearance.js';
 import { motionController, steer, activityPose, vehiclePose } from './motion.js';
@@ -322,7 +323,9 @@ export class CharacterSystem {
       );
       lapScr.position.set(0, 0.205, 0.41);
       lapScr.rotation.x = 0.25;
-      bones.hips.add(lapBase, lapScr); prop=lapBase;
+      const kit=new THREE.Group();
+      kit.add(lapBase,lapScr);
+      bones.hips.add(kit); prop=lapBase;
     }
 
     // Subtle soft ground-contact AO shadow directly beneath sneakers so character feels 100% rooted!
@@ -358,6 +361,7 @@ export class CharacterSystem {
     const {setState,advance}=motionController(mixer,actions,model,bones,variant,scale);
     setState('Idle',0);
     return {root, model, mixer, actions, footShadow, bones, umbrella, prop, propMode, setState, advance,
+      studyKit:propMode==='sit_study'?prop?.parent:null,
       express: faceController(model, bones, profile, appearance), gesturePhase: (appearance ?? 0) * 1.619,
       glance: profile?.glance ?? .14, pace: profile?.pace ?? 1};
   }
@@ -366,7 +370,8 @@ export class CharacterSystem {
    * Spawns 30 modern male & female college pedestrians (with backpacks, varied builds,
    * time-of-day class-transition density & smooth NPC-to-NPC avoidance!) across campus.
    */
-  spawnPedestrians(parent, terrain, quality = null, _roads = []) {
+  spawnPedestrians(parent, terrain, quality = null, _roads = [],physics=null) {
+    this.paths=physics?walkingPaths(physics):null;
     if (!this.models.male) return;
     parent.add(this.pedGroup);
     this.maxActiveNpcs = quality?.id === 'low' ? 14 : 30;
@@ -459,7 +464,8 @@ export class CharacterSystem {
       inst.setState(behavior === 'jog' ? 'Run' : 'Walk', 0, speed / ((behavior === 'jog' ? 4.2 : 1.55) * r.scale));
       inst.advance(idx * 0.41);
 
-      const pts = r.pts;
+      const pts = !this.paths||behavior==='jog'?r.pts:this.paths.circuit(r.pts);
+      if(pts.length<2)return;
       const lens = [];
       let total = 0;
       for (let i = 0; i < pts.length; i++) {
@@ -671,9 +677,17 @@ export class CharacterSystem {
         p.inst.root.visible = false;
         continue;
       }
+      if(p.pause>0){
+        p.pause-=cdt;
+        p.nextPace=0;
+      }
       p.pace=THREE.MathUtils.damp(p.pace??1,p.nextPace??1,6,cdt);
       p.nextPace=1;
       p.dist = (p.dist + p.speed * paceMult * p.pace * cdt) % p.total;
+      if(p.dist<(p.previousDist||0) && p.behavior!=='jog' && !isRaining){
+        p.pause=p.behavior==='phone_walk'?4.5:p.behavior==='parcel_walk'?2.4:1.3;
+      }
+      p.previousDist=p.dist;
       let rem = p.dist;
       let seg = 0;
       while (seg < p.lens.length - 1 && rem > p.lens[seg]) {
@@ -750,8 +764,11 @@ export class CharacterSystem {
         p.avoidZ = (p.avoidZ / avoidMag) * 1.1;
       }
 
-      const wx = p._baseX + p.avoidX;
-      const wz = p._baseZ + p.avoidZ;
+      let wx=p._baseX+p.avoidX,wz=p._baseZ+p.avoidZ;
+      if(this.paths&&!this.paths.safe(wx,wz)){
+        p.avoidX=p.avoidZ=0;
+        wx=p._baseX;wz=p._baseZ;
+      }
       const dx=wx-p.wx,dz=wz-p.wz;
       const bearing=p.headingReady&&dx*dx+dz*dz>1e-7?Math.atan2(-dx,-dz):Math.atan2(-p._dx,-p._dz);
       const turn=steer(p.inst.root,bearing,cdt,!p.headingReady);
@@ -765,7 +782,12 @@ export class CharacterSystem {
       p.inst.root.rotation.z=THREE.MathUtils.damp(p.inst.root.rotation.z,THREE.MathUtils.clamp(turn*.045,-.08,.08),7,cdt);
       if (p.inst.umbrella) p.inst.umbrella.visible = isRaining;
 
-      p._accum=(p._accum||0)+cdt*paceMult*p.stride;
+      const resting=p.pace<.13;
+      if(resting!==p.resting){
+        p.inst.setState(resting?'Idle':p.behavior==='jog'?'Run':'Walk',.22,resting?1:p.speed/(p.behavior==='jog'?4.2:1.55));
+        p.resting=resting;
+      }
+      p._accum=(p._accum||0)+cdt*(resting?1:paceMult*p.stride);
       if(p._d2<55*55||p._accum>=.065){
         p.inst.advance(p._accum);
         p._accum=0;

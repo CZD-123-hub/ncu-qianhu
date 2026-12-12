@@ -252,6 +252,9 @@ export class PlayerController {
   sitOnBench(bench) {
     if (!bench || Boolean(bench.indoor) !== this.physics.isInterior || this.shuttleTransfer) return false;
     this.ridingShuttle = null;
+    const distance=Math.hypot(this.pos.x-bench.x,this.pos.z-bench.z);
+    this.riseFrom=null;
+    this.sitStart=distance<1.65?{pos:this.pos.clone(),turn:this.avatarYaw,time:0}:null;
     this.sittingBench = bench;
     this.velX = 0; this.velZ = 0; this.velY = 0;
     this.pos.set(bench.x, bench.y, bench.z);
@@ -267,6 +270,8 @@ export class PlayerController {
   standUp() {
     if (!this.sittingBench) return false;
     const b = this.sittingBench;
+    this.riseFrom=this.mode==='third'?{pos:this.avatar?.root.position.clone()??this.pos.clone(),time:0}:null;
+    this.sitStart=null;
     this.sittingBench = null;
     // 站到座面碰撞范围之外，保持朝向再平滑回到站立。
     const sx = b.returnX ?? b.x - Math.sin(b.yaw) * 0.92;
@@ -340,6 +345,7 @@ export class PlayerController {
     const seated = Boolean(this.ridingShuttle || this.sittingBench || this.shuttleTransfer?.stepped);
     const show = !this.autoTour && !this.photoMode && (this.driving || this.mode === 'third');
     this.avatar.root.visible = show;
+    if(this.avatar.studyKit)this.avatar.studyKit.visible=Boolean(this.sittingBench?.study&&!this.sitStart);
     if (this.autoTour) {
       this.avatar.root.position.y = -999;
     }
@@ -545,6 +551,7 @@ export class PlayerController {
     this.cancelShuttleTransfer();
     this.ridingShuttle = null;
     this.sittingBench = null;
+    this.riseFrom=this.sitStart=null;
     this.physics.teleport(x, y, z);
     const res = this.physics.movePlayer(0, -0.05, 0);
     this.pos.set(res.x, res.y, res.z);
@@ -787,33 +794,40 @@ export class PlayerController {
         this.standUp();
       } else {
         const b = this.sittingBench;
-        this.pos.set(b.x, b.y, b.z);
+        const start=this.sitStart;
+        if(start)start.time+=clampedDt;
+        const t=start?THREE.MathUtils.smoothstep(start.time,0,.53):1;
+        const loc=this.pos.set(b.x,b.y,b.z);
+        if(start)loc.lerp(start.pos,1-t);
+        const angle=start?Math.atan2(Math.sin(start.turn-b.yaw),Math.cos(start.turn-b.yaw)):0;
+        if(t===1)this.sitStart=null;
         this.avatarYaw = b.yaw;
         this.grounded = true;
         this.sprinting = false;
         this._syncAvatarVisibility();
         if (this.avatar && this.mode === 'third') {
-          this.avatar.root.position.set(b.x, b.y, b.z);
-          this.avatar.root.rotation.set(0, b.yaw, 0);
-          this.avatar.setState('Sit', 0.34, 1.0);
+          this.avatar.root.position.copy(loc);
+          this.avatar.root.rotation.set(-.14*Math.sin(Math.PI*t),b.yaw+angle*(1-Math.min(t*1.6,1)),0);
+          if(t<.22)this.avatar.setState('Walk',.1,.62);
+          else this.avatar.setState('Sit',.32,1);
           this.avatar.advance(clampedDt);
-          activityPose(this.avatar, 'Sit');
+          activityPose(this.avatar,b.study&&t===1?'sit_study':'Sit');
         }
         const camPitch = THREE.MathUtils.clamp(this.pitch, -0.55, 0.50);
         const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
         const dirY = -Math.sin(camPitch);
         const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
         if (this.mode === 'third') {
-          const anchorY = b.y + 1.18;
-          const dist = this.physics.raycastCamera(b.x,anchorY,b.z,dirX,dirY,dirZ,b.indoor ? 2 : 3.25);
-          const cx = b.x + dirX * dist;
-          const cz = b.z + dirZ * dist;
+          const anchorY = loc.y + 1.18+.4*(1-t);
+          const dist = this.physics.raycastCamera(loc.x,anchorY,loc.z,dirX,dirY,dirZ,b.indoor ? 2 : 3.25);
+          const cx = loc.x + dirX * dist;
+          const cz = loc.z + dirZ * dist;
           const minY = b.indoor ? .45 : (this.physics.terrain?.getWalkHeight(cx, cz) ?? 0) + 0.45;
           this.camera.position.set(cx, Math.max(minY, anchorY + dirY * dist), cz);
-          this.camera.lookAt(b.x - dirX * 14, anchorY - dirY * 14, b.z - dirZ * 14);
+          this.camera.lookAt(loc.x - dirX * 14, anchorY - dirY * 14, loc.z - dirZ * 14);
         } else {
-          this.camera.position.set(b.x, b.y + 1.18, b.z);
-          this.camera.lookAt(b.x - dirX * 14, b.y + 1.18 - dirY * 14, b.z - dirZ * 14);
+          this.camera.position.set(loc.x,loc.y+1.18+.4*(1-t),loc.z);
+          this.camera.lookAt(loc.x-dirX*14,this.camera.position.y-dirY*14,loc.z-dirZ*14);
         }
         return;
       }
@@ -970,6 +984,13 @@ export class PlayerController {
       this.avatar.root.position.set(this.pos.x, footY, this.pos.z);
       this.avatar.root.rotation.order = 'YXZ';
       this.avatar.root.rotation.set(this.avatarLean, this.avatarYaw, this.avatarBank);
+      if(this.riseFrom){
+        this.riseFrom.time+=clampedDt;
+        const progress=THREE.MathUtils.smoothstep(this.riseFrom.time,0,.39);
+        this.avatar.root.position.lerp(this.riseFrom.pos,1-progress);
+        this.avatar.root.rotation.x-=.19*Math.sin(Math.PI*progress);
+        if(progress===1)this.riseFrom=null;
+      }
 
       // Keep foot contact shadow grounded even during jump (gently fading & shrinking with jump altitude!)
       if (this.avatar.footShadow) {
