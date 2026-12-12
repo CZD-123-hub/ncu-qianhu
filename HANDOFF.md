@@ -1,3 +1,9 @@
+# v82 片区步行精修首轮 · 2026-12-13 01:53 北京时间
+
+ChatGPT Work，codex/v82-district-paths，基线 main@90bcf5d。目标为修正润溪湖桥端落脚和两组广场往返。src/landmarks.js 补西桥头平台、护栏碰撞、桥面嵌石、修贤园接路与排水格栅、体育馆东侧台阶。广场边缘原高差 34 厘米，分为两级，保持全局跨步限制。src/districtPaths.js 与 src/walkGuide.js 共用片区路点，遇阻保留原寻路。tools/verify-guidance.mjs 增加五条验路。任务、更新和风险见同目录文档。
+
+npm run build 退出 0，入口 index-DYurlvWv.js。低画质 Chromium 桌面和模拟手机各 11 条导航通过，复查两端画面及八条跑道。GitHub 已用 fetch 核对 main@90bcf5d，开发分支随本次提交同步，远端提交号待推送后核对。正式站沿用 v81。本阶段未完成湖岸全线复核，下一轮从该分支接手，复查宿舍北端接路、桥岸衔接与真机帧率。勿按实景测绘使用模拟坐标。
+
 # v81 已上线 · 2026-12-12 23:59 北京时间
 
 电脑 Codex，codex/v81-release-notes。开发提交 b7b23fa 和发布主线 c0845bc 已核对远端。[正式站](https://ncu-qianhu.pages.dev/?v=81-c0845bc) [部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48993967709)，部署 6ae6d4d1，首页和 index-n8jMDHjO.js 均为 HTTP 200。正式站 Chrome 桌面及模拟手机 12 条路线测试通过。[主线回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48993967767) 通过，[57 张截图与 57 份绘制记录](https://github.com/CZD-123-hub/ncu-qianhu/tree/ac2e43c/shots/main-c0845bc) 已核实。

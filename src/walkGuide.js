@@ -1,9 +1,11 @@
+import {districtWaypoints} from './districtPaths.js';
 import {libraryWaypoints,onWalk,legalCrossing,roadCentre} from './campusAxis.js';
 
 // 只为选中的目的地搜索，分帧进行，取消后立即丢弃旧搜索。
 export function* search(physics,goal,player,step,avoid=null){
   const start=[player.x,player.z];
-  const via=libraryWaypoints(start,goal);
+  const library=libraryWaypoints(start,goal);
+  const via=library.length?library:districtWaypoints(start,goal);
   if(via.length){
     const path=[start];
     for(const stop of [...via,goal]){
@@ -17,7 +19,7 @@ export function* search(physics,goal,player,step,avoid=null){
   return yield* findPath(physics,goal,start,step,avoid);
 }
 
-function* findPath(physics,goal,start,step,avoid,libraryLeg=false){
+function* findPath(physics,goal,start,step,avoid,waypointLeg=false){
   const height=(x,z)=>physics.terrain.getWalkHeight(x,z);
   function clear(a,b){
     if(!legalCrossing(a,b))return false;
@@ -38,7 +40,7 @@ function* findPath(physics,goal,start,step,avoid,libraryLeg=false){
     return true;
   }
   // 直线净空也要逐段验碰撞。仍保留密集路点供偏航判断与导航箭头使用。
-  if(!avoid&&libraryLeg&&clear(start,goal)){
+  if(!avoid&&waypointLeg&&clear(start,goal)){
     const n=Math.max(1,Math.ceil(Math.hypot(goal[0]-start[0],goal[1]-start[1])/step));
     return Array.from({length:n+1},(_,i)=>start.map((v,k)=>v+(goal[k]-v)*i/n));
   }
