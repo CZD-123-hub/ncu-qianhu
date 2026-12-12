@@ -1,6 +1,6 @@
 import { breeze } from './survey.js';
 import { gateWorld as gateLocal } from './entranceProfile.js';
-import { axisBedTrees, onWalk, northVerge, medianTrees } from './campusAxis.js';
+import { shoreGrove, axisBedTrees, onWalk, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getSoftContactAoTexture } from './photoRealShader.js';
@@ -933,20 +933,17 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           (x>137 && x<245 && z>-343 && z<-304)) trees.splice(i,1);
     }
   }
-  for(let x=-99;x<132;x+=13) {
-    const z=-305+0.018*(x+58);
-    if(!onWalk(x,z,1.5)) pushCurated(camphors,x,z,0.73,{noPit:true});
-  }
   // 隆基路北侧的林缘，留出两个步行路口和墙前视线。
   for(const [i,{x,z}] of northVerge.entries()){
     const y=terrain.getWalkHeight(x,z);
     if(y>.72)camphors.push({x,z,y,axis:true,scale:.93+.13*Math.sin(i*1.6),rot:i*1.33,noPit:true});
   }
-  for(const [i,{x,z}] of medianTrees.entries()){
+  for(const [i,{x,z}] of plazaTrees.entries()){
     const y=terrain.getWalkHeight(x,z);
-    if(y>.72)camphors.push({x,z,y,axis:true,scale:.72+.12*Math.cos(i*2.4),rot:i*2.39,noPit:true});
+    if(y>.72)camphors.push({x,z,y,axis:true,scale:.81+.1*Math.cos(i*2.4),rot:i*2.39,noPit:true});
   }
-  for(let x=-186;x<140;x+=8) {
+  for(const t of shoreGrove(terrain))camphors.push({...t,noPit:true});
+  for(let x=-186;x< -100;x+=8) {
     const z=-331+Math.sin(x*0.31)*2.5;
     if(!nearRoad(x,z) && !nearObstacle(x,z)) pushCurated(camphors,x,z,1.05,{noPit:true});
   }

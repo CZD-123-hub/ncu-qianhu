@@ -621,7 +621,7 @@ async function boot() {
     culler.update(1, player.pos, true);
   });
   window.__setPaused = (p) => { loopPaused = Boolean(p); };
-  window.__captureJpeg = (q = 0.85) => {
+  window.__captureJpeg = (q = 0.85, aerial) => {
     const inInterior = Boolean(interiors.activeId);
     if (!inInterior) campusLife.update(0, 0, player.pos);
     player.update(0.016);
@@ -638,9 +638,23 @@ async function boot() {
     } else {
       interiors.update(0.016, 1.2);
     }
-    renderFrame();
-    renderFrame();
-    return canvas.toDataURL('image/jpeg', q);
+    // 复核航拍只改变本次截帧的镜头，不移动玩家或改变后续视角。
+    const saved=aerial?camera.clone(false):null;
+    try{
+      if(aerial){
+        camera.position.set(...aerial.slice(0,3));
+        camera.lookAt(...aerial.slice(3));
+        culler.update(1,camera.position,true);
+      }
+      renderFrame();
+      renderFrame();
+      return canvas.toDataURL('image/jpeg', q);
+    }finally{
+      if(saved){
+        camera.copy(saved,false);
+        culler.update(1,player.pos,true);
+      }
+    }
   };
   interiors.playerPos=player.pos;
   player.indoorPeople = () => interiors.interiorNpcs;

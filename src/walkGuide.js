@@ -1,8 +1,23 @@
-import {onWalk,legalCrossing,roadCentre} from './campusAxis.js';
+import {libraryWaypoints,onWalk,legalCrossing,roadCentre} from './campusAxis.js';
 
 // 只为选中的目的地搜索，分帧进行，取消后立即丢弃旧搜索。
 export function* search(physics,goal,player,step,avoid=null){
   const start=[player.x,player.z];
+  const via=libraryWaypoints(start,goal);
+  if(via.length){
+    const path=[start];
+    for(const stop of [...via,goal]){
+      yield;
+      const leg=yield* findPath(physics,stop,path.at(-1),step,avoid,true);
+      if(!leg)return yield* findPath(physics,goal,start,step,avoid);
+      path.push(...leg.slice(1));
+    }
+    return path;
+  }
+  return yield* findPath(physics,goal,start,step,avoid);
+}
+
+function* findPath(physics,goal,start,step,avoid,libraryLeg=false){
   const height=(x,z)=>physics.terrain.getWalkHeight(x,z);
   function clear(a,b){
     if(!legalCrossing(a,b))return false;
@@ -21,6 +36,11 @@ export function* search(physics,goal,player,step,avoid=null){
       last=h;
     }
     return true;
+  }
+  // 直线净空也要逐段验碰撞。仍保留密集路点供偏航判断与导航箭头使用。
+  if(!avoid&&libraryLeg&&clear(start,goal)){
+    const n=Math.max(1,Math.ceil(Math.hypot(goal[0]-start[0],goal[1]-start[1])/step));
+    return Array.from({length:n+1},(_,i)=>start.map((v,k)=>v+(goal[k]-v)*i/n));
   }
   const heap=[],best=new Map();
   function push(node){
@@ -73,6 +93,29 @@ export function* search(physics,goal,player,step,avoid=null){
     yield;
   }
   return null;
+}
+
+// 沿实际线路寻找前方第一个明显转弯，过滤网格绕障产生的小折线。
+export function nextInstruction(line,pos=line[0]){
+  let distance=0;
+  for(let i=1;i<line.length-1&&distance<35;i++){
+    const [x,z]=line[i],a=line[i-1],b=line[i+1];
+    const dx=x-a[0],dz=z-a[1],u=b[0]-x,v=b[1]-z;
+    distance+=i===1?Math.hypot(x-pos[0],z-pos[1]):Math.hypot(dx,dz);
+    if(distance>35)break;
+    const crossing=Math.abs(z-roadCentre(x))<9&&
+      (Math.abs(x+103)<3||Math.abs(x-150)<2.5)&&Math.abs(v)>Math.abs(u);
+    if(crossing&&(z-roadCentre(x))*v<0){
+      if(Math.abs(z-roadCentre(x))<4.5&&distance<5)return '沿过街线直行';
+      return Math.round(distance)+' m 后过街';
+    }
+    if(i+2>=line.length)continue;
+    const [nx,nz]=line[i+2];
+    const angle=Math.atan2(dx*(nz-z)-dz*(nx-x),dx*(nx-x)+dz*(nz-z));
+    if(Math.abs(angle)>1.13&&Math.abs(angle)<2.65)
+      return Math.round(distance)+' m 后'+(angle>0?'右转':'左转');
+  }
+  return '';
 }
 
 export function walkGuide(ui){
@@ -144,7 +187,8 @@ export function walkGuide(ui){
     for(let i=2;i<line.length;i++)metres+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);
     const angle=Math.atan2(player.pos.x-next[0],player.pos.z-next[1])-player.yaw;
     const arrow='↑↖←↙↓↘→↗'[(Math.round(angle*4/Math.PI)%8+8)%8];
-    const msg=arrow+' '+name+' · '+Math.round(metres)+' m  ×';
+    const instruction=nextInstruction(line,[player.pos.x,player.pos.z]);
+    const msg=arrow+' '+(instruction||name)+' · '+Math.round(metres)+' m  ×';
     if(hint.textContent!==msg)say(msg);
   }
   return guide;

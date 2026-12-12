@@ -1,7 +1,7 @@
 import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
-import { roadCentre, walks, beds, court, axisBedTrees, northVerge, medianTrees } from './campusAxis.js';
+import { redEdge, shoreGrove, roadCentre, walks, beds, court, axisBedTrees, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -1000,6 +1000,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const redTrack = applyGroundMacroShader(new THREE.MeshStandardMaterial({color:'#bb3939',roughness:0.91}), {
       track:true, puddleStrength:.17, colorStrength:.12, roughMin:.74, roughMax:.96,
     });
+    // 与 worldBuilder 的沥青和其他过街线使用同一深度偏移顺序。
+    const paint=new THREE.MeshStandardMaterial({color:'#eeeae0',roughness:.91,
+      map:textures.crosswalkWear||null,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});
     const chalk = new THREE.MeshStandardMaterial({color:'#ede2cf',roughness:0.84});
     const turf = applyGroundMacroShader(new THREE.MeshStandardMaterial({
       map:textures.grassPbr.map,normalMap:textures.grassPbr.normalMap,color:'#83a050',roughness:.96,
@@ -1024,15 +1027,19 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       terrain.addFlatDeck(x,z,w/2,d/2,gy+top,angle);
     }
     floor(41,-267,184,65,0.155,ppMat);
+    // 卫星图西端入口铺装接红道，留在跑道外，不覆盖红面。
+    floor(148,-331,17.6,19,.15,promenade);
+    for(const x of [142,154])floor(x,-331,.21,19,.154,darkGranite);
     for(const w of walks) {
       if (w.kind==='crossing') {
         const centre=roadCentre(w.x);
         // 路口只在沥青上绘制标线，两侧石板止于车道边。
-        for (const [start,end] of [[w.z1,centre-4.4],[centre+4.4,w.z2]]) {
-          floor(w.x,(start+end)/2,w.width,end-start,w.level,promenade);
+        for (const [start,end] of [[redEdge(w.x)-.12,centre-4.4],[centre+4.4,w.z2]]) {
+          floor(w.x,(start+end)/2,w.width,end-start,start<centre?.168:w.level,promenade);
         }
         for(let i=-4;i<=4;i++) {
-          addBuildingBox(g,chalk,w.x-lm.x,0.149,centre+i-lm.z,w.width-0.6,0.012,0.48);
+          const y=terrain.street.height(w.x,centre+i,gy+.14)-gy;
+          addBuildingBox(g,paint,w.x-lm.x,y+.009,centre+i-lm.z,w.width-.6,.012,.48);
         }
         continue;
       }
@@ -1052,15 +1059,18 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // 西侧南北车道保持连续，过街处只画斑马线，不用石板覆盖沥青。
     for (const z of [-278,-258]) {
       for (let k=-4;k<=4;k++) {
-        addBuildingBox(g,chalk,139.1+k-lm.x,0.149,z-lm.z,0.48,0.012,4.6);
+        const y=terrain.street.height(139.1+k,z,gy+.14)-gy;
+        addBuildingBox(g,paint,139.1+k-lm.x,y+.009,z-lm.z,0.48,0.012,4.6);
       }
       floor(149.85,z,11.1,6,0.185,promenade);
     }
     const bush = new THREE.IcosahedronGeometry(1,1);
+    const groundCover=hedge.clone();
+    groundCover.color.set('#65913d');
     const rootBark = new THREE.MeshStandardMaterial({map:textures.barkPbr.map,color:'#6b5440',roughness:.95});
     function raisedBed(x,z,w,d,angle,tree=false) {
       const curb=addBuildingBox(g,paleGranite,x-lm.x,0.36,z-lm.z,w,0.44,d,true);
-      const plants=addBuildingBox(g,soil,x-lm.x,0.536,z-lm.z,w-0.34,0.088,d-0.34);
+      const plants=addBuildingBox(g,w>10?groundCover:soil,x-lm.x,0.536,z-lm.z,w-0.34,0.088,d-0.34);
       curb.rotation.y=plants.rotation.y=angle;
       addLocalBoxCollider(lm,gy,0,x-lm.x,0.38,z-lm.z,w,0.70,d,angle);
       plantingBeds.push({x,z,w,d,y:.58,angle,tree});
@@ -1081,9 +1091,40 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       topiary.castShadow=topiary.receiveShadow=true;
       g.add(topiary);
     }
-    for(const {x,z} of [...northVerge,...medianTrees]){
+    for(const {x,y,z} of shoreGrove(terrain))
+      physics.addBox(x,y+1.6,z,.2,1.6,.2,0,'exterior');
+    for(const {x,z} of [...northVerge,...plazaTrees]){
       const y=terrain.getWalkHeight(x,z);
       if(y>.72)physics.addBox(x,y+1.6,z,.18,1.6,.18,0,'exterior');
+    }
+    // 04:46 广场侧林下绿篱，分成短段，保留树池与路口。共用实例材质。
+    const shrubs=[];
+    for(const [i,t] of plazaTrees.entries()){
+      const next=plazaTrees[i+1];
+      if(!next||next.x-t.x>9)continue;
+      for(let j=1;j<9;j++){
+        const x=t.x+(next.x-t.x)*j/9,z=roadCentre(x)+7.4+.13*Math.cos(x);
+        const y=terrain.getWalkHeight(x,z);
+        if(y>.72){
+          shrubs.push({x,y,z});
+          physics.addBox(x,y+.32,z,.55,.32,.54,0,'exterior');
+        }
+      }
+    }
+    if(shrubs.length){
+      const leaves=new THREE.InstancedMesh(bush,hedge,shrubs.length);
+      const obj=new THREE.Object3D();
+      shrubs.forEach(({x,y,z},i)=>{
+        obj.position.set(x-lm.x,y-gy+.24,z-lm.z);
+        obj.rotation.y=.16*Math.sin(x);
+        obj.scale.set(.83,.42+.09*Math.cos(x*1.5),.68);
+        obj.updateMatrix();
+        leaves.setMatrixAt(i,obj.matrix);
+        leaves.setColorAt(i,new THREE.Color(i%4?'#d9edb7':'#a9cd8d'));
+      });
+      leaves.receiveShadow=true;
+      leaves.userData.noBatch=true;
+      g.add(leaves);
     }
     for (const bed of beds) raisedBed(bed.x,bed.z,12.4,5.6,0,axisBedTrees.includes(bed));
     for (const r of [12,20,28,31]) {
@@ -1204,7 +1245,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         map: cloneRepeatTex(textures.grassPbr.map, 18, 6),
         normalMap: cloneRepeatTex(textures.grassPbr.normalMap, 18, 6),
         normalScale: new THREE.Vector2(0.85, 0.85),
-        color: '#c9d44c', // Warm sunlit Jiangxi campus turf matching real 360° photo!
+        color: '#93bf54',
         roughness: 0.92,
         metalness: 0.0,
         envMapIntensity: 0.35,
