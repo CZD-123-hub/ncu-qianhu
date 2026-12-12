@@ -339,10 +339,11 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         col=mix(col,uSkyHorizon,clamp(crest*edge*detailDamp*.17*uBgIntensity*shoreFade,0.0,.23));
 
         vec3 H = normalize(normalize(uSunDir) + V);
+        float sparkle = smoothstep(0.02,0.17,uSunDir.y);
         float specSharp = pow(max(dot(N, H), 0.0), 420.0);
         float specGlint = pow(max(dot(N, H), 0.0), 110.0) * (0.55 + 0.45 * sin(p.x * 3.1 - uTime * 3.2) * cos(p.y * 2.9 + uTime * 2.7));
         float specBroad = pow(max(dot(N, H), 0.0), 32.0);
-        col += uSunColor * (specSharp * 2.1 + specGlint * 0.55 + specBroad * 0.16);
+        col += sparkle * uSunColor * (specSharp * 2.1 + specGlint * 0.55 + specBroad * 0.16);
 
         // Exponential fog matching scene.fog (FogExp2)
         float fogF = 1.0 - exp(-pow(dist * uFogDensity, 2.0));

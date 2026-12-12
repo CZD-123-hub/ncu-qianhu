@@ -19,10 +19,27 @@ export function buildShoreDetails(water, terrain, quality) {
       x+c*.022+s*.056,h*.58,z-s*.022+c*.056,
       x-c*.022+s*.056,h*.58,z+s*.022+c*.056,x+s*.28,h,z+c*.28);
   }
+  // 近岸芦苇的细茎和穗部共用叶片的风场与实例批次。
+  const bladeVertices=positions.length/3;
+  if(!low)for(const angle of [0,Math.PI/2]){
+    const sx=Math.cos(angle),sz=Math.sin(angle);
+    for(const [start,end,half] of [[0,.92,.008],[.92,1.14,.024]]){
+      const point=(h,sign)=>[.09*h*h+sign*sx*half,h,sign*sz*half];
+      positions.push(...point(start,-1),...point(start,1),...point(end,1),
+        ...point(start,-1),...point(end,1),...point(end,-1));
+    }
+  }
   stem.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  const vertexTint=[];
+  for(let i=0;i<positions.length/3;i++){
+    const h=positions[i*3+1],shade=.53+Math.min(h,.8)*.75;
+    if(i>=bladeVertices&&h>=.92)vertexTint.push(2.2,1.46,.91);
+    else vertexTint.push(shade,shade,shade);
+  }
+  stem.setAttribute('color',new THREE.Float32BufferAttribute(vertexTint,3));
   stem.computeVertexNormals();
   const leafMat = new THREE.MeshStandardMaterial({
-    color:'#ffffff',roughness:.94,side:THREE.DoubleSide,
+    color:'#ffffff',vertexColors:true,roughness:.94,side:THREE.DoubleSide,
   });
   const rockMat = new THREE.MeshStandardMaterial({color:'#c7b9a1',roughness:.93});
   const wave = {value: 0}, gust = {value: .73};
@@ -85,13 +102,17 @@ export function buildShoreDetails(water, terrain, quality) {
       dummy.position.set(x+.22,Math.max(-.18,y)-.04,z-.13);
       dummy.rotation.set(.28,rot,.18);dummy.scale.set(s*1.35,s*.72,s);dummy.updateMatrix();
       rocks.setMatrixAt(i,dummy.matrix);
+      rocks.setColorAt(i,color.setScalar((.68+.25*s)*(.6+.4*THREE.MathUtils.smoothstep(y,0,.55))));
     });
     patches.push({leaves,points});
     rocks.receiveShadow=true;
     group.add(leaves,rocks);
     root.add(group);
   }
-  return {root,update(time,weather){wave.value=time;gust.value=breeze(weather,time);},
+  return {root,update(time,weather){wave.value=time;gust.value=breeze(weather,time);
+    const wet=weather==='rain'||weather==='after_rain';
+    rockMat.color.set(wet?'#887d6d':'#c7b9a1');
+    rockMat.roughness=wet?.43:.93;},
     setSeason(season){
       if(currentSeason===season)return;
       currentSeason=season;
