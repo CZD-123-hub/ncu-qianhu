@@ -40,6 +40,7 @@ export function roomMap({width,depth},boxes,door) {
     return next;
   }
   const exit=field(door.x,door.z);
+  const upstairs=door.upper?field(...door.upper):null;
   function path(x,z,next=exit){
     let i=nearest(x,z);
     const route=[];
@@ -66,9 +67,10 @@ export function roomMap({width,depth},boxes,door) {
     for(const {inst} of people)dot(inst.root.position.x,inst.root.position.z,2,'#a95730');
     const {x,z}=player.pos;
     ctx.beginPath();ctx.moveTo(x,z);
-    for(const p of path(x,z))ctx.lineTo(...p);
+    for(const p of path(x,z,upstairs&&player.pos.y<7?upstairs:exit))ctx.lineTo(...p);
     ctx.lineWidth=2.6/scale;ctx.strokeStyle='#00765c';ctx.stroke();
     dot(door.x,door.z,5,'#00765c');
+    if(upstairs)dot(...door.upper,5,'#ae481e');
     ctx.translate(x,z);ctx.rotate(-player.yaw);ctx.scale(1/scale,1/scale);
     ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(-6,6);ctx.lineTo(0,4);ctx.lineTo(6,6);ctx.closePath();
     ctx.fillStyle='#165cce';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke();

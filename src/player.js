@@ -345,7 +345,9 @@ export class PlayerController {
     if (!this.avatar) return;
     const seated = Boolean(this.ridingShuttle || this.sittingBench || this.shuttleTransfer?.stepped);
     const show = !this.autoTour && !this.photoMode && (this.driving || this.mode === 'third');
-    this.avatar.root.visible = show;
+    const deskFirst=this.mode==='first'&&this.sittingBench?.study&&!this.photoMode;
+    this.avatar.root.visible = show||!!deskFirst;
+    this.avatar.model.visible=!deskFirst;
     if(this.sittingBench?.top && this.sittingBench.study){
       if(!this.avatar.studyKind)studyDesk(this.avatar,this.sittingBench,'laptop');
       this.avatar.studyKit.position.y=this.sittingBench.top;
@@ -817,7 +819,7 @@ export class PlayerController {
         this.grounded = true;
         this.sprinting = false;
         this._syncAvatarVisibility();
-        if (this.avatar && this.mode === 'third') {
+        if (this.avatar && (this.mode === 'third'||b.study)) {
           this.avatar.root.position.copy(loc);
           this.avatar.root.rotation.set(-.14*Math.sin(Math.PI*t),b.yaw+angle*(1-Math.min(t*1.6,1)),0);
           if(t<.22)this.avatar.setState('Walk',.1,.62);
@@ -825,7 +827,7 @@ export class PlayerController {
           this.avatar.advance(clampedDt);
           activityPose(this.avatar,b.study&&t===1?'sit_study':'Sit');
         }
-        const camPitch = THREE.MathUtils.clamp(this.pitch, -0.55, 0.50);
+        const camPitch = THREE.MathUtils.clamp(this.pitch, b.study?-.99:-.55, 0.50);
         const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
         const dirY = -Math.sin(camPitch);
         const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);

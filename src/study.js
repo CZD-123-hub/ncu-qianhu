@@ -11,7 +11,16 @@ function part(group,w,h,d,x,y,z,color){
 }
 export function studyDesk(inst,seat,kind){
   if(!inst||!seat?.study)return;
+  inst.kits??={};
   inst.studyKit?.removeFromParent();
+  if(inst.kits[kind]){
+    Object.assign(inst,inst.kits[kind]);
+    inst.root.add(inst.studyKit);
+    inst.studyKit.position.y=seat.top;
+    inst.studyKit.visible=true;
+    return;
+  }
+  inst.page=null;
   const kit=inst.studyKit=new THREE.Group();
   inst.root.add(kit);
   kit.position.set(0,seat.top,-.52);
@@ -42,4 +51,5 @@ export function studyDesk(inst,seat,kind){
     part(lid,.302,.182,.002,0,.102,.006,0xa4cce6);
     part(lid,.18,.163,.001,0,.102,.0075,0xf3f5f2);
   }
+  inst.kits[kind]={studyKit:kit,prop:inst.prop,studyKind:kind,page:inst.page};
 }

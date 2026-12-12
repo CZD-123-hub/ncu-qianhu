@@ -57,6 +57,37 @@ try {
    },id);
    if(typeof image==='string')await import('node:fs').then(fs=>fs.writeFileSync('.ci-shots/'+id+'-study-'+mobile+'.jpg',Buffer.from(image.split(',').at(-1),'base64')));
  }
+ await page.evaluate(()=>{
+   const {physics,passages,player:p,interiors:r,activities:a}=__gta;
+   const tick=()=>{passages.update(.033);p.update(.033);a.update(.033)};
+   const seat=r.seats.map(s=>r.nearestSeat(s)).find(Boolean);
+   p.sitOnBench(seat);
+   for(let i=0;i<22;i++)tick();
+   for(const kind of ['book','phone','laptop']){
+     a.act();tick();
+     if(p.avatar.studyKind!==kind)throw Error('切换失败 '+kind);
+   }
+   p.standUp();
+   for(const start of ['library5','library']){
+     p.teleport(11,10.07,Math.PI);p.velZ=1;
+     passages.update(.033);
+     if(r.activeId!=='stairs')throw Error('无法进楼梯间');
+     const path=[[-3.75,4.38],[-3.75,-4.4],[-1.25,-4.4],[-1.25,4.4],[1.25,4.4],[1.25,-4.4],[3.75,-4.4],[3.75,4.38]];
+     if(start==='library5')path.reverse();
+     path.push([path.at(-1)[0],5.03]);
+     for(const [x,z] of path){
+       const dx=x-p.pos.x,dz=z-p.pos.z,n=Math.ceil(Math.hypot(dx,dz)/.07);
+       for(let i=0;i<n;i++){
+         const q=physics.movePlayer(dx/n,-.01,dz/n);
+         if(Math.abs(q.y-p.pos.y)>.18||!q.grounded)throw Error('楼梯高度跳变 '+JSON.stringify(q));
+         p.pos.set(q.x,q.y,q.z);
+       }
+       if(Math.hypot(x-p.pos.x,z-p.pos.z)>.02)throw Error('楼梯受阻');
+     }
+     p.velZ=1;passages.update(.033);
+     if(r.activeId!==(start==='library5'?'library':'library5'))throw Error('出口错误');
+   }
+ });
  if(errors.length)throw Error(errors.join(' '));
  await page.close();
  }

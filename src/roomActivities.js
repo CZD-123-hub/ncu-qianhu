@@ -1,3 +1,4 @@
+import {studyDesk} from './study.js';
 import * as THREE from 'three';
 import { carryPose } from './motion.js';
 
@@ -20,6 +21,9 @@ export function roomActivities(interiors,player,audio){
   function select(){
     const {x,z}=player.pos;
     if(player.photoMode||interiors.activeId!==room)return '';
+    if(player.sittingBench?.study&&!player.sitStart){
+      return {laptop:'翻开书本',book:'查看手机',phone:'使用电脑'}[player.avatar.studyKind]||'使用电脑';
+    }
     if(room==='canteen'){
       if(stage==='')return z< -5.35 && Math.abs(x)<10.7?'取餐':'';
       if(stage==='full'&&player.sittingBench)return '开始用餐';
@@ -36,6 +40,10 @@ export function roomActivities(interiors,player,audio){
   function act(){
     const action=select();
     if(!action)return;
+    if(player.sittingBench?.study){
+      studyDesk(player.avatar,player.sittingBench,{'翻开书本':'book','查看手机':'phone','使用电脑':'laptop'}[action]);
+      return;
+    }
     if(action==='取餐'){
       stage='full';interiors.root.add(tray);food.visible=dishFood.visible=true;
     } else if(action==='开始用餐'){
@@ -64,6 +72,13 @@ export function roomActivities(interiors,player,audio){
       room=interiors.activeId;stage='';flight=null;
       tray.removeFromParent();ball?.removeFromParent();
       trigger.classList.add('hidden');
+    }
+    if(room==='library'||room==='library5'){
+      const action=select();
+      trigger.classList.toggle('hidden',!action);
+      trigger.disabled=!action;
+      if(action&&trigger.textContent!=='E · '+action)trigger.textContent='E · '+action;
+      return;
     }
     if(room!=='canteen'&&room!=='gym')return;
     const seat=player.sittingBench;

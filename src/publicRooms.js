@@ -4,6 +4,7 @@ import {makeSignTexture} from './textures.js';
 
 // 楼层用途据校方开放通知。门的位置和家具布局是场景示意。
 export const annexes={
+  stairs:{label:'图书馆 · 1–5F 步行楼梯（示意）'},
   library5:{label:'5F 学科文献阅览室 · 示意'},
   sampleDorm:{label:'宿舍样板间 · 示意'}
 };
@@ -30,6 +31,15 @@ export function addLift(room,upper){
   label(room,upper?'电梯 ↓ 返回门厅':'电梯 ↑ 5F 学科文献阅览室',-11,2.93,8.19,Math.PI);
   label(room,upper?'5F · 阅览区':'门厅 · 进梯上楼',-11,1.86,10.82,Math.PI,1.85);
   const leaves=[-1,1].map(side=>box(.91,2.56,.076,-11+side*.455,1.28,8.34,steel));
+  // 与电梯分开，入口在另一侧。落地窗旁留出回转空间。
+  label(room,upper?'步行楼梯 ↓ 1F':'步行楼梯 ↑ 5F',11,2.8,10.81,Math.PI,3.1);
+  box(2.5,2.5,.07,11,1.25,10.93,trim);
+  for(const side of [-1,1]){
+    box(1.17,2.4,.05,11+side*.602,1.2,10.87,steel);
+    box(.54,.85,.05,11+side*.62,1.67,10.83,trim);
+    box(.07,.56,.13,11+side*.18,1.03,10.76,trim);
+  }
+  label(room,'向前走 · 进入楼梯间',11,1.7,10.78,Math.PI,1.94);
   room.link={id:upper?'library':'library5',leaves,open:0,elapsed:0,armed:true};
   if(upper)room.exitDoor={x:-11,z:8.35,yaw:Math.PI,open:0};
 }
@@ -44,6 +54,42 @@ export function buildAnnex(room,id){
   const light=new THREE.MeshStandardMaterial({color:'#fff4d7',emissive:'#ffdda1',emissiveIntensity:.52});
   const floor=new THREE.MeshStandardMaterial({map:room.textures.woodDeck.map.clone(),roughness:.65});
   floor.map.repeat.set(6,8);
+  if(id==='stairs'){
+    room._addRoomShell(10,18,11.2,floor,wall,wall.clone());
+    room.exitDoor={upper:[3.75,5.3],x:-3.75,z:5.3,yaw:Math.PI,open:0};
+    const granite=material('#b3afa8');
+    const edge=material('#f9cc70');
+    // 四段并排折返，图形与台面使用相同标高。中间平台只供通行。
+    for(let i=0;i<4;i++){
+      const x=-3.75+2.5*i, dir=i%2?1:-1;
+      for(let j=0;j<20;j++){
+        const y=i*3.5+(j+1)*.175,z=dir*(-3.2+.32*(j+.5));
+        box(2.5,.18,.32,x,y-.09,z,granite);
+        box(2.45,.005,.042,x,y+.002,z-dir*.137,edge);
+        room.physics.addInteriorDeck(x,z,1.251,.1601,y);
+      }
+      if(i<3)box(.14,18,8.8,x+1.25,9,-dir*1.2,wall,true);
+      for(const side of [-1,1]){
+        const rail=box(.065,.08,7.29,x+side*1.11,i*3.5+2.78,0,wood);
+        rail.rotation.x=-dir*Math.atan2(3.5,6.4);
+        for(let k=0;k<5;k++){
+          const t=(k+.5)/5;
+          box(.045,.92,.045,x+side*1.11,i*3.5+t*3.5+.54,dir*(t-.5)*6.4,metal);
+        }
+      }
+    }
+    for(let i=0;i<=4;i++){
+      const x=i===0?-3.75:i===4?3.75:-5+i*2.5;
+      const z=i%2?-4.4:4.4, y=i*3.5,w=i===0||i===4?2.5:5;
+      if(i){
+        box(w,.20,2.4,x,y-.1,z,granite);
+        room.physics.addInteriorDeck(x,z,w/2+.001,1.201,y);
+      }
+      label(room,['1F 大厅','2F 转角 →','3F 转角 ←','4F 转角 →','5F 阅览室'][i],x,y+1.6,Math.sign(z)*5.53,z>0?Math.PI:0,2.1);
+      box(w-.32,.09,.15,x,y+2.35,Math.sign(z)*5.49,light);
+    }
+    return;
+  }
   if(id==='library5'){
     room._addRoomShell(28,4.5,22,floor,wall,wall.clone());
     addLift(room,true);
