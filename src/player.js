@@ -1,3 +1,4 @@
+import {studyDesk} from './study.js';
 import { activityPose, shuttleStepPose, vehiclePose } from './motion.js';
 import * as THREE from 'three';
 
@@ -345,6 +346,10 @@ export class PlayerController {
     const seated = Boolean(this.ridingShuttle || this.sittingBench || this.shuttleTransfer?.stepped);
     const show = !this.autoTour && !this.photoMode && (this.driving || this.mode === 'third');
     this.avatar.root.visible = show;
+    if(this.sittingBench?.top && this.sittingBench.study){
+      if(!this.avatar.studyKind)studyDesk(this.avatar,this.sittingBench,'laptop');
+      this.avatar.studyKit.position.y=this.sittingBench.top;
+    }
     if(this.avatar.studyKit)this.avatar.studyKit.visible=Boolean(this.sittingBench?.study&&!this.sitStart);
     if (this.autoTour) {
       this.avatar.root.position.y = -999;
@@ -547,7 +552,7 @@ export class PlayerController {
     }
   }
 
-  teleport(x, z, yaw = this.yaw, y = undefined, pitch = -0.06) {
+  teleport(x, z, yaw = this.yaw, y = undefined, pitch = -0.06, continuing = false) {
     this.cancelShuttleTransfer();
     this.ridingShuttle = null;
     this.sittingBench = null;
@@ -570,8 +575,10 @@ export class PlayerController {
     if (this.avatar) {
       this.avatar.root.position.set(this.pos.x, this._visualFootY(), this.pos.z);
       this.avatar.root.rotation.set(0, this.avatarYaw, 0);
-      this.avatar.setState('Idle', 0.0, 1.0, true);
-      this.avatar.advance(0.05);
+      if(!continuing){
+        this.avatar.setState('Idle', 0.0, 1.0, true);
+        this.avatar.advance(0.05);
+      }
     }
   }
 
@@ -1032,7 +1039,8 @@ export class PlayerController {
     if (useThird) {
       // Classic GTA 5 over-the-shoulder camera with 3-whisker padded spring collision (zero pillar snapping!)
       const indoor = this.physics.isInterior;
-      const shoulder = indoor ? .18 : .44;
+      this.indoorBlend=THREE.MathUtils.damp(this.indoorBlend??+indoor,+indoor,3.6,clampedDt);
+      const shoulder = THREE.MathUtils.lerp(.44,.18,this.indoorBlend);
       const shoulderX = this.pos.x + rightX * shoulder;
       const shoulderY = footY + 1.52;
       const shoulderZ = this.pos.z + rightZ * shoulder;
@@ -1042,18 +1050,37 @@ export class PlayerController {
       const dirY = -Math.sin(camPitch);
       const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
 
-      const desiredDist = THREE.MathUtils.lerp(indoor ? (this.camera.aspect<.8 ? 2.72 : 2.28) : sprinting && moving ? 3.85 : 3.45,
-        .92,this.doorApproach||0);
+      const desiredDist = THREE.MathUtils.lerp(sprinting&&moving?3.85:3.45,
+        this.camera.aspect<.8?2.72:2.48,this.indoorBlend);
       const safeC = this.physics.raycastCamera(shoulderX, shoulderY, shoulderZ, dirX, dirY, dirZ, desiredDist);
       const safeL = this.physics.raycastCamera(shoulderX - rightX * 0.24, shoulderY, shoulderZ - rightZ * 0.24, dirX, dirY, dirZ, desiredDist);
       const safeR = this.physics.raycastCamera(shoulderX + rightX * 0.24, shoulderY, shoulderZ + rightZ * 0.24, dirX, dirY, dirZ, desiredDist);
-      const safeDist = Math.max(indoor ? .09 : .78, Math.min(safeC, safeL, safeR) - 0.08);
+      let safeDist = Math.max(indoor ? .09 : .78, Math.min(safeC, safeL, safeR) - 0.08);
+      // 从打开的门洞向内看，只裁掉位于门槛后面的墙，保留实际侧墙碰撞。
+      const door=this.portalBehind;
+      let threshold=Infinity;
+      if(door){
+        const sn=Math.sin(door.yaw),cs=Math.cos(door.yaw);
+        const dx=shoulderX-door.x,dz=shoulderZ-door.z;
+        const dot=dirX*sn+dirZ*cs;
+        const d=-(dx*sn+dz*cs)/dot;
+        if(dot<-.71 && d>.42 && Math.abs((dx+d*dirX)*cs-(dz+d*dirZ)*sn)<.94
+          && safeDist>d-.59){
+          threshold=d;
+          safeDist=desiredDist-.08;
+        }
+      }
       const distRate = safeDist < this.camDistSmooth ? 16.5 : 6.2;
       this.camDistSmooth += (safeDist - this.camDistSmooth) * (1 - Math.exp(-distRate * clampedDt));
 
       if (indoor) {
-        this.camDistSmooth = Math.min(this.camDistSmooth, safeDist);
+        if(safeDist<desiredDist-.081)this.camDistSmooth = Math.min(this.camDistSmooth, safeDist);
         this.avatar.root.visible = this.camDistSmooth > .39;
+      }
+      if(this.camDistSmooth>threshold-.18){
+        this.portalNear=this.camera.near;
+        this.camera.near=Math.max(this.portalNear,this.camDistSmooth-threshold+.2);
+        this.camera.updateProjectionMatrix();
       }
       const camX = shoulderX + dirX * this.camDistSmooth;
       const camZ = shoulderZ + dirZ * this.camDistSmooth;

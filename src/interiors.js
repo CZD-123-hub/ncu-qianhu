@@ -1,3 +1,4 @@
+import {studyDesk} from './study.js';
 import { addLift, buildAnnex, annexes } from './publicRooms.js';
 import { roomMap } from './roomMap.js';
 import { activityPose } from './motion.js';
@@ -703,6 +704,11 @@ export class InteriorManager {
     const pace=id==='gym'?2.85:1.28;
     let next=1, wait=0, speed=0, seated=0;
     actor.visitor=true;
+    if(targetSeat?.study){
+      studyDesk(actor,targetSeat,'phone');
+      actor.studyKit.visible=false;
+      actor.propMode=null;
+    }
     this.interiorAnimators.push(dt=>{
       const pos=actor.root.position;
       const [x,z,pause,yaw,seat]=route[next];
@@ -715,6 +721,10 @@ export class InteriorManager {
         actor.root.rotation.y+=Math.atan2(Math.sin(yaw-actor.root.rotation.y),Math.cos(yaw-actor.root.rotation.y))*(1-Math.exp(-10*dt));
         actor.setState(hold>.51?'Sit':'Idle',.32);
         if(actor.footShadow)actor.footShadow.visible=hold<=.51;
+        if(actor.studyKit){
+          actor.studyKit.visible=hold>.91;
+          actor.propMode=actor.studyKit.visible?'sit_study':null;
+        }
         if(wait<=0){
           seat.reserved=false;
           next=(next+1)%route.length;
@@ -897,7 +907,7 @@ export class InteriorManager {
           libBooks.push({ x: tx, y: tblTopY, z: tz + 0.14, rotY: r * 0.8, scale: 1.0 });
         }
         for (const ox of [-0.78, 0.78]) {
-          for(const side of [-1,1]) this.seats.push({indoor:true,x:tx+ox,y:0,z:tz+side*1.03,yaw:side<0?Math.PI:0,study:true,name:'阅览座位'});
+          for(const side of [-1,1]) this.seats.push({indoor:true,x:tx+ox,y:0,z:tz+side*1.03,yaw:side<0?Math.PI:0,study:true,top:tblTopY,name:'阅览座位'});
           if (this.propLib?.has('school_chair')) {
             libChairs.push({ x: tx + ox, y: 0, z: tz - 1.03, rotY: 0, scale: 1.0 });
             libChairs.push({ x: tx + ox, y: 0, z: tz + 1.03, rotY: Math.PI, scale: 1.0 });
@@ -915,9 +925,9 @@ export class InteriorManager {
       for (const tx of [-3.4, 3.4]) aoPads.push([tx, -6.5 + r * 3.4, 3.8, 2.35]);
     }
     this._addFurnitureContactAO(aoPads);
-    for (const s of studyStudents) {
+    for (const [index,s] of studyStudents.entries()) {
       const tz = -6.5 + s.r * 3.4;
-      this._spawnInteriorNpc({
+      const reader=this._spawnInteriorNpc({
         x: s.tx + s.ox,
         z: tz + s.side * 1.01,
         yaw: s.side < 0 ? Math.PI : 0,
@@ -925,9 +935,9 @@ export class InteriorManager {
         topTint: s.topTint,
         bottomTint: s.bottomTint,
         state: 'Sit',
-        propMode: 'sit_study',
-        lookDown: true,
+        lookDown:true,
       });
+      studyDesk(reader,{study:true,top:tblTopY},['book','laptop','phone','book'][index]);
     }
   }
 

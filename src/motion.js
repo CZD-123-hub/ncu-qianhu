@@ -84,12 +84,15 @@ function poseLimb(upper,lower,end,root,side,x,y,z,leg=false){
 }
 export function activityPose(inst,mode,turn=0){
   const {bones:b,model,mixer,prop}=inst;
-  const t=mixer.time;
+  const t=mixer.time+inst.gesturePhase;
+  const phone=inst.studyKind==='phone', book=inst.studyKind==='book';
+  const flip=book?THREE.MathUtils.smoothstep(t%8,7,8):0;
+  if(inst.page)inst.page.rotation.z=Math.PI*flip;
   inst.express(t, mode, turn);
   if(!b.head)return;
   if(mode==='photo_pose'||mode==='phone_walk'||mode==='parcel_walk'||mode==='sit_study'){
     const reading=mode==='sit_study';
-    b.head.rotation.x+=reading?.24:mode==='phone_walk'?.32:mode==='photo_pose'?.04:.1;
+    b.head.rotation.x+=reading?(phone?.43:book?.34:.24):mode==='phone_walk'?.32:mode==='photo_pose'?.04:.1;
     b.head.rotation.y+=.045*Math.sin(t*1.7);
     if(!prop)return;
     prop.getWorldPosition(goal);
@@ -97,9 +100,11 @@ export function activityPose(inst,mode,turn=0){
     const {x,y,z}=goal;
     for(const side of [-1,1]){
       if(mode==='phone_walk'&&side===-1)continue;
-      const span=reading?.115:mode==='parcel_walk'?.17:.05;
+      const span=reading?(phone?(side>0?.026:.143):book?.109:.084):mode==='parcel_walk'?.17:.05;
       poseLimb(side>0?b.rArm:b.lArm,side>0?b.rForeArm:b.lForeArm,side>0?b.rHand:b.lHand,
-        model,side,x-side*span,y+(reading?.062+.008*Math.sin(8*t+side):-.03),z-(reading?.105:.045));
+        model,side,x-side*span+(side>0?flip*.15*(1-flip)*4:0),
+        y+(reading?.05+.009*Math.sin(8*t+side)+(side>0?.094*Math.sin(flip*Math.PI):0):-.03),
+        z-(reading?(phone&&side>0?.053+.029*Math.sin(3*t):.082):.045));
       const hand=side>0?b.rHand:b.lHand;
       const middle=side>0?b.rFinger:b.lFinger;
       if(hand&&middle){

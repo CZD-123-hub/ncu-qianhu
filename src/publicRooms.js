@@ -1,3 +1,4 @@
+import {studyDesk} from './study.js';
 import * as THREE from 'three';
 import {makeSignTexture} from './textures.js';
 
@@ -70,11 +71,12 @@ export function buildAnnex(room,id){
         box(.49,.08,.48,sx,.412,sz,fabric);
         box(.49,.52,.065,sx,.68,sz+side*.22,wood);
         for(const leg of [-1,1])box(.048,.42,.4,sx+leg*.18,.21,sz,metal);
-        room.seats.push({x:sx,z:sz,y:0,yaw:side===1?0:Math.PI,study:true,indoor:true,name:'自习座位'});
+        room.seats.push({x:sx,z:sz,y:0,yaw:side===1?0:Math.PI,study:true,top:.79,indoor:true,name:'自习座位'});
       }
     }
     for(const [x,z] of [[4.02,-5.01],[7.98,2.99],[1.98,6.99]]){
-      room._spawnInteriorNpc({x,z,state:'Sit',propMode:'sit_study',variant:x>6?'female':'male'});
+      const reader=room._spawnInteriorNpc({x,z,state:'Sit',variant:x>6?'female':'male'});
+      studyDesk(reader,{study:true,top:.79},x>6?'book':x>3?'laptop':'phone');
     }
     label(room,'5F  学科文献阅览室',-4,2.6,10.9,Math.PI,4);
     room._addPottedPlant(-12,-9,1.2);

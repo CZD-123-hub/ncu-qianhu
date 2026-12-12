@@ -30,7 +30,7 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
     const delta=Math.atan2(Math.sin(turn),Math.cos(turn));
     const c=Math.cos(delta), s=Math.sin(delta);
     const pos=landing(dest,-offset,.96);
-    player.teleport(pos.x,pos.z,yaw+delta,undefined,pitch);
+    player.teleport(pos.x,pos.z,yaw+delta,undefined,pitch,true);
     player.avatarYaw=avatarYaw+delta;
     player.targetYaw=targetYaw+delta;
     player.velX=velX*c+velZ*s;
@@ -40,13 +40,15 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       dest.leaves[0].position.x=-1;
       dest.leaves[1].position.x=1;
     }else dest.door.open=1;
-    player.camDistSmooth=.79;
-    player.doorApproach=0;
-    if(canvas.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-      canvas.animate([{filter:'blur(2px) brightness(1.06)'},{filter:'none'}],{duration:190,easing:'ease-out'});
+    player.portalBehind=dest;
   }
   function update(dt){
-    player.doorApproach=0;
+    player.portalBehind=null;
+    if(player.portalNear){
+      player.camera.near=player.portalNear;
+      player.camera.updateProjectionMatrix();
+      player.portalNear=null;
+    }
     if(player.autoTour || player.photoMode || player.sittingBench || player.driving ||
        player.ridingShuttle || player.shuttleTransfer) return;
     const inside=interiors.activeId;
@@ -104,10 +106,8 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
         preload();
         if(!ready || Math.abs(player.pos.y-from.y)>.69) continue;
       }
-      if(depth>0 && depth<3.4 && Math.abs(offset)<1.3) {
-        const facing=Math.max(0,Math.cos(player.yaw-from.yaw));
-        player.doorApproach=facing*(1-MathUtils.smoothstep(depth,.85,3.4))*(1-MathUtils.smoothstep(Math.abs(offset),.62,1.3));
-      }
+      if(depth>0 && depth<4.2 && Math.abs(offset)<1.15 && (door||outside.door).open>.55)
+        player.portalBehind=from;
       if(!player.grounded || depth<-.12 || depth>.76 || Math.abs(offset)>.69 ||
          (door||outside.door).open<.58 || player.velX*s+player.velZ*c>-.16) continue;
       if(inside) cross(door,outside,offset,null);
