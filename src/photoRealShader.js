@@ -59,6 +59,7 @@ export function applyGroundMacroShader(mat, {
   asphalt = false,
   track = false,
   cutStone = false,
+  street = false,
   macroScale = 0.045,
   colorStrength = 0.18,
   roughMin = 0.40,
@@ -69,7 +70,7 @@ export function applyGroundMacroShader(mat, {
   coolTint = [0.85, 0.87, 0.91],
 } = {}) {
   const prevCompile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => `groundNV_${asphalt}_${track}_${cutStone}_${puddleScale}_${warmTint}_${coolTint}_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
+  mat.customProgramCacheKey = () => `groundNV_${asphalt}_${track}_${cutStone}_${street}_${puddleScale}_${warmTint}_${coolTint}_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
   if ('envMapIntensity' in mat) mat.envMapIntensity = Math.max(mat.envMapIntensity ?? 1.0, 1.85);
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
@@ -77,14 +78,15 @@ export function applyGroundMacroShader(mat, {
     shader.uniforms.uCloudTime = GROUND_ENV_UNIFORMS.uCloudTime;
     shader.uniforms.uCloudStrength = GROUND_ENV_UNIFORMS.uCloudStrength;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vPrWPos;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPrWPos;' + (street ? '\nvarying float vRoadAcross;' : ''))
       .replace(
         '#include <worldpos_vertex>',
         `#include <worldpos_vertex>
-        vPrWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+        vPrWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        ${street ? 'vRoadAcross = uv.x;' : ''}`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uWetness;\nuniform float uCloudTime;\nuniform float uCloudStrength;\nvarying vec3 vPrWPos;\n${WORLD_NOISE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nuniform float uWetness;\nuniform float uCloudTime;\nuniform float uCloudStrength;\nvarying vec3 vPrWPos;\n${street ? 'varying float vRoadAcross;' : ''}\n${WORLD_NOISE_GLSL}`)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -93,7 +95,12 @@ export function applyGroundMacroShader(mat, {
         float prN2 = _prNoise(vPrWPos.xz * ${(puddleScale * 2.1).toFixed(4)} + vec2(7.4, 23.1));
         float prN3 = _prNoise(vPrWPos.xz * ${(macroScale * 7.2).toFixed(4)} + vec2(5.1, 11.7));
         float prMacro = prN1 * 0.68 + prN2 * 0.32;
-        float prPuddleN = prN1 * 0.56 + prN2 * 0.44;
+        ${street ? `
+        float prShoulder = smoothstep(.35,.49,abs(vRoadAcross-.5));
+        float prLane = .5-abs(fract(vRoadAcross*2.0)-.5);
+        float prWheel = 1.0-smoothstep(.024,.13,abs(prLane-.24));
+        float prPuddleN = prN1*.39 + prN2*.40 + prShoulder*.24 + prN3*.07 - .1*prWheel;`
+          : 'float prPuddleN = prN1 * .56 + prN2 * .44;'}
         float prWet = clamp(uWetness, 0.0, 1.0);
         float prDamp = smoothstep(0.45, 0.62, prPuddleN) * ${puddleStrength.toFixed(3)} * prWet;
         float prPuddle = smoothstep(0.58, 0.72, prPuddleN) * ${puddleStrength.toFixed(3)} * smoothstep(0.32, 0.82, prWet);
@@ -104,7 +111,7 @@ export function applyGroundMacroShader(mat, {
         // Asphalt has aggregate and broad patches, no square granite joints.
         float prAggregate = _prNoise(vPrWPos.xz * 37.0) - 0.5;
         float prNear = 1.0 - smoothstep(4.0,26.0,distance(cameraPosition,vPrWPos));
-        float prSlabVar = 0.96 + 0.075 * smoothstep(0.35,0.63,prN2) + prAggregate*0.16*prNear;
+        float prSlabVar = 0.96 + 0.075 * smoothstep(0.35,0.63,prN2) + prAggregate*0.16*prNear ${street ? '- .052*prWheel + .028*prShoulder' : ''};
         float prJointAO = 1.0;` : `
         // Stagger cut stone. Fade subpixel joints before the distant grid shimmers.
         vec2 prSlabUv = vPrWPos.xz * vec2(0.93,1.48);

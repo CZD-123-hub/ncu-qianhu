@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const OUT_DIR = path.resolve(process.cwd(), process.env.QA_MOBILE === '1' ? '.ci-shots/phone' : '.ci-shots');
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
+const PORT = Number(process.env.QA_PORT || 4173);
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 // 1. Strict Cloudflare Pages 25 MB Single-File Guardrail (v28 #10!)
@@ -56,6 +57,10 @@ const SHOTS = [
   { file: 'canteen_side', cam: 'canteen_side' },
   { file: 'dorm_zone', cam: 'dorm_zone' },
   { file: 'dorm_side', cam: 'dorm_side' },
+  { file: 'medical_campus', cam: 'medical_campus' },
+  { file: 'humanities', cam: 'humanities' },
+  { file: 'zhihua', cam: 'zhihua' },
+  { file: 'cainiao', cam: 'cainiao' },
   { file: 'library_autumn', cam: 'library_front', season: 'autumn' },
   { file: 'library_rain', cam: 'library_front', weather: 'rain', season: 'summer' },
   { file: 'library_dawn', cam: 'library_front', weather: 'clear', time: 6.1 },
@@ -63,6 +68,9 @@ const SHOTS = [
   { file: 'library_night', cam: 'library_front', weather: 'clear', time: 21.0 },
   { file: 'interior_library', interior: 'library', time: 10.2 },
   { file: 'interior_canteen', interior: 'canteen', time: 10.2 },
+  { file: 'interior_classroom', interior: 'classroom', time: 10.2 },
+  { file: 'interior_gym', interior: 'gym', time: 10.2 },
+  { file: 'interior_dorm', interior: 'dorm', time: 10.2 },
 ];
 
 async function waitForServer(url, timeoutMs = 20000) {
@@ -77,13 +85,13 @@ async function waitForServer(url, timeoutMs = 20000) {
   throw new Error(`Preview server failed to respond at ${url}`);
 }
 
-const server = spawn('node', ['./node_modules/vite/bin/vite.js', 'preview', '--port', '4173', '--host', '127.0.0.1'], {
+const server = spawn('node', ['./node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--host', '127.0.0.1'], {
   stdio: 'ignore',
   shell: process.platform === 'win32',
 });
 
 try {
-  const baseUrl = 'http://127.0.0.1:4173';
+  const baseUrl = `http://127.0.0.1:${PORT}`;
   await waitForServer(baseUrl);
 
   const { chromium } = await import('playwright');
@@ -112,13 +120,23 @@ try {
     if (res.status() >= 400) failedReqs.push(`HTTP ${res.status()} ${res.url()}`);
   });
 
-  await page.goto(`${baseUrl}/?cam=gate_front&clean=1&quality=${mobile ? 'low&view=first' : 'medium'}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForFunction(() => Boolean(window.__captureJpeg) && !document.getElementById('loading-screen'), undefined, { timeout: 210000 });
+  const testQuality = process.env.QA_QUALITY || (mobile ? 'low' : 'medium');
+  await page.goto(`${baseUrl}/?cam=gate_front&clean=1&quality=${testQuality}${mobile ? '&view=first' : ''}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => document.querySelector('#loading-screen.is-error') ||
+    (Boolean(window.__captureJpeg) && !document.getElementById('loading-screen')), undefined, {timeout:210000});
+  const startupError = await page.locator('#loading-screen.is-error #loading-text').textContent({timeout:1000}).catch(()=>null);
+  if (startupError) throw new Error(startupError);
   await page.evaluate(() => window.__setPaused(true));
   await page.waitForTimeout(300);
 
-  const views = mobile ? SHOTS.filter(s=>['bench_study','shuttle_ride','gate_entry','gate_guard','gate_arc','gate_island','gate_detail','gate_wings','motto_front','red_path','library_axis','gate_front','century','library_front','wisdom_eye','runxi_bridge','library_dawn','library_sunset','library_night'].includes(s.file)) : SHOTS;
+  const requested = process.env.QA_VIEWS?.split(',');
+  const views = requested ? SHOTS.filter(shot=>requested.includes(shot.file))
+    : mobile && process.env.QA_ALL !== '1' ? SHOTS.filter(shot=>!shot.file.endsWith('_side')) : SHOTS;
+  if (!views.length || requested?.some(name=>!views.some(shot=>shot.file===name))) {
+    throw new Error('找不到指定截图机位');
+  }
   for (const shot of views) {
+    if (shot.interior) await page.evaluate(() => { window.__setSeason?.('summer'); window.__setWeather?.('clear'); });
     if (shot.season) await page.evaluate((s) => window.__setSeason?.(s), shot.season);
     if (shot.weather) await page.evaluate((w) => window.__setWeather?.(w), shot.weather);
     if (shot.time !== undefined) await page.evaluate((h) => window.__setTime?.(h), shot.time);

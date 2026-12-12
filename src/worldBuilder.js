@@ -55,6 +55,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
   const aveGeos = [];
   const laneGeos = [];
   const sidewalkGeos = [];
+  const drains = [];
   const cwCandidates = [];
   const zq = (landmarks || []).find((l) => l.id === 'zhengqi_plaza');
   const st = (landmarks || []).find((l) => l.id === 'stadium');
@@ -135,6 +136,13 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
 
       // 3D Raised concrete sidewalk + curb apron flanking every main campus boulevard (adds crisp road-to-grass edge!)
       if (isMain) {
+        // Use the same road tangent/elevation as the rendered curb. Avoid junction tapers.
+        if (!inSkip && prevValid && i > 3 && i < dense.length - 4 &&
+            Math.floor(accLen/58) !== Math.floor((accLen-len*.5)/58)) {
+          for (const side of [-1,1]) drains.push({
+            x:x+nx*(hw-.24)*side,z:z+nz*(hw-.24)*side,y:y+.018,yaw:Math.atan2(tx,tz),
+          });
+        }
         // Flush transitions at junctions, raised granite edge elsewhere.
         const taper = Math.min(1, accLen / 4, Math.hypot(x-dense.at(-1)[0], z-dense.at(-1)[1]) / 4);
         const swY = y + 0.12 * taper;
@@ -215,7 +223,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
       }),
-      { asphalt: true, macroScale: 0.036, colorStrength: 0.18, roughMin: 0.28, roughMax: 0.80, puddleStrength: 0.88, puddleScale: 0.055 },
+      { asphalt: true, street: true, macroScale: 0.036, colorStrength: 0.18, roughMin: 0.28, roughMax: 0.80, puddleStrength: 0.88, puddleScale: 0.055 },
     );
     const m = new THREE.Mesh(mergeGeometries(aveGeos, false), aveMat);
     m.receiveShadow = true;
@@ -236,7 +244,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       }),
-      { asphalt: true, macroScale: 0.057, colorStrength: 0.17, roughMin: 0.40, roughMax: 0.92, puddleStrength: 0.65 }),
+      { asphalt: true, street: true, macroScale: 0.057, colorStrength: 0.17, roughMin: 0.40, roughMax: 0.92, puddleStrength: 0.65 }),
     );
     m.receiveShadow = true;
     root.add(m);
@@ -244,7 +252,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
   if (sidewalkGeos.length) {
     const m = new THREE.Mesh(
       mergeGeometries(sidewalkGeos, false),
-      new THREE.MeshStandardMaterial({
+      applyGroundMacroShader(new THREE.MeshStandardMaterial({
         side: THREE.DoubleSide,
         map: textures.sidewalkPbr.map,
         normalMap: textures.sidewalkPbr.normalMap,
@@ -255,10 +263,43 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
         polygonOffset: true,
         polygonOffsetFactor: -3,
         polygonOffsetUnits: -3,
-      }),
+      }), {cutStone:true, colorStrength:.10, puddleStrength:.23, roughMin:.53, roughMax:.93}),
     );
     m.receiveShadow = true;
     root.add(m);
+  }
+
+  // Thin grates sit on the existing asphalt geometry and require no collision proxy.
+  const drainCells = new Map();
+  for (const item of drains) {
+    const key = Math.floor(item.x/100)+','+Math.floor(item.z/100);
+    if (!drainCells.has(key)) drainCells.set(key,[]);
+    drainCells.get(key).push(item);
+  }
+  const recessed = new THREE.MeshStandardMaterial({color:'#303739',roughness:.93});
+  const castIron = new THREE.MeshStandardMaterial({color:'#616967',roughness:.72,metalness:.42});
+  const trayGeo = new THREE.BoxGeometry(.32,.009,.57);
+  const slatGeo = mergeGeometries(Array.from({length:7},(_,i)=>
+    new THREE.BoxGeometry(.271,.008,.022).translate(0,.006,(i-3)*.072)));
+  const drainPlacement = new THREE.Object3D();
+  for (const items of drainCells.values()) {
+    const row = new THREE.Group();
+    row.name = 'street-drains';
+    row.userData.noBatch = true;
+    row.userData.cullCenter = [items[0].x,items[0].z];
+    row.userData.cullDist = 92;
+    const trays = new THREE.InstancedMesh(trayGeo,recessed,items.length);
+    const slats = new THREE.InstancedMesh(slatGeo,castIron,items.length);
+    items.forEach(({x,y,z,yaw},i)=>{
+      drainPlacement.position.set(x,y,z);
+      drainPlacement.rotation.y = yaw;
+      drainPlacement.updateMatrix();
+      trays.setMatrixAt(i,drainPlacement.matrix);
+      slats.setMatrixAt(i,drainPlacement.matrix);
+    });
+    trays.receiveShadow = slats.receiveShadow = true;
+    row.add(trays,slats);
+    root.add(row);
   }
 
   // Crisp painted white crosswalk zebra stripes, stop-bars & lane arrows sampled strictly on real paved main asphalt roads (ZERO grass overlap!)
@@ -545,7 +586,10 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
       apron.rotateY(rotY);
       apron.translate(cx, baseY + 0.25, cz);
       (plinthBuckets[ck] ||= []).push(apron.toNonIndexed());
-      contactShadows.push({ cx, cy: baseY + 0.42, cz, w: w + 7.5, d: d + 7.5, rotY });
+      if (!isLow) {
+        // The contact shadow sits above and stays inside the concrete apron.
+        contactShadows.push({cx,cy:baseY+.532,cz,w:w+2.74,d:d+2.74,rotY});
+      }
 
       // Crisp architectural overhanging cornice parapet + clean corner pilasters & entrance portico (leaves real photo PBR facade unobstructed!)
       const cornice = new THREE.BoxGeometry(w + 1.25, 0.86, d + 1.25);

@@ -322,7 +322,11 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         skyRefl = mix(skyRefl, vec3(0.09, 0.18, 0.15) * uBgIntensity, treeBand * 0.42);
 
 
-        vec3 waterBody = mix(uDeepColor, uShallowColor, depthNoise * 0.94) * (0.92 + h0 * 0.1) * max(0.28, uBgIntensity);
+        float shallowMargin = smoothstep(0.48, 0.99, shoreProximity);
+        float bed = sin(p.x*.69 + h0*1.5) * cos(p.y*.82 - h0*.7);
+        vec3 bankTint = mix(uShallowColor, vec3(.20,.245,.162), shallowMargin*.68);
+        vec3 waterBody = mix(uDeepColor, bankTint, depthNoise*.94)
+          * (.92 + h0*.10 + shallowMargin*bed*.12) * max(.28,uBgIntensity);
         // Subtle animated sunlit shallow-water caustic shimmer dancing beneath the surface (v22 #3!)
         float caust = pow(max(0.0, sin(p.x * 1.9 + uTime * 1.4) * cos(p.y * 2.1 - uTime * 1.2) + 0.35 * sin((p.x + p.y) * 3.2 + uTime * 2.1)), 3.0);
         waterBody += vec3(0.06, 0.14, 0.13) * caust * detailDamp * depthNoise * max(0.0, uSunDir.y) * uBgIntensity;
@@ -331,7 +335,8 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         float crest=smoothstep(0.86,1.0,sin(shoreProximity*32.0+uTime*1.9+h0*3.0));
         float edge=smoothstep(0.62,0.92,shoreProximity)*smoothstep(-0.2,0.45,h0);
         vec3 col = mix(waterBody, skyRefl, fresnel);
-        col=mix(col,uSkyHorizon,clamp(crest*edge*detailDamp*0.22*uBgIntensity,0.0,0.26));
+        float shoreFade = 1.0 - smoothstep(37.0, 160.0, dist);
+        col=mix(col,uSkyHorizon,clamp(crest*edge*detailDamp*.17*uBgIntensity*shoreFade,0.0,.23));
 
         vec3 H = normalize(normalize(uSunDir) + V);
         float specSharp = pow(max(dot(N, H), 0.0), 420.0);

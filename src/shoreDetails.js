@@ -1,0 +1,90 @@
+import * as THREE from 'three';
+import { breeze } from './survey.js';
+
+// Work from the existing water boundaries and DEM. The shoreline itself stays fixed.
+export function buildShoreDetails(water, terrain, quality) {
+  const root = new THREE.Group();
+  root.name = 'shore-details';
+  const low = quality.id === 'low';
+  const hubs = [[192,-120,125],[481,-570,150],[388,-1218,160],[-660,980,145]];
+  const stem = new THREE.BufferGeometry();
+  const positions = [];
+  for (let i=0;i<7;i++) {
+    const a=i*2.4, s=Math.sin(a), c=Math.cos(a), h=.49+(i%4)*.13;
+    const x=s*.095,z=c*.095;
+    positions.push(x+c*.019,0,z-s*.019,x-c*.019,0,z+s*.019,
+      x-c*.022+s*.056,h*.58,z+s*.022+c*.056,
+      x+c*.019,0,z-s*.019,x-c*.022+s*.056,h*.58,z+s*.022+c*.056,
+      x+c*.022+s*.056,h*.58,z-s*.022+c*.056,
+      x+c*.022+s*.056,h*.58,z-s*.022+c*.056,
+      x-c*.022+s*.056,h*.58,z+s*.022+c*.056,x+s*.28,h,z+c*.28);
+  }
+  stem.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  stem.computeVertexNormals();
+  const leafMat = new THREE.MeshStandardMaterial({
+    color:'#ffffff',roughness:.94,side:THREE.DoubleSide,
+  });
+  const rockMat = new THREE.MeshStandardMaterial({color:'#c7b9a1',roughness:.93});
+  const wave = {value: 0}, gust = {value: .73};
+  leafMat.onBeforeCompile = shader => {
+    shader.uniforms.uReedTime = wave;
+    shader.uniforms.uReedWind = gust;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>','#include <common>\nuniform float uReedTime;\nuniform float uReedWind;')
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+        float reedPhase = instanceMatrix[3].x*.22 + instanceMatrix[3].z*.31;
+        transformed.x += sin(uReedTime*1.65+reedPhase)*position.y*position.y*.18*uReedWind;
+        transformed.z += cos(uReedTime*1.1+reedPhase)*position.y*.044*uReedWind;`);
+  };
+  const clusters=new Map();
+  const colors=['#56663d','#657749','#788154','#898152'];
+  let state=49;
+  const random=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
+  for (const {outer} of water) {
+    if (outer?.length < 3 || !outer) continue;
+    for (let i=0;i<outer.length;i++) {
+      const [x,z]=outer[i], [x2,z2]=outer[(i+1)%outer.length];
+      const length=Math.hypot(x2-x,z2-z);
+      if(length < .1) continue;
+      const nx=(z-z2)/length,nz=(x2-x)/length;
+      for (let d=1;d<length;d+=low?4.1:2.8) {
+        const t=d/length, x0=THREE.MathUtils.lerp(x,x2,t), z0=THREE.MathUtils.lerp(z,z2,t);
+        if (!hubs.some(([a,b,r])=>(x0-a)**2+(z0-b)**2<r*r) || random()<.21) continue;
+        // Keep the existing Runxi bridge and the main gate causeway clear.
+        if ((x0>333&&x0<402&&Math.abs(z0+1218)<9)||(x0>164&&x0<218&&z0<-99&&z0>-221)) continue;
+        const sign=terrain.getHeight(x0+nx*1.7,z0+nz*1.7)>terrain.getHeight(x0-nx*1.7,z0-nz*1.7)?1:-1;
+        const setback=sign*(.67+random()*1.23);
+        const a=x0+nx*setback,b=z0+nz*setback,y=terrain.getHeight(a,b);
+        if(y<-.29||y>2.6||terrain.getWalkHeight(a,b)>y+.07)continue;
+        const key=Math.floor(a/52)+','+Math.floor(b/52);
+        if(!clusters.has(key))clusters.set(key,[]);
+        clusters.get(key).push({x:a,z:b,y,s:.56+random()*.72,rot:random()*6.28,color:colors[i%colors.length]});
+      }
+    }
+  }
+  const rockGeo = new THREE.DodecahedronGeometry(.34,0);
+  const dummy = new THREE.Object3D(), color = new THREE.Color();
+  for (const points of clusters.values()) {
+    const group = new THREE.Group();
+    group.userData.noBatch=true;
+    group.userData.cullCenter=[points[0].x,points[0].z];
+    group.userData.cullDist=low?98:150;
+    const leaves=new THREE.InstancedMesh(stem,leafMat,points.length);
+    const rockPoints=points.filter((_,i)=>i%3===0);
+    const rocks=new THREE.InstancedMesh(rockGeo,rockMat,rockPoints.length);
+    points.forEach(({x,y,z,s,rot,color:tint},i)=>{
+      dummy.position.set(x,Math.max(-.20,y),z);
+      dummy.rotation.set(0,rot,0);dummy.scale.set(s*1.35,s,s*1.35);dummy.updateMatrix();
+      leaves.setMatrixAt(i,dummy.matrix);leaves.setColorAt(i,color.set(tint));
+    });
+    rockPoints.forEach(({x,y,z,s,rot},i)=>{
+      dummy.position.set(x+.22,Math.max(-.18,y)-.04,z-.13);
+      dummy.rotation.set(.28,rot,.18);dummy.scale.set(s*1.35,s*.72,s);dummy.updateMatrix();
+      rocks.setMatrixAt(i,dummy.matrix);
+    });
+    rocks.receiveShadow=true;
+    group.add(leaves,rocks);
+    root.add(group);
+  }
+  return {root,update(time,weather){wave.value=time;gust.value=breeze(weather,time);}};
+}

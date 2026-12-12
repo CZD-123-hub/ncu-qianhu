@@ -1,3 +1,4 @@
+import { buildAxisGarden } from './axisGarden.js';
 import { makeParkedBicycleParts } from './campusTransport.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { vehiclePose } from './motion.js';
@@ -27,7 +28,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
   const bannerAnim = _buildCampusLifeStructures(root, terrain, textures, env, physics);
   _buildStreetMicroProps(root, terrain, textures, env, physics, quality);
   const wildlife = _buildSwansAndBirds(root);
-  _buildFlowerbeds(root, terrain, textures, propLib);
+  _buildFlowerbeds(root, terrain, textures, propLib, physics, quality);
 
   const scenicBenches=buildSeats(root,terrain,physics,textures,quality);
 
@@ -606,59 +607,61 @@ function _buildSwansAndBirds(root) {
   };
 }
 
-function _buildFlowerbeds(root, terrain, textures, propLib) {
-  const curbMat = new THREE.MeshStandardMaterial({
-    map: textures.graniteWall.map,
-    normalMap: textures.graniteWall.normalMap,
-    roughnessMap: textures.graniteWall.roughnessMap,
-    color: '#dedbd4',
-    roughness: 0.78,
+function _buildFlowerbeds(root, terrain, textures, propLib, physics, quality) {
+  const curb = new THREE.MeshStandardMaterial({
+    map: textures.graniteWall.map, normalMap: textures.graniteWall.normalMap,
+    roughnessMap: textures.graniteWall.roughnessMap, color: '#c8c3b9', roughness: .81,
   });
-  const shrubMat = new THREE.MeshStandardMaterial({
-    map: textures.grassPbr.map,
-    normalMap: textures.grassPbr.normalMap,
-    normalScale: new THREE.Vector2(1.4, 1.4),
-    color: '#2e5424',
-    roughness: 0.9,
-  });
-  const bloomCols = ['#9f2a42', '#b86820', '#a83c5e', '#c2513e'].map(
-    (c) => new THREE.MeshStandardMaterial({ map: textures.grassPbr.map, color: c, roughness: 0.9 }),
-  );
-
-  const spots = [
-    [172, -242, 0], [208, -242, 0], [172, -290, 0], [208, -290, 0],
-    [-86, -248, 0], [-86, -280, 0],
+  const earth = new THREE.MeshStandardMaterial({color:'#66553d',roughness:.98});
+  const low = quality?.id === 'low';
+  const gardenSpots = [
+    {name:'中心广场', spots:[[172,-242,0],[208,-242,0],[172,-290,0],[208,-290,0]], width: 9.6, tone: 0},
+    {name:'图书馆', spots:[[-86,-248,0],[-86,-280,0]], width: 9.6, tone: 2},
+    {name:'正气广场', spots:[[459,-479,0],[505,-479,0]], width: 5.4, tone: 1, added: true},
+    {name:'智慧之眼', spots:[[276,-954,.15],[326,-954,-.15]], width: 6.3, tone: 4, added: true},
+    {name:'综合体育馆', spots:[[980,-468,0],[1020,-468,0]], width: 5.9, tone: 1, added: true},
+    {name:'学生食堂', spots:[[-442,-239,Math.PI/2],[-454,-266,Math.PI/2]], width: 4.1, tone: 3, added: true},
+    {name:'修贤园', spots:[[-538,-148,0],[-510,-149,0]], width: 5.6, tone: 0, added: true},
+    {name:'人文楼', spots:[[-363,-249,0],[-360,-278,0]], width: 4.5, tone: 2, added: true},
+    {name:'智华科技楼', spots:[[154,-1087,0]], width: 5.0, tone: 4, added: true},
+    {name:'西区驿站', spots:[[-470,-191,0]], width: 3.6, tone: 3, added: true},
+    {name:'医学部', spots:[[-605,976,0],[-557,976,0]], width: 4.8, tone: 2, added: true},
   ];
-
-  spots.forEach(([x, z, rot], idx) => {
-    const g = new THREE.Group();
-    g.position.set(x, terrain.getWalkHeight(x, z), z);
-    g.rotation.y = rot;
-
-    // Beveled real granite planter curb box + lush textured evergreen mound
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.44, 2.6), curbMat);
-    curb.position.y = 0.22; curb.castShadow = true; curb.receiveShadow = true;
-    const hedge = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.56, 2.05), shrubMat);
-    hedge.position.y = 0.58; hedge.castShadow = true; hedge.receiveShadow = true;
-    g.add(curb, hedge);
-
-    // Place real photo-scanned CC0 3D shrubs along granite planters when loaded!
-    if (propLib?.has('shrub')) {
-      for (const sx of [-3.1, 0, 3.1]) {
-        const sh = propLib.cloneProp('shrub', { x: sx, y: 0.4, z: 0, rotY: idx + sx, scale: 0.85 });
-        if (sh) g.add(sh);
+  for (const {name, spots, width, tone, added} of gardenSpots) {
+    const beds = [];
+    const row = new THREE.Group();
+    row.name = 'planting-' + name;
+    row.userData.batchBoundary = true;
+    row.userData.cullDist = low ? 100 : 140;
+    row.userData.cullCenter = [spots[0][0],spots[0][1]];
+    for (const [index,[x,z,yaw]] of spots.entries()) {
+      const y = terrain.getWalkHeight(x,z);
+      if (added && y < .4) continue;
+      const depth = added ? 1.58 : 2.6;
+      if (added) {
+        const c=Math.cos(yaw),s=Math.sin(yaw);
+        const samples=[[0,0],[-width/2,-depth/2],[-width/2,depth/2],[width/2,-depth/2],[width/2,depth/2]];
+        if (samples.some(([dx,dz])=>Number.isFinite(terrain.street.height(x+dx*c+dz*s,z-dx*s+dz*c,-Infinity)))) continue;
       }
-    } else {
-      const bMat = bloomCols[idx % bloomCols.length];
-      for (let i = -14; i <= 14; i++) {
-        const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14 + (Math.abs(i) % 3) * 0.04, 1), bMat);
-        tuft.scale.set(1.2, 0.65, 1.1);
-        tuft.position.set(i * 0.3, 0.86 + (Math.abs(i) % 2) * 0.05, Math.sin(i * 1.9) * 0.62);
-        g.add(tuft);
-      }
+      const frame = new THREE.Group();
+      frame.position.set(x,y,z);
+      frame.rotation.y = yaw;
+      const sill = new THREE.Mesh(new RoundedBoxGeometry(width,.34,depth,1,.05),curb);
+      sill.position.y = .17;
+      sill.receiveShadow = true;
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(width-.19,.044,depth-.20),earth);
+      soil.position.y = .34;
+      soil.receiveShadow = true;
+      frame.add(sill,soil);
+      const sh = propLib?.cloneProp('shrub', {x:-width*.29,y:.35,z:0,rotY:index+tone,scale:added?.45:.62});
+      if (sh) frame.add(sh);
+      row.add(frame);
+      if (added) physics.addBox(x,y+.19,z,width*.5,.20,depth*.5,yaw,'exterior');
+      beds.push({x,z,w:width,d:depth,y:y+.365,angle:yaw,tone,tree:false});
     }
-    root.add(g);
-  });
+    buildAxisGarden(row,{x:0,z:0},beds,[],terrain,low,false);
+    root.add(row);
+  }
 }
 
 /**

@@ -2074,7 +2074,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     const floorMat = applyGroundMacroShader(
       makeStoneMat(plazaPbr, 28, 28, '#efede8', 0.76, 0.56),
-      { macroScale: 0.042, colorStrength: 0.16, roughMin: 0.38, roughMax: 0.82, puddleStrength: 0.78, puddleScale: 0.050 },
+      { cutStone: true, macroScale: 0.042, colorStrength: 0.16, roughMin: 0.38, roughMax: 0.82, puddleStrength: 0.78, puddleScale: 0.050 },
     );
     const floor = new THREE.Mesh(new THREE.CylinderGeometry(65.5, 65.5, 1.6, 60), floorMat);
     floor.position.y = -0.58; floor.receiveShadow = true;
@@ -2524,7 +2524,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     // v31 Nano Banana weathered timber boardwalk planks with crisp plank seam normals!
     const deckPbr = textures.woodDeck;
-    const deckMat = makeStoneMat(deckPbr, 7, 3.5, '#e8d9c4', 0.82, 0.95);
+    const deckMat = applyGroundMacroShader(makeStoneMat(deckPbr, 7, 3.5, '#e8d9c4', .82, .95),
+      {track:true,macroScale:.09,colorStrength:.12,puddleStrength:.36,roughMin:.56,roughMax:.89});
     const railTimber = makeStoneMat(deckPbr, 2, 1, '#a88a6e', 0.78, 0.75);
     const pilingMat = new THREE.MeshStandardMaterial({
       map: textures.barkPbr.map, normalMap: textures.barkPbr.normalMap, color: '#5c4838', roughness: 0.92,
@@ -3034,7 +3035,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     const track = new THREE.Mesh(
       new THREE.CylinderGeometry(64, 65, 0.85, 56),
-      new THREE.MeshStandardMaterial({ map: textures.trackOval, roughness: 0.72 }),
+      applyGroundMacroShader(new THREE.MeshStandardMaterial({map:textures.trackOval,roughness:.87}),
+        {track:true,colorStrength:.09,puddleStrength:.15,roughMin:.74,roughMax:.96}),
     );
     track.scale.set(0.88, 1, 1.42); track.position.y = -0.15; track.receiveShadow = true;
     stFallback.add(track);
@@ -3042,7 +3044,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     const pitch = new THREE.Mesh(
       new THREE.PlaneGeometry(68, 108),
-      new THREE.MeshStandardMaterial({ map: textures.soccer, normalMap: textures.grassPbr.normalMap, roughness: 0.88 }),
+      applyGroundMacroShader(new THREE.MeshStandardMaterial({map:textures.soccer,normalMap:textures.grassPbr.normalMap,roughness:.92}),
+        {track:true,macroScale:.23,colorStrength:.14,puddleStrength:0,roughMin:.83,roughMax:.96}),
     );
     pitch.rotation.x = -Math.PI / 2;
     pitch.position.y = 0.32; pitch.receiveShadow = true;
@@ -3058,6 +3061,21 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 7.5, 8), goalMat);
       bar.rotation.z = Math.PI / 2; bar.position.set(0, 2.8, gz);
       stFallback.add(postL, postR, bar);
+      const direction = Math.sign(gz);
+      const strands = [];
+      const floorY = .36, top = 2.69, back = gz + direction * 1.64;
+      for (let gx=-3.6; gx<=3.61; gx+=.26) {
+        strands.push(gx,floorY,back, gx,top,gz+direction*.41);
+        strands.push(gx,top,gz, gx,top,gz+direction*.41);
+      }
+      for (let i=0;i<=9;i++) {
+        const t=i/9, y=THREE.MathUtils.lerp(floorY,top,t);
+        const rear=THREE.MathUtils.lerp(back,gz+direction*.41,t);
+        strands.push(-3.6,y,rear,3.6,y,rear);
+        for (const x of [-3.6,3.6]) strands.push(x,y,gz,x,y,rear);
+      }
+      const net = new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(strands,3));
+      stFallback.add(new THREE.LineSegments(net,new THREE.LineBasicMaterial({color:'#d1c9be',transparent:true,opacity:.68})));
     }
 
     const seatBlue = new THREE.Color('#527e98');
@@ -3197,7 +3215,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // Full paved wet-granite entrance plaza (zero bare grass under spawn or entrance!)
     const gymPlazaMat = applyGroundMacroShader(
       makeStoneMat(plazaPbr, 26, 28, '#f0eeea', 0.74, 0.55),
-      { macroScale: 0.045, colorStrength: 0.15, roughMin: 0.40, roughMax: 0.84, puddleStrength: 0.72, puddleScale: 0.052 },
+      { cutStone: true, macroScale: 0.045, colorStrength: 0.15, roughMin: 0.40, roughMax: 0.84, puddleStrength: 0.72, puddleScale: 0.052 },
     );
     const gymPlaza = new THREE.Mesh(new THREE.BoxGeometry(112, 0.72, 152), gymPlazaMat);
     gymPlaza.position.set(0, -0.02, 34); gymPlaza.receiveShadow = true;
@@ -3398,7 +3416,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // Full paved wet-granite dining terrace plaza (zero bare grass under doorway or spawn!)
     const canPlazaMat = applyGroundMacroShader(
       makeStoneMat(plazaPbr, 20, 22, '#f2ebe3', 0.74, 0.55),
-      { macroScale: 0.048, colorStrength: 0.14, roughMin: 0.42, roughMax: 0.84, puddleStrength: 0.65, puddleScale: 0.055 },
+      { cutStone: true, macroScale: 0.048, colorStrength: 0.14, roughMin: 0.42, roughMax: 0.84, puddleStrength: 0.65, puddleScale: 0.055 },
     );
     const canPlaza = new THREE.Mesh(new THREE.BoxGeometry(74, 0.56, 86), canPlazaMat);
     canPlaza.position.set(0, -0.06, 16); canPlaza.receiveShadow = true;
@@ -3518,7 +3536,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // Full paved residential granite/concrete courtyard directly in front of the 58m South balcony facade (ZERO bare grass under spawn!)
     const dormCourtMat = applyGroundMacroShader(
       makeStoneMat(plazaPbr, 24, 22, '#f2eee8', 0.76, 0.55),
-      { macroScale: 0.05, colorStrength: 0.14, roughMin: 0.44, roughMax: 0.84, puddleStrength: 0.58, puddleScale: 0.055 },
+      { cutStone: true, macroScale: 0.05, colorStrength: 0.14, roughMin: 0.44, roughMax: 0.84, puddleStrength: 0.58, puddleScale: 0.055 },
     );
     const dormCourt = new THREE.Mesh(new THREE.BoxGeometry(88, 0.56, 76), dormCourtMat);
     dormCourt.position.set(0, -0.06, 20); dormCourt.receiveShadow = true;
@@ -3691,6 +3709,57 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       landmark: lm,
       defaultTarget: { targetWidth: 58 },
     });
+    root.add(g);
+  }
+
+  if (byId.medical_campus) {
+    const lm = byId.medical_campus;
+    const base = terrain.getHeight(lm.x,lm.z);
+    const g = new THREE.Group();
+    g.name = 'medical-courtyard';
+    g.position.set(lm.x,base,lm.z);
+    g.userData.batchBoundary = true;
+    g.userData.cullCenter = [lm.x,lm.z];
+    g.userData.cullDist = isLow ? 190 : 280;
+    const paving = applyGroundMacroShader(makeStoneMat(plazaPbr,9,9,'#e7dccb',.84,.68),
+      {cutStone:true,colorStrength:.16,puddleStrength:.38,roughMin:.49,roughMax:.94});
+    const edging = makeStoneMat(textures.graniteWall,3,3,'#99968a',.86,.78);
+    // 落在 world.json 现有南院广场的范围内。入口顺地形连续抬升。
+    const plazaY = base+.13;
+    addBuildingBox(g,paving,0,.035,0,28,.19,29).receiveShadow = true;
+    terrain.addFlatDeck(lm.x,lm.z,14,14.5,plazaY);
+    const positions = [], uv = [], indices = [];
+    const samples = 16, start = -34.5, end = -14;
+    for (let i=0;i<=samples;i++) {
+      const dz = THREE.MathUtils.lerp(start,end,i/samples);
+      for (const dx of [-2.6,2.6]) {
+        const wx=lm.x+dx,wz=lm.z+dz;
+        const h=terrain.getHeight(wx,wz)+.086;
+        const y=THREE.MathUtils.lerp(h,plazaY+.003,THREE.MathUtils.smoothstep(dz,-21,end));
+        positions.push(wx,y,wz);
+        uv.push((dx+2.6)/2.3,(dz-start)/2.3);
+      }
+      if (i) {
+        const index=i*2;
+        indices.push(index-2,index,index-1,index-1,index,index+1);
+      }
+    }
+    terrain.street.add(positions,indices);
+    const approach = new THREE.BufferGeometry();
+    approach.setAttribute('position',new THREE.Float32BufferAttribute(positions.map((n,i)=>n-g.position.getComponent(i%3)),3));
+    approach.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    approach.setIndex(indices);
+    approach.computeVertexNormals();
+    const walk = new THREE.Mesh(approach,paving);
+    walk.receiveShadow = true;
+    g.add(walk);
+    for (const side of [-1,1]) {
+      addBuildingBox(g,edging,side*13.8,.149,0,.31,.065,28.9).receiveShadow = true;
+      // 低矮坐墙限定在侧缘，中央通道与入口不占用。
+      addBuildingBox(g,paleGranite,side*10.8,.349,5,3.6,.43,1.12,true);
+      addBuildingBox(g,warmGranite,side*10.8,.614,5,3.8,.12,1.22).receiveShadow = true;
+      physics.addBox(lm.x+side*10.8,base+.385,lm.z+5,1.9,.287,.61,0,'exterior');
+    }
     root.add(g);
   }
 

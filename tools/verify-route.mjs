@@ -1,14 +1,17 @@
 import {chromium} from 'playwright';
 import {palmBeds} from '../src/entranceProfile.js';
 import {preview} from 'vite';
-const server=await preview({preview:{host:'127.0.0.1',port:4287,strictPort:true}});
+const port = Number(process.env.QA_PORT || 4287);
+const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN || undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 try {
 const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
-await page.goto('http://127.0.0.1:4287/?cam=causeway&view=first&quality=low');
-await page.waitForFunction(()=>!!window.__gta,undefined,{timeout:180000});
+await page.goto(`http://127.0.0.1:${port}/?cam=causeway&view=first&quality=low`);
+await page.waitForFunction(()=>window.__gta || document.querySelector('#loading-screen.is-error'),undefined,{timeout:180000});
+const startupError = await page.evaluate(()=>document.querySelector('#loading-screen.is-error #loading-text')?.textContent);
+if (startupError) throw new Error(startupError);
 const result=await page.evaluate(async bedAngle=>{
   window.__setPaused(true);
   const {physics,player,ui}=window.__gta;
@@ -50,6 +53,17 @@ const result=await page.evaluate(async bedAngle=>{
     }
     walks.push({x,z,miss,jumps,covered});
   }
+  // 南院新铺步道接到庭院，坡度和可行走面由路面三角形一致提供。
+  const southX = -581, southZ = 970;
+  physics.teleport(southX,null,southZ);
+  let south, southStep=0, priorY=physics.terrain.getWalkHeight(southX,southZ);
+  for(let step=0;step<224;step++) {
+    south=physics.movePlayer(0,-.04,.125);
+    southStep=Math.max(southStep,Math.abs(south.y-priorY));
+    priorY=south.y;
+  }
+  if (Math.abs(south.x-southX)>.1 || Math.abs(south.z-(southZ+28))>.12 || southStep>.24)
+    throw Error('医学部步道通行异常 '+JSON.stringify({south,southStep}));
   // 校门局部坐标，验证真实场景中门洞、红廊和障碍物。
   const gateChecks=[];
   const c=1, s=0;

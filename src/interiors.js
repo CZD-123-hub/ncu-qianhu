@@ -1,5 +1,6 @@
 import { activityPose } from './motion.js';
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { clonePbrSet, makeSignTexture } from './textures.js';
 import { getSoftContactAoTexture } from './photoRealShader.js';
 
@@ -479,6 +480,23 @@ export class InteriorManager {
 
   _addRoomShell(W, H, D, floorMat, wallMat, ceilMat) {
     const t = 0.4;
+    const timber = this.activeId === 'gym';
+    floorMat.customProgramCacheKey = () => timber ? 'arena-boards' : 'interior-paving';
+    floorMat.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vFinishPos;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\nvFinishPos = position.xy;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vFinishPos;')
+        .replace('#include <map_fragment>',`#include <map_fragment>
+          vec2 finishGrid = vFinishPos * vec2(${timber ? '6.8,0.63' : '1.36,1.36'});
+          ${timber ? 'finishGrid.y += .52 * mod(floor(finishGrid.x),3.0);' : ''}
+          vec2 seamDist = .5 - abs(fract(finishGrid)-.5);
+          float footprint = max(fwidth(finishGrid.x),fwidth(finishGrid.y));
+          float seam = (1.0-smoothstep(0.007,.021+footprint*.37,min(seamDist.x,seamDist.y)))
+            * (1.0-smoothstep(.07,.32,footprint));
+          float board = fract(sin(dot(floor(finishGrid),vec2(17.31,53.79)))*4375.51);
+          diffuseColor.rgb *= (1.0 - seam*.17) * mix(.95,1.05,board);
+        `);
+    };
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
     fl.rotation.x = -Math.PI / 2;
     fl.receiveShadow = true;
@@ -503,14 +521,17 @@ export class InteriorManager {
     this._addPerimeterFloorAO(W, D);
 
     // Recessed architectural LED ceiling troffers (calibrated below bloom whiteout!)
-    const ledMat = new THREE.MeshStandardMaterial({ color: '#fffdf7', emissive: new THREE.Color('#fff5e0'), emissiveIntensity: 0.72 });
+    const warm = this.activeId === 'library' || this.activeId === 'dorm';
+    const ledMat = new THREE.MeshStandardMaterial({color: '#fffdf7', emissive:warm?'#ffebcf':'#edf4ff',emissiveIntensity:.61});
+    const frameMat = new THREE.MeshStandardMaterial({color:'#adaeaa',roughness:.65,metalness:.17});
     const cols = Math.max(2, Math.floor(W / 7));
     const rows = Math.max(2, Math.floor(D / 6));
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const lx = -W * 0.36 + (c / Math.max(1, cols - 1)) * W * 0.72;
         const lz = -D * 0.34 + (r / Math.max(1, rows - 1)) * D * 0.68;
-        this._box(1.5, 0.06, 0.65, lx, H - 0.03, lz, ledMat, false);
+        this._box(1.57,.07,.72,lx,H-.035,lz,frameMat,false);
+        this._box(1.43,.022,.58,lx,H-.076,lz,ledMat,false);
       }
     }
 
@@ -547,7 +568,13 @@ export class InteriorManager {
       new THREE.MeshBasicMaterial({ map: makeSignTexture('EXIT 出口', { bg: '#15803d', fg: '#ffffff', border: '#86efac', w: 256, h: 72, fontSize: 32, shadow: false }) }),
     );
     sign.position.set(0, 2.98, 0.13);
-    g.add(jambL, jambR, header, midBar, kick, glass, hL, hR, sign);
+    const mat = new THREE.Mesh(new RoundedBoxGeometry(1.66,.009,1.21,1,.004),
+      new THREE.MeshStandardMaterial({color:'#3a4342',roughness:.98}));
+    mat.position.set(0,.008,.72);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(1.73,.012,.15),
+      new THREE.MeshStandardMaterial({color:'#8d9798',roughness:.68,metalness:.37}));
+    sill.position.set(0,.008,.13);
+    g.add(jambL, jambR, header, midBar, kick, glass, hL, hR, sign, mat, sill);
     this.root.add(g);
   }
 

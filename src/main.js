@@ -1,3 +1,4 @@
+import { buildShoreDetails } from './shoreDetails.js';
 import { walks, alignAxisRoads } from './campusAxis.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -275,6 +276,8 @@ async function boot() {
   setWaterReflectorsEnabled(quality.id !== 'low');
   exteriorRoot.add(landmarkGroup.root);
   await modelManager.applyAllEnabled();
+  const shoreDetails = buildShoreDetails(world.water,terrain,quality);
+  exteriorRoot.add(shoreDetails.root);
 
   const campusLife = buildCampusLife({ world, terrain, textures, env, propLib, physics, quality, characters });
   exteriorRoot.add(campusLife.root);
@@ -610,6 +613,7 @@ async function boot() {
     if (!inInterior) {
       culler.update(1, player.pos, true);
       water.update(0.016, env);
+      shoreDetails.update(water.uniforms.uTime.value,env.weather);
       updateWaterReflectors(0.016, env);
       characters.update(0.016, player.pos, false, env.timeHours, env.weather);
     } else {
@@ -656,6 +660,7 @@ async function boot() {
       culler.update(dt, player.pos);
       modelManager.updateDetail(player.pos, quality, renderer);
       water.update(dt, env);
+      shoreDetails.update(elapsed,env.weather);
       updateWaterReflectors(dt, env);
       grassField.update(elapsed);
       landmarkGroup.update(elapsed, player.pos);

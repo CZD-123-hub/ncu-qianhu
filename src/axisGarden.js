@@ -4,7 +4,7 @@ import { getSoftContactAoTexture } from './photoRealShader.js';
 import { onWalk, walks } from './campusAxis.js';
 
 // Coordinates are relative to the plaza group. Planting is confined to soil inside raised beds and existing lawns.
-export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low) {
+export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low, verges = true) {
   let state = 43837;
   const random = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
@@ -85,9 +85,9 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
     return zones.get(key);
   };
 
-  for (const {x,z,w,d,y,angle,tree} of plantingBeds) {
+  for (const {x,z,w,d,y,angle,tree,tone = 0} of plantingBeds) {
     const c = Math.cos(angle), sine = Math.sin(angle);
-    const flowerCount = low ? 78 : 124;
+    const flowerCount = Math.round((low ? 78 : 124) * Math.min(1,w*d/40));
     const area = zone(x,z);
     for (let i = 0; i < flowerCount; i++) {
       const cluster = i % 5;
@@ -97,7 +97,7 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
       if (Math.hypot(localX,localZ) < (tree ? .95 : .62)) continue;
       const point = {x: x + localX*c + localZ*sine, z: z - localX*sine + localZ*c, y,
         s: .78 + random() * .75, rot: random() * Math.PI * 2};
-      area.flowers.push({...point, color: palette[(cluster + Math.floor(x / 18) + 50) % palette.length]});
+      area.flowers.push({...point, color: palette[(cluster + Math.floor(x / 18) + tone + 500) % palette.length]});
       area.stems.push({...point, color: greens[i % greens.length]});
       const s = 1.6 + random() * 1.25;
       area.rosettes.push({...point,width:s,length:s,s:s*.52,rot:point.rot + .51,color:greens[(i+1) % greens.length]});
@@ -131,7 +131,7 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
         rot:random()*Math.PI*2,color:greens[i % greens.length]});
     }
   }
-  for (const walk of walks.filter(w => w.kind === 'red')) {
+  for (const walk of verges ? walks.filter(w => w.kind === 'red') : []) {
     const sine = Math.sin(walk.angle), cosine = Math.cos(walk.angle);
     for (let metre = 1; metre < walk.length - 1; metre += low ? .66 : .38) {
       const offset = walk.width * .5 + .15 + random() * 1.42;
@@ -144,7 +144,7 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
   }
   for (const {cx,cz,flowers,stems,lichen,leaves,tufts,rosettes} of zones.values()) {
     const patch = new THREE.Group();
-    patch.name = 'axis-garden-detail';
+    patch.name = verges ? 'axis-garden-detail' : 'campus-garden-detail';
     patch.userData.noBatch = true;
     patch.userData.cullCenter = [cx,cz];
     patch.userData.cullDist = low ? 69 : 96;

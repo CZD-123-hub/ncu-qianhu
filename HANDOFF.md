@@ -1,4 +1,15 @@
-# 最新交接 · v49 中轴景观与乘坐动作
+# 最新交接 · v50 全校园场景精修
+
+- **时间与环境**：2026-12-12 18:28 北京时间，ChatGPT Work。
+- **版本、分支与基线**：v50，`codex/v50-campus-scene-refinement`，基于 `codex/v49-campus-walk-and-rides@79cbe3c`。
+- **目标与完成**：从 v49 中轴样段扩到全校园。主路加轮迹、路肩湿润、格栅和人行道石缝。教学及生活区复用花坛细节。湖岸补芦苇、岸石和浅水层次。白帆体育场补跑道纹理和球网，南院广场增设接地步道。五个室内补地板接缝、入口垫和灯罩。
+- **改动与决定**：src/photoRealShader.js、src/worldBuilder.js 扩展共用铺面。src/axisGarden.js、src/campusLife.js 分区种植并检测新增花坛避开车道。src/shoreDetails.js、src/water.js 沿已有水系采样。src/landmarks.js、src/interiors.js、src/config.js 与 src/main.js 接入场景和机位。工具扩充南院、连廊、西区与室内截图库，并检查南院步道通行。
+- **待办与风险**：花坛、格栅和植物为场景细化，具体位置与品种待现场核对。未实测手机帧率和电量，没有调整正式站入口或现有地图地理基线。
+- **构建与测试**：npm run build 通过，入口 `index-M9r0bat2.js`。桌面和模拟手机各通过 43 个代表机位，包括五个室内。南院步道在全量检查后加入，随后复查南院手机截图，并通过含南院步道的通行与乘坐回归。
+- **GitHub 与部署**：开发分支待核验远端引用。`main@a3cb18a` 仍为正式基线，本轮仅同步开发分支。
+- **接手事项**：使用固定机位复查旱湿变化、边缘摆件和行走。后续安排真机和同机位实景对照，避免把场景美术调整当作现场测绘。
+
+# 历史交接 · v49 中轴景观与乘坐动作
 
 - **时间与环境**：2026-12-12 18:14 北京时间，ChatGPT Work。
 - **版本、分支与基线**：v49，`codex/v49-campus-walk-and-rides`，基于 `codex/v48-bicycle-detail@5b44c48`。
