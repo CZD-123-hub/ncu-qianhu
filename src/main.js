@@ -1,3 +1,4 @@
+import {commute} from './routines.js';
 import {doorViews} from './doorViews.js';
 import {windowViews} from './windowViews.js';
 import {roomActivities} from './roomActivities.js';
@@ -663,9 +664,10 @@ async function boot() {
     },canvas});
   doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler});
   ui.entrances=passages.portals;
+  const journeys=commute(characters,physics,passages.portals,quality.id==='low');
   ui.currentEntrance=()=>passages.portals.find(d=>d.id===({lab:'classroom',laundry:'dorm',stairs:'library',library5:'library',sampleDorm:'dorm'}[interiors.activeId]||interiors.activeId));
   const activities=roomActivities(interiors,player,audio);
-  window.__gta = { activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
+  window.__gta = { journeys, activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
   window.__boardShuttle = () => {
     const s = campusLife.shuttles?.[0];
     return s ? player.boardShuttle(s) : false;
@@ -710,6 +712,7 @@ async function boot() {
       landmarkGroup.update(elapsed, player.pos);
       worldBuilt.update(elapsed, env);
       characters.update(dt, player.pos, inInterior, env.timeHours, env.weather);
+      journeys.update(Math.min(dt,.05),env.timeHours,player.pos,env.weather==='rain');
     } else {
       interiors.hour=env.timeHours;
       interiors.update(dt, elapsed);

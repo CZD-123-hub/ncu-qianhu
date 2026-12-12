@@ -1,3 +1,4 @@
+import {mealLine} from './routines.js';
 import {studyDesk} from './study.js';
 import { addLift, buildAnnex, annexes } from './publicRooms.js';
 import { roomMap } from './roomMap.js';
@@ -640,6 +641,7 @@ export class InteriorManager {
     else if(annexes[id])buildAnnex(this,id);
     if(!room){
       this.map=roomMap(this.floorSize,this.physics.interiorBoxes,this.exitDoor);
+      if(id==='canteen')mealLine(this);
       if(!annexes[id])this.addVisitors(id);
       this.rooms.set(id,{panes:this.panes,link:this.link,map:this.map,nodes:[...this.root.children],people:this.interiorNpcs,
         animators:this.interiorAnimators,seats:this.seats,door:this.exitDoor,

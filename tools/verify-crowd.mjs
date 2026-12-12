@@ -11,6 +11,11 @@ try {
  console.log(await page.evaluate(()=>{
    __setPaused(true);
    const {characters:c}=__gta;
+   const {journeys}=__gta;
+   const player={x:191,z:-74};
+   for(let i=0;i<4200;i++)journeys.update(.05,11.9,player,false);
+   const first=journeys.actors[0];
+   if(first.origin!=='canteen')throw Error('宿舍到食堂行程未完成 '+first.failed);
    const targets=[[190,-74],[-74,-264],[306,-963],[365,-1218],[-440,-245],[1038,-770],[-581,1002]];
    const seen=new Set(),errors=new Set(),results=[];
    for(const [x,z] of targets){
@@ -38,14 +43,19 @@ try {
      if(!person)throw Error('缺少访客 '+id);
      p.pos.set(100,0,100);
      let seated=false,freed=false,walked=0;
+     const queued=r.interiorNpcs.filter(n=>n.inst.queued);
+     if(id==='canteen'&&queued.length!==3)throw Error('食堂队列异常');
+     const moved=new Set();
      const last=person.root.position.clone();
      for(let t=0;t<2200;t++){
        r.update(.05,t*.05);
+       for(const n of queued)if(n.inst.root.position.z>4)moved.add(n);
        if(r.seats.some(s=>s.reserved))seated=true;
        else if(seated)freed=true;
        walked+=last.distanceTo(person.root.position);
        last.copy(person.root.position);
      }
+     if(queued.length!==moved.size)throw Error('取餐队列停滞');
      result.push({id,seated,freed,walked:Math.round(walked)});
    }
    return result;
