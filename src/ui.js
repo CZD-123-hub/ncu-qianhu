@@ -1,3 +1,4 @@
+import { bindAtlas, shortTitle } from './atlas.js';
 import { walks, mapArrival } from './campusAxis.js';
 import { CAM_PRESETS, QUALITY_PRESETS, INTERIORS_META } from './config.js';
 
@@ -52,7 +53,7 @@ export class UIManager {
 
     this._bindButtons();
     this._populateLandmarkList();
-    this._bindBigMapTeleport();
+    this._drawBigMap=bindAtlas(this);
 
     // Show subtle desktop hint on non-touch screens
     if (window.matchMedia('(pointer: fine)').matches) {
@@ -72,11 +73,13 @@ export class UIManager {
 
   _bakeCampusMap(W, H, withLabels = true) {
     const c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    c.width = withLabels?2560:W; c.height = withLabels?2320:H;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = '#0e1929';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#f1f1e8';
+    ctx.fillRect(0,0,c.width,c.height);
+    if(withLabels)ctx.setTransform(2,0,0,2,680,480);
+    ctx.lineJoin='round';
 
     // Campus boundary fill
     if (this.world.boundary?.length) {
@@ -86,15 +89,15 @@ export class UIManager {
         if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
       });
       ctx.closePath();
-      ctx.fillStyle = '#1b3428';
+      ctx.fillStyle = '#bbd8b5';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+      ctx.strokeStyle = '#8db696';
       ctx.lineWidth = 2;
       ctx.stroke();
     }
 
     // Water bodies
-    ctx.fillStyle = '#0ea5e9';
+    ctx.fillStyle = '#91cdda';
     for (const w of this.world.water || []) {
       if (!w.outer?.length) continue;
       ctx.beginPath();
@@ -118,8 +121,8 @@ export class UIManager {
     for (const r of this.world.roads || []) {
       if (!r.pts?.length || r.kind === 'waterway') continue;
       const isMain = ['primary', 'secondary', 'tertiary', 'residential'].includes(r.kind);
-      ctx.strokeStyle = isMain ? 'rgba(226, 232, 240, 0.72)' : 'rgba(148, 163, 184, 0.36)';
-      ctx.lineWidth = isMain ? 2.4 : 1.1;
+      ctx.strokeStyle = isMain ? '#fffef8' : '#f4f5e7';
+      ctx.lineWidth = isMain ? 3.2 : 1.5;
       ctx.beginPath();
       r.pts.forEach(([x, z], i) => {
         const [mx, my] = this._worldToMap(x, z, W, H);
@@ -129,7 +132,7 @@ export class UIManager {
     }
 
     // Buildings
-    ctx.fillStyle = 'rgba(226, 180, 148, 0.78)';
+    ctx.fillStyle = '#eee2c8';
     for (const b of this.world.buildings || []) {
       if (b.cx != null && b.w && b.d) {
         const [mx, my] = this._worldToMap(b.cx, b.cz, W, H);
@@ -138,6 +141,8 @@ export class UIManager {
         ctx.save();
         ctx.translate(mx, my);
         ctx.rotate(((b.rot || 0) * Math.PI) / 180);
+        ctx.strokeStyle='#988f78';ctx.lineWidth=.65;
+        ctx.strokeRect(-rw/2,-rd/2+.4,rw,rd);
         ctx.fillRect(-rw / 2, -rd / 2, rw, rd);
         ctx.restore();
       }
@@ -147,7 +152,7 @@ export class UIManager {
     ctx.strokeStyle='#ffdf97';
     ctx.lineWidth=2.6;
     for (const w of walks) {
-      ctx.strokeStyle=w.kind==='red'?'#d85147':'#ffdf97';
+      ctx.strokeStyle=w.kind==='red'?'#d7895b':'#fff9de';
       ctx.beginPath();
       ctx.moveTo(...this._worldToMap(w.x1,w.z1,W,H));
       ctx.lineTo(...this._worldToMap(w.x2,w.z2,W,H));
@@ -155,33 +160,9 @@ export class UIManager {
     }
     ctx.restore();
 
-    // Landmark pins (& staggered labels only on the full interactive map, never clipped on minimap)
-    ctx.font = 'bold 11px sans-serif';
-    ctx.textAlign = 'center';
-    const labelOffsets = {
-      library: [-18, -14],
-      motto_wall: [-24, -18],
-      peace_plaza: [34, 18],
-      main_gate: [18, 22],
-      canteen: [-18, -14],
-      dorm_zone: [-20, 22],
-    };
-    for (const lm of this.landmarks) {
-      const [mx, my] = this._worldToMap(lm.x, lm.z, W, H);
-      ctx.fillStyle = lm.interiorId ? '#f59e0b' : '#ef4444';
-      ctx.beginPath(); ctx.arc(mx, my, withLabels ? 5 : 6, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
-      if (withLabels) {
-        const shortName = lm.name.split('（')[0].split(' &')[0];
-        const [ox, oy] = labelOffsets[lm.id] || [0, -14];
-        const lx = Math.max(42, Math.min(W - 42, mx + ox));
-        const ly = Math.max(16, Math.min(H - 8, my + oy));
-        ctx.fillStyle = 'rgba(15,23,42,0.86)';
-        const tw = ctx.measureText(shortName).width + 8;
-        ctx.fillRect(lx - tw / 2, ly - 11, tw, 15);
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillText(shortName, lx, ly);
-      }
+    if(!withLabels) for(const lm of this.landmarks){
+      ctx.beginPath();ctx.arc(...this._worldToMap(lm.x,lm.z,W,H),4,0,Math.PI*2);
+      ctx.fillStyle='#136454';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
     }
     return c;
   }
@@ -645,13 +626,9 @@ export class UIManager {
     for (const lm of this.landmarks) {
       const btn = document.createElement('button');
       btn.className = 'lm-item';
-      btn.innerHTML = `
-        <div>
-          <div class="lm-name">${lm.name}</div>
-          <div class="lm-sub">${lm.desc.slice(0, 26)}…</div>
-        </div>
-        <span class="lm-badge">${lm.tag}</span>
-      `;
+      btn.title=lm.desc;
+      btn.innerHTML = `<span class="lm-index">${String(list.children.length+1).padStart(2,'0')}</span>
+        <span class="lm-name">${shortTitle(lm)}</span><span class="lm-badge">${lm.tag}</span>↗`;
       btn.onclick = () => {
         if (this.isInterior) this.onExitInterior();
         this.vehicles?.forceExit(this.player);
@@ -664,53 +641,11 @@ export class UIManager {
     }
   }
 
-  _bindBigMapTeleport() {
-    const cv = document.getElementById('bigmap-canvas');
-    cv.addEventListener('click', (e) => {
-      const rect = cv.getBoundingClientRect();
-      const px = ((e.clientX - rect.left) / rect.width) * cv.width;
-      const py = ((e.clientY - rect.top) / rect.height) * cv.height;
-      const [wx, wz] = this._mapToWorld(px, py, cv.width, cv.height);
-      if (this.isInterior) this.onExitInterior();
-      this.vehicles?.forceExit(this.player);
-      const dest=mapArrival(wx,wz,this.landmarks,this.player.yaw);
-      this.player.teleport(dest.x,dest.z,dest.yaw);
-      document.getElementById('panel-map').classList.add('hidden');
-    });
-  }
-
-  _drawBigMap() {
-    const cv = document.getElementById('bigmap-canvas');
-    const ctx = cv.getContext('2d');
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.drawImage(this.mapCanvasBase, 0, 0);
-
-    // Draw drivable Ferrari sports car blips (amber diamonds!)
-    if (this.vehicles?.cars) {
-      for (const car of this.vehicles.cars) {
-        const [cx, cy] = this._worldToMap(car.pos.x, car.pos.z, cv.width, cv.height);
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.fillStyle = '#fb923c';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(0, -6); ctx.lineTo(6, 0); ctx.lineTo(0, 6); ctx.lineTo(-6, 0); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.restore();
-      }
-    }
-
-    // Draw player arrow
-    const [px, py] = this._worldToMap(this.player.pos.x, this.player.pos.z, cv.width, cv.height);
-    ctx.save();
-    ctx.translate(px, py);
-    ctx.rotate(-this.player.yaw);
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 8); ctx.lineTo(0, 4); ctx.lineTo(-7, 8); ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.restore();
+  travelToPoint(wx,wz) {
+    if (this.isInterior) this.onExitInterior();
+    this.vehicles?.forceExit(this.player);
+    const dest=mapArrival(wx,wz,this.landmarks,this.player.yaw);
+    this.player.teleport(dest.x,dest.z,dest.yaw);
   }
 
   syncQualityUI(preset) {
@@ -1094,7 +1029,7 @@ export class UIManager {
         this._mmLastZ = this.player.pos.z;
         this._mmLastYaw = this.player.yaw;
         const W = mm.width, H = mm.height;
-        const [mx, my] = this._worldToMap(this.player.pos.x, this.player.pos.z, this.mapCanvasBase.width, this.mapCanvasBase.height);
+        const [mx, my] = this._worldToMap(this.player.pos.x, this.player.pos.z, this.miniMapBase.width, this.miniMapBase.height);
         const cropW = driving ? 220 : 168;
         const cropH = cropW * (H / W);
         mmCtx.fillStyle = '#0c1626';
@@ -1105,7 +1040,7 @@ export class UIManager {
         if (this.vehicles?.cars) {
           for (const car of this.vehicles.cars) {
             if (car === this.vehicles.activeCar) continue;
-            const [cx, cy] = this._worldToMap(car.pos.x, car.pos.z, this.mapCanvasBase.width, this.mapCanvasBase.height);
+            const [cx, cy] = this._worldToMap(car.pos.x, car.pos.z, this.miniMapBase.width, this.miniMapBase.height);
             const sx = ((cx - (mx - cropW / 2)) / cropW) * W;
             const sy = ((cy - (my - cropH / 2)) / cropH) * H;
             if (sx < -6 || sx > W + 6 || sy < -6 || sy > H + 6) continue;
@@ -1123,7 +1058,7 @@ export class UIManager {
         mmCtx.save();
         mmCtx.translate(W / 2, H / 2);
         mmCtx.rotate(-arrowYaw);
-        mmCtx.fillStyle = driving ? '#fb923c' : '#38bdf8';
+        mmCtx.fillStyle = driving ? '#fb923c' : '#e65521';
         mmCtx.beginPath(); mmCtx.moveTo(0, -9); mmCtx.lineTo(6.5, 7); mmCtx.lineTo(0, 3.5); mmCtx.lineTo(-6.5, 7); mmCtx.closePath();
         mmCtx.fill();
         mmCtx.strokeStyle = '#ffffff'; mmCtx.lineWidth = 1.6; mmCtx.stroke();

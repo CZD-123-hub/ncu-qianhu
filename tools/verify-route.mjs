@@ -86,6 +86,69 @@ const result=await page.evaluate(async bedAngle=>{
   return {walks,gateChecks,link,stops,data};
 },palmBeds[2].angle);
 console.log(result);
+// 在生产包的真实骨骼上检测椅背方向、动作混合与移动地图。
+const checks=await page.evaluate(()=>{
+  const {characters,player,campusLife}=window.__gta;
+  const seats=campusLife.scenicBenches;
+  const readers=characters.staticNpcs.filter(n=>n.mode==='Sit');
+  function check(ok,label){if(!ok)throw Error(label)}
+  function pose(inst,seat){
+    const at=b=>b.getWorldPosition(player.pos.clone());
+    const hip=at(inst.bones.hips);
+    const knee=at(inst.bones.lLeg).sub(hip);
+    check(-Math.sin(seat.yaw)*knee.x-Math.cos(seat.yaw)*knee.z>.33,'膝盖未朝椅前 '+seat.name);
+    check(hip.y-seat.y>.51&&hip.y-seat.y<.59,'座面高度异常 '+seat.name);
+  }
+  check(readers.length===5&&seats.length===19,'长椅清单变化');
+  for(const n of readers){
+    const seat=seats.find(b=>Math.hypot(b.x-n.x,b.z-n.z)<1.15);
+    check(seat&&Math.hypot(seat.x-n.x,seat.z-n.z)>.9,'与玩家座位重叠');
+    characters.update(.04,n);
+    pose(n.inst,seat);
+  }
+  const old=player.mode;
+  player.mode='third';
+  for(const seat of seats){
+    check(player.sitOnBench(seat),'无法坐下');
+    for(let i=0;i<15;i++)player.update(.04);
+    pose(player.avatar,seat);
+    check(player.standUp()&&Math.hypot(player.pos.x-seat.x,player.pos.z-seat.z)>.65,'无法起身 '+seat.name);
+  }
+  for(const name of ['Idle','Walk','Run','Walk','JumpStart','JumpAir','Fall','Land','Idle']){
+    player.avatar.setState(name,.16);
+    for(let i=0;i<3;i++){
+      player.avatar.advance(.04);
+      const sum=Object.values(player.avatar.actions).reduce((s,a)=>s+(a.isScheduled()?a.getEffectiveWeight():0),0);
+      check(Math.abs(sum-1)<.001,'动作混合权重 '+name+' '+sum);
+    }
+  }
+  for(const rider of characters.cyclists){
+    const pos={x:rider.wx+2,z:rider.wz+2};
+    for(let i=0;i<10;i++)characters.update(.03,pos);
+    const knee=rider.inst.bones.rLeg.getWorldPosition(player.pos.clone());
+    const hip=rider.inst.bones.hips.getWorldPosition(player.pos.clone());
+    const forward=rider.root.worldToLocal(knee).z-rider.root.worldToLocal(hip).z;
+    check(forward<-.08,'骑行屈膝方向 '+forward);
+  }
+  player.mode=old;
+  player.teleport(191,-64,0);
+  return {readers:readers.length,seats:seats.length,riders:characters.cyclists.length};
+});
+console.log(checks);
+await page.evaluate(()=>document.getElementById('btn-teleport').click());
+const map=page.locator('#bigmap-canvas');
+const box=await map.boundingBox();
+await page.locator('#zoom-in').click();
+await page.mouse.move(box.x+90,box.y+95);
+await page.mouse.down();
+await page.mouse.move(box.x+130,box.y+120,{steps:4});
+await page.mouse.up();
+if(!await map.isVisible())throw Error('拖动触发了误传送');
+await page.locator('#zoom-home').click();
+const s=Math.min(box.width/600,box.height/680);
+await map.click({position:{x:box.width/2+191/4.5*s,y:box.height/2-20/3100*680*s}});
+if(await map.isVisible()||!await page.evaluate(()=>Math.abs(__gta.player.pos.z+64)<1))throw Error('地图点选未到正门');
+
 if (errors.length || result.gateChecks.some(t=>!t.pass) || result.walks.some(w=>w.jumps || w.covered || !(w.miss<0.1)) ||
     !result.link || new URL(result.link).searchParams.get('view')!=='first' ||
     result.stops < 10) throw Error('Walk or share regression '+errors.join(','));

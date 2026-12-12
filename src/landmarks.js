@@ -2533,14 +2533,6 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     for (const sz of [-2.08, 2.08]) {
       physics.addBox(lm.x - 28.5, gy + 2.2, lm.z + sz, 16.5, 2.2, 0.22, 0, 'exterior');
     }
-    // Mount real CC0 3D wooden lakeside benches flush on top of the boardwalk planks (y = 0.48)!
-    if (propLib?.has('park_bench')) {
-      const b1 = propLib.cloneProp('park_bench', { x: -6.5, y: 0.48, z: 3.6, rotY: Math.PI, scale: 1.05 });
-      const b2 = propLib.cloneProp('park_bench', { x: -6.5, y: 0.48, z: -3.6, rotY: 0, scale: 1.05 });
-      if (b1) g.add(b1);
-      if (b2) g.add(b2);
-    }
-
     // Sculpted traditional Jiangnan octagonal lakeside pavilion with crisp matte faceted stone plinth, painted beams & barrel roof tiles!
     const pav = new THREE.Group();
     pav.position.set(5, 0.48, 0);

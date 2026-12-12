@@ -135,10 +135,15 @@ export class PlayerController {
     if (!this.sittingBench) return false;
     const b = this.sittingBench;
     this.sittingBench = null;
-    // Step 0.65m forward off bench cleanly
-    const sx = b.x - Math.sin(b.yaw) * 0.68;
-    const sz = b.z - Math.cos(b.yaw) * 0.68;
-    this.teleport(sx, sz, this.yaw, undefined, -0.04);
+    // 站到座面碰撞范围之外，保持朝向再平滑回到站立。
+    const sx = b.x - Math.sin(b.yaw) * 0.92;
+    const sz = b.z - Math.cos(b.yaw) * 0.92;
+    this.physics.teleport(sx,undefined,sz);
+    const point=this.physics.movePlayer(0,-.05,0);
+    this.pos.set(point.x,point.y,point.z);
+    this.smoothFootY=point.y;
+    this.avatar?.setState('Idle',.32);
+    this._syncAvatarVisibility();
     return true;
   }
 
@@ -424,7 +429,7 @@ export class PlayerController {
       this.avatar.root.position.set(this.pos.x, this._visualFootY(), this.pos.z);
       this.avatar.root.rotation.set(0, this.avatarYaw, 0);
       this.avatar.setState('Idle', 0.0, 1.0, true);
-      this.avatar.mixer.update(0.05);
+      this.avatar.advance(0.05);
     }
   }
 
@@ -608,7 +613,7 @@ export class PlayerController {
         this.avatar.root.position.set(pose.x, pose.y, pose.z);
         this.avatar.root.rotation.set(0, pose.yaw, 0);
         this.avatar.setState('Sit', 0.14, 1.0);
-        this.avatar.mixer.update(clampedDt);
+        this.avatar.advance(clampedDt);
       }
       const camPitch = THREE.MathUtils.clamp(this.pitch, -0.65, 0.52);
       const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
@@ -648,8 +653,8 @@ export class PlayerController {
         if (this.avatar && this.mode === 'third') {
           this.avatar.root.position.set(b.x, b.y, b.z);
           this.avatar.root.rotation.set(0, b.yaw, 0);
-          this.avatar.setState('Sit', 0.16, 1.0);
-          this.avatar.mixer.update(clampedDt);
+          this.avatar.setState('Sit', 0.34, 1.0);
+          this.avatar.advance(clampedDt);
         }
         const camPitch = THREE.MathUtils.clamp(this.pitch, -0.55, 0.50);
         const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
@@ -807,8 +812,8 @@ export class PlayerController {
       // Subtle athletic forward sprint lean & turn banking for natural physical weight!
       const targetLean = this.grounded && horizSpeed > 2.8 ? THREE.MathUtils.clamp((horizSpeed - 2.6) * 0.025, 0, 0.09) : 0;
       const targetBank = this.grounded && horizSpeed > 1.8 ? THREE.MathUtils.clamp(-yawDelta * 0.16, -0.11, 0.11) : 0;
-      this.avatarLean += (targetLean - this.avatarLean) * Math.min(1, clampedDt * 8);
-      this.avatarBank += (targetBank - this.avatarBank) * Math.min(1, clampedDt * 9);
+      this.avatarLean = THREE.MathUtils.damp(this.avatarLean,-targetLean,8,clampedDt);
+      this.avatarBank = THREE.MathUtils.damp(this.avatarBank,targetBank,9,clampedDt);
 
       this.avatar.root.position.set(this.pos.x, footY, this.pos.z);
       this.avatar.root.rotation.order = 'YXZ';
@@ -840,13 +845,13 @@ export class PlayerController {
         // Exact stride-speed lock so sneakers plant firmly on granite without ice-skating!
         this.avatar.setState('Run', 0.16, THREE.MathUtils.clamp(horizSpeed / 4.4, 0.78, 1.32));
       } else if (horizSpeed > 0.25) {
-        this.avatar.setState('Walk', 0.16, THREE.MathUtils.clamp(horizSpeed / 1.85, 0.65, 1.45));
+        this.avatar.setState('Walk', 0.16, THREE.MathUtils.clamp(horizSpeed / 1.55, 0.38, 1.7));
       } else if (this.idleTurning) {
         this.avatar.setState('Walk', 0.18, 0.56);
       } else {
         this.avatar.setState('Idle', 0.22, 1.0);
       }
-      this.avatar.mixer.update(clampedDt);
+      this.avatar.advance(clampedDt);
       this._applyProceduralPosePostProcess(clampedDt, horizSpeed, camLookDiff);
     }
 

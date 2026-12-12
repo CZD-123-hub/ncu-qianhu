@@ -69,6 +69,12 @@ ncu-qianhu/
 
 ---
 
+### v47 地图与人物
+
+- src/atlas.js 的地图点选、缩放和文字都用同一投影。手机和桌面可用 `?previewSplash=1` 单独检查加载页，此模式会停在预览进度。
+- src/seating.js 在台面建好后集中生成长椅、碰撞和座位。椅子局部 -Z 是靠背，角色局部 -Z 是正面，须通过 seatPose 获取朝向。共享同一张椅子的角色使用不同横向偏移。
+- src/motion.js 用 advance 推进动作，再叠加手脚姿态。替换角色模型时需复测男女骨架、朝向、座高和手持物。用 `?cam=bench_study&view=first` 查看世纪广场，构建后运行 `node tools/verify-route.mjs`。
+
 ## 3. 本地开发与验证流程
 
 需要 **Node.js 20+**。

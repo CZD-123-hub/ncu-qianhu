@@ -1,3 +1,5 @@
+import { motionController, steer, activityPose } from './motion.js';
+import { benches, readers, seatPose } from './seating.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -208,6 +210,7 @@ export class CharacterSystem {
     rearWheel.castShadow = true;
     g.add(frontWheel, rearWheel);
 
+    const pedals=[];
     if (isScooter) {
       const deck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 0.84), bodyMat);
       deck.position.set(0, 0.22, -0.02);
@@ -251,6 +254,12 @@ export class CharacterSystem {
       const basket = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.17, 0.20), this._wheelMat);
       basket.position.set(0, 0.76, -0.52);
       g.add(downTube, seatTube, chainStay, fork, bar, saddle, basket);
+      for(const side of [-1,1]){
+        const lever=new THREE.Mesh(new THREE.BoxGeometry(.025,.026,.15),this._chromeMat);
+        const plate=new THREE.Mesh(new THREE.BoxGeometry(.14,.025,.10),this._seatMat);
+        g.add(lever,plate);
+        pedals.push({lever,plate,side});
+      }
     }
 
     const ao = new THREE.Mesh(
@@ -269,7 +278,7 @@ export class CharacterSystem {
     ao.position.y = 0.025;
     g.add(ao);
 
-    return { group: g, frontWheel, rearWheel };
+    return { group: g, frontWheel, rearWheel, pedals };
   }
 
   /**
@@ -293,7 +302,9 @@ export class CharacterSystem {
     model.traverse((obj) => {
       if (obj.isBone) {
         const bn = obj.name || '';
-        if (bn === 'Hips') bones.hips = obj;
+        if(bn==='LeftHandMiddle1') bones.lFinger=obj;
+        else if(bn==='RightHandMiddle1') bones.rFinger=obj;
+        else if (bn === 'Hips') bones.hips = obj;
         else if (bn === 'Spine') bones.spine = obj;
         else if (bn === 'Spine1') bones.spine1 = obj;
         else if (bn === 'Spine2') bones.spine2 = obj;
@@ -305,6 +316,9 @@ export class CharacterSystem {
         else if (bn === 'RightUpLeg') bones.rUpLeg = obj;
         else if (bn === 'RightLeg') bones.rLeg = obj;
         else if (bn === 'RightFoot') bones.rFoot = obj;
+        else if (bn === 'LeftHand') bones.lHand = obj;
+        else if (bn === 'LeftArm') bones.lArm = obj;
+        else if (bn === 'LeftForeArm') bones.lForeArm = obj;
         else if (bn === 'RightHand') bones.rHand = obj;
         else if (bn === 'RightArm') bones.rArm = obj;
         else if (bn === 'RightForeArm') bones.rForeArm = obj;
@@ -381,6 +395,7 @@ export class CharacterSystem {
       umbrella = this._createUmbrellaMesh(umbrellaColor);
       bones.spine2.add(umbrella);
     }
+    let prop;
     // Handheld student campus props: glowing smartphone (phone_walk / photo_pose), CaiNiao parcel box, or open laptop!
     if ((propMode === 'phone_walk' || propMode === 'photo_pose') && bones.spine2) {
       const phone = new THREE.Mesh(
@@ -389,27 +404,27 @@ export class CharacterSystem {
       );
       phone.position.set(propMode === 'photo_pose' ? 0.04 : -0.06, propMode === 'photo_pose' ? 0.24 : 0.06, propMode === 'photo_pose' ? 0.34 : 0.28);
       phone.rotation.x = propMode === 'photo_pose' ? -0.08 : -0.58;
-      bones.spine2.add(phone);
+      bones.spine2.add(phone); prop=phone;
     } else if (propMode === 'parcel_walk' && bones.spine1) {
       const parcel = new THREE.Mesh(
         new THREE.BoxGeometry(0.32, 0.24, 0.26),
         new THREE.MeshStandardMaterial({ color: '#c49a6c', roughness: 0.86 }),
       );
       parcel.position.set(0, 0.04, 0.28);
-      bones.spine1.add(parcel);
+      bones.spine1.add(parcel); prop=parcel;
     } else if (propMode === 'sit_study' && bones.hips) {
       const lapBase = new THREE.Mesh(
         new THREE.BoxGeometry(0.32, 0.018, 0.22),
         new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.65, roughness: 0.3 }),
       );
-      lapBase.position.set(0, -0.04, 0.32);
+      lapBase.position.set(0, 0.105, 0.30);
       const lapScr = new THREE.Mesh(
         new THREE.BoxGeometry(0.31, 0.20, 0.014),
         new THREE.MeshStandardMaterial({ color: '#e2e8f0', emissive: '#93c5fd', emissiveIntensity: 0.32, roughness: 0.2 }),
       );
-      lapScr.position.set(0, 0.06, 0.41);
+      lapScr.position.set(0, 0.205, 0.41);
       lapScr.rotation.x = 0.25;
-      bones.hips.add(lapBase, lapScr);
+      bones.hips.add(lapBase, lapScr); prop=lapBase;
     }
 
     // Subtle soft ground-contact AO shadow directly beneath sneakers so character feels 100% rooted!
@@ -425,7 +440,7 @@ export class CharacterSystem {
         polygonOffsetFactor: -3,
       });
     }
-    const footShadow = new THREE.Mesh(this._footAoGeo, this._footAoMat);
+    const footShadow = new THREE.Mesh(this._footAoGeo, this._footAoMat.clone());
     footShadow.position.set(0, 0.025, 0);
     root.add(footShadow);
 
@@ -442,23 +457,9 @@ export class CharacterSystem {
       }
     }
 
-    let currentState = null;
-    const setState = (name, fadeSec = 0.16, timeScale = 1.0, forceRestart = false) => {
-      const next = actions[name];
-      if (!next) return;
-      next.timeScale = timeScale;
-      if (currentState === name && !forceRestart) return;
-      const prev = actions[currentState];
-      next.reset().setEffectiveWeight(1).play();
-      if (prev && prev !== next) {
-        prev.crossFadeTo(next, fadeSec, false);
-      }
-      currentState = name;
-    };
-
-    setState('Idle', 0);
-
-    return { root, model, mixer, actions, footShadow, bones, umbrella, setState };
+    const {setState,advance}=motionController(mixer,actions,model,bones,variant,scale);
+    setState('Idle',0);
+    return {root,model,mixer,actions,footShadow,bones,umbrella,prop,propMode,setState,advance};
   }
 
   /**
@@ -477,8 +478,8 @@ export class CharacterSystem {
 
     const routes = [
       // Main Gate Plaza lively college pairs & strollers
-      { pts: [[138, -56], [156, -84], [142, -96], [126, -68]], speed: 1.38, variant: 'female', topTint: '#f1f5f9', bottomTint: '#475569', scale: 0.94, priority: 0.1 },
-      { pts: [[140, -54], [158, -82], [144, -94], [128, -66]], speed: 1.38, variant: 'male', topTint: '#334155', bottomTint: '#1e293b', scale: 1.02, priority: 0.2 },
+      { pts: [[183, -60], [183, -79], [199, -79], [199, -60]], speed: 1.38, variant: 'female', topTint: '#f1f5f9', bottomTint: '#475569', scale: 0.94, priority: 0.1 },
+      { pts: [[181, -61], [181, -81], [201, -81], [201, -61]], speed: 1.38, variant: 'male', topTint: '#334155', bottomTint: '#1e293b', scale: 1.02, priority: 0.2 },
       { pts: [[164, -48], [146, -24], [134, -34], [154, -58]], speed: 1.32, variant: 'male', topTint: '#94a3b8', bottomTint: '#334155', scale: 0.98, priority: 0.5 },
       { pts: [[176, -54], [190, -78], [174, -90], [160, -66]], speed: 1.28, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', scale: 0.93, priority: 0.7 },
       // Century Plaza & Motto Wall vibrant student flows
@@ -489,11 +490,11 @@ export class CharacterSystem {
       { pts: [[57,-258],[95,-258],[95,-278],[57,-278]], speed: 1.24, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.8 },
       // Library forecourt & entrance rush
       { pts: [[-94, -244], [-42, -244], [-42, -284], [-94, -284]], speed: 1.30, variant: 'male', topTint: '#a7f3d0', bottomTint: '#334155', scale: 0.97, priority: 0.12 },
-      { pts: [[-66, -240], [-20, -240], [-20, -250], [-66, -250]], speed: 1.35, variant: 'female', topTint: '#fed7aa', bottomTint: '#475569', scale: 0.95, priority: 0.45 },
+      { pts: [[-60, -240], [-20, -240], [-20, -250], [-60, -250]], speed: 1.35, variant: 'female', topTint: '#fed7aa', bottomTint: '#475569', scale: 0.95, priority: 0.45 },
       { pts: [[-108, -254], [-96, -254], [-96, -274], [-108, -274]], speed: 1.36, variant: 'female', topTint: '#e2e8f0', bottomTint: '#334155', scale: 0.96, priority: 0.82 },
       // Peace Plaza promenade
-      { pts: [[172, -236], [208, -236], [208, -292], [172, -292]], speed: 1.34, variant: 'female', topTint: '#fecdd3', bottomTint: '#475569', scale: 0.94, priority: 0.28 },
-      { pts: [[206, -238], [174, -238], [174, -290], [206, -290]], speed: 1.30, variant: 'male', topTint: '#e2e8f0', bottomTint: '#1e293b', scale: 1.01, priority: 0.65 },
+      { pts: [[169, -235], [211, -235], [211, -292], [169, -292]], speed: 1.34, variant: 'female', topTint: '#fecdd3', bottomTint: '#475569', scale: 0.94, priority: 0.28 },
+      { pts: [[205, -238], [177, -238], [177, -290], [205, -290]], speed: 1.30, variant: 'male', topTint: '#e2e8f0', bottomTint: '#1e293b', scale: 1.01, priority: 0.65 },
       // Zhengqi Plaza rim
       { pts: [[454, -478], [508, -478], [520, -510], [442, -510]], speed: 1.40, variant: 'male', topTint: '#cbd5e1', bottomTint: '#334155', scale: 0.98, priority: 0.18 },
       { pts: [[456, -480], [506, -480], [518, -512], [444, -512]], speed: 1.40, variant: 'female', topTint: '#ddd6fe', bottomTint: '#334155', scale: 0.95, priority: 0.55 },
@@ -555,8 +556,8 @@ export class CharacterSystem {
         propMode: behavior === 'phone_walk' || behavior === 'parcel_walk' ? behavior : null,
       });
       if (!inst) return;
-      inst.setState(behavior === 'jog' ? 'Run' : 'Walk', 0, behavior === 'jog' ? (r.speed / 4.2) : (r.speed / 1.45));
-      inst.mixer.update(idx * 0.41);
+      inst.setState(behavior === 'jog' ? 'Run' : 'Walk', 0, behavior === 'jog' ? (r.speed / (4.2*r.scale)) : (r.speed / (1.55*r.scale)));
+      inst.advance(idx * 0.41);
 
       const pts = r.pts;
       const lens = [];
@@ -593,19 +594,19 @@ export class CharacterSystem {
     this.staticNpcs = [];
     const sitSpots = [
       // Library plaza benches (reading / laptop self-study!)
-      { x: -82, z: -242.05, yaw: 0, mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
-      { x: -50, z: -242.05, yaw: 0, mode: 'Sit', propMode: 'sit_study', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
-      { x: -66, z: -285.95, yaw: Math.PI, mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#fecdd3', bottomTint: '#475569' },
+      { ...seatPose(benches[readers[0]],terrain,-0.48), mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
+      { ...seatPose(benches[readers[1]],terrain,-0.48), mode: 'Sit', propMode: 'sit_study', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
+      { ...seatPose(benches[readers[2]],terrain,-0.48), mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#fecdd3', bottomTint: '#475569' },
       // Peace Plaza benches
-      { x: 172.05, z: -238, yaw: Math.PI / 2, mode: 'Sit', propMode: 'sit_study', variant: 'male', topTint: '#e2e8f0', bottomTint: '#334155' },
+      { ...seatPose(benches[readers[3]],terrain,-0.48), mode: 'Sit', propMode: 'sit_study', variant: 'male', topTint: '#e2e8f0', bottomTint: '#334155' },
       // Runxi Lake boardwalk wooden benches
-      { x: 378.5, z: -1214.4, yaw: Math.PI, mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#d1fae5', bottomTint: '#334155' },
+      { ...seatPose(benches[readers[4]],terrain,-0.48), mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#d1fae5', bottomTint: '#334155' },
       // Motto Wall photo-taking student pair standing on lawn stepping-stone footpath!
       { x: 182.2, z: -328.8, yaw: Math.PI - 0.16, mode: 'Idle', propMode: 'photo_pose', variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155' },
       { x: 183.6, z: -328.4, yaw: Math.PI - 0.30, mode: 'Idle', propMode: null, variant: 'male', topTint: '#475569', bottomTint: '#1e293b' },
       // Main Gate plaza photo-taking tourist/student pair!
-      { x: 141.5, z: -59.5, yaw: 0.55, mode: 'Idle', propMode: 'photo_pose', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
-      { x: 143.2, z: -58.6, yaw: 0.55 + 0.22, mode: 'Idle', propMode: null, variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
+      { x: 186, z: -69, yaw: -0.14, mode: 'Idle', propMode: 'photo_pose', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
+      { x: 188, z: -73, yaw: Math.PI - 0.46, mode: 'Idle', propMode: null, variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
     ];
     for (const s of sitSpots) {
       const inst = this.createInstance({
@@ -618,13 +619,17 @@ export class CharacterSystem {
         umbrellaColor: s.mode === 'Idle' ? '#334155' : '#1d4ed8',
       });
       if (!inst) continue;
-      const y = s.mode === 'Sit' ? terrain.getWalkHeight(s.x, s.z) : groundY(s.x, s.z);
+      const y = s.y ?? groundY(s.x,s.z);
       inst.root.position.set(s.x, y, s.z);
       inst.root.rotation.y = s.yaw;
-      inst.setState(s.mode, 0, 1.0);
-      if (s.mode === 'Sit' && inst.footShadow) inst.footShadow.visible = false;
+      inst.setState(s.mode,0,0.94+0.05*Math.sin(s.x));
+      inst.advance(Math.abs(s.z+s.x)*0.31);
+      if(s.mode==='Sit'&&inst.footShadow){
+        inst.footShadow.position.z=-.55;
+        inst.footShadow.scale.set(.83,1,.56);
+      }
       this.pedGroup.add(inst.root);
-      this.staticNpcs.push({ inst, x: s.x, z: s.z });
+      this.staticNpcs.push({ inst, x: s.x, z: s.z, mode:s.mode });
     }
 
     // Spawn 10 dynamic campus avenue e-scooter & shared-bike students right along key visible campus boulevards (v35!)
@@ -638,7 +643,7 @@ export class CharacterSystem {
       // Motto Wall / Century Boulevard North paved promenade edge
       { ax: 16.0, az: -278, bx: 128.0, bz: -278, speed: 3.8, color: '#e2e8f0', scooter: true, variant: 'female', top: '#fbcfe8', bot: '#1e293b', pack: '#64748b', cap: '#f8fafc' },
       // Library East promenade bike lane
-      { ax: -86.0, az: -241.5, bx: -18.0, bz: -241.5, speed: 3.7, color: '#38bdf8', scooter: false, variant: 'male', top: '#cbd5e1', bot: '#0f172a', pack: '#334155', cap: null },
+      { ax: -86.0, az: -256, bx: -48.0, bz: -256, speed: 3.7, color: '#38bdf8', scooter: false, variant: 'male', top: '#cbd5e1', bot: '#0f172a', pack: '#334155', cap: null },
       // Wisdom Eye South waterfront avenue
       { ax: 266.0, az: -952.0, bx: 334.0, bz: -952.0, speed: 4.1, color: '#0ea5e9', scooter: true, variant: 'female', top: '#e0f2fe', bot: '#334155', pack: '#475569', cap: null },
       // Xiuxian Dormitory South avenue
@@ -662,9 +667,9 @@ export class CharacterSystem {
       });
       if (!inst) return;
       inst.setState('Sit', 0, 1.0, true);
-      inst.mixer.update(0.08 * (idx + 1));
+      inst.advance(0.08 * (idx + 1));
       if (inst.footShadow) inst.footShadow.visible = false;
-      inst.root.position.set(0, r.scooter ? 0.13 : 0.27, r.scooter ? 0.18 : 0.16);
+      inst.root.position.set(0, r.scooter ? 0.17 : 0.32, 0.22);
       if (inst.bones?.spine) inst.bones.spine.rotation.x += 0.16;
 
       const veh = this._createCyclistVehicleMesh(r.color, r.scooter);
@@ -680,7 +685,7 @@ export class CharacterSystem {
       this.pedGroup.add(riderRoot);
 
       this.cyclists.push({
-        root: riderRoot,
+        root: riderRoot, pedals:veh.pedals, scooter:r.scooter, phase:t0*Math.PI*2,
         inst,
         frontWheel: veh.frontWheel,
         rearWheel: veh.rearWheel,
@@ -758,6 +763,7 @@ export class CharacterSystem {
     const visiblePeds = [];
     for (const p of this.pedestrians) {
       if (p.priority > density[p.zone]) {
+        p.headingReady=false;
         p.inst.root.visible = false;
         continue;
       }
@@ -777,6 +783,7 @@ export class CharacterSystem {
       const vis = d2 < 95 * 95;
       p.inst.root.visible = vis;
       if (!vis) {
+        p.headingReady=false;
         p.wx = baseX; p.wz = baseZ;
         continue;
       }
@@ -825,25 +832,24 @@ export class CharacterSystem {
 
       const wx = p._baseX + p.avoidX;
       const wz = p._baseZ + p.avoidZ;
-      p.wx = wx; p.wz = wz;
-      const wy = p.groundY(wx, wz);
-      p.inst.root.position.set(wx, wy, wz);
-      p.inst.root.rotation.y = Math.atan2(-p._dx, -p._dz);
+      const dx=wx-p.wx,dz=wz-p.wz;
+      const bearing=p.headingReady&&dx*dx+dz*dz>1e-7?Math.atan2(-dx,-dz):Math.atan2(-p._dx,-p._dz);
+      const turn=steer(p.inst.root,bearing,cdt,!p.headingReady);
+      const speedRatio=p.headingReady?THREE.MathUtils.clamp(Math.hypot(dx,dz)/Math.max(.001,p.speed*paceMult*cdt),.36,1.3):1;
+      p.stride=THREE.MathUtils.damp(p.stride??1,speedRatio,9,cdt);
+      p.headingReady=true;
+      p.wx=wx;p.wz=wz;
+      const wy=p.groundY(wx,wz);
+      p.inst.root.position.set(wx,wy,wz);
+      p.inst.root.rotation.order='YXZ';
+      p.inst.root.rotation.z=THREE.MathUtils.damp(p.inst.root.rotation.z,THREE.MathUtils.clamp(turn*.045,-.08,.08),7,cdt);
       if (p.inst.umbrella) p.inst.umbrella.visible = isRaining;
 
-      // Smooth full-rate animation up close, throttled half-rate past 55m (keeps 34 lively students nearly 0ms CPU!)
-      if (p._d2 < 55 * 55) {
-        p.inst.mixer.update(cdt * paceMult);
-        // Subtle downward gaze tilt for students reading their phone while walking!
-        if (p.behavior === 'phone_walk' && p.inst.bones?.head) {
-          p.inst.bones.head.rotation.x += 0.34;
-        }
-      } else if (p._d2 < 105 * 105) {
-        p._accum = (p._accum || 0) + cdt * paceMult;
-        if (p._accum >= 0.065) {
-          p.inst.mixer.update(p._accum);
-          p._accum = 0;
-        }
+      p._accum=(p._accum||0)+cdt*paceMult*p.stride;
+      if(p._d2<55*55||p._accum>=.065){
+        p.inst.advance(p._accum);
+        p._accum=0;
+        activityPose(p.inst,p.behavior);
       }
     }
 
@@ -852,7 +858,14 @@ export class CharacterSystem {
       const vis = !isLateNight && d2 < 110 * 110;
       s.inst.root.visible = vis;
       if (s.inst.umbrella) s.inst.umbrella.visible = vis && isRaining;
-      if (vis && d2 < 50 * 50) s.inst.mixer.update(cdt);
+      if(vis){
+        s.acc=(s.acc||0)+cdt;
+        if(d2<50*50||s.acc>.1){
+          s.inst.advance(s.acc);
+          activityPose(s.inst,s.inst.propMode||s.mode);
+          s.acc=0;
+        }
+      }
     }
 
     // Update dynamic campus avenue cyclists (spinning wheels, player yield-braking, 210m distance cull)
@@ -876,16 +889,34 @@ export class CharacterSystem {
       const targetScale = wantYield ? 0.0 : 1.0;
       c.curSpeedScale += (targetScale - c.curSpeedScale) * (1 - Math.exp(-7.5 * cdt));
 
-      const stepDist = c.speed * c.curSpeedScale * cdt;
+      const remaining=(c.dir>0?1-c.t:c.t)*c.dist;
+      const brake=THREE.MathUtils.clamp(Math.sqrt(remaining/2.6),.16,1);
+      const turnHold=Math.max(0,(c.turnHold||0)-cdt);
+      c.turnHold=turnHold;
+      const stepDist = c.speed*c.curSpeedScale*cdt*brake*(1-turnHold/.45);
       c.t += (stepDist / c.dist) * c.dir;
-      if (c.t >= 1.0) { c.t = 1.0; c.dir = -1; }
-      else if (c.t <= 0.0) { c.t = 0.0; c.dir = 1; }
+      if (c.t >= 1.0 && c.dir>0) { c.t = 1.0; c.dir = -1; c.turnHold=.45; }
+      else if (c.t <= 0.0 && c.dir<0) { c.t = 0.0; c.dir = 1; c.turnHold=.45; }
 
       c.wx = c.ax + (c.bx - c.ax) * c.t;
       c.wz = c.az + (c.bz - c.az) * c.t;
       const wy = c.groundY(c.wx, c.wz);
       c.root.position.set(c.wx, wy, c.wz);
-      c.root.rotation.y = Math.atan2(-dxSeg * c.dir, -dzSeg * c.dir);
+      steer(c.root,Math.atan2(-dxSeg*c.dir,-dzSeg*c.dir),cdt,!c.started);
+      c.started=true;
+      c.phase=(c.phase+stepDist*1.45)%(2*Math.PI);
+      c.acc=(c.acc||0)+cdt;
+      if(d2<45*45||c.acc>.09){
+        c.inst.advance(c.acc);
+        activityPose(c.inst,c.scooter?'scooter':'cycle',c.phase);
+        for(const {lever,plate,side} of c.pedals){
+          const a=c.phase+(side>0?Math.PI:0),dy=.14*Math.sin(a),dz=-.14*Math.cos(a);
+          lever.position.set(side*.086,.244+dy*.5,-.1+dz*.5);
+          lever.rotation.x=a;
+          plate.position.set(side*.14,.244+dy,-.1+dz);
+        }
+        c.acc=0;
+      }
 
       const spin = stepDist / 0.24;
       c.frontWheel.rotation.x -= spin;
