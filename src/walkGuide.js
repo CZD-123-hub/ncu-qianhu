@@ -1,7 +1,7 @@
 import {onWalk,legalCrossing,roadCentre} from './campusAxis.js';
 
 // 只为选中的目的地搜索，分帧进行，取消后立即丢弃旧搜索。
-export function* search(physics,goal,player,step){
+export function* search(physics,goal,player,step,avoid=null){
   const start=[player.x,player.z];
   const height=(x,z)=>physics.terrain.getWalkHeight(x,z);
   function clear(a,b){
@@ -10,6 +10,10 @@ export function* search(physics,goal,player,step){
     let last=height(...a);
     for(let j=1;j<=n;j++){
       const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n;
+      if(avoid){
+        const d=Math.hypot(x-avoid.x,z-avoid.z);
+        if(d<.95&&d<Math.hypot(a[0]-avoid.x,a[1]-avoid.z))return false;
+      }
       const h=height(x,z);
       if(h<.12||Math.abs(h-last)>.30)return false;
       const [u,v]=physics._resolveHardBoxes(x,h+.86,z);
