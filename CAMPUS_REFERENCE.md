@@ -14,6 +14,13 @@
 
 后续照片按拍摄年代、方向、来源及可确认的对象归档。优先补 [学校实景地图入口](https://iec.ncu.edu.cn/xysh/dcxy.htm)、[校门至外经桥摄影](https://news.ncu.edu.cn/mtnd/784d2f3a7f7f44fca55db090f0dd7b11.htm) 和 [校内花木资料](https://news.ncu.edu.cn/dmnd/5efb19b2ddc343f7ae0d55c9d2c4ffaf.htm) 的行人机位。旧版全景与较新航拍不同的区域应分开标注。
 
+## v81 主轴复核
+
+- [校方导视页](https://iec.ncu.edu.cn/xysh/dcxy.htm) 链接至[校园全景](https://www.720yun.com/vr/294jOsywta9)。本次未读取全景内容，未用作尺寸依据。
+- 04:46（axis_286）配合 ref/sat-z18.jpg，车道南侧连续树列、北侧红道及湖岸开口为 B。04:52（axis_292）与 04:56（axis_296）可核对校训墙西端铺装、草地及红道。树株、绿篱、行人过街标线均为模拟估计，不能用于现实导航。
+- 运行 node tools/road-overlay.mjs 查看底图。运行 node tools/review-views.mjs 旧图目录 新图目录，在本地对照三张航拍和模拟截图。航拍素材留在本机，GitHub 只存模拟截图。旧路网覆盖层为历史对照。
+- v80 导航从正门到馆会经过广场南侧空地，从墙到馆在车道半幅内偏离标线。v81 校验两段路线的顺序点及全宽采样，具体室外标高仍依赖 DEM。
+
 ## v71 复核基线
 
 运行 `node tools/review-views.mjs 旧图目录 新图目录`，本地打开 .ci-shots/review.html。20 个固定机位列出位置与角度，8 个关联本机逐秒帧。照片核对建筑外形，航拍核对布局，尚未配准的画面不能用于量取距离。实测 A、多角度互证 B、单视角估计 C、缺图 D，逐项分级。

@@ -1,3 +1,9 @@
+# v81 图书馆步行路线 · 2026-12-12 23:50 北京时间
+
+电脑 Codex，codex/v81-library-walk，基线 main@6400567。目标为核实校训墙和正门至图书馆的步行体验。src/campusAxis、landmarks、foliage 同步树列、绿篱、碰撞、入口铺装和路面漆。walkGuide 分段验路，增加导航提示。main、config 和 tools 下截图、实景对照、道路覆盖及两项验路脚本补齐机位与回归检查。依据与局限见 [核对记录](CAMPUS_REFERENCE.md)。
+
+npm run build 通过，入口 index-n8jMDHjO.js。verify-axis、verify-guidance 和 verify-crowd 分阶段通过，桌面及手机模拟视口共 12 条路线。GitHub 与正式站发布核验待补，上次正式版本 v80。下一轮从最新 main 接手，优先复查水岸与台阶，避免把估算位置当成实测。未完成内容见 [任务清单](TASKS.md)。
+
 # v80 首轮正式发布 · 2026-12-12 23:13 北京时间
 
 电脑 Codex，codex/v80-release-notes。整合分支 codex/v80-integration@f92e1fe 与 main@317874e 已确认推送。[部署任务](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48989389522) 成功，Cloudflare Pages 部署 e059bcc4。[正式站](https://ncu-qianhu.pages.dev/?v=80-317874e) 与 index-_8405SZZ.js 均返回 HTTP 200。正式站 Chrome 从门外步行入馆，确认一楼指示、三种阅览活动，无脚本异常。

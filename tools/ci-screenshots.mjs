@@ -39,6 +39,10 @@ const SHOTS = [
   { file: 'gate_guard', cam: 'gate_guard' },
   { file: 'causeway', cam: 'causeway' },
   { file: 'red_path', cam: 'red_path' },
+  { file: 'library_crossing', cam:'library_crossing' },
+  { file: 'axis_286', cam: 'red_path', aerial:[-94,37,-318,75,0,-302] },
+  { file: 'axis_292', cam: 'red_path', aerial:[91,32,-307,192,0,-287] },
+  { file: 'axis_296', cam: 'red_path', aerial:[153,16,-315,195,1,-333] },
   { file: 'library_axis', cam: 'library_axis' },
   { file: 'century', cam: 'century' },
   { file: 'gate_detail', cam: 'gate_detail' },
@@ -165,7 +169,7 @@ try {
       if (shot.time !== undefined || shot.weather) await page.waitForTimeout(450);
     }
     if (!shot.interior) await page.evaluate(() => window.__prepareDetail());
-    const dataUrl = await page.evaluate(() => window.__captureJpeg(0.84));
+    const dataUrl = await page.evaluate(eye => window.__captureJpeg(.84,eye),shot.aerial);
     if (!shot.interior) {
       const alignment=await page.evaluate(()=>{
         const {sun,sunDir}=window.__gta.env;

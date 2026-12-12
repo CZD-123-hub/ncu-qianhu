@@ -46,6 +46,11 @@ export const walks = [
   path('red_path',-58,-323,139.8,-319.2,4,0.175,'red'),
   path('red_wall',139.8,-319.2,239,-316.86,4,0.175,'red'),
 ];
+// 红道中心到过街口石板的衔接。接缝留在红面下，避免浅色铺装盖住跑道。
+export function redEdge(x){
+  const red=walks.find(w=>w.kind==='red'&&w.x1<=x&&x<=w.x2);
+  return red.z1+(red.z2-red.z1)*(x-red.x1)/(red.x2-red.x1)+red.width/2;
+}
 // 使用铺装的折线与过街口，避免粗步长寻路从两侧跳过车道中心。
 const crossings=walks.filter(w=>w.kind==='crossing');
 export function roadCentre(x){
@@ -78,14 +83,44 @@ export function mapArrival(x,z,landmarks,yaw) {
   return arrival;
 }
 
-// 04:46–04:52 红道湖侧的连续树列。间距按画面估算，路口不栽树。
-export const northVerge = Array.from({length:37},(_,i)=>{
-  const x=-95+7.4*i;
-  return {x,z:-327.35+.019*Math.max(0,x+58)+.42*Math.sin(i*1.7)};
-}).filter(({x,z})=>!onWalk(x,z,1.8)&&Math.abs(x-150)>6);
+// 04:46 湖岸有开口，04:52 墙前是铺装和草地。树距按卫星图估算。
+export const northVerge = Array.from({length:32},(_,i)=>{
+  const x=-96+i*7.3+Math.sin(i*1.73);
+  return {x,z:roadCentre(x)-12.8+.64*Math.sin(i*1.7)};
+}).filter(({x,z})=>(x< -12||x>21)&&!onWalk(x,z,1.6));
 
-// 分隔带仅宽约 1.6 米。树心距路缘约 0.8 米，路口留视距。
-export const medianTrees=Array.from({length:25},(_,i)=>{
-  const x=-92+i*10.4;
-  return {x,z:roadCentre(x)-5.2};
-}).filter(({x,z})=>Math.abs(x-150)>9&&Math.abs(x-139)>5&&!onWalk(x,z,.48));
+// 04:46 近水侧保留低处的视线，树丛向两端加深。避让实际水面与道路。
+export function shoreGrove(terrain){
+  const grove=[];
+  for(let row=0;row<3;row++)for(let i=0;i<26;i++){
+    const x=-91+8.7*i+3.6*Math.sin(i*1.61+row*3);
+    const z=roadCentre(x)-22-9.8*row+2.8*Math.cos(i*2.2+row);
+    if(x> -18&&x<24||terrain.street.height(x,z,-Infinity)>-Infinity)continue;
+    const y=terrain.getHeight(x,z);
+    if(y<.8||Math.abs(terrain.getHeight(x,z+2)-y)>.6)continue;
+    grove.push({x,z,y,scale:.98+.26*Math.cos(i*1.31+row),rot:i*1.6+row});
+  }
+  return grove;
+}
+
+// 行道树在车道南侧和广场步道之间。标线、道路宽度与树距仍需地面复核。
+export const plazaTrees=Array.from({length:32},(_,i)=>{
+  const x=-94+i*7.1+.62*Math.sin(i*2.5);
+  return {x,z:roadCentre(x)+7.4+.24*Math.sin(i*1.8)};
+}).filter(({x,z})=>!onWalk(x,z,1.2));
+
+export function libraryWaypoints(start,goal){
+  // 入口位于图书馆前广场步道西端，允许玩家和课表 NPC 的落脚距离不同。
+  const entry=walks.find(w=>w.id==='library_axis');
+  if(Math.hypot(goal[0]-entry.x1+7.3,goal[1]-entry.z1)>1)return [];
+  const [x,z]=start;
+  if(x> -98&&x<219&&Math.abs(z-roadCentre(x)+8)<3.2){
+    const red=walks.filter(w=>w.kind==='red').map(w=>[w.x1,w.z1])
+      .filter(([u])=>u<x-1&&u> -103).reverse();
+    const link=crossings.find(w=>w.id==='library_link');
+    return [...red,[link.x,link.z1],[link.x,link.z2]];
+  }
+  if(Math.abs(x-191)<11&&z>=-198&&z<=-60)
+    return [[191,-202],[150,-228],[150,-258],[131,-258],[8,-258],[court.x,-264]];
+  return [];
+}

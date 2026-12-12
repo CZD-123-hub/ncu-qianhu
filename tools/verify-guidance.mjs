@@ -1,3 +1,4 @@
+import {roadCentre} from '../src/campusAxis.js';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
 const server=await preview({preview:{host:'127.0.0.1',port:4299,strictPort:true}});
@@ -10,7 +11,8 @@ try{
     page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
     await page.goto('http://127.0.0.1:4299/?quality=low&cam=main_gate');
     await page.waitForFunction(()=>!!window.__gta&&!document.getElementById('loading-screen'),undefined,{timeout:180000});
-    const results=await page.evaluate(()=>{
+    const {results,libraryPath}=await page.evaluate(()=>{
+      let libraryPath=[];
       __setPaused(true);
       const {player,ui,passages,physics}=__gta;
       const results=[];
@@ -28,6 +30,15 @@ try{
         const line=ui.guide.points;
         if(start.distanceTo(player.pos)>.001)throw Error('步行被传送');
         const door=passages.portals.find(d=>d.id===id);
+        if(id==='library'){
+          const ordered=x===185?[[-103,-321.6],[-103,-296]]:[[150,-258],[131,-258],[8,-258]];
+          let last=-1;
+          for(const [u,v] of ordered){
+            last=line.findIndex(([a,b],i)=>i>last&&Math.hypot(a-u,b-v)<.1);
+            if(last<0)throw Error('缺少步道节点 '+[u,v]);
+          }
+          if(x===185)libraryPath=line.slice();
+        }
         let miss=0;
         if(line.length){
           physics.teleport(x,null,z);
@@ -47,8 +58,16 @@ try{
       document.querySelectorAll('#landmark-list button')[ui.landmarks.findIndex(l=>l.interiorId==='library')].click();
       for(let i=0;i<1000&&!ui.guide.points.length;i++)ui.guide.update();
       document.getElementById('btn-teleport').click();
-      return results;
+      return {results,libraryPath};
     });
+    for(let i=1;i<libraryPath.length;i++){
+      const [x,z]=libraryPath[i-1],[u,v]=libraryPath[i];
+      for(let j=0;j<=16;j++){
+        const a=x+(u-x)*j/16,b=z+(v-z)*j/16;
+        if(Math.abs(b-roadCentre(a))<4.4&&Math.abs(a+103)>2.7)
+          throw Error('过街偏离标线 '+[a,b]);
+      }
+    }
     console.log(mobile,results);
     await page.waitForTimeout(500);
     await page.screenshot({path:'.ci-shots/guidance-'+mobile+'.jpg'});
