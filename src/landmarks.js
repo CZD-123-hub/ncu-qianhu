@@ -1,7 +1,7 @@
 import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
-import { northRoad, walks, beds, court, axisBedTrees, northVerge } from './campusAxis.js';
+import { roadCentre, walks, beds, court, axisBedTrees, northVerge } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -1026,8 +1026,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     floor(41,-267,184,65,0.155,ppMat);
     for(const w of walks) {
       if (w.kind==='crossing') {
-        const [a,b]=w.id==='library_link'?northRoad.slice(0,2):northRoad.slice(2);
-        const centre=a[1]+(b[1]-a[1])*(w.x-a[0])/(b[0]-a[0]);
+        const centre=roadCentre(w.x);
         // 路口只在沥青上绘制标线，两侧石板止于车道边。
         for (const [start,end] of [[w.z1,centre-4.4],[centre+4.4,w.z2]]) {
           floor(w.x,(start+end)/2,w.width,end-start,w.level,promenade);
