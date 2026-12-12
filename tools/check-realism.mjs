@@ -44,3 +44,20 @@ for (const [id,photo] of Object.entries(observations)) {
 fs.mkdirSync('.ci-shots',{recursive:true});
 fs.writeFileSync('.ci-shots/anchors.csv',csv.join('\n'));
 console.log('PASS', LANDMARKS.length,'anchors,', world.roads.length,'road records,', world.water.length,'water polygons. Coordinate consistency only, field accuracy unmeasured.');
+
+import { walks, onWalk, mapArrival } from '../src/campusAxis.js';
+for (const w of walks) {
+  assert.ok(onWalk(CAM_PRESETS[w.id].x,CAM_PRESETS[w.id].z));
+  assert.ok(!onWalk(w.x+w.rx+2,w.z+w.rz+2));
+}
+for (const p of LANDMARKS.filter(l=>l.spawn)) assert.deepEqual(mapArrival(p.x,p.z,LANDMARKS,0),p.spawn);
+assert.deepEqual(mapArrival(1000,1000,[],1),{x:1000,z:1000,yaw:1});
+// Independently picked pixel centres in the z16 mosaic. Do not treat pixels as GPS.
+for (const [id,u,v] of [['peace_plaza',1133,862],['library',979,863],['causeway',1133,902]]) {
+  const p=[...LANDMARKS,...walks].find(p=>p.id===id);
+  const ll=toLatLon(p.x,p.z);
+  const dx=lon2px(ll.lon,16)-53844*256-u, dy=lat2px(ll.lat,16)-27315*256-v;
+  // Bridge sample lies along the span, measure cross-track error.
+  const error=id==='causeway' ? Math.hypot(dx,Math.max(0,Math.abs(dy)-p.rz*0.48)) : Math.hypot(dx,dy);
+  assert.ok(error<5, id+' outside reference footprint');
+}

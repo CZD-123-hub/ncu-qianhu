@@ -1,3 +1,4 @@
+import { onWalk } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getSoftContactAoTexture } from './photoRealShader.js';
@@ -668,8 +669,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           const z = z1 + (z2 - z1) * t + nz * offset * s;
           const y = terrain.getHeight(x, z);
           if (y < 0.8 || nearObstacle(x, z)) continue;
-          if (Math.abs(x-191)<6 && z>-232 && z<-102) continue;
-          if (Math.abs(z+254)<6 && x>-14 && x<156) continue;
+          if (onWalk(x,z,1.4)) continue;
           camphors.push({ x, y, z, scale: 0.98 + rand() * 0.45, rot: rand() * Math.PI * 2 });
         }
       }
@@ -929,9 +929,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
 
   // The plaza ring intersects both approaches. Filter after sampling to keep
   // the seeded layout stable and exclude trunks, pits and ground shadows together.
-  const inWalk = ({x,z}) =>
-    (Math.abs(x-191)<5.8 && z>-238 && z<-101) ||
-    (Math.abs(z+254)<6 && x>-16 && x<161);
+  const inWalk = ({x,z}) => onWalk(x,z,1.2);
   for (const trees of [camphors, willows, ginkgos, metasequoias]) {
     for (let i=trees.length-1; i>=0; --i) {
       if (inWalk(trees[i])) trees.splice(i,1);

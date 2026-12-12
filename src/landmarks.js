@@ -1,3 +1,4 @@
+import { walks } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -942,8 +943,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         trim.rotation.y=angle;
       }
     };
-    spine(191,-167,130,9.2,0,0.195);
-    spine(71,-254,170,9.6,Math.PI/2,0.205);
+    for(const w of walks) spine(w.x,w.z,w.length,w.width,w.angle,w.level);
     // Short repeated balusters are grouped into two continuous collision rails.
     for (const side of [-1,1]) {
       const offset=1+side*4.55;

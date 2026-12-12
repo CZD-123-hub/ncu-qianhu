@@ -1,3 +1,4 @@
+import { walks, mapArrival } from './campusAxis.js';
 import { QUALITY_PRESETS, INTERIORS_META } from './config.js';
 
 /**
@@ -102,7 +103,14 @@ export class UIManager {
         if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
       });
       ctx.closePath();
-      ctx.fill();
+      for (const ring of w.holes || []) {
+        ring.forEach(([x,z],i)=>{
+          const [u,v]=this._worldToMap(x,z,W,H);
+          if(i) ctx.lineTo(u,v); else ctx.moveTo(u,v);
+        });
+        ctx.closePath();
+      }
+      ctx.fill('evenodd');
     }
 
     // Roads
@@ -134,6 +142,18 @@ export class UIManager {
         ctx.restore();
       }
     }
+
+    ctx.save();
+    ctx.strokeStyle='#ffdf97';
+    ctx.lineWidth=2.6;
+    for (const w of walks) {
+      const dx=w.angle?w.rx:0, dz=w.angle?0:w.rz;
+      ctx.beginPath();
+      ctx.moveTo(...this._worldToMap(w.x-dx,w.z-dz,W,H));
+      ctx.lineTo(...this._worldToMap(w.x+dx,w.z+dz,W,H));
+      ctx.stroke();
+    }
+    ctx.restore();
 
     // Landmark pins (& staggered labels only on the full interactive map, never clipped on minimap)
     ctx.font = 'bold 11px sans-serif';
@@ -651,7 +671,8 @@ export class UIManager {
       const [wx, wz] = this._mapToWorld(px, py, cv.width, cv.height);
       if (this.isInterior) this.onExitInterior();
       this.vehicles?.forceExit(this.player);
-      this.player.teleport(wx, wz, this.player.yaw);
+      const dest=mapArrival(wx,wz,this.landmarks,this.player.yaw);
+      this.player.teleport(dest.x,dest.z,dest.yaw);
       document.getElementById('panel-map').classList.add('hidden');
     });
   }
