@@ -501,7 +501,7 @@ export class CampusTerrain {
 
     // Hardscaped plaza clear zones (don't sprout grass through granite aprons, tracks or spawn walkways!)
     const plazas = [
-      { x: 172, z: -16, r: 98 },
+      { x: 191, z: -20, r: 98 },
       { x: 190, z: -266, r: 48 },
       { x: -72, z: -264, r: 76 },
       { x: 481.5, z: -539.5, r: 98 },

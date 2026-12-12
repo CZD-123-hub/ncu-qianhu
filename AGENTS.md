@@ -32,6 +32,6 @@
 - 手机与桌面浏览器零安装、纯步行写实探索。`src/vehicles.js` 仅历史保留，不恢复跑车驾驶。优先保证建筑、光照、植被、水面、人体动作及流畅度。实景地标对照 `ref/wiki_0.jpg` 至 `wiki_2.jpg` 和 `ref/ncu_*.jpg`，区分估算与实测。
 - `public/` 与 `dist/` 单文件小于 25 MB，纹理优先 WebP，GLB 用 Meshopt 或 Draco。性能目标见路线图。
 - 实体建筑、墙柱、池沿、花池、长椅、栏杆等均匹配 `physics.addBox`。抬高广场、楼梯、亭台、室内台面、拱桥注册 `addFlatDeck`、`addCircleDeck`、`addBridgeDeck` 或 `physics.addInteriorDeck`。构建后 `physics.syncWorld()`，验证防穿墙、防陷地与贴地。
-- `src/main.js` 先构建地形和 buildCampusWorld，再构建 buildCampusLandmarks、校园生活、人物、室内与玩家。worldBuilder 不依赖稍后注册的地标台面，propY 保持 Math.max 幂等。旋转地标正门（0.55）、图书馆与食堂（π/2）用 landmarks.js 的 addLocalDeck 和 addLocalBoxCollider。
+- `src/main.js` 先构建地形和 buildCampusWorld，再构建 buildCampusLandmarks、校园生活、人物、室内与玩家。worldBuilder 不依赖稍后注册的地标台面，propY 保持 Math.max 幂等。正门（v46 起朝向 0）、图书馆与食堂（π/2）用 landmarks.js 的 addLocalDeck 和 addLocalBoxCollider。
 - `fog_fragment` 使用 `#if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) ) && NUM_DIR_LIGHTS > 0`，禁止 `defined(NUM_DIR_LIGHTS)`。environment.js 在 captureLocalEnv 前更新太阳阴影位置，cubeCam.update 前后保存和恢复 renderer.shadowMap.needsUpdate。
 - 模块索引与命令见开发手册。静态合批与顶点遮蔽见 perfOptimizer.js、aoBaker.js，性能监控用 `?debug=1`、`?bench=1`，固定机位用 `?cam=`。

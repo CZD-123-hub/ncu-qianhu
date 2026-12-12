@@ -54,11 +54,15 @@ for (const w of walks) {
 assert.ok(!onWalk(490,-620));
 for(const p of beds) assert.ok(!onWalk(p.x,p.z,2.8));
 const aligned=alignAxisRoads(world.roads);
-assert.equal(aligned.filter((r,i)=>r!==world.roads[i]).length,4);
+assert.equal(aligned.filter((r,i)=>r!==world.roads[i]).length,5);
 assert.equal(aligned.filter(r=>r.pts.some(([x,z])=>x===-239.6&&z===-314.4) &&
   r.pts.some(([x,z])=>x===139.8&&z===-311.2)).length,1);
+import {guardZ, gateWorld} from '../src/entranceProfile.js';
+const [portalX,portalZ]=gateWorld(0,-82);
+assert.equal(portalX,walks.find(w=>w.id==='causeway').x);
 // 在 z18 原始拼图独立读数，容差约 4 米。
 for(const [p,u,v] of [[LANDMARKS.find(p=>p.id==='motto_wall'),2998,2533],
+    [{x:portalX,z:portalZ},2995,2992],[{x:portalX,z:guardZ},2996,2852],
     [court,2592,2673],[beds[0],2691,2635],[beds.at(-1),2867,2714]]) {
   const ll=toLatLon(p.x,p.z);
   const err=Math.hypot(lon2px(ll.lon,18)-215382*256-u,lat2px(ll.lat,18)-109263*256-v);

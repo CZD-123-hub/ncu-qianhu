@@ -1,3 +1,4 @@
+import { gateAnchor } from './entranceProfile.js';
 import { wallAnchor } from './campusAxis.js';
 
 export const QUALITY_PRESETS = {
@@ -66,10 +67,9 @@ export const LANDMARKS = [
     id: 'main_gate',
     name: '正校门（亚洲第一大门）',
     tag: '核心地标',
-    x: 172,
-    z: -16,
+    ...gateAnchor,
     // Directly on the warm granite plaza facing the real pure-white twin-pier portal (matching ref/wiki_0.jpg framing!)
-    spawn: { x: 149.0, z: -53.5, yaw: 0.55 },
+    spawn: { x: 191, z: -64, yaw: 0 },
     radius: 108,
     excludeRadius: 88,
     pad: [98, 98, 2.35],
@@ -224,16 +224,18 @@ export const INTERIORS_META = {
  * Used by mobile/desktop visual regression tests and GitHub Actions CI screenshots.
  */
 export const CAM_PRESETS = {
-  gate_arc: {id:'gate_arc',label:'红廊与棕榈树池',x:128,z:-15,yaw:1.53,pitch:0.12,minAspect:1.12},
-  gate_island: {id:'gate_island',label:'世界和平女神像',x:151.1,z:-50.1,yaw:0.55+Math.PI,pitch:0.16,minAspect:0.85},
-  gate_wings: {id:'gate_wings',label:'正校门红白交界',x:158,z:-39,yaw:0.97,pitch:0.095,minAspect:1.25},
+  gate_arc: {id:'gate_arc',label:'红廊与棕榈树池',x:153,z:-42,yaw:0.98,pitch:0.12,minAspect:1.12},
+  gate_island: {id:'gate_island',label:'世界和平女神像',x:191,z:-60,yaw:Math.PI,pitch:0.16,minAspect:0.85},
+  gate_wings: {id:'gate_wings',label:'正校门红白交界',x:191,z:-47,yaw:0.42,pitch:0.095,minAspect:1.25},
   motto_front: {id:'motto_front',label:'校训墙正立面',x:190,z:-308,yaw:0,pitch:0.025,minAspect:0.98},
-  causeway: { id: 'causeway', label: '迎宾步道', x:191, z:-142, yaw:0, pitch:0.015 },
+  gate_entry: {id:'gate_entry',label:'一号门内侧',x:198,z:-106,yaw:0,pitch:0},
+  gate_guard: {id:'gate_guard',label:'一号门岗亭',x:197.5,z:-154,yaw:-0.08,pitch:0.025,minAspect:0.88},
+  causeway: { id: 'causeway', label: '迎宾步道', x:198, z:-142, yaw:0, pitch:0.015 },
   red_path: {id:'red_path',label:'校训墙至图书馆红色步道',x:181,z:-318.23,yaw:1.55,pitch:0.01},
   library_axis: {id:'library_axis',label:'图书馆前广场',x:-31,z:-264,yaw:1.57,pitch:0.19},
   century: { id: 'century', label: '世纪广场步道', x:123, z:-258, yaw:1.54, pitch:0.08 },
-  gate_detail: { id:'gate_detail', label:'校名与门柱', x:142.7, z:-63.75, yaw:0.55, pitch:0.21, minAspect:0.70 },
-  gate_front: { id: 'gate_front', label: '正校门', x: 149.0, z: -53.5, yaw: 0.55, pitch: -0.04 },
+  gate_detail: { id:'gate_detail', label:'校名与门柱', x:191, z:-76, yaw:0, pitch:0.21, minAspect:0.70 },
+  gate_front: { id: 'gate_front', label: '正校门', x: 191, z: -64, yaw: 0, pitch: -0.04 },
   peace_plaza: { id: 'peace_plaza', label: '中心广场', x: 205.0, z: -237.0, yaw: 0.48, pitch: 0.08 },
   motto_wall: { id: 'motto_wall', label: '校训文化墙', x: 197.5, z: -318.0, yaw: 0.25, pitch: 0.02 },
   motto_close: { id: 'motto_close', label: '校训文化墙近景', x: 190.0, z: -327.5, yaw: 0.0, pitch: 0.05 },

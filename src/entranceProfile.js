@@ -5,16 +5,20 @@ export const redTop = whiteTop * 0.86;
 export const whiteBaysLeft = 2;
 // 航拍 00:16、05:14 和 sat-z18：白翼短，红廊双排。尺寸为比例估计。
 export const gateRadius = 82;
+// z18 门洞与桥面共轴。局部 -Z 向校内，门外广场中心为原点。
+export const gateAnchor = {x:191,z:-20};
+export const gateWorld = (x,z) => [gateAnchor.x+x,gateAnchor.z+z];
+export const guardZ = -176;
 export const redDepth = 5.8;
-export const wingBays = side => side < 0 ? 12 : 3;
+export const wingBays = side => side < 0 ? 17 : 3;
 export function gatePoint(angle, radius = gateRadius) {
   return {x: radius * Math.sin(angle), z: -radius * Math.cos(angle)};
 }
 export function gateAngle(side, index) {
   const start = Math.asin(17 / gateRadius);
-  return side * (start + index * (Math.PI * 0.48 - start) / wingBays(-1));
+  return side * (start + index * (Math.PI * 0.48 - start) / 12);
 }
-export const palmBeds = Array.from({length: 7}, (_, i) => {
+export const palmBeds = Array.from({length: 10}, (_, i) => {
   const angle = gateAngle(-1, 3 + i * 1.42);
   return { ...gatePoint(angle, 72), angle, w: 8.6, d: 4.4 };
 });

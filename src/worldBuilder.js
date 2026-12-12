@@ -1,3 +1,4 @@
+import { gateWorld } from './entranceProfile.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRealisticTrees } from './foliage.js';
@@ -1094,17 +1095,15 @@ function _buildCampusProps(root, terrain, textures, propLib, physics, quality = 
   // Exact plaza surface height (idempotent fallback since worldBuilder runs before landmark deck registration)
   const propY = (x, z) => {
     const base = terrain.getWalkHeight(x, z);
-    if (Math.hypot(x - 172, z + 16) < 91) return Math.max(base, terrain.getHeight(x, z) + 0.15);
+    if (Math.hypot(x - 191, z + 20) < 91) return Math.max(base, terrain.getHeight(x, z) + 0.15);
     if (x > -122 && x < -12 && z > -301 && z < -227) return Math.max(base, terrain.getHeight(x, z) + 0.25);
     return base;
   };
 
   // 1. REAL Photo-Scanned CC0 3D Stone Planters densely stuffed with 3D shrubs & Fire Hydrants (zero spindly wireframe tables!)
   if (propLib?.has('planter_stone')) {
-    const gSinT = Math.sin(0.55), gCosT = Math.cos(0.55);
-    const gLocT = (lx, lz) => [172 + lx * gCosT + lz * gSinT, -16 - lx * gSinT + lz * gCosT];
-    const [sp1x, sp1z] = gLocT(-18, -32);
-    const [sp2x, sp2z] = gLocT(18, -32);
+    const [sp1x, sp1z] = gateWorld(-18, -32);
+    const [sp2x, sp2z] = gateWorld(18, -32);
     const planterPlants = [];
     const planterFerns = [];
     const stonePlanters = [
@@ -1146,10 +1145,9 @@ function _buildCampusProps(root, terrain, textures, propLib, physics, quality = 
     bollardSpots.push([190 + i * 3.8, -216]); // Peace Plaza south entrance
     bollardSpots.push([300 + i * 3.6, -946]); // Wisdom Eye south plaza
   }
-  const gSin = Math.sin(0.55), gCos = Math.cos(0.55);
   const gateBollardStart = bollardSpots.length;
   for (let lx = -16; lx <= 16; lx += 4.0) {
-    bollardSpots.push([172 + lx * gCos + (-68) * gSin, -16 - lx * gSin + (-68) * gCos]);
+    bollardSpots.push(gateWorld(lx,-68));
   }
   const bBase = new THREE.CylinderGeometry(0.18, 0.22, 0.14, 10); bBase.translate(0, 0.07, 0);
   const bSphere = new THREE.SphereGeometry(0.24, 12, 10); bSphere.translate(0, 0.34, 0);
@@ -1234,10 +1232,9 @@ function _buildCampusProps(root, terrain, textures, propLib, physics, quality = 
   }
 
   // 4. Real Photo-Scanned CC0 3D Sorted Trash Stations (trash_can.glb) & Architectural Planter Boxes (planter_box.glb)!
-  const gLocP = (lx, lz) => [172 + lx * gCos + lz * gSin, -16 - lx * gSin + lz * gCos];
   if (!isLow && propLib?.has('trash_can')) {
-    const [gx1, gz1] = gLocP(-16, -56);
-    const [gx2, gz2] = gLocP(16, -56);
+    const [gx1, gz1] = gateWorld(-16, -56);
+    const [gx2, gz2] = gateWorld(16, -56);
     const bins = [
       [gx1, gz1, 0.55 + Math.PI / 2], [gx2, gz2, 0.55 - Math.PI / 2],
       [-64, -245, 0], [-42, -245, 0], [-64, -283, Math.PI], [172, -218, 0], [208, -218, 0],
@@ -1247,8 +1244,8 @@ function _buildCampusProps(root, terrain, textures, propLib, physics, quality = 
     root.add(propLib.createInstanced('trash_can', bins, { castShadow: false, receiveShadow: true, chunkSize: 380, maxDist: 120 }));
   }
   if (!isLow && propLib?.has('planter_box')) {
-    const [px1, pz1] = gLocP(-14, -46);
-    const [px2, pz2] = gLocP(14, -46);
+    const [px1, pz1] = gateWorld(-14, -46);
+    const [px2, pz2] = gateWorld(14, -46);
     const planters = [
       [px1, pz1, 0.55], [px2, pz2, 0.55],
       [-104, -252, Math.PI / 2], [-104, -276, Math.PI / 2],
@@ -1325,8 +1322,6 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
   const isLow = quality?.id === 'low';
   const dummy = new THREE.Object3D();
   const propY = (x, z) => Math.max(terrain.getHeight(x, z), terrain.getWalkHeight(x, z));
-  const gSin = Math.sin(0.55), gCos = Math.cos(0.55);
-  const gLoc = (lx, lz) => [172 + lx * gCos + lz * gSin, -16 - lx * gSin + lz * gCos];
 
   // 1. REAL Photo-Scanned 3D Botanical Shrub & Fern Borders seated inside Granite Curbs (ZERO green BoxGeometry bricks!)
   const hedgeRuns = [
@@ -1339,7 +1334,7 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
     { x: -492, z: -158, len: 24, rot: Math.PI / 2 },
   ];
   for (const lx of [-34, 34]) {
-    const [gx, gz] = gLoc(lx, -34);
+    const [gx, gz] = gateWorld(lx, -34);
     hedgeRuns.push({ x: gx, z: gz, len: 28, rot: 0.55 + Math.PI / 2 });
   }
 
@@ -1414,7 +1409,7 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
   const steelPostMat = new THREE.MeshStandardMaterial({ color: '#2a333f', metalness: 0.72, roughness: 0.34 });
   const signBackMat = new THREE.MeshStandardMaterial({ color: '#1b3556', metalness: 0.35, roughness: 0.42 });
   const redCapMat = new THREE.MeshStandardMaterial({ color: '#8f2420', roughness: 0.45, metalness: 0.15 });
-  const [mgSignX, mgSignZ] = gLoc(15.5, -42);
+  const [mgSignX, mgSignZ] = gateWorld(15.5, -42);
 
   const makeCampusSignpost = (x, z, rotY, lines) => {
     const sy = propY(x, z);
