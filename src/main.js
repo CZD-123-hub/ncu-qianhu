@@ -234,6 +234,8 @@ async function boot() {
   terrain.carveWaterPolygons(world.water);
   // Level the grand East-West Century Plaza ceremonial boulevard between Library and Peace Plaza
   terrain.addFlatPad(45, -265, 165, 30, 26, 2.35);
+  // Keep terrain mesh vertices below the full width of the raised entrance walk.
+  terrain.addFlatPad(191, -167, 12, 70, 12, 2.35);
   for (const lm of landmarks) {
     if (lm.pad) terrain.addFlatPad(lm.x, lm.z, lm.pad[0], lm.pad[1], 24, lm.pad[2] ?? null);
   }

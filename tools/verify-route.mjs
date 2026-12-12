@@ -14,13 +14,14 @@ const result=await page.evaluate(async ()=>{
   const walks=[];
   for(const [x,z,dx,dz,n] of [[191,-113,0,-.125,940],[191,-230,0,.125,940],[154,-254,-.125,0,1344],[-14,-254,.125,0,1344]]){
     physics.teleport(x,null,z);
-    let pos, jumps=0, prev=physics.terrain.getWalkHeight(x,z);
+    let covered=0, pos, jumps=0, prev=physics.terrain.getWalkHeight(x,z);
     for(let i=0;i<n;i++){
       pos=physics.movePlayer(dx,-0.04,dz);
       if(Math.abs(prev-pos.y)>0.3)jumps++;
       prev=pos.y;
+      if (physics.terrain.getHeight(pos.x,pos.z) >= 2.54) covered++;
     }
-    walks.push({x,z,end:pos,miss:Math.hypot(pos.x-x-dx*n,pos.z-z-dz*n),jumps});
+    walks.push({x,z,end:pos,covered,miss:Math.hypot(pos.x-x-dx*n,pos.z-z-dz*n),jumps});
   }
   let link;
   Object.defineProperty(navigator,'share',{value:async data=>{link=data.url}});
@@ -33,7 +34,7 @@ const result=await page.evaluate(async ()=>{
   return {walks,link,stops,data};
 });
 console.log(result);
-if (errors.length || result.walks.some(w=>w.jumps || !(w.miss<0.1)) ||
+if (errors.length || result.walks.some(w=>w.jumps || w.covered || !(w.miss<0.1)) ||
     !result.link || new URL(result.link).searchParams.get('view')!=='first' ||
     result.stops < 10) throw Error('Walk or share regression '+errors.join(','));
 } finally {await browser.close();server.httpServer.close();}

@@ -506,6 +506,8 @@ export class CampusTerrain {
       { x: -476, z: -194, r: 19 },
     ];
     const pavedAprons = [
+      { x: 191, z: -167, rx: 5.4, rz: 66 },
+      { x: 71, z: -254, rx: 86, rz: 5.6 },
       { x: 48, z: -272.6, rx: 38, rz: 5.8 },
       { x: 48, z: -295.0, rx: 30, rz: 4.5 },
       { x: 998, z: -510, rx: 56, rz: 76 },
