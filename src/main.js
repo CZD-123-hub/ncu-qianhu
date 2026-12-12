@@ -604,7 +604,7 @@ async function boot() {
     if (!inInterior) campusLife.update(0, 0, player.pos);
     player.update(0.016);
     if (player.avatar?.umbrella) {
-      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle;
+      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle && !player.shuttleTransfer;
     }
     env.update(0.016, player.pos, inInterior, player.avatar?.root || null);
     if (!inInterior) {
@@ -649,7 +649,7 @@ async function boot() {
     player.update(dt);
     frameInspection(dt);
     if (player.avatar?.umbrella) {
-      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle;
+      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle && !player.shuttleTransfer;
     }
     env.update(dt, player.pos, inInterior, player.avatar?.root || null);
     if (!inInterior) {

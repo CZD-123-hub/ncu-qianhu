@@ -57,6 +57,8 @@ export function updateGroundEnvUniforms({ wetness, cloudTime, cloudStrength } = 
  */
 export function applyGroundMacroShader(mat, {
   asphalt = false,
+  track = false,
+  cutStone = false,
   macroScale = 0.045,
   colorStrength = 0.18,
   roughMin = 0.40,
@@ -67,7 +69,7 @@ export function applyGroundMacroShader(mat, {
   coolTint = [0.85, 0.87, 0.91],
 } = {}) {
   const prevCompile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => `groundNV_${asphalt}_${puddleScale}_${warmTint}_${coolTint}_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
+  mat.customProgramCacheKey = () => `groundNV_${asphalt}_${track}_${cutStone}_${puddleScale}_${warmTint}_${coolTint}_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
   if ('envMapIntensity' in mat) mat.envMapIntensity = Math.max(mat.envMapIntensity ?? 1.0, 1.85);
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
@@ -95,7 +97,10 @@ export function applyGroundMacroShader(mat, {
         float prWet = clamp(uWetness, 0.0, 1.0);
         float prDamp = smoothstep(0.45, 0.62, prPuddleN) * ${puddleStrength.toFixed(3)} * prWet;
         float prPuddle = smoothstep(0.58, 0.72, prPuddleN) * ${puddleStrength.toFixed(3)} * smoothstep(0.32, 0.82, prWet);
-        ${asphalt ? `
+        ${track ? `
+        float prFine = (1.0 - smoothstep(0.19,0.7,max(fwidth(vPrWPos.x),fwidth(vPrWPos.z))*61.0));
+        float prSlabVar = 0.97+0.18*(_prNoise(vPrWPos.xz * 61.0)-0.5)*prFine;
+        float prJointAO = 1.0;` : asphalt ? `
         // Asphalt has aggregate and broad patches, no square granite joints.
         float prAggregate = _prNoise(vPrWPos.xz * 37.0) - 0.5;
         float prNear = 1.0 - smoothstep(4.0,26.0,distance(cameraPosition,vPrWPos));
@@ -107,8 +112,9 @@ export function applyGroundMacroShader(mat, {
         prSlabUv.x += 0.5 * mod(floor(prSlabUv.y),2.0);
         vec2 prEdge = 0.5 - abs(fract(prSlabUv)-0.5);
         float prFade = 1.0-smoothstep(0.08,0.41,prFootprint);
-        float prSlabVar = 1.0+(_prHash(floor(prSlabUv))-.5)*0.125*prFade;
-        float prJointAO = 1.0 - 0.22*prFade*(1.0-smoothstep(0.0,0.018+prFootprint*0.45,min(prEdge.x,prEdge.y)));`}
+        float prChips = ${cutStone ? '(_prNoise(vPrWPos.xz*43.0)-.5)*.093*prFade' : '0.0'};
+        float prSlabVar = 1.0+(_prHash(floor(prSlabUv))-.5)*0.125*prFade + prChips;
+        float prJointAO = 1.0 - ${cutStone ? '0.29' : '0.22'}*prFade*(1.0-smoothstep(0.0,0.018+prFootprint*0.45,min(prEdge.x,prEdge.y)));`}
         vec3 prTint = mix(vec3(${coolTint.join(',')}), vec3(${warmTint.join(',')}), prMacro);
         float prGrime = mix(1.0 - ${colorStrength.toFixed(3)}, 1.0 + ${(colorStrength * 0.55).toFixed(3)}, prMacro * 0.72 + prN3 * 0.28);
         float prWetDark = mix(1.0, 0.56, prDamp * 0.65 + prPuddle * 0.35 + max(0.0, prWet - 0.85) * 0.55);

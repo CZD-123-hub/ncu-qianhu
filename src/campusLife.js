@@ -43,7 +43,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
     }
     for (const st of busStops) {
       const d = Math.hypot(st.x - px, st.z - pz);
-      if (d <= 8.0 && bestShuttle) {
+      if (d <= 8.0 && bestShuttle && bestDist <= 13) {
         return { shuttle: bestShuttle, dist: d, atStop: true, label: st.name };
       }
     }
@@ -239,6 +239,12 @@ function _buildShuttleBuses(root, roads, terrain, env, characters) {
       return {origin, feet, grips};
     }
     const riderSeat = seat(.34, -.35);
+    for (const side of [-1, 1]) {
+      part(.42,.095,.63,side*.98,.265,.20,bumperMat,.025);
+      part(.39,.021,.59,side*.98,.321,.20,seatMat,.009);
+      for (let i = 0; i < 4; i++) part(.31,.011,.022,side*.98,.335,.03 + i*.106,rimMat,.004);
+      part(.055,.44,.059,side*.811,1.18,.58,rimMat,.021);
+    }
     const passengers = [
       {seat: seat(-.35, .86, true), mode: 'driver'},
       {seat: seat(.34, -1.48), mode: 'passenger'},
@@ -348,6 +354,8 @@ function _buildShuttleBuses(root, roads, terrain, env, characters) {
       pos: g.position,
       riderSeat,
       passengers,
+      accessHold: false,
+      get stationary() {return velocity < .095;},
       getSeatPose() {
         riderSeat.origin.getWorldPosition(seatWorld);
         exitWorld.set(-2.55, 0, riderSeat.origin.position.z);
@@ -364,9 +372,10 @@ function _buildShuttleBuses(root, roads, terrain, env, characters) {
         const after = sampler.sample(dist + 3);
         const bearing = Math.atan2(after.x - before.x, after.z - before.z);
         const remaining = dir > 0 ? sampler.total - dist : dist;
-        const desired = turning > 0 ? 2.9 : Math.min(cfg.speed, Math.sqrt(2.9 ** 2 + 3.8 * remaining));
+        const desired = runner.accessHold ? 0 : turning > 0 ? 2.9 : Math.min(cfg.speed, Math.sqrt(2.9 ** 2 + 3.8 * remaining));
         const previousSpeed = velocity;
         velocity = THREE.MathUtils.damp(velocity, desired, 3.6, dt);
+        if (runner.accessHold && velocity < .085) velocity = 0;
         const step = dt * velocity;
         if (turning > 0) {
           turning += step;

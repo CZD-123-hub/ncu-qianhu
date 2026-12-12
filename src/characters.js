@@ -601,6 +601,8 @@ export class CharacterSystem {
         t: t0,
         dir: idx % 2 === 0 ? 1 : -1,
         turnDistance: 0,
+        pedalRate: 0,
+        footSupport: !r.scooter ? {point: new THREE.Vector3(), weight: 0, planted: false} : null,
         wx,
         wz,
         curSpeedScale: 1.0,
@@ -799,7 +801,8 @@ export class CharacterSystem {
       const remaining = (c.dir > 0 ? 1 - c.t : c.t) * c.dist;
       const targetSpeed = c.turnDistance > 0 ? 1.45 : Math.min(c.speed, Math.sqrt(1.45 ** 2 + 3.4 * remaining));
       const lastSpeed = c.visualSpeed ?? c.speed;
-      const speed = THREE.MathUtils.damp(lastSpeed, targetSpeed * c.curSpeedScale, 8, cdt);
+      let speed = THREE.MathUtils.damp(lastSpeed, targetSpeed * c.curSpeedScale, 8, cdt);
+      if (wantYield && speed < .12) speed = 0;
       const stepDist = speed * cdt;
       if (c.turnDistance > 0) {
         c.turnDistance += stepDist;
@@ -823,7 +826,26 @@ export class CharacterSystem {
       c.root.position.set(c.wx, wy, c.wz);
       const turn = steer(c.root, along + angle + Math.PI, cdt, !c.started);
       c.started = true;
-      c.phase = (c.phase + stepDist * 1.62) % (2 * Math.PI);
+      const support = c.footSupport;
+      if (support) {
+        const planting = wantYield && speed < .22;
+        const coasting = wantYield || c.turnDistance > 0 || targetSpeed < c.speed - .35;
+        c.pedalRate = THREE.MathUtils.damp(c.pedalRate, coasting ? 0 : speed * 1.62, 8, cdt);
+        c.phase = (c.phase + c.pedalRate * cdt) % (2 * Math.PI);
+        if (planting) {
+          const angle = .7 - Math.PI - c.phase;
+          c.phase += Math.atan2(Math.sin(angle),Math.cos(angle)) * (1 - Math.exp(-5*cdt));
+        }
+        c.inst.root.position.y = THREE.MathUtils.damp(c.inst.root.position.y,
+          c.vehicle.saddleY - .482 - (planting ? .105 : 0), 11, cdt);
+        if (planting && !support.planted) {
+          c.root.localToWorld(support.point.set(-.33, 0, .055));
+          support.point.y = c.groundY(support.point.x,support.point.z) + .078;
+          support.planted = true;
+        }
+        support.weight = THREE.MathUtils.damp(support.weight, planting ? 1 : 0, planting ? 12 : 18, cdt);
+        if (!planting && support.weight < .002) support.planted = false;
+      }
 
       const {fork, frontWheel, rearWheel, radius, pedals} = c.vehicle;
       c.visualSpeed = speed;
@@ -831,7 +853,7 @@ export class CharacterSystem {
         THREE.MathUtils.clamp((lastSpeed - speed) * .13, -.025, .045), 5, cdt);
       c.root.rotation.order = 'YXZ';
       c.root.rotation.z = THREE.MathUtils.damp(c.root.rotation.z,
-        THREE.MathUtils.clamp(turn * .24, -.18, .18) * c.visualSpeed / c.speed, 8, cdt);
+        THREE.MathUtils.clamp(turn * .24, -.18, .18) * c.visualSpeed / c.speed + (support?.weight ?? 0)*.065, 8, cdt);
       fork.rotation.y = THREE.MathUtils.damp(fork.rotation.y, THREE.MathUtils.clamp(turn, -.46, .46), 11, cdt);
       const spin = stepDist / radius;
       frontWheel.rotation.x -= spin;
@@ -845,7 +867,8 @@ export class CharacterSystem {
           plate.rotation.x = -pivot.rotation.x;
         }
         c.inst.advance(c.acc);
-        vehiclePose(c.inst, c.vehicle, c.scooter ? 'scooter' : 'cycle', c.brakeLean);
+        vehiclePose(c.inst, c.vehicle, c.scooter ? 'scooter' : 'cycle', c.brakeLean,
+          {support, turn, braking: wantYield && speed > .24});
         c.acc = 0;
       }
     }

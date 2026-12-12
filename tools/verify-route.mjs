@@ -137,7 +137,8 @@ const checks=await page.evaluate(()=>{
   }
   for (const rider of characters.cyclists) {
     for (let i = 0; i < 24; i++) {
-      characters.update(.035, {x: rider.wx + 2, z: rider.wz + 2}, false, 10.1, 'clear');
+      const yaw = rider.root.rotation.y;
+      characters.update(.035, {x: rider.wx + Math.cos(yaw)*3, z: rider.wz - Math.sin(yaw)*3}, false, 10.1, 'clear');
       checkContacts(rider.inst, rider.vehicle, rider.scooter ? '电动车' : '单车');
     }
     const knee=rider.inst.bones.rLeg.getWorldPosition(player.pos.clone());
@@ -145,6 +146,30 @@ const checks=await page.evaluate(()=>{
     const forward=rider.root.worldToLocal(knee).z-rider.root.worldToLocal(hip).z;
     check(forward<-.08,'骑行屈膝方向 '+forward);
   }
+  const bike = characters.cyclists.find(rider => !rider.scooter);
+  bike.t = .5;
+  bike.turnDistance = 0;
+  bike.dir = 1;
+  bike.started = false;
+  bike.wx = (bike.ax+bike.bx)*.5;
+  bike.wz = (bike.az+bike.bz)*.5;
+  characters.update(.035,{x:bike.wx+3,z:bike.wz+3},false,10.1,'clear');
+  function bikeFrame(distance, sideways = 0) {
+    const yaw = bike.root.rotation.y;
+    characters.update(.035, {x:bike.wx-Math.sin(yaw)*distance+Math.cos(yaw)*sideways,
+      z:bike.wz-Math.cos(yaw)*distance-Math.sin(yaw)*sideways},false,10.1,'clear');
+  }
+  for (let i=0;i<35;i++) bikeFrame(2.6);
+  const planted = bike.footSupport.point.clone();
+  const stopWheel = bike.vehicle.frontWheel.rotation.x;
+  for (let i=0;i<12;i++) bikeFrame(2.6);
+  const foot = bike.inst.bones.lFoot.getWorldPosition(player.pos.clone());
+  check(bike.visualSpeed === 0 && bike.footSupport.weight > .95
+    && planted.distanceTo(bike.footSupport.point) < .001 && foot.distanceTo(planted) < .045
+    && Math.abs(stopWheel-bike.vehicle.frontWheel.rotation.x) < .001, '自行车停车撑脚');
+  for (let i=0;i<32;i++) bikeFrame(2.6,3);
+  check(bike.visualSpeed > 1 && bike.footSupport.weight < .015 && bike.pedalRate > .7,'自行车重新起步 ' + [bike.visualSpeed,bike.footSupport.weight,bike.pedalRate]);
+
   const shuttle = campusLife.shuttles[0];
   check(player.boardShuttle(shuttle), '无法乘坐观光车');
   for (let frame = 0; frame < 24; frame++) {
@@ -160,7 +185,26 @@ const checks=await page.evaluate(()=>{
       check(knee.z - hip.z > .10, '观光车乘客朝向 '+mode);
     }
   }
-  check(player.exitShuttle() && !player.ridingShuttle, '观光车无法下车');
+  check(player.exitShuttle() && player.shuttleTransfer,'观光车无法请求停靠');
+  function shuttleFrame(frame) {
+    campusLife.update(.045,frame*.045,player.pos);
+    player.update(.045);
+  }
+  let steppingOff = false;
+  for(let i=0;i<140 && player.shuttleTransfer;i++) {
+    shuttleFrame(i);
+    steppingOff ||= Boolean(player.shuttleTransfer?.stepped);
+  }
+  check(steppingOff && !player.ridingShuttle && !player.shuttleTransfer && !shuttle.accessHold,'观光车无法完成下车');
+  check(player.boardShuttle(shuttle,{walkUp:true}),'无法从车旁请求上车');
+  let steppingOn = false;
+  for(let i=0;i<190 && player.shuttleTransfer;i++) {
+    shuttleFrame(i);
+    steppingOn ||= Boolean(player.shuttleTransfer?.stepped);
+  }
+  check(steppingOn && player.ridingShuttle===shuttle && !shuttle.accessHold,'观光车无法完成上车');
+  shuttleFrame(1);
+  checkContacts(player.avatar,shuttle.riderSeat,'上车后坐姿');
   const female = readers.find(n => n.inst.model.getObjectByName('Wolf3D_Head')?.morphTargetDictionary?.eyeBlinkLeft !== undefined)?.inst;
   check(female, '女角色眨眼形态缺失');
   const head = female.model.getObjectByName('Wolf3D_Head');

@@ -1,5 +1,6 @@
+import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
-import { walks, beds, court } from './campusAxis.js';
+import { walks, beds, court, axisBedTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -947,7 +948,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     const ppMat = applyGroundMacroShader(
       makeStoneMat(plazaPbr, 22, 22, '#f3efea', 0.75, 0.55),
-      { macroScale: 0.048, colorStrength: 0.16, roughMin: 0.40, roughMax: 0.84, puddleStrength: 0.78, puddleScale: 0.056 },
+      { cutStone:true, macroScale: 0.048, colorStrength: 0.16, roughMin: 0.40, roughMax: 0.84, puddleStrength: 0.72, puddleScale: 0.056 },
     );
     const ppFloor = new THREE.Mesh(new THREE.BoxGeometry(70, 1.2, 70), ppMat);
     ppFloor.position.y = -0.44; ppFloor.receiveShadow = true;
@@ -957,14 +958,30 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // 桥面整幅承托道路、值班区与两侧步行通道。
     const promenade = applyGroundMacroShader(
       makeStoneMat(plazaPbr, 5, 44, '#d6cebe', 0.83, 0.42),
-      {macroScale:0.048, colorStrength:0.15, roughMin:0.48, roughMax:0.91, puddleStrength:0.48},
+      {cutStone:true,macroScale:0.048, colorStrength:0.15, roughMin:0.48, roughMax:0.91, puddleStrength:0.48},
     );
     // 04:46–04:52 图书馆东侧的圆形前庭、三排绿岛和双通道。
-    const redTrack = new THREE.MeshStandardMaterial({color:'#ad4338',roughness:0.93});
+    const redTrack = applyGroundMacroShader(new THREE.MeshStandardMaterial({color:'#a5463e',roughness:0.91}), {
+      track:true, puddleStrength:.17, colorStrength:.12, roughMin:.74, roughMax:.96,
+    });
     const chalk = new THREE.MeshStandardMaterial({color:'#ede2cf',roughness:0.84});
-    const turf = new THREE.MeshStandardMaterial({map:textures.grassPbr.map,color:'#83a050',roughness:0.95});
+    const turf = applyGroundMacroShader(new THREE.MeshStandardMaterial({
+      map:textures.grassPbr.map,normalMap:textures.grassPbr.normalMap,color:'#83a050',roughness:.96,
+    }), {track:true,colorStrength:.29,roughMin:.82,roughMax:.97,puddleStrength:0,
+      warmTint:[1.05,1.02,0.88],coolTint:[0.75,0.85,0.79]});
     const hedge = new THREE.MeshStandardMaterial({map:textures.grassPbr.map,color:'#41652c',roughness:0.95});
-    const burgundy = new THREE.MeshStandardMaterial({map:textures.grassPbr.map,color:'#873343',roughness:0.88});
+    const soil = applyGroundMacroShader(new THREE.MeshStandardMaterial({
+      color:'#725741',roughness:.96,normalMap:textures.grassPbr.normalMap,
+    }), {track:true,puddleStrength:0,macroScale:.51,colorStrength:.19,roughMin:.81,roughMax:.97});
+    const plantingBeds = [], lawns = [];
+    const drain = new THREE.MeshStandardMaterial({color:'#34383a',roughness:.79,metalness:.29});
+    const drainBar = new THREE.MeshStandardMaterial({color:'#73777a',roughness:.72,metalness:.35});
+    for (const [x,z] of [[-103,-310.13],[150,-306.2],[131,-305.83],[8,-319.25]]) {
+      const y = terrain.getWalkHeight(x,z) - gy + .014;
+      addBuildingBox(g,drain,x-lm.x,y,z-lm.z,.64,.016,.34);
+      for (let slot = -3; slot <= 3; slot++)
+        addBuildingBox(g,drainBar,x-lm.x+slot*.081,y+.012,z-lm.z,.024,.011,.285);
+    }
     function floor(x,z,w,d,top,mat,angle=0) {
       const slab=addBuildingBox(g,mat,x-lm.x,top-0.16,z-lm.z,w,0.32,d);
       slab.rotation.y=angle;
@@ -1004,18 +1021,31 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       floor(149.85,z,11.1,6,0.185,promenade);
     }
     const bush = new THREE.IcosahedronGeometry(1,1);
-    function raisedBed(x,z,w,d,angle,mat) {
+    const rootBark = new THREE.MeshStandardMaterial({map:textures.barkPbr.map,color:'#6b5440',roughness:.95});
+    function raisedBed(x,z,w,d,angle,tree=false) {
       const curb=addBuildingBox(g,paleGranite,x-lm.x,0.36,z-lm.z,w,0.44,d,true);
-      const plants=addBuildingBox(g,mat,x-lm.x,0.72,z-lm.z,w-0.34,0.52,d-0.34,true);
+      const plants=addBuildingBox(g,soil,x-lm.x,0.536,z-lm.z,w-0.34,0.088,d-0.34);
       curb.rotation.y=plants.rotation.y=angle;
-      addLocalBoxCollider(lm,gy,0,x-lm.x,0.56,z-lm.z,w,0.84,d,angle);
+      addLocalBoxCollider(lm,gy,0,x-lm.x,0.38,z-lm.z,w,0.70,d,angle);
+      plantingBeds.push({x,z,w,d,y:.58,angle,tree});
+      if (tree) {
+        for(let rootIndex=0;rootIndex<5;rootIndex++){
+          const a = rootIndex * Math.PI * 2 / 5 + x;
+          const root = new THREE.Mesh(new THREE.CylinderGeometry(.095,.033,.66,6),rootBark);
+          root.position.set(x-lm.x + Math.sin(a)*.26,.66,z-lm.z + Math.cos(a)*.26);
+          root.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-Math.sin(a),.28,-Math.cos(a)).normalize());
+          root.receiveShadow = true;
+          g.add(root);
+        }
+        return;
+      }
       const topiary=new THREE.Mesh(bush,hedge);
-      topiary.position.set(x-lm.x,1.15,z-lm.z);
-      topiary.scale.set(1.75,1.26,1.75);
+      topiary.position.set(x-lm.x,.85,z-lm.z);
+      topiary.scale.set(1.15,.55,1.13);
       topiary.castShadow=topiary.receiveShadow=true;
       g.add(topiary);
     }
-    for (const {x,z} of beds) raisedBed(x,z,12.4,5.6,0,burgundy);
+    for (const bed of beds) raisedBed(bed.x,bed.z,12.4,5.6,0,axisBedTrees.includes(bed));
     for (const r of [12,20,28,31]) {
       const ring=new THREE.Mesh(new THREE.RingGeometry(r-0.24,r+0.24,80),darkGranite);
       ring.rotation.x=-Math.PI/2;
@@ -1026,17 +1056,19 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // 两侧留出通往馆门的开口。
     for (const sign of [-1,1]) for(let i=-2;i<=2;i++){
       const a=i*0.32;
-      raisedBed(court.x+24*Math.sin(a),court.z+sign*24*Math.cos(a),5.6,2.6,sign*a,hedge);
+      raisedBed(court.x+24*Math.sin(a),court.z+sign*24*Math.cos(a),5.6,2.6,sign*a);
     }
     // 00:24、05:02 中心广场为矩形水池，草坪由细石带分隔。
     for(const [x,z,w,d] of [[-19,0,16,54],[19,0,16,54],[0,-21,22,12],[0,21,22,12]]) {
       floor(lm.x+x,lm.z+z,w,d,0.19,turf);
+      lawns.push({x:lm.x+x,z:lm.z+z,w,d,y:.195});
       for(let i=-1;i<=1;i++){
         const vertical=!!x;
         addBuildingBox(g,paleGranite,x+(vertical?i*4:0),0.196,z+(vertical?0:i*3),
           vertical?0.32:w,0.018,vertical?d:0.32);
       }
     }
+    buildAxisGarden(g, lm, plantingBeds, lawns, terrain, isLow);
     // Short repeated balusters are grouped into two continuous collision rails.
     for (const side of [-1,1]) {
       const offset=1+side*25.75;

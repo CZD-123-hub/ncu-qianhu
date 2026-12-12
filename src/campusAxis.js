@@ -4,6 +4,8 @@ export const wallAnchor = {x:190,z:-342};
 export const court = {x:-22,z:-268};
 export const beds = [-288,-268,-248].flatMap(z =>
   [28,47,66,85,104,123].map(x => ({x,z})));
+// 树心落在既有花坛内，沿两条步行带分布。
+export const axisBedTrees = beds.filter(({x,z}) => x === 28 || x === 66 || x === 104 ? z !== -268 : x === 47 && z === -268);
 export const northRoad = [[-239.6,-314.4],[-58,-315],[139.8,-311.2],[246.1,-308.7]];
 // 旧数据的无名道路在西北角折回，与隆基路西段重复。只替换匹配的段。
 export function alignAxisRoads(roads) {

@@ -119,17 +119,17 @@ export function activityPose(inst,mode,turn=0){
   }
 }
 
-export function vehiclePose(inst, contacts, mode, inertia = 0) {
+export function vehiclePose(inst, contacts, mode, inertia = 0, {support, turn = 0, braking = false} = {}) {
   const {bones: b, model, mixer} = inst;
   const t = mixer.time + inst.gesturePhase;
   inst.express(mixer.time, mode, inertia);
   const cyclist = mode === 'cycle' || mode === 'scooter';
   const driver = mode === 'driver';
   if (b.spine) b.spine.rotation.x += (mode === 'cycle' ? .41 : cyclist ? .23 : driver ? .28 : .035) + inertia;
-  if (b.spine2) b.spine2.rotation.z += .019 * Math.sin(t * 1.8);
+  if (b.spine2) b.spine2.rotation.z += .019 * Math.sin(t * 1.8) + (support?.weight ?? 0) * .045;
   if (b.head) {
     b.head.rotation.x -= (cyclist ? .09 : .025) + inertia * .6;
-    b.head.rotation.y += (cyclist || driver ? .06 : .21) * Math.sin(t * .91) + inertia * .5;
+    b.head.rotation.y += (cyclist || driver ? .06 : .21) * Math.sin(t * .91) + inertia * .5 + THREE.MathUtils.clamp(turn*.38,-.31,.31);
   }
   for (const side of [-1, 1]) {
     const right = side > 0;
@@ -139,6 +139,7 @@ export function vehiclePose(inst, contacts, mode, inertia = 0) {
     if (foot && footTarget) {
       foot.getWorldQuaternion(shoe);
       footTarget.getWorldPosition(goal);
+      if (!right && support?.weight) goal.lerp(support.point,support.weight);
       model.worldToLocal(goal);
       poseLimb(right ? b.rUpLeg : b.lUpLeg, right ? b.rLeg : b.lLeg, foot,
         model, -side, goal.x, goal.y, goal.z, true);
@@ -160,9 +161,34 @@ export function vehiclePose(inst, contacts, mode, inertia = 0) {
     if (cyclist || driver) {
       const prefix = right ? 'RightHand' : 'LeftHand';
       for (const finger of ['Index', 'Middle', 'Ring', 'Pinky']) {
-        b[prefix + finger + '2']?.rotateX(.34);
-        b[prefix + finger + '3']?.rotateX(.24);
+        const reachingLever = braking && (finger === 'Index' || finger === 'Middle');
+        b[prefix + finger + '2']?.rotateX(reachingLever ? .075 : .34);
+        b[prefix + finger + '3']?.rotateX(reachingLever ? .075 : .24);
       }
+    }
+  }
+}
+
+export function shuttleStepPose(inst, rail, step, gripWeight, stepWeight, fromRight) {
+  const {bones: b, model} = inst;
+  const foot = fromRight ? b.rFoot : b.lFoot;
+  if (foot && stepWeight > 0) {
+    foot.getWorldPosition(goal).lerp(step, stepWeight);
+    model.worldToLocal(goal);
+    poseLimb(fromRight ? b.rUpLeg : b.lUpLeg, fromRight ? b.rLeg : b.lLeg, foot,
+      model, fromRight ? -1 : 1, goal.x, goal.y, goal.z, true);
+  }
+  const hand = fromRight ? b.rHand : b.lHand;
+  if (hand && gripWeight > 0) {
+    hand.getWorldPosition(goal).lerp(rail, gripWeight);
+    model.worldToLocal(goal);
+    poseLimb(fromRight ? b.rArm : b.lArm, fromRight ? b.rForeArm : b.lForeArm, hand,
+      model, fromRight ? 1 : -1, goal.x, goal.y, goal.z);
+    const fingers = fromRight ? b.rFinger : b.lFinger;
+    if (fingers) {
+      hand.getWorldPosition(goal);
+      pole.copy(rail).sub(goal);
+      if (pole.lengthSq() > .0001) aim(hand,fingers,pole);
     }
   }
 }
