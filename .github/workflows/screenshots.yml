@@ -1,4 +1,4 @@
-name: Visual Regression Screenshots (18 Views & QA Gate)
+name: Visual Regression Screenshots (Campus Views & QA Gate)
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install chromium
 
-      - name: Capture 18 campus viewpoints (exterior, autumn, rain, night & interiors) + QA gate
+      - name: Capture campus viewpoints (exterior, autumn, rain, night & interiors) + QA gate
         run: node tools/ci-screenshots.mjs
 
       - name: Publish screenshots to ci-shots branch
@@ -58,7 +58,7 @@ jobs:
           git -C "$TMP_REPO" config user.name "github-actions[bot]"
           git -C "$TMP_REPO" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p "$TMP_REPO/$SHOT_DIR"
-          cp -r .ci-shots/*.jpg "$TMP_REPO/$SHOT_DIR/"
+          cp .ci-shots/*.jpg .ci-shots/*.stats.json "$TMP_REPO/$SHOT_DIR/"
           git -C "$TMP_REPO" add -A
           git -C "$TMP_REPO" commit -m "ci-shots: ${GITHUB_REF_NAME}@${SHORT_SHA}" || true
           git -C "$TMP_REPO" push -u origin ci-shots

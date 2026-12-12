@@ -75,6 +75,7 @@ const SHOTS = [
   { file:'study_phone',interior:'library',eye:[-1.43,-3.54,1.9,-.49] },
   { file:'study_book',interior:'library',eye:[-5.41,-6.76,-1.24,-.49] },
   { file:'study_upper',interior:'library',annex:'library5',eye:[5.25,-5.76,1.9,-.51] },
+  { file:'lift_indicator',interior:'library',eye:[-11,6.5,Math.PI,.21] },
   { file:'walking_stairs',interior:'library',annex:'stairs',eye:[-3.75,4.8,0,.18] },
   { file:'dorm_room',interior:'dorm',annex:'sampleDorm',eye:[0,4,0,-.13] },
   { file:'laundry',interior:'dorm',annex:'laundry',eye:[0,4.6,0,-.15] },

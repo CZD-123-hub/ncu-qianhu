@@ -1,3 +1,12 @@
+# v80 首轮集成 · 2026-12-12 22:57 北京时间
+
+电脑 Codex，codex/v80-integration，基于 main@2ee4ec4。目标为按 v71–v80 计划先走通主轴、进馆、自习与食堂行为。分支与未完成项见 [任务](TASKS.md)。
+
+- data/viewpoints、tools/review-views、CAMPUS_REFERENCE 关联本地航拍。src/main、截图脚本及工作流补门窗统计与电梯机位。
+- src/campusAxis、landmarks、walkGuide、foliage 统一两处路口、补植红道并细化宿舍。src/interiors、doorViews 将预览隔离。src/publicRooms、passages、motion、study 调整阅览与电梯。src/routines、audio 改进重试、换座和声源。
+- npm run build 通过，index-D4KcyIR4.js。tools/verify-axis、guidance、thresholds、reading、crowd 分阶段通过，覆盖模拟手机和桌面、五门预览、两层桌面与食堂换座。整合复测和线上核验待补。
+- 推送前记录，正式站上次核验 v70。接手请核对远端最新主线，勿单独发布中间提交。继续补行人同视角实景资料、入口背景连续性、跨区域人物和真机测试。详见 [已知问题](KNOWN_ISSUES.md)。
+
 # v70 正式站核验 · 2026-12-12 22:01 北京时间
 
 电脑 Codex，codex/v70-release-notes 基于 main@3049e69。十个开发分支与发布提交均已通过 ls-remote 核对。部署工作流 48981714780 成功，部署 ID 为 fa9cea87。[正式站](https://ncu-qianhu.pages.dev/?v=70-3049e69) 与 index-kEBiLe52.js 均返回 HTTP 200。正式站 Chromium 复测步行入馆并确认三种阅览活动。回归 48981714531 成功，ci-shots@189fe0b 中 main-3049e69 目录有 52 幅截图，工作流旧名称仍写 18。
