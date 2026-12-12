@@ -1,3 +1,4 @@
+import { whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { walks } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -402,7 +403,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const openHalfW = 10.6;
     const mainPierW = 4.6;
     const mainPierD = 2.85;
-    const totalH = 15.85;
+    const totalH = whiteTop - 0.44;
     const clearH = 10.45;
 
     // Realistic NCU automated vehicle boom-gate checkpoints, LPR scanner columns, speed bumps & glazed guard kiosk (v19)!
@@ -579,11 +580,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       makeStoneMat(v31.mottoGranite || textures.graniteWall, 1.1, 2.2, '#be7566', 0.42, 0.85),
       { baseY: 2.2, aoHeight: 2.0, aoDarken: 0.24, weatherStrength: 0.08 },
     );
-    const wingHeightAt = (t, side) => (side < 0 ? totalH * 0.80 : totalH) + Math.sin(t * Math.PI * 0.55) * 0.45;
+    // Both sides remain white for the first two bays. The lower red
+    // colonnade meets a white pier, with a level cornice along each arc.
     for (const side of [-1, 1]) {
-      const bMat = side < 0 ? redWingBeamMat : whiteBeamMat;
-      const pMat = side < 0 ? redWingPierMat : whiteSidePierMat;
       for (let i = 0; i < wingSegs; i++) {
+        const red = isRedBay(side,i);
+        const bMat = red ? redWingBeamMat : whiteBeamMat;
+        const pMat = red ? redWingPierMat : whiteSidePierMat;
         const t1 = i / wingSegs;
         const t2 = (i + 1) / wingSegs;
         const a1 = side * (startAng + t1 * (maxAng - startAng));
@@ -591,33 +594,30 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         const x1 = i === 0 ? side * (openHalfW + mainPierW - 0.1) : Math.sin(a1) * R;
         const z1 = i === 0 ? -R : -Math.cos(a1) * R;
         const x2 = Math.sin(a2) * R, z2 = -Math.cos(a2) * R;
-        const h1 = wingHeightAt(t1, side);
-        const h2 = wingHeightAt(t2, side);
-        const hMid = (h1 + h2) * 0.5;
+        const hMid = (red ? redTop : whiteTop) - 0.39;
         const segLen = Math.hypot(x2 - x1, z2 - z1) + 0.55;
         const segAng = Math.atan2(x2 - x1, z2 - z1);
-        const pitchSlope = Math.atan2(h2 - h1, segLen);
 
         const uBeam = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.1, segLen), bMat);
         uBeam.position.set((x1 + x2) / 2, hMid - 0.95, (z1 + z2) / 2);
-        uBeam.rotation.order = 'YXZ'; uBeam.rotation.y = segAng; uBeam.rotation.x = -pitchSlope;
+        uBeam.rotation.y = segAng;
         uBeam.castShadow = true; uBeam.receiveShadow = true;
 
         // Matching overhanging cornice coping cap along sweeping colonnade
         const uCoping = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.3, segLen + 0.1), copingMat);
         uCoping.position.set((x1 + x2) / 2, hMid + 0.24, (z1 + z2) / 2);
-        uCoping.rotation.order = 'YXZ'; uCoping.rotation.y = segAng; uCoping.rotation.x = -pitchSlope;
+        uCoping.rotation.y = segAng;
         uCoping.castShadow = true;
 
         const lBeam = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.3, segLen), bMat);
-        lBeam.position.set((x1 + x2) / 2, hMid - (side < 0 ? 3.85 : 4.45), (z1 + z2) / 2);
-        lBeam.rotation.order = 'YXZ'; lBeam.rotation.y = segAng; lBeam.rotation.x = -pitchSlope;
+        lBeam.position.set((x1 + x2) / 2, hMid - (red ? 3.95 : 4.45), (z1 + z2) / 2);
+        lBeam.rotation.y = segAng;
         lBeam.castShadow = true; lBeam.receiveShadow = true;
         gateWings.add(uBeam, uCoping, lBeam);
 
         // Brushed metallic-silver "NANCHANG UNIVERSITY" block letters mounted along inner red-granite left wing lintel!
-        if (side < 0 && (i === 1 || i === 2)) {
-          const word = i === 1 ? 'UNIVERSITY' : 'NANCHANG';
+        if (red && i < whiteBaysLeft + 2) {
+          const word = i === whiteBaysLeft ? 'UNIVERSITY' : 'NANCHANG';
           const enTex = makeSignTexture(word, { bg: 'transparent', fg: '#e5ebf2', w: 640, h: 112, fontSize: 64, shadow: true });
           const enMesh = new THREE.Mesh(
             new THREE.PlaneGeometry(segLen * 0.86, 1.15),
@@ -632,8 +632,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
         const isInner = i <= 2;
         const pw = isInner ? 2.75 : 1.85;
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(pw, h2, 2.3), pMat);
-        pier.position.set(x2, h2 / 2 + 0.15, z2);
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(pw, hMid, 2.3), pMat);
+        pier.position.set(x2, hMid / 2 + 0.15, z2);
         pier.rotation.y = -a2;
         pier.castShadow = true; pier.receiveShadow = true;
 
@@ -655,8 +655,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           addLocalBoxCollider(lm, gy, facing, (x1 + x2) / 2, 0.95, (z1 + z2) / 2, 1.32, 1.9, segLen * 0.92, segAng);
         }
 
-        const wp = new THREE.Vector3(x2, h2 / 2, z2).applyAxisAngle(new THREE.Vector3(0, 1, 0), facing);
-        physics.addBox(lm.x + wp.x, gy + h2 / 2, lm.z + wp.z, pw / 2, h2 / 2, 1.15, facing - a2, 'exterior');
+        const wp = new THREE.Vector3(x2, hMid / 2, z2).applyAxisAngle(new THREE.Vector3(0, 1, 0), facing);
+        physics.addBox(lm.x + wp.x, gy + hMid / 2, lm.z + wp.z, pw / 2, hMid / 2, 1.15, facing - a2, 'exterior');
       }
     }
 
@@ -1182,11 +1182,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addLocalBoxCollider(lm, gy, 0, lxLamp, 1.6, lzLamp, 0.24, 3.2, 0.24);
     }
 
-    // 3. Sweeping 54.5-Meter Mountain-Ridge Continuous Sloped Imperial Terracotta-Red Dry-Hung Granite Motto Wall!
-    // Exact polygonal ridge silhouette traced from official NCU 360° VR (`step_14_shot_1_ncu360_motto_wall.png`):
-    // - Secondary left peak (-18m, 2.86m) -> shallow dip -> MAIN PEAK above "格" (-9.2m, 4.54m)
-    // - Long continuous downward diagonal slope behind "格 物 致 新", center NCU Crest (3.56m), and "厚 德 泽 人" (2.84m -> 1.96m)
-    // - Subtle stepped-back far-right tail wing (+13.4m..+26.6m) tapering cleanly down into the lawn (0.34m)!
+    // The eight characters share a single horizontal cornice.
     const redGraniteMat = applyArchitecturalGIShader(
       makeStoneMat(v31.mottoGranite || withSurface(textures.archStone, surfaces.mottoSandstone), 1, 1,
         v31.mottoGranite ? '#e8dcd6' : '#943f2c', 0.68, 0.92),
@@ -1194,17 +1190,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     );
 
     const mainWallShape = new THREE.Shape();
-    mainWallShape.moveTo(-28.0, -0.18);
-    mainWallShape.lineTo(13.65, -0.18);
-    mainWallShape.lineTo(13.65, 1.98);
-    mainWallShape.lineTo(10.1, 2.84);
-    mainWallShape.lineTo(0.0, 3.56);
-    mainWallShape.lineTo(-8.0, 4.54);
-    mainWallShape.lineTo(-9.5, 4.54);
-    mainWallShape.lineTo(-15.0, 2.64);
-    mainWallShape.lineTo(-16.8, 2.86);
-    mainWallShape.lineTo(-19.2, 2.86);
-    mainWallShape.lineTo(-28.0, 0.36);
+    mainWallShape.moveTo(wallProfile[0][0], -0.18);
+    mainWallShape.lineTo(wallProfile.at(-1)[0], -0.18);
+    for (const [x,y] of [...wallProfile].reverse()) mainWallShape.lineTo(x,y);
     mainWallShape.closePath();
 
     const mainWallGeo = applyPlanarWallUVs(
@@ -1224,41 +1212,19 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     mainWallMesh.receiveShadow = true;
     g.add(mainWallMesh);
 
-    // Subtle stepped-back far-right tail wing (+13.3..+26.6, recessed 0.24m to cast crisp vertical shadow break right of "人"!)
-    const rightTailShape = new THREE.Shape();
-    rightTailShape.moveTo(13.25, -0.18);
-    rightTailShape.lineTo(26.6, -0.18);
-    rightTailShape.lineTo(26.6, 0.34);
-    rightTailShape.lineTo(16.4, 1.90);
-    rightTailShape.lineTo(13.25, 2.02);
-    rightTailShape.closePath();
-
-    const rightTailGeo = applyPlanarWallUVs(
-      new THREE.ExtrudeGeometry(rightTailShape, {
-        depth: 0.84,
-        bevelEnabled: true,
-        bevelThickness: 0.02,
-        bevelSize: 0.02,
-        bevelSegments: 1,
-      }),
-      2.25,
-      2.42,
-    );
-    rightTailGeo.translate(0, 0, -0.60); // Front face at lz = +0.24
-    const rightTailMesh = new THREE.Mesh(rightTailGeo, redGraniteMat);
-    rightTailMesh.castShadow = true;
-    rightTailMesh.receiveShadow = true;
-    g.add(rightTailMesh);
-
-    // Tight zero-clipping wall colliders along full 54.5m span
-    for (const [cxCol, hwCol, hCol] of [
-      [-23.5, 4.5, 1.8], [-15.0, 4.2, 3.2], [-6.0, 5.0, 4.4],
-      [4.5, 5.5, 3.5], [13.0, 3.2, 2.3], [21.0, 5.4, 1.4],
-    ]) {
-      physics.addBox(lm.x + cxCol, gy + hCol * 0.5, lm.z, hwCol, hCol * 0.5, 0.68, 0, 'exterior');
+    // Approximate only the sloping ends with short boxes. The central
+    // rectangle has one collider at exactly the visible height.
+    for(let i=1;i<wallProfile.length;i++){
+      const [a,h]=wallProfile[i-1], [b,k]=wallProfile[i];
+      const n=h===k ? 1 : Math.ceil((b-a)/1.5);
+      const width=(b-a)/n;
+      for(let j=0;j<n;j++){
+        const x=a+width*(j+0.5), height=wallCrestAt(x);
+        physics.addBox(lm.x+x,gy+height/2,lm.z,width/2,height/2,0.51,0,'exterior');
+      }
     }
 
-    // 4. Center Projecting 3.88m Blue-and-White Porcelain NCU Crest Medallion (rising 2.14m boldly ABOVE the red wall crest!)
+    // Keep the projecting porcelain emblem above the straight top.
     const crestTex = (v31.mottoCrest && !v31.mottoCrest.isDataTexture) ? v31.mottoCrest : makeSignTexture('南昌大学 1921', { bg: '#f5f7fa', fg: '#173266', w: 512, h: 512, fontSize: 64 });
     const crestCenterY = 3.76;
     const crestR = 1.94;
@@ -1304,18 +1270,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         return geo;
       };
 
-      const charPlacements = [
-        // Left wing ("格 物 致 新" — monumental ~1.68m tall under the high main peak!)
-        { col: 0, row: 0, x: -14.8, y: 2.82, sz: 1.72 },
-        { col: 1, row: 0, x: -11.1, y: 2.78, sz: 1.68 },
-        { col: 2, row: 0, x: -7.5,  y: 2.72, sz: 1.66 },
-        { col: 3, row: 0, x: -4.1,  y: 2.66, sz: 1.66 },
-        // Right wing ("厚 德 泽 人" — balanced ~1.26m tall matching lower right slope!)
-        { col: 0, row: 1, x: 4.35,  y: 2.16, sz: 1.28 },
-        { col: 1, row: 1, x: 7.05,  y: 2.10, sz: 1.26 },
-        { col: 2, row: 1, x: 9.75,  y: 2.02, sz: 1.26 },
-        { col: 3, row: 1, x: 12.35, y: 1.92, sz: 1.24 },
-      ];
+      const charPlacements = letters;
 
       const goldParts = [];
       const shadowParts = [];
@@ -1531,15 +1486,6 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       metalness: 0.0,
       envMapIntensity: 0.16,
     });
-
-    // Helper for wall crest height at x so every columnar cypress rises 1.9m..3.3m cleanly above the sloped red granite ridge!
-    const wallCrestAt = (x) => {
-      if (x < -19.2) return 0.36 + ((x + 28.0) / 8.8) * 2.50;
-      if (x < -9.5) return 2.86 + ((x + 19.2) / 9.7) * 1.68;
-      if (x < 0.0) return 4.54 - ((x + 9.5) / 9.5) * 0.98;
-      if (x < 13.5) return 3.56 - (x / 13.5) * 1.58;
-      return Math.max(0.4, 1.96 - ((x - 13.5) / 13.1) * 1.62);
-    };
 
     const cypressCards = [];
     const cypressCount = isLow ? 22 : 42;

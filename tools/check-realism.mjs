@@ -67,3 +67,12 @@ for(let t=0;t<60;t+=0.25) {
   assert.ok(breeze('fog',t)>0 && breeze('fog',t)<breeze('clear',t));
   assert.ok(breeze('rain',t)>breeze('clear',t) && breeze('rain',t)<2);
 }
+
+import { isRedBay,whiteTop,redTop,letters,panelTop,wallCrestAt } from '../src/entranceProfile.js';
+assert.deepEqual([0,1,2,3].map(i=>isRedBay(-1,i)),[false,false,true,true]);
+assert.ok(!isRedBay(1,3) && redTop/whiteTop>0.84 && redTop/whiteTop<0.88);
+for (const {x,y,sz} of letters) {
+  assert.equal(wallCrestAt(x-sz/2),panelTop);
+  assert.equal(wallCrestAt(x+sz/2),panelTop);
+  assert.ok(y+sz/2<panelTop && y===letters[0].y && sz===letters[0].sz);
+}
