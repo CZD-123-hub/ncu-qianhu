@@ -1,4 +1,4 @@
-import { walks } from './campusAxis.js';
+import { walks, alignAxisRoads } from './campusAxis.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -226,6 +226,7 @@ async function boot() {
     characters.load().catch((e) => console.warn('[Characters]', e.message)),
   ]);
   const world = await worldRes.json();
+  world.roads = alignAxisRoads(world.roads);
 
   const landmarks = LANDMARKS.map((lm) => {
     const ov = (world.landmarks || []).find((w) => w.id === lm.id);
@@ -234,7 +235,7 @@ async function boot() {
 
   terrain.carveWaterPolygons(world.water);
   // Level the grand East-West Century Plaza ceremonial boulevard between Library and Peace Plaza
-  terrain.addFlatPad(45, -265, 165, 30, 26, 2.35);
+  terrain.addFlatPad(25, -281, 228, 51, 16, 2.35);
   // Keep terrain mesh vertices below the full width of the raised entrance walk.
   const entranceWalk=walks.find(w=>w.id==="causeway");
   terrain.addFlatPad(entranceWalk.x, entranceWalk.z, 12, entranceWalk.rz+5, 12, 2.35);

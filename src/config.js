@@ -1,3 +1,5 @@
+import { wallAnchor } from './campusAxis.js';
+
 export const QUALITY_PRESETS = {
   low: {
     id: 'low',
@@ -89,9 +91,8 @@ export const LANDMARKS = [
     id: 'motto_wall',
     name: '校训文化墙（格物致新）',
     tag: '核心地标',
-    x: 48,
-    z: -296,
-    spawn: { x: 55.5, z: -269.5, yaw: 0.25 },
+    ...wallAnchor,
+    spawn: { x: 197.5, z: -318.0, yaw: 0.25 },
     radius: 42,
     excludeRadius: 34,
     pad: [58, 38, 2.35],
@@ -226,14 +227,16 @@ export const CAM_PRESETS = {
   gate_arc: {id:'gate_arc',label:'红廊与棕榈树池',x:128,z:-15,yaw:1.53,pitch:0.12,minAspect:1.12},
   gate_island: {id:'gate_island',label:'世界和平女神像',x:151.1,z:-50.1,yaw:0.55+Math.PI,pitch:0.16,minAspect:0.85},
   gate_wings: {id:'gate_wings',label:'正校门红白交界',x:158,z:-39,yaw:0.97,pitch:0.095,minAspect:1.25},
-  motto_front: {id:'motto_front',label:'校训墙正立面',x:48,z:-262,yaw:0,pitch:0.025,minAspect:0.98},
+  motto_front: {id:'motto_front',label:'校训墙正立面',x:190,z:-308,yaw:0,pitch:0.025,minAspect:0.98},
   causeway: { id: 'causeway', label: '迎宾步道', x:191, z:-142, yaw:0, pitch:0.015 },
-  century: { id: 'century', label: '世纪广场步道', x:123, z:-254, yaw:1.54, pitch:0.08 },
+  red_path: {id:'red_path',label:'校训墙至图书馆红色步道',x:181,z:-318.23,yaw:1.55,pitch:0.01},
+  library_axis: {id:'library_axis',label:'图书馆前广场',x:-31,z:-264,yaw:1.57,pitch:0.19},
+  century: { id: 'century', label: '世纪广场步道', x:123, z:-258, yaw:1.54, pitch:0.08 },
   gate_detail: { id:'gate_detail', label:'校名与门柱', x:142.7, z:-63.75, yaw:0.55, pitch:0.21, minAspect:0.70 },
   gate_front: { id: 'gate_front', label: '正校门', x: 149.0, z: -53.5, yaw: 0.55, pitch: -0.04 },
   peace_plaza: { id: 'peace_plaza', label: '中心广场', x: 205.0, z: -237.0, yaw: 0.48, pitch: 0.08 },
-  motto_wall: { id: 'motto_wall', label: '校训文化墙', x: 55.5, z: -269.5, yaw: 0.25, pitch: 0.02 },
-  motto_close: { id: 'motto_close', label: '校训文化墙近景', x: 48.0, z: -281.5, yaw: 0.0, pitch: 0.05 },
+  motto_wall: { id: 'motto_wall', label: '校训文化墙', x: 197.5, z: -318.0, yaw: 0.25, pitch: 0.02 },
+  motto_close: { id: 'motto_close', label: '校训文化墙近景', x: 190.0, z: -327.5, yaw: 0.0, pitch: 0.05 },
   library_front: { id: 'library_front', label: '前湖图书馆全景', x: -24.0, z: -251.0, yaw: 1.45, pitch: 0.22 },
   library_door: { id: 'library_door', label: '图书馆门前台阶', x: -115.6, z: -264.0, yaw: 1.57, pitch: -0.02 },
   zhengqi: { id: 'zhengqi', label: '正气广场', x: 481.5, z: -492.0, yaw: 0.0, pitch: 0.02 },

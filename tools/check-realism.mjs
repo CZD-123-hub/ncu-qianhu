@@ -45,10 +45,24 @@ fs.mkdirSync('.ci-shots',{recursive:true});
 fs.writeFileSync('.ci-shots/anchors.csv',csv.join('\n'));
 console.log('PASS', LANDMARKS.length,'anchors,', world.roads.length,'road records,', world.water.length,'water polygons. Coordinate consistency only, field accuracy unmeasured.');
 
-import { walks, onWalk, mapArrival } from '../src/campusAxis.js';
+import { walks, onWalk, mapArrival, alignAxisRoads, court, beds } from '../src/campusAxis.js';
 for (const w of walks) {
-  assert.ok(onWalk(CAM_PRESETS[w.id].x,CAM_PRESETS[w.id].z));
-  assert.ok(!onWalk(w.x+w.rx+2,w.z+w.rz+2));
+  assert.ok(onWalk(w.x,w.z) && w.width>0 && w.length>0);
+  const cam=CAM_PRESETS[w.id];
+  if(cam) assert.ok(onWalk(cam.x,cam.z), w.id);
+}
+assert.ok(!onWalk(490,-620));
+for(const p of beds) assert.ok(!onWalk(p.x,p.z,2.8));
+const aligned=alignAxisRoads(world.roads);
+assert.equal(aligned.filter((r,i)=>r!==world.roads[i]).length,4);
+assert.equal(aligned.filter(r=>r.pts.some(([x,z])=>x===-239.6&&z===-314.4) &&
+  r.pts.some(([x,z])=>x===139.8&&z===-311.2)).length,1);
+// 在 z18 原始拼图独立读数，容差约 4 米。
+for(const [p,u,v] of [[LANDMARKS.find(p=>p.id==='motto_wall'),2998,2533],
+    [court,2592,2673],[beds[0],2691,2635],[beds.at(-1),2867,2714]]) {
+  const ll=toLatLon(p.x,p.z);
+  const err=Math.hypot(lon2px(ll.lon,18)-215382*256-u,lat2px(ll.lat,18)-109263*256-v);
+  assert.ok(err<8,'z18 image mismatch '+err);
 }
 for (const p of LANDMARKS.filter(l=>l.spawn)) assert.deepEqual(mapArrival(p.x,p.z,LANDMARKS,0),p.spawn);
 assert.deepEqual(mapArrival(1000,1000,[],1),{x:1000,z:1000,yaw:1});

@@ -115,8 +115,8 @@ npx vite preview --port 4173 --host
    - `src/environment.js` 的 `captureLocalEnv()` 必须在太阳阴影位置更新之后运行，并在 `cubeCam.update()` 前后保存/恢复 `renderer.shadowMap.needsUpdate`，否则主相机阴影会丢失。
 4. **核心地标坐标系参考（米，+X 东，+Z 南）**：
    - 正校门 `main_gate`: `(172, -16)`, `rotY = 0.55`
-   - 和平女神广场 `peace_plaza`: `(190, -266)`
-   - 校训文化墙 `motto_wall`: `(48, -296)`
+   - 中心广场 `peace_plaza`: `(190, -266)`
+   - 校训文化墙 `motto_wall`: `(190, -342)`
    - 前湖校区图书馆 `library`: `(-133, -264)`, `rotY = Math.PI / 2`
    - 正气广场 `zhengqi_plaza`: `(481.5, -539.5)`（半径 92m 下沉 5.5m）
    - 智慧之眼 `wisdom_eye`: `(300, -990)`

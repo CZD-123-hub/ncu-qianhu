@@ -608,12 +608,12 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     }
   }
   // Lush natural wooded hillside forest rising directly BEHIND the 54.5m Motto Wall cypress phalanx (matching NCU 360°!)
-  for (let hx = 22; hx <= 74; hx += 6.5) {
-    pushCurated(camphors, hx, -311.5 - ((hx * 3) % 5), 0.82, { yBoost: 1.2, noPit: true });
+  for (let hx = 164; hx <= 216; hx += 6.5) {
+    pushCurated(camphors, hx, -357.5 - ((hx * 3) % 5), 0.82, { yBoost: 1.2, noPit: true });
   }
   // Golden Ginkgo accents flanking Main Gate outer boulevard, Motto Wall outer flanks & Wisdom Eye avenue!
   for (const [gx, gz] of [
-    [118, -76], [220, -64], [12, -296], [84, -296],
+    [118, -76], [220, -64], [154, -342], [226, -342],
     [262, -942], [338, -942], [412, -504], [548, -504],
     [438, -612], [526, -612], [-108, -242], [-108, -288],
   ]) {
@@ -931,25 +931,26 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     }
   };
 
-  // Parallel planting strips visible east of the circular forecourt on sat-z16.
-  // Individual positions and species are illustrative. Leave crosswalks clear.
-  for (const z of [-242,-276]) {
-    for(let i=0; i<11; i++) {
-      const x=24+11*i;
-      if((x<65 && z<-260) || nearRoad(x,z) || nearObstacle(x,z)) continue;
-      const y=terrain.getHeight(x,z);
-      if(y<1.2 || onWalk(x,z,4)) continue;
-      (z<-260?ginkgos:camphors).push({x,y,z,scale:.77+.11*Math.sin(i*3.7),rot:i*2.4,noPit:true});
-    }
-  }
+  // 04:48 广场内部为低矮绿岛，路树沿北侧车道排列。
   // The plaza ring intersects both approaches. Filter after sampling to keep
   // the seeded layout stable and exclude trunks, pits and ground shadows together.
   // 正门硬质广场内只保留 landmarks.js 按航拍布置的树池。
   const inWalk = ({x,z}) => onWalk(x,z,1.2) || Math.hypot(x-172,z+16)<92;
   for (const trees of [camphors, willows, ginkgos, metasequoias]) {
     for (let i=trees.length-1; i>=0; --i) {
-      if (inWalk(trees[i])) trees.splice(i,1);
+      const {x,z}=trees[i];
+      if (inWalk(trees[i]) || (x>-107 && x<135 && z>-320 && z<-234) ||
+          (x>137 && x<245 && z>-343 && z<-304)) trees.splice(i,1);
     }
+  }
+  for(let x=-99;x<132;x+=13) {
+    const z=-305+0.018*(x+58);
+    if(!onWalk(x,z,1.5)) pushCurated(camphors,x,z,0.73,{noPit:true});
+  }
+  // 隆基路北侧的林缘，留出两个步行路口和墙前视线。
+  for(let x=-186;x<140;x+=8) {
+    const z=-331+Math.sin(x*0.31)*2.5;
+    if(!nearRoad(x,z) && !nearObstacle(x,z)) pushCurated(camphors,x,z,1.05,{noPit:true});
   }
   addSpecies(camphors, 'camphor');
   addSpecies(willows, 'willow');

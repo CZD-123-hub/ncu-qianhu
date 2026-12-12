@@ -1,3 +1,12 @@
+# 最新交接 · v45 校训墙至图书馆道路校准
+
+- **时间与环境**：2026-12-12 15:25 北京时间，电脑 Codex，分支 `codex/v45-campus-roads`，基于 `main@39132f2`。
+- **核实依据**：用户航拍 04:46–05:02、00:24 与 ref/sat-z18.jpg。将 z18 缩至四分之一和 z16 做局部互相关，匹配约 0.99，确定拼图偏移。墙心像素约 (2998,2533)，旧坐标 (48,-296) 修至 (190,-342)，相对位置估算，非测绘。参考[校方航拍图集](https://www.ncu.edu.cn/info/1050/13661.htm)。
+- **实现**：src/campusAxis.js、main.js 对齐隆基路，移除无名道路折返重叠，保留原始 world.json。landmarks.js、terrain.js、foliage.js 重铺慢行道、广场双通道、树池、圆形前庭和矩形水池，移除图书馆门前虚构池及碰撞。config.js、ui.js、worldBuilder.js、campusLife.js、characters.js 同步地图、路牌、导览、人车走向。DEVELOPMENT.md 等更新坐标与已知问题。
+- **验证**：npm run build 退出码 0，入口 `index-BrZTpfxx.js`。tools/check-realism.mjs 核对卫星控制点和路段，tools/verify-route.mjs 的十次步行和七项校门检查通过。Chromium 低画质 1024×576、390×844 各八个机位无控制台和请求错误。tools/ci-screenshots.mjs 加入 red_path 和 library_axis。运行 node tools/road-overlay.mjs 生成 .ci-shots/roads.html 切换卫星原图与新旧路网。
+- **风险与下一步**：道路宽度、树池、标线和圆形前庭仍为估算。正气广场外围大体对齐，运动区、宿舍支路与门前车道待核，暂不据施工影像改动。真机性能待验收。
+- **发布**：按长期授权推送开发分支、合入 main 并验证生产部署。发布结果待回填。
+
 # 最新交接 · v44 正式发布
 
 - **时间与环境**：2026-12-12 15:11 北京时间，电脑 Codex。v44 从 `codex/v44-gate-rebuild@fb77943` 合入 `main@9f1671b`。`codex/v44-release-notes` 仅补发布记录。

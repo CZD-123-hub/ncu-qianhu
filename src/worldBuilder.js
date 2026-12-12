@@ -910,7 +910,7 @@ function _buildReal3DCoreNature(root, world, terrain, propLib, physics, quality 
     };
     for (let x = -94; x <= 110; x += 9) {
       addShrub(x, -239, 1.05);
-      if (x < 22 || x > 74) addShrub(x, -289, 1.05);
+      if (x < -55) addShrub(x, -289, 1.05);
     }
     for (let a = 0; a < Math.PI * 2; a += Math.PI / 10) {
       addShrub(190 + Math.cos(a) * 32, -266 + Math.sin(a) * 32, 0.95);
@@ -956,7 +956,7 @@ function _buildReal3DCoreNature(root, world, terrain, propLib, physics, quality 
 function _buildStreetlights(root, roads, terrain, textures, env, propLib) {
   const pts = [];
   const plazaLamps = [
-    [-95, -242], [-95, -286], [-62, -242], [-62, -286], [-28, -242], [-28, -286], [12, -242], [56, -242], [105, -242], [105, -286],
+    [-95, -242], [-95, -286], [-62, -242], [-62, -286], [-28, -235], [-28, -298], [8, -236], [56, -236], [105, -236], [105, -297],
     [168, -220], [212, -220], [168, -264], [212, -264], [125, -45], [176, -75], [139, -18], [189, -48],
     [481.5, -450], [481.5, -628], [392, -539.5], [571, -539.5], [418, -476], [545, -476], [418, -603], [545, -603],
     [275, -955], [325, -955], [-442, -230], [-442, -270], [-472, -150], [-472, -190],
@@ -1196,7 +1196,7 @@ function _buildCampusProps(root, terrain, textures, propLib, physics, quality = 
   const lRnd = () => { lSeed = (lSeed * 1664525 + 1013904223) >>> 0; return lSeed / 4294967296; };
   const leafZones = [
     [154, -56, 22, 18, 55],   // Main Gate granite curb & lawn edge
-    [48, -280, 22, 16, 55],   // Motto Wall ceremonial courtyard
+    [190, -330, 22, 10, 55],   // Motto Wall ceremonial courtyard
     [190, -246, 24, 18, 48],  // Peace Plaza perimeter
     [-58, -252, 26, 22, 58],  // Library Century Plaza
     [300, -962, 22, 16, 45],  // Wisdom Eye plaza
@@ -1330,14 +1330,7 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
 
   // 1. REAL Photo-Scanned 3D Botanical Shrub & Fern Borders seated inside Granite Curbs (ZERO green BoxGeometry bricks!)
   const hedgeRuns = [
-    // Century Plaza South border & North border (with wide 68m open panorama bay across Motto Wall x=14..82!)
-    { x: -35, z: -237.5, len: 106, rot: 0 },
-    { x: 96, z: -237.5, len: 68, rot: 0 },
-    { x: -36, z: -291.5, len: 98, rot: 0 },
-    { x: 110, z: -291.5, len: 52, rot: 0 },
-    // Flanking Motto Wall outer lawn sides cleanly beyond the 54.5m wall wings
-    { x: 14.5, z: -285, len: 14, rot: Math.PI / 2 },
-    { x: 81.5, z: -285, len: 14, rot: Math.PI / 2 },
+    // 世纪广场树池由 landmarks.js 按实景分段构建。
     // Wisdom Eye approach wings
     { x: 266, z: -956, len: 24, rot: 0 },
     { x: 334, z: -956, len: 24, rot: 0 },
@@ -1485,9 +1478,9 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
     ['→ 中心广场 · 校训文化墙', 'Central Plaza / Motto Wall'],
     ['↗ 润溪湖 · 白帆体育馆', 'Runxi Lake / Baifan Gym'],
   ]);
-  makeCampusSignpost(83.5, -276.5, -0.32, [
-    ['↖ 校训文化墙（格物致新）', 'NCU Motto Wall (1921)'],
-    ['← 前湖校区图书馆', 'Qianhu Library 120m'],
+  makeCampusSignpost(125, -282.9, -0.32, [
+    ['↗ 校训文化墙（格物致新）', 'NCU Motto Wall (1921)'],
+    ['← 前湖校区图书馆', 'Qianhu Library'],
     ['→ 中心广场 · 正校门', 'Central Plaza / Main Gate'],
   ]);
   makeCampusSignpost(-25, -249, Math.PI / 2 - 0.35, [
@@ -1497,7 +1490,7 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
   ]);
   makeCampusSignpost(168, -246, 0.35, [
     ['↑ 中心广场', 'Central Plaza'],
-    ['← 校训文化墙 · 图书馆', 'Motto Wall / Library'],
+    ['↑ 校训文化墙 · ← 图书馆', 'Motto Wall / Library'],
     ['→ 正气广场 · 中华正气龙', 'Zhengqi Plaza'],
   ]);
   makeCampusSignpost(274, -952, 0.28, [
@@ -1533,7 +1526,7 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
     physics?.addBox(x, ny + 1.4, z, 2.2, 1.4, 0.35, rotY, 'exterior');
     root.add(ng);
   };
-  makeNoticeBoard(12.5, -277.0, 0.22);
+  makeNoticeBoard(6, -287.0, 0.22);
   makeNoticeBoard(-498, -162, -0.2);
 
   // 3. REAL Photo-Scanned CC0 3D Cast-Iron Manhole Covers, Roadside Gutter Storm Grates (雨水箅子) & Speed Bumps (v20)!

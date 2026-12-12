@@ -511,8 +511,8 @@ export class CampusTerrain {
     ];
     const pavedAprons = [
       ...walks.map(w=>({...w,rx:w.rx+1,rz:w.rz+1})),
-      { x: 48, z: -272.6, rx: 38, rz: 5.8 },
-      { x: 48, z: -295.0, rx: 30, rz: 4.5 },
+      { x: 41, z: -267, rx: 93, rz: 34 },
+      { x: 190, z: -333, rx: 34, rz: 11 },
       { x: 998, z: -510, rx: 56, rz: 76 },
       { x: -471, z: -250, rx: 43, rz: 37 },
       { x: -524, z: -150, rx: 44, rz: 38 },

@@ -1,5 +1,5 @@
 import { gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
-import { walks } from './campusAxis.js';
+import { walks, beds, court } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -991,8 +991,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
     g.userData.batchBoundary = true;
-    g.userData.cullDist = isLow ? 420 : 620;
-    g.userData.cullCenter = [lm.x, lm.z];
+    g.userData.cullDist = isLow ? 510 : 650;
+    g.userData.cullCenter = [30, -267];
 
     const ppMat = applyGroundMacroShader(
       makeStoneMat(plazaPbr, 22, 22, '#f3efea', 0.75, 0.55),
@@ -1010,21 +1010,84 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       makeStoneMat(plazaPbr, 5, 44, '#d6cebe', 0.83, 0.42),
       {macroScale:0.048, colorStrength:0.15, roughMin:0.48, roughMax:0.91, puddleStrength:0.48},
     );
-    const spine = (x,z,length,width,angle,level) => {
-      const dx = x-lm.x, dz = z-lm.z;
-      const lane = addBuildingBox(g,promenade,dx,level-0.24,dz,width,0.48,length);
-      lane.rotation.y = angle;
-      addLocalDeck(lm,gy,angle,
-        dx*Math.cos(angle)-dz*Math.sin(angle), dx*Math.sin(angle)+dz*Math.cos(angle),
-        width,length,level);
-      for(const side of [-1,1]){
-        const offset=side*(width*0.5-0.26);
-        const trim=addBuildingBox(g,darkGranite,dx+offset*Math.cos(angle),
-          level-0.023,dz-offset*Math.sin(angle),0.38,0.055,length);
-        trim.rotation.y=angle;
+    // 04:46–04:52 图书馆东侧的圆形前庭、三排绿岛和双通道。
+    const redTrack = new THREE.MeshStandardMaterial({color:'#ad4338',roughness:0.93});
+    const chalk = new THREE.MeshStandardMaterial({color:'#ede2cf',roughness:0.84});
+    const turf = new THREE.MeshStandardMaterial({map:textures.grassPbr.map,color:'#83a050',roughness:0.95});
+    const hedge = new THREE.MeshStandardMaterial({map:textures.grassPbr.map,color:'#41652c',roughness:0.95});
+    const burgundy = new THREE.MeshStandardMaterial({map:textures.grassPbr.map,color:'#873343',roughness:0.88});
+    function floor(x,z,w,d,top,mat,angle=0) {
+      const slab=addBuildingBox(g,mat,x-lm.x,top-0.16,z-lm.z,w,0.32,d);
+      slab.rotation.y=angle;
+      terrain.addFlatDeck(x,z,w/2,d/2,gy+top,angle);
+    }
+    floor(41,-267,184,65,0.155,ppMat);
+    for(const w of walks) {
+      if (w.kind==='crossing') {
+        const centre=w.id==='library_link' ? -314.85 : -311;
+        // 路口只在沥青上绘制标线，两侧石板止于车道边。
+        for (const [start,end] of [[w.z1,centre-4.4],[centre+4.4,w.z2]]) {
+          floor(w.x,(start+end)/2,w.width,end-start,w.level,promenade);
+        }
+        for(let i=-4;i<=4;i++) {
+          addBuildingBox(g,chalk,w.x-lm.x,0.149,centre+i-lm.z,w.width-0.6,0.012,0.48);
+        }
+        continue;
       }
-    };
-    for(const w of walks) spine(w.x,w.z,w.length,w.width,w.angle,w.level);
+      const track=w.kind==='red';
+      floor(w.x,w.z,w.width,w.length,w.level,track?redTrack:promenade,w.angle);
+      const c=Math.cos(w.angle),s=Math.sin(w.angle);
+      for(const side of [-1,1]){
+        const offset=side*(w.width/2-0.16);
+        const trim=addBuildingBox(g,track?chalk:darkGranite,w.x-lm.x+offset*c,
+          w.level-0.019,w.z-lm.z-offset*s,track?0.07:0.21,0.05,w.length);
+        trim.rotation.y=w.angle;
+      }
+      if (track) for(let d=2;d<w.length;d+=5) {
+        addBuildingBox(g,chalk,w.x1-lm.x+d*s,w.level+0.007,w.z1-lm.z+d*c,0.08,0.008,1.7).rotation.y=w.angle;
+      }
+    }
+    // 西侧南北车道保持连续，过街处只画斑马线，不用石板覆盖沥青。
+    for (const z of [-278,-258]) {
+      for (let k=-4;k<=4;k++) {
+        addBuildingBox(g,chalk,139.1+k-lm.x,0.149,z-lm.z,0.48,0.012,4.6);
+      }
+      floor(149.85,z,11.1,6,0.185,promenade);
+    }
+    const bush = new THREE.IcosahedronGeometry(1,1);
+    function raisedBed(x,z,w,d,angle,mat) {
+      const curb=addBuildingBox(g,paleGranite,x-lm.x,0.36,z-lm.z,w,0.44,d,true);
+      const plants=addBuildingBox(g,mat,x-lm.x,0.72,z-lm.z,w-0.34,0.52,d-0.34,true);
+      curb.rotation.y=plants.rotation.y=angle;
+      addLocalBoxCollider(lm,gy,0,x-lm.x,0.56,z-lm.z,w,0.84,d,angle);
+      const topiary=new THREE.Mesh(bush,hedge);
+      topiary.position.set(x-lm.x,1.15,z-lm.z);
+      topiary.scale.set(1.75,1.26,1.75);
+      topiary.castShadow=topiary.receiveShadow=true;
+      g.add(topiary);
+    }
+    for (const {x,z} of beds) raisedBed(x,z,12.4,5.6,0,burgundy);
+    for (const r of [12,20,28,31]) {
+      const ring=new THREE.Mesh(new THREE.RingGeometry(r-0.24,r+0.24,80),darkGranite);
+      ring.rotation.x=-Math.PI/2;
+      ring.position.set(court.x-lm.x,0.173,court.z-lm.z);
+      ring.receiveShadow=true;
+      g.add(ring);
+    }
+    // 两侧留出通往馆门的开口。
+    for (const sign of [-1,1]) for(let i=-2;i<=2;i++){
+      const a=i*0.32;
+      raisedBed(court.x+24*Math.sin(a),court.z+sign*24*Math.cos(a),5.6,2.6,sign*a,hedge);
+    }
+    // 00:24、05:02 中心广场为矩形水池，草坪由细石带分隔。
+    for(const [x,z,w,d] of [[-19,0,16,54],[19,0,16,54],[0,-21,22,12],[0,21,22,12]]) {
+      floor(lm.x+x,lm.z+z,w,d,0.19,turf);
+      for(let i=-1;i<=1;i++){
+        const vertical=!!x;
+        addBuildingBox(g,paleGranite,x+(vertical?i*4:0),0.196,z+(vertical?0:i*3),
+          vertical?0.32:w,0.018,vertical?d:0.32);
+      }
+    }
     // Short repeated balusters are grouped into two continuous collision rails.
     for (const side of [-1,1]) {
       const offset=1+side*4.55;
@@ -1037,21 +1100,20 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
       addLocalBoxCollider(lm,gy,0,offset,0.78,95.6,0.40,1.32,79.6);
     }
-    const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(16.8, 17.8, 0.58, 48), paleGranite);
-    baseRing.position.y = 0.18; baseRing.receiveShadow = true; baseRing.castShadow = true;
-    const poolCoping = new THREE.Mesh(new THREE.TorusGeometry(14.1, 0.24, 10, 48), poolGranite);
-    poolCoping.rotation.x = Math.PI / 2; poolCoping.position.y = 0.48;
-    const pool = new THREE.Mesh(new THREE.CylinderGeometry(13.8, 13.8, 0.35, 40), mirrorPoolMat);
-    pool.position.y = 0.34;
-    const poolRefl = createWaterReflector(new THREE.CircleGeometry(13.7, 36), {
-      maxDist: 125, waterTint: '#143844', texSize: 256, rippleAmp: 0.0055,
+    floor(lm.x,lm.z,22,30,0.26,paleGranite);
+    addBuildingBox(g,mirrorPoolMat,0,0.28,0,19.4,0.20,27.4);
+    const poolRefl = createWaterReflector(new THREE.PlaneGeometry(19.4,27.4), {
+      maxDist:125, waterTint:'#143844',texSize:256,rippleAmp:0.0055,
     });
-    poolRefl.rotation.x = -Math.PI / 2; poolRefl.position.y = 0.525;
-    g.add(baseRing, poolCoping, pool, poolRefl);
-    terrain.addCircleDeck(lm.x, lm.z, 17.8, gy + 0.47);
-    addPoolRimBarrier(lm.x, gy + 0.16, lm.z, 14.0, 1.25);
+    poolRefl.rotation.x=-Math.PI/2;
+    poolRefl.position.y=0.39;
+    g.add(poolRefl);
+    for (const side of [-1,1]) {
+      addBuildingBox(g,poolGranite,side*10,0.34,0,0.6,0.28,28.6);
+      addBuildingBox(g,poolGranite,0,0.34,side*14,19.4,0.28,0.6);
+    }
+    addLocalBoxCollider(lm,gy,0,0,0.78,0,20.6,1.3,28.6);
 
-    // 00:24 校内水池是红色花形雕塑，保留原池沿、倒影和步道。
     const lacquer = new THREE.MeshStandardMaterial({color:'#bd1635',metalness:0.36,roughness:0.32});
     addBuildingBox(g,darkGranite,0,1.12,0,6,1.24,6,true);
     addLocalBoxCollider(lm,gy,0,0,1.12,0,6,1.24,6);
@@ -1150,43 +1212,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     stepGridMesh.receiveShadow = true;
     g.add(stepGridMesh);
 
-    // 2. Front Two-Lane Campus Asphalt Avenue + Raised Concrete Curbs + Yellow Dashed Center Stripes (lz = +18.4..+28.4)
-    const roadAsphaltMat = applyGroundMacroShader(
-      makeStoneMat(textures.asphaltPbr || plazaPbr, 18, 3, '#6c6e72', 0.84, 0.45),
-      { macroScale: 0.05, colorStrength: 0.11, roughMin: 0.48, roughMax: 0.88, puddleStrength: 0.65, puddleScale: 0.055 },
-    );
-    const frontRoad = new THREE.Mesh(new THREE.BoxGeometry(74, 0.26, 10.2), roadAsphaltMat);
-    frontRoad.position.set(0, -0.10, 23.4);
-    frontRoad.receiveShadow = true;
-    g.add(frontRoad);
-    terrain.addFlatDeck(lm.x, lm.z + 18.0, 36, 19.5, gy + 0.03);
-
-    const roadCurbMat = makeStoneMat(textures.graniteWall, 22, 1, '#d6d2c7', 0.76, 0.55);
-    for (const cz of [18.25, 28.55]) {
-      const curb = new THREE.Mesh(new THREE.BoxGeometry(74, 0.15, 0.34), roadCurbMat);
-      curb.position.set(0, 0.075, cz);
-      curb.receiveShadow = true;
-      curb.castShadow = true;
-      g.add(curb);
-    }
-    const whiteLineMat = new THREE.MeshStandardMaterial({ color: '#e7e5df', roughness: 0.72 });
-    for (const lzLine of [18.72, 28.08]) {
-      const wLine = new THREE.Mesh(new THREE.PlaneGeometry(73.5, 0.14), whiteLineMat);
-      wLine.rotation.x = -Math.PI / 2;
-      wLine.position.set(0, 0.038, lzLine);
-      g.add(wLine);
-    }
-    const yellowDashMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.64 });
-    const dashParts = [];
-    for (let dx = -33; dx <= 33; dx += 4.6) {
-      const dGeo = new THREE.PlaneGeometry(2.05, 0.17);
-      dGeo.rotateX(-Math.PI / 2);
-      dGeo.translate(dx, 0.04, 23.4);
-      dashParts.push(dGeo);
-    }
-    const yellowDashes = new THREE.Mesh(mergeGeometries(dashParts, false), yellowDashMat);
-    yellowDashes.receiveShadow = true;
-    g.add(yellowDashes);
+    // 车道由隆基路路网生成，禁止再叠一段独立断头路。
+    addLocalDeck(lm,gy,0,0,9.2,66,18.8,0.03);
 
     // Modern Dark-Charcoal Double-Head T-Bar Campus Streetlamps along the Motto Wall lawn curb (exact match to NCU 360°!)
     const tLampPoleMat = new THREE.MeshStandardMaterial({ color: '#2b322e', metalness: 0.62, roughness: 0.38 });
@@ -1580,7 +1607,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   }
 
   // ---------------------------------------------------------
-  // 3. 前湖校区图书馆（21 层纯净白色石材 + 3D 室内视差蓝灰玻璃幕墙 + 世纪广场矩形水镜倒影池）
+  // 3. 前湖校区图书馆（21 层纯净白色石材 + 3D 室内视差蓝灰玻璃幕墙 + 世纪广场入口铺装）
   // ---------------------------------------------------------
   if (byId.library) {
     const lm = byId.library;
@@ -1592,7 +1619,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.userData.cullDist = isLow ? 780 : 1200;
     g.userData.cullCenter = [lm.x, lm.z];
 
-    // Plaza & reflecting pool always persist even when user drops a custom library.glb!
+    // Plaza and entrance paving always persist even when user drops a custom library.glb!
     const libPlazaMat = applyGroundMacroShader(
       makeStoneMat(plazaPbr, 26, 34, '#f3f1ee', 0.76, 0.53),
       { macroScale: 0.044, colorStrength: 0.16, roughMin: 0.40, roughMax: 0.84, puddleStrength: 0.76, puddleScale: 0.052 },
@@ -1640,14 +1667,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
     }
 
-    const poolRim = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.44, 26.8), paleGranite);
-    poolRim.position.set(0, 0.36, 49); poolRim.receiveShadow = true; poolRim.castShadow = true;
-    const poolWater = createWaterReflector(new THREE.PlaneGeometry(18.0, 25.2), {
-      maxDist: 96, waterTint: '#133a47', texSize: 288, rippleAmp: 0.005,
-    });
-    poolWater.rotation.x = -Math.PI / 2; poolWater.position.set(0, 0.60, 49);
-    g.add(poolRim, poolWater);
-
+    // 图书馆入口前为连续石铺面，保留台阶和两侧绿化。
     // Photo-faithful Nanchang University Qianhu Library (strictly matching ref/ncu_library.jpg!):
     // Pure snow-white minimalist horizontal reading colonnade + 21-story asymmetric snow-white/sapphire tower + hollow sky-window frame!
     const libFallback = new THREE.Group();
@@ -1725,9 +1745,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const wPierB = wPierF.clone(); wPierB.position.z = -19.2;
       libFallback.add(wPierF, wPierB);
     }
-    // Exact world-aligned colliders for Library podium (rotated 90°!), 4 portico columns, reflecting pool & side hedges!
+    // Exact world-aligned colliders for Library podium (rotated 90°!), 4 portico columns and side hedges!
     physics.addBox(lm.x - 2.5, gy + 7, lm.z + 14, 17.9, 7, 42.5, 0, 'exterior');
-    physics.addBox(lm.x + 49, gy + 0.5, lm.z, 13.4, 0.65, 9.8, 0, 'exterior');
+
     for (const sx of [-26, 26]) {
       physics.addBox(lm.x + 66, gy + 0.8, lm.z - sx, 35, 0.85, 1.8, 0, 'exterior');
     }
@@ -2000,7 +2020,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
     }
 
-    // Library Hours Info Kiosk ("开馆时间 07:30-22:30") & twin ceremonial campus flagpoles flanking Century Plaza reflecting pool
+    // Library Hours Info Kiosk ("开馆时间 07:30-22:30") & twin ceremonial campus flagpoles flanking the approach to the library
     {
       const kPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.9, 0.14), portalFrameMat);
       kPost.position.set(-14.2, 1.2, 26.8); kPost.castShadow = true;

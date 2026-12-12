@@ -1,11 +1,53 @@
-// Estimated from ref/sat-z16.jpg. Local metres, positive Z south.
-// Keep the accessible strip distinct from the much wider planted forecourt.
+// ref/sat-z18.jpg (x0=215382, y0=109263), 航拍 04:46–05:02。
+// 米制近似值。北侧慢行道、双排步行通道与机动车道分开。
+export const wallAnchor = {x:190,z:-342};
+export const court = {x:-22,z:-268};
+export const beds = [-288,-268,-248].flatMap(z =>
+  [28,47,66,85,104,123].map(x => ({x,z})));
+export const northRoad = [[-239.6,-314.4],[-58,-315],[139.8,-311.2],[246.1,-308.7]];
+// 旧数据的无名道路在西北角折回，与隆基路西段重复。只替换匹配的段。
+export function alignAxisRoads(roads) {
+  const starts = (p,x,z) => p?.[0]===x && p[1]===z;
+  return roads.map(r=>{
+    const p=r.pts;
+    if (!p?.length) return r;
+    if (starts(p[0],175.2,-199.4) && starts(p.at(-1),-239.6,-314.4))
+      return {...r,w:9.4,pts:p.slice(0,-2)};
+    if (r.name==='隆基路' && starts(p[0],-239.6,-314.4) && starts(p.at(-1),139.8,-311.2))
+      return {...r,w:8.8,pts:northRoad.slice(0,3)};
+    if (r.name==='隆基路' && starts(p[0],139.8,-311.2)) return {...r,w:8.8};
+    if (starts(p[0],248.1,-20.5) && starts(p.at(-1),246.1,-308.7))
+      return {...r,w:8.6};
+    return r;
+  });
+}
+function path(id,x1,z1,x2,z2,width,level,kind='stone') {
+  const dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz);
+  return {id,x1,z1,x2,z2,width,level,kind,length,x:(x1+x2)/2,z:(z1+z2)/2,
+    angle:Math.atan2(dx,dz),rx:(Math.abs(dx)+width*Math.abs(dz)/length)/2,
+    rz:(Math.abs(dz)+width*Math.abs(dx)/length)/2};
+}
 export const walks = [
-  {id:'causeway', x:191,z:-167,length:130,width:9.2,angle:0,level:0.195},
-  {id:'century', x:71,z:-254,length:170,width:9.6,angle:Math.PI/2,level:0.205}
-].map(w=>({...w,rx:(w.angle?w.length:w.width)/2,rz:(w.angle?w.width:w.length)/2}));
+  path('causeway',191,-232,191,-102,9.2,0.195),
+  path('century',8,-258,134.8,-258,9.6,0.205),
+  path('century_north',8,-278,134.8,-278,9.6,0.205),
+  path('library_axis',-109,-264,-22,-264,11,0.26),
+  path('cross',14,-301,14,-234,7,0.20),
+  path('east_cross',131,-305,131,-234,6,0.20),
+  path('wall_link',150,-317,150,-256,5,0.18,'crossing'),
+  path('library_link',-103,-320.9,-103,-296,6,0.19,'crossing'),
+  path('south_walk',-106,-303,132,-298.5,4.2,0.21),
+  path('red_west',-193,-322.55,-58,-323,4,0.175,'red'),
+  path('red_path',-58,-323,139.8,-319.2,4,0.175,'red'),
+  path('red_wall',139.8,-319.2,239,-316.86,4,0.175,'red'),
+];
 export function onWalk(x,z,padding=0) {
-  return walks.some(w=>Math.abs(x-w.x)<=w.rx+padding && Math.abs(z-w.z)<=w.rz+padding);
+  return walks.some(w=>{
+    const dx=x-w.x,dz=z-w.z;
+    if(Math.abs(dx)>w.rx+padding*1.42 || Math.abs(dz)>w.rz+padding*1.42) return false;
+    const s=Math.sin(w.angle),c=Math.cos(w.angle);
+    return Math.abs(dx*c-dz*s)<=w.width/2+padding && Math.abs(dx*s+dz*c)<=w.length/2+padding;
+  });
 }
 export function mapArrival(x,z,landmarks,yaw) {
   let distance=33, arrival={x,z,yaw};
