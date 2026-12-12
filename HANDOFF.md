@@ -1,3 +1,7 @@
+# v57 步行导航至建筑门口
+
+2026-12-12 20:14 北京时间，电脑 Codex，codex/v57-walk-guidance 基于 b39a836。v56 正式部署 [48972380915](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48972380915) 成功，部署 f939aa34，正式首页及 index-CKuOTuy1.js 均 HTTP 200。已逐一核实六条分支。index.html、ui、atlas、style、main、walkGuide 加入选择目的地、分帧搜索、大小地图蓝线与偏航重算。verify-guidance 双端各 6 条路线物理回放到各门前 1.45 米，构建 index-tsQvjYT_.js。随后调整地图提示与室内定位，待整合复测。长距离搜索可能失败，不承诺无障碍或最短路径。当前本地待推送，下一步替换重复窗景。
+
 # v56 校园生活与分区整合
 
 2026-12-12 20:06 北京时间，电脑 Codex，codex/v56-campus-routines 基于 v55 a37f857。本轮整合 v51–v56 的实景、室内通行、活动和动作优化。

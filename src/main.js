@@ -654,6 +654,7 @@ async function boot() {
       renderer.shadowMap.needsUpdate=true;
     },canvas});
   ui.entrances=passages.portals;
+  ui.currentEntrance=()=>passages.portals.find(d=>d.id===({library5:'library',sampleDorm:'dorm'}[interiors.activeId]||interiors.activeId));
   const activities=roomActivities(interiors,player,audio);
   window.__gta = { activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
   window.__boardShuttle = () => {

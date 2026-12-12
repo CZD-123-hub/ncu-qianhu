@@ -38,8 +38,16 @@ export function bindAtlas(ui) {
     };
     ctx.fillStyle='#f1f1e8';ctx.fillRect(0,0,W,H);
     ctx.drawImage(ui.mapCanvasBase,left-340*s,top-240*s,1280*s,1160*s);
+    if(ui.guide.points.length){
+      ctx.beginPath();ctx.moveTo(...project(ui.player.pos.x,ui.player.pos.z));
+      for(const p of ui.guide.points)ctx.lineTo(...project(...p));
+      ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.lineWidth=7;ctx.strokeStyle='white';ctx.stroke();
+      ctx.lineWidth=4;ctx.strokeStyle='#0473bd';ctx.stroke();
+    }
     const compact=W<510||H<420,fs=compact?11:13;
-    const [px,py]=project(ui.player.pos.x,ui.player.pos.z);
+    const location=ui.isInterior ? ui.currentEntrance?.()||ui.player.pos : ui.player.pos;
+    const [px,py]=project(location.x,location.z);
     ctx.font='600 '+fs+'px "Microsoft YaHei",sans-serif';
     ctx.textBaseline='middle';ctx.textAlign='center';
     hits=[];

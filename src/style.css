@@ -599,3 +599,9 @@ body.in-photo-mode .perf-debug-hud { top: max(58px, calc(52px + env(safe-area-in
 #room-action { bottom: max(120px, calc(105px + env(safe-area-inset-bottom))); background: #075d54; color: white; }
 #room-action:disabled { background: #122c36d9; pointer-events:none; }
 @media(max-width:600px) {#room-action {bottom:calc(233px + env(safe-area-inset-bottom));}}
+
+#map-walk,#walk-hint{position:absolute;cursor:pointer;border:1px solid #fff6;box-shadow:0 3px 18px #183c4644;border-radius:16px;font:600 13px "Microsoft YaHei",sans-serif;padding:9px 15px;background:#116057;color:white;pointer-events:auto}
+#map-walk{right:12px;top:12px}
+#map-walk[aria-pressed=true]{background:#943f25}
+#walk-hint{top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap}
+@media(max-width:700px){#walk-hint{top:calc(105px + env(safe-area-inset-top));font-size:12px}}

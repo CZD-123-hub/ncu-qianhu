@@ -1,3 +1,4 @@
+import {walkGuide} from './walkGuide.js';
 import { bindAtlas, shortTitle } from './atlas.js';
 import { walks, mapArrival } from './campusAxis.js';
 import { CAM_PRESETS, QUALITY_PRESETS, INTERIORS_META } from './config.js';
@@ -53,6 +54,7 @@ export class UIManager {
 
     this._bindButtons();
     this._populateLandmarkList();
+    this.guide=walkGuide(this);
     this._drawBigMap=bindAtlas(this);
 
     // Show subtle desktop hint on non-touch screens
@@ -630,6 +632,7 @@ export class UIManager {
       btn.innerHTML = `<span class="lm-index">${String(list.children.length+1).padStart(2,'0')}</span>
         <span class="lm-name">${shortTitle(lm)}</span><span class="lm-badge">${lm.tag}</span>↗`;
       btn.onclick = () => {
+        if(this.guide.select(lm.spawn.x,lm.spawn.z,lm)) return;
         if (this.isInterior) this.onExitInterior();
         this.vehicles?.forceExit(this.player);
         const pitch = lm.id === 'library' ? 0.08 : lm.id === 'main_gate' ? -0.05 : -0.05;
@@ -642,6 +645,7 @@ export class UIManager {
   }
 
   travelToPoint(wx,wz) {
+    if(this.guide.select(wx,wz))return;
     if (this.isInterior) this.onExitInterior();
     this.vehicles?.forceExit(this.player);
     const dest=mapArrival(wx,wz,this.landmarks,this.player.yaw);
@@ -1020,6 +1024,7 @@ export class UIManager {
     }
 
     // GTA Bottom-Left GPS Radar — shows campus roads + orange sports car blips + cyan heading arrow!
+    this.guide.update();
     this._mmTimer += dt;
     const { mm, mmCtx, doorBtn, carBtn, mobileCarBtn, speedoHud, speedoVal, speedoGear, speedoName, speedoRpm, zoneBanner, zoneBannerSub, zoneBannerTitle, cardEl, zoneLbl, fpsEl, posEl } = this._dom;
     const driving = Boolean(this.vehicles?.isDriving);
@@ -1064,6 +1069,15 @@ export class UIManager {
           }
         }
 
+        if(this.guide.points.length){
+          mmCtx.beginPath();mmCtx.moveTo(W/2,H/2);
+          for(const [x,z] of this.guide.points){
+            const [dx,dz]=this._worldToMap(x,z,this.miniMapBase.width,this.miniMapBase.height);
+            mmCtx.lineTo(W*(.5+(dx-mx)/cropW),H*(.5+(dz-my)/cropH));
+          }
+          mmCtx.lineWidth=5;mmCtx.strokeStyle='white';mmCtx.stroke();
+          mmCtx.lineWidth=3;mmCtx.strokeStyle='#0277cf';mmCtx.stroke();
+        }
         for(const door of this.entrances||[]){
           const [dx,dz]=this._worldToMap(door.x,door.z,this.miniMapBase.width,this.miniMapBase.height);
           const x=W*(.5+(dx-mx)/cropW),y=H*(.5+(dz-my)/cropH);
