@@ -1,3 +1,9 @@
+# v81 已上线 · 2026-12-12 23:59 北京时间
+
+电脑 Codex，codex/v81-release-notes。开发提交 b7b23fa 和发布主线 c0845bc 已核对远端。[正式站](https://ncu-qianhu.pages.dev/?v=81-c0845bc) [部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48993967709)，部署 6ae6d4d1，首页和 index-n8jMDHjO.js 均为 HTTP 200。正式站 Chrome 桌面及模拟手机 12 条路线测试通过。[主线回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48993967767) 通过，[57 张截图与 57 份绘制记录](https://github.com/CZD-123-hub/ncu-qianhu/tree/ac2e43c/shots/main-c0845bc) 已核实。
+
+本轮仅更新 HANDOFF、CHANGELOG。开发机 .ci-shots/review81.html 含 20 个固定机位和 3 组航拍，4 处仍缺实拍。walk81.webm 为模拟逐帧回放，两种视角从红道分别走到图书馆侧步道，非真机帧率。继续从最新 main 建分支，补实测标线、水岸和真机性能，注意模拟手机红道仍有 241 次绘制。
+
 # v81 图书馆步行路线 · 2026-12-12 23:50 北京时间
 
 电脑 Codex，codex/v81-library-walk，基线 main@6400567。目标为核实校训墙和正门至图书馆的步行体验。src/campusAxis、landmarks、foliage 同步树列、绿篱、碰撞、入口铺装和路面漆。walkGuide 分段验路，增加导航提示。main、config 和 tools 下截图、实景对照、道路覆盖及两项验路脚本补齐机位与回归检查。依据与局限见 [核对记录](CAMPUS_REFERENCE.md)。
