@@ -71,11 +71,11 @@ export const LANDMARKS = [
     radius: 108,
     excludeRadius: 88,
     pad: [98, 98, 2.35],
-    desc: '学府大道 999 号前湖校区一号门，全长 323 米的半圆形弧形敞开式大门，融入“三江汇合”历史文脉，是南昌大学最著名的地标。',
+    desc: '世界和平女神像坐落在门前绿岛。学府大道 999 号前湖校区一号门，全长 323 米的半圆形弧形敞开式大门，融入“三江汇合”历史文脉，是南昌大学最著名的地标。',
   },
   {
     id: 'peace_plaza',
-    name: '和平女神广场',
+    name: '中心广场',
     tag: '核心地标',
     x: 190,
     z: -266,
@@ -83,7 +83,7 @@ export const LANDMARKS = [
     radius: 56,
     excludeRadius: 34,
     pad: [46, 46, 2.35],
-    desc: '穿过正门仪仗桥后迎面展开的迎宾核心广场，中央矗立着世界和平女神雕像与倒影水池，西接世纪广场直望图书馆。',
+    desc: '穿过正门仪仗桥后迎面展开的迎宾核心广场，中央设有红色花形雕塑与倒影水池，西接世纪广场直望图书馆。',
   },
   {
     id: 'motto_wall',
@@ -223,13 +223,15 @@ export const INTERIORS_META = {
  * Used by mobile/desktop visual regression tests and GitHub Actions CI screenshots.
  */
 export const CAM_PRESETS = {
+  gate_arc: {id:'gate_arc',label:'红廊与棕榈树池',x:128,z:-15,yaw:1.53,pitch:0.12,minAspect:1.12},
+  gate_island: {id:'gate_island',label:'世界和平女神像',x:151.1,z:-50.1,yaw:0.55+Math.PI,pitch:0.16,minAspect:0.85},
   gate_wings: {id:'gate_wings',label:'正校门红白交界',x:158,z:-39,yaw:0.97,pitch:0.095,minAspect:1.25},
   motto_front: {id:'motto_front',label:'校训墙正立面',x:48,z:-262,yaw:0,pitch:0.025,minAspect:0.98},
   causeway: { id: 'causeway', label: '迎宾步道', x:191, z:-142, yaw:0, pitch:0.015 },
   century: { id: 'century', label: '世纪广场步道', x:123, z:-254, yaw:1.54, pitch:0.08 },
-  gate_detail: { id:'gate_detail', label:'校名与门柱', x:142.7, z:-63.75, yaw:0.55, pitch:0.21 },
+  gate_detail: { id:'gate_detail', label:'校名与门柱', x:142.7, z:-63.75, yaw:0.55, pitch:0.21, minAspect:0.70 },
   gate_front: { id: 'gate_front', label: '正校门', x: 149.0, z: -53.5, yaw: 0.55, pitch: -0.04 },
-  peace_plaza: { id: 'peace_plaza', label: '和平女神广场', x: 205.0, z: -237.0, yaw: 0.48, pitch: 0.08 },
+  peace_plaza: { id: 'peace_plaza', label: '中心广场', x: 205.0, z: -237.0, yaw: 0.48, pitch: 0.08 },
   motto_wall: { id: 'motto_wall', label: '校训文化墙', x: 55.5, z: -269.5, yaw: 0.25, pitch: 0.02 },
   motto_close: { id: 'motto_close', label: '校训文化墙近景', x: 48.0, z: -281.5, yaw: 0.0, pitch: 0.05 },
   library_front: { id: 'library_front', label: '前湖图书馆全景', x: -24.0, z: -251.0, yaw: 1.45, pitch: 0.22 },

@@ -118,8 +118,10 @@ export class CampusTerrain {
     });
   }
 
-  addCircleDeck(cx, cz, rMax, y, rMin = 0) {
-    this.circleDecks.push({ cx, cz, rMax2: rMax * rMax, rMin2: rMin * rMin, y });
+  addCircleDeck(cx, cz, rMax, y, rMin = 0, halfFacing = null) {
+    // 半环仅保留朝向坐标系中 z <= 0 的一侧。
+    const half = halfFacing == null ? null : {x:Math.sin(halfFacing),z:Math.cos(halfFacing)};
+    this.circleDecks.push({ cx, cz, rMax2: rMax * rMax, rMin2: rMin * rMin, y, half });
   }
 
   getWalkHeight(x, z) {
@@ -151,7 +153,8 @@ export class CampusTerrain {
       const c = this.circleDecks[i];
       if (c.y <= h) continue;
       const d2 = (x - c.cx) ** 2 + (z - c.cz) ** 2;
-      if (d2 <= c.rMax2 && d2 >= c.rMin2) h = c.y;
+      if (d2 <= c.rMax2 && d2 >= c.rMin2 &&
+          (!c.half || (x-c.cx)*c.half.x+(z-c.cz)*c.half.z <= 0)) h = c.y;
     }
     return h;
   }

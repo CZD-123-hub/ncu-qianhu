@@ -1,3 +1,12 @@
+# 最新交接 · v44 正校门航拍还原初版
+
+- **时间与环境**：2026-12-12 14:15（北京时间），电脑 Codex。分支 `codex/v44-gate-rebuild`，基于本地 `codex/v44-drone-study@04d418e`，业务基线 v43.1。
+- **目标与完成**：结合 ref/sat-z18.jpg、ref/wiki_0.jpg 与航拍 00:06–00:18、00:24、05:13–05:18 重构红廊、白翼和弧形树池。女神像移至门前半环绿岛，校内中心广场保留水池，改用红色花形雕塑。
+- **文件与决策**：src/entranceProfile.js 提供几何参数，src/landmarks.js 构建门廊、雕塑、植被和碰撞，src/terrain.js 为圆台增加可选半环范围，src/foliage.js 排除广场内的通用树阵。src/worldBuilder.js 补石球碰撞与路牌，src/config.js、src/campusLife.js、src/ui.js、index.html 同步导览、机位和导入预览。保留 peace_plaza 导览标识与雕像模型槽，导览去中心广场，导入雕像后转向 gate_island。
+- **验证**：tools/check-realism.mjs 增加半环高度及树池间距检查，tools/verify-route.mjs 增加七项校门测试，tools/ci-screenshots.mjs 增加机位。npm run build 退出码 0，入口 `index-eq_APTDX.js`。七项校门与四次步道通行测试通过，绿岛最大单步高差 0.15 米。Chromium 软件渲染在 1024×576 和 390×844 各检查六个机位，无页面或控制台错误。另验证导入女神像后的传送位置。本地截图汇总 `.ci-shots/v44.jpg` 未纳入 Git。
+- **风险与下一步**：门廊与绿岛尺寸为估算。中心广场仍用原圆池，待按 00:24 校准矩形池、花形和草坪。未测试真机性能及全校所有视角。已更新 TASKS.md、KNOWN_ISSUES.md、ROADMAP.md 和 CHANGELOG.md。
+- **同步与发布**：仅本地，未推送 GitHub，未合并 main，未部署。远程协作分支仍为 codex/dual-ai-handoff@5cc8d8f。接手先核对本地分支或经授权交接，勿以旧 v44-main-gate 覆盖。航拍原片与抽帧不入库。
+
 # 最新交接 · v44 航拍分析
 
 - **时间与环境**：2026-12-12 14:00（北京时间），电脑 Codex，业务版本 v43.1。本地分支 `codex/v44-drone-study`，基于 `codex/dual-ai-handoff@5cc8d8f`。

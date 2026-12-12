@@ -944,7 +944,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   }
   // The plaza ring intersects both approaches. Filter after sampling to keep
   // the seeded layout stable and exclude trunks, pits and ground shadows together.
-  const inWalk = ({x,z}) => onWalk(x,z,1.2);
+  // 正门硬质广场内只保留 landmarks.js 按航拍布置的树池。
+  const inWalk = ({x,z}) => onWalk(x,z,1.2) || Math.hypot(x-172,z+16)<92;
   for (const trees of [camphors, willows, ginkgos, metasequoias]) {
     for (let i=trees.length-1; i>=0; --i) {
       if (inWalk(trees[i])) trees.splice(i,1);

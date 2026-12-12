@@ -69,6 +69,18 @@ for(let t=0;t<60;t+=0.25) {
 }
 
 import { isRedBay,whiteTop,redTop,letters,panelTop,wallCrestAt } from '../src/entranceProfile.js';
+import { gateAngle, gateRadius, palmBeds, redDepth, wingBays } from '../src/entranceProfile.js';
+import { CampusTerrain } from '../src/terrain.js';
+assert.ok(wingBays(1)<wingBays(-1) && gateRadius+2.5+redDepth+1.5<92);
+for (const [i,bed] of palmBeds.entries()) {
+  assert.ok(bed.angle<gateAngle(-1,2) && bed.angle>gateAngle(-1,wingBays(-1)));
+  if (i) assert.ok(Math.hypot(bed.x-palmBeds[i-1].x,bed.z-palmBeds[i-1].z)>bed.w+2);
+}
+const island = new CampusTerrain();
+island.addCircleDeck(0,0,23,3,11,0.55);
+for (const r of [-17,0,9,17,25]) {
+  assert.equal(island.getWalkHeight(-r*Math.sin(0.55),-r*Math.cos(0.55)),r===17 ? 3 : 2.35);
+}
 assert.deepEqual([0,1,2,3].map(i=>isRedBay(-1,i)),[false,false,true,true]);
 assert.ok(!isRedBay(1,3) && redTop/whiteTop>0.84 && redTop/whiteTop<0.88);
 for (const {x,y,sz} of letters) {

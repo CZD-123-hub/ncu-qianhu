@@ -27,6 +27,8 @@ assertDistFileSizes(DIST_DIR);
 
 // 2. Exterior landmarks, seasonal lighting and public interiors.
 const SHOTS = [
+  { file: 'gate_arc', cam: 'gate_arc' },
+  { file: 'gate_island', cam: 'gate_island' },
   { file: 'gate_wings', cam: 'gate_wings' },
   { file: 'motto_front', cam: 'motto_front' },
   { file: 'gate_front', cam: 'gate_front' },
@@ -109,7 +111,7 @@ try {
   await page.evaluate(() => window.__setPaused(true));
   await page.waitForTimeout(300);
 
-  const views = mobile ? SHOTS.filter(s=>['gate_wings','motto_front','gate_front','century','library_front','wisdom_eye','runxi_bridge','library_dawn','library_sunset','library_night'].includes(s.file)) : SHOTS;
+  const views = mobile ? SHOTS.filter(s=>['gate_arc','gate_island','gate_detail','gate_wings','motto_front','gate_front','century','library_front','wisdom_eye','runxi_bridge','library_dawn','library_sunset','library_night'].includes(s.file)) : SHOTS;
   for (const shot of views) {
     if (shot.season) await page.evaluate((s) => window.__setSeason?.(s), shot.season);
     if (shot.weather) await page.evaluate((w) => window.__setWeather?.(w), shot.weather);

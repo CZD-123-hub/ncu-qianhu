@@ -30,7 +30,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
     { name: '润溪湖栈道湖畔长椅', x: 376.5, z: -1215.5, yaw: -1.1, yOff: 0.0 },
     { name: '世纪广场图书馆观景椅', x: -72.0, z: -245.5, yaw: Math.PI, yOff: 0.0 },
     { name: '校训文化墙林荫长椅', x: 23.5, z: -278.5, yaw: -0.25, yOff: 0.0 },
-    { name: '和平女神广场喷泉椅', x: 174.0, z: -252.0, yaw: -0.75, yOff: 0.0 },
+    { name: '中心广场池畔长椅', x: 174.0, z: -252.0, yaw: -0.75, yOff: 0.0 },
     { name: '正气广场水池观景椅', x: 465.0, z: -522.0, yaw: -0.7, yOff: 0.0 },
     { name: '智慧之眼临湖长椅', x: 288.0, z: -962.0, yaw: 0.0, yOff: 0.0 },
   ].map((b) => ({ ...b, y: terrain.getWalkHeight(b.x, b.z) + b.yOff }));
@@ -374,8 +374,8 @@ function _buildBusStopsAndWayfinding(root, terrain, textures, propLib) {
   }
 
   const totems = [
-    { x: 162, z: -38, rot: 0.55, title: '南昌大学 · 前湖校区', sub: '↑ 正校门 · 和平广场  |  ← 图书馆' },
-    { x: -64, z: -242, rot: 1.57, title: '世纪广场 · 中轴线', sub: '← 图书馆  |  → 和平广场 · 正气广场' },
+    { x: 162, z: -38, rot: 0.55, title: '南昌大学 · 前湖校区', sub: '↑ 正校门 · 中心广场  |  ← 图书馆' },
+    { x: -64, z: -242, rot: 1.57, title: '世纪广场 · 中轴线', sub: '← 图书馆  |  → 中心广场 · 正气广场' },
     { x: 462, z: -474, rot: 0, title: '正气广场 · 龙腾湖', sub: '↑ 智慧之眼 · 润溪湖  |  → 白帆体育场' },
     { x: 288, z: -956, rot: 0, title: '核心教学区 · 五四大道', sub: '↑ 智慧之眼 · 润溪湖  |  ← 建工/机电/外经楼' },
     { x: -454, z: -222, rot: 1.57, title: '西区生活园区', sub: '← 学生食堂 · 修贤园  |  ↓ 天健园 · 医学部' },

@@ -1147,6 +1147,7 @@ function _buildCampusProps(root, terrain, textures, propLib, physics, quality = 
     bollardSpots.push([300 + i * 3.6, -946]); // Wisdom Eye south plaza
   }
   const gSin = Math.sin(0.55), gCos = Math.cos(0.55);
+  const gateBollardStart = bollardSpots.length;
   for (let lx = -16; lx <= 16; lx += 4.0) {
     bollardSpots.push([172 + lx * gCos + (-68) * gSin, -16 - lx * gSin + (-68) * gCos]);
   }
@@ -1173,6 +1174,7 @@ function _buildCampusProps(root, terrain, textures, propLib, physics, quality = 
   for (let i = 0; i < bollardSpots.length; i++) {
     const [bx, bz] = bollardSpots[i];
     const by = propY(bx, bz);
+    if (i >= gateBollardStart) physics.addBox(bx,by+0.29,bz,0.24,0.29,0.24,0.55,'exterior');
     dummy.position.set(bx, by, bz);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.setScalar(1);
@@ -1480,21 +1482,21 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
 
   makeCampusSignpost(mgSignX, mgSignZ, 0.55 - 0.35, [
     ['↑ 世纪广场 · 前湖图书馆', 'Century Plaza / Qianhu Library'],
-    ['→ 和平广场 · 校训文化墙', 'Peace Plaza / Motto Wall'],
+    ['→ 中心广场 · 校训文化墙', 'Central Plaza / Motto Wall'],
     ['↗ 润溪湖 · 白帆体育馆', 'Runxi Lake / Baifan Gym'],
   ]);
   makeCampusSignpost(83.5, -276.5, -0.32, [
     ['↖ 校训文化墙（格物致新）', 'NCU Motto Wall (1921)'],
     ['← 前湖校区图书馆', 'Qianhu Library 120m'],
-    ['→ 和平广场 · 正校门', 'Peace Plaza / Main Gate'],
+    ['→ 中心广场 · 正校门', 'Central Plaza / Main Gate'],
   ]);
   makeCampusSignpost(-25, -249, Math.PI / 2 - 0.35, [
     ['← 前湖校区图书馆', 'Qianhu Library Entrance'],
-    ['→ 校训广场 · 和平广场', 'Motto Wall / Peace Plaza'],
+    ['→ 校训广场 · 中心广场', 'Motto Wall / Central Plaza'],
     ['↗ 主教学楼（智慧之眼）', 'Main Teaching Building'],
   ]);
   makeCampusSignpost(168, -246, 0.35, [
-    ['↑ 世界和平女神像', 'Peace Goddess Plaza'],
+    ['↑ 中心广场', 'Central Plaza'],
     ['← 校训文化墙 · 图书馆', 'Motto Wall / Library'],
     ['→ 正气广场 · 中华正气龙', 'Zhengqi Plaza'],
   ]);

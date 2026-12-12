@@ -1,5 +1,5 @@
 import { walks, mapArrival } from './campusAxis.js';
-import { QUALITY_PRESETS, INTERIORS_META } from './config.js';
+import { CAM_PRESETS, QUALITY_PRESETS, INTERIORS_META } from './config.js';
 
 /**
  * Manages HUD, minimap, expandable full-campus map with click-to-teleport,
@@ -388,11 +388,13 @@ export class UIManager {
         try {
           await this.modelManager.loadLocalFileIntoSlot(slotId, file);
           const lm = this.landmarks.find((l) => l.id === slotId);
-          if (lm) {
+          // 女神像沿用旧模型槽，导览地标则保留在校内中心广场。
+          const target = slotId === 'peace_plaza' ? CAM_PRESETS.gate_island : lm?.spawn;
+          if (target) {
             if (this.isInterior) this.onExitInterior();
-            this.player.teleport(lm.spawn.x, lm.spawn.z, lm.spawn.yaw, undefined, 0.06);
+            this.player.teleport(target.x, target.z, target.yaw, undefined, target.pitch ?? 0.06);
           }
-          if (glbStatus) glbStatus.textContent = `✅ 已替换「${lm?.name || slotId}」为 ${file.name}！正式发布请拷入 public/models/`;
+          if (glbStatus) glbStatus.textContent = `✅ 已替换「${glbSelect.selectedOptions[0]?.textContent || slotId}」为 ${file.name}！正式发布请拷入 public/models/`;
           document.getElementById('panel-settings')?.classList.add('hidden');
         } catch (err) {
           if (glbStatus) glbStatus.textContent = `❌ 加载失败：${err.message}`;
@@ -929,13 +931,13 @@ export class UIManager {
         lookTo: [126.8, 9.2, -90.0],
       },
       {
-        title: '迎宾步道 · 走向和平广场',
+        title: '迎宾步道 · 走向中心广场',
         duration: 6, time: 9,
         from: [191, 4.4, -145], to: [191, 4.6, -189],
         lookFrom: [190, 7.0, -266], lookTo: [190, 8.4, -266],
       },
       {
-        title: '和平女神广场 · 环池步道',
+        title: '中心广场 · 环池步道',
         duration: 6.5, time: 9.0,
         from: [202, 6.4, -233], to: [191, 4.6, -245],
         lookFrom: [190, 9.0, -266], lookTo: [190, 9.5, -266],
