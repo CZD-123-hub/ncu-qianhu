@@ -27,6 +27,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   const animators = [];
   // Preserve the architectural silhouette until the local insert is decoded.
   const inserts = [];
+  const insertLoads = new Set();
   function detail(lm,parent,file,stone,metal,...fallback) {
     for(const obj of fallback) obj.userData.noBatch=true;
     let pending=false, object=null;
@@ -35,7 +36,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const limit=isLow ? 125 : 190;
       if (!pending && !object && d<limit+45 && modelManager && !navigator.connection?.saveData) {
         pending=true;
-        modelManager.loader.load('./models/'+file+'.glb',({scene})=>{
+        const request=modelManager.loader.loadAsync('./models/'+file+'.glb').then(({scene})=>{
           scene.traverse(child=>{
             if(!child.isMesh) return;
             const isStone=child.material.name==='stone';
@@ -47,7 +48,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           object=scene;
           object.visible=false;
           parent.add(scene);
-        },undefined,()=>{ /* Keep the lightweight architecture if offline. */ });
+        }).catch(()=>{ /* Retain the fallback if offline. */ }).finally(()=>insertLoads.delete(request));
+        insertLoads.add(request);
       }
       if(!object) return;
       object.visible=d < limit+(object.visible?20:0);
@@ -3746,6 +3748,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
   return {
     root,
+    async prepareInserts(pos) {
+      for (const fn of inserts) fn(pos);
+      await Promise.all([...insertLoads]);
+      for (const fn of inserts) fn(pos);
+    },
     update(t, playerPos = null) {
       for (const fn of animators) fn(t);
       if(playerPos) for(const fn of inserts) fn(playerPos);

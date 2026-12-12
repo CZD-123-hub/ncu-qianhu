@@ -365,7 +365,7 @@ async function boot() {
   window.__setCam = (id) => applyCameraPreset(id);
   window.__prepareDetail = async () => {
     modelManager.updateDetail(player.pos, quality, renderer);
-    await Promise.all(Array.from(modelManager.slots.values(), s => s.pending));
+    await Promise.all([landmarkGroup.prepareInserts(player.pos),...Array.from(modelManager.slots.values(), s => s.pending)]);
     modelManager.updateDetail(player.pos, quality, renderer);
   };
   window.__setSeason = (s) => { applySeason(s); ui?.syncSeasonUI(s); };
@@ -612,6 +612,7 @@ async function boot() {
 
   const clock = new THREE.Timer();
   clock.connect(document);
+  const exposureDir = new THREE.Vector3();
   let elapsed = 0;
   let lastX = player.pos.x, lastZ = player.pos.z;
   let lastSplashStep = 1;
@@ -665,11 +666,15 @@ async function boot() {
     });
     ui.update(dt);
     perfMonitor.update(rawDt, player);
+    // Let the eye adapt to bright sky and glare without boosting rain or night highlights.
+    const lookSun = Math.max(0,camera.getWorldDirection(exposureDir).dot(env.sunDir));
+    const glare = (env.weather==='clear'||env.weather==='after_rain') ?
+      Math.pow(lookSun,8)*(1-env.nightFactor)*0.085 : 0;
     // Smooth optical Auto-Exposure Eye Adaptation (gently tightens looking at sunlit sky, lifts in shaded colonnades!)
     const targetExp = inInterior
       ? 1.04
       : THREE.MathUtils.clamp(
-          1.08 - Math.max(0, player.pitch) * 0.14 + (1 - env.nightFactor) * 0.02 - env.nightFactor * 0.03,
+          1.08 - glare - Math.max(0, player.pitch) * 0.14 + (1 - env.nightFactor) * 0.02 - env.nightFactor * 0.03,
           0.97,
           1.13,
         );

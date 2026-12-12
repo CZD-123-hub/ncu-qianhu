@@ -48,6 +48,8 @@ const SHOTS = [
   { file: 'dorm_side', cam: 'dorm_side' },
   { file: 'library_autumn', cam: 'library_front', season: 'autumn' },
   { file: 'library_rain', cam: 'library_front', weather: 'rain', season: 'summer' },
+  { file: 'library_dawn', cam: 'library_front', weather: 'clear', time: 6.1 },
+  { file: 'library_sunset', cam: 'library_front', weather: 'clear', time: 18.65 },
   { file: 'library_night', cam: 'library_front', weather: 'clear', time: 21.0 },
   { file: 'interior_library', interior: 'library', time: 10.2 },
   { file: 'interior_canteen', interior: 'canteen', time: 10.2 },
@@ -105,7 +107,7 @@ try {
   await page.evaluate(() => window.__setPaused(true));
   await page.waitForTimeout(300);
 
-  const views = mobile ? SHOTS.filter(s=>['gate_front','library_front','runxi_bridge','library_night'].includes(s.file)) : SHOTS;
+  const views = mobile ? SHOTS.filter(s=>['gate_front','century','library_front','wisdom_eye','runxi_bridge','library_dawn','library_sunset','library_night'].includes(s.file)) : SHOTS;
   for (const shot of views) {
     if (shot.season) await page.evaluate((s) => window.__setSeason?.(s), shot.season);
     if (shot.weather) await page.evaluate((w) => window.__setWeather?.(w), shot.weather);
@@ -119,6 +121,13 @@ try {
     }
     if (!shot.interior) await page.evaluate(() => window.__prepareDetail());
     const dataUrl = await page.evaluate(() => window.__captureJpeg(0.84));
+    if (!shot.interior) {
+      const alignment=await page.evaluate(()=>{
+        const {sun,sunDir}=window.__gta.env;
+        return sun.position.clone().sub(sun.target.position).normalize().dot(sunDir);
+      });
+      if(!(alignment>0.999)) errors.push('Sun mismatch '+shot.file);
+    }
     const b64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
     const buf = Buffer.from(b64, 'base64');
     fs.writeFileSync(path.join(OUT_DIR, `${shot.file}.jpg`), buf);

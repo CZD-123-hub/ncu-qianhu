@@ -720,7 +720,17 @@ export class EnvironmentSystem {
       fogNear = 20; fogFar = 220;
     }
 
-    this.fogColor.copy(this.skyHorizon);
+    // Low-angle, clear mornings retain a thin layer of haze over the lake.
+    const morning = h < 12 && this.weather==='clear'
+      ? (1-night)*(1-THREE.MathUtils.smoothstep(elev,0.025,0.38)) : 0;
+    this.morningMist=morning;
+    fogDensity += morning * 0.00068;
+    this.fogColor.copy(this.skyHorizon).lerp(new THREE.Color('#e6dcd1'),morning*0.24);
+    this.baseFogDensity=fogDensity;
+    // Light direction must also change on mobile with shadow maps disabled.
+    this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir,160);
+    this.macroSun.position.copy(this.macroSun.target.position).addScaledVector(this.sunDir,240);
+    this.sun.shadow.radius=1.2+((this.weather==='overcast'||this.weather==='rain')?1.5:dusk*0.8);
     this.fogNear = fogNear;
     this.fogFar = fogFar;
 
@@ -879,6 +889,9 @@ export class EnvironmentSystem {
       }
     }
 
+    // Keep fog strongest close to the water, and clear it gradually at height.
+    this.scene.fog.density=this.baseFogDensity - this.morningMist*0.00058*
+      THREE.MathUtils.smoothstep(playerPos.y,4,36);
     // On-demand walking-scale 2.3cm near shadow frustum FIRST (always runs BEFORE CubeCamera capture!)
     if (this.sun.castShadow && !isInterior) {
       const snap = Math.max(0.5, (this.quality.shadowRange * 2) / Math.max(512, this.quality.shadowSize) * 8);
