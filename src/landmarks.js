@@ -3725,40 +3725,48 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       {cutStone:true,colorStrength:.16,puddleStrength:.38,roughMin:.49,roughMax:.94});
     const edging = makeStoneMat(textures.graniteWall,3,3,'#99968a',.86,.78);
     // 落在 world.json 现有南院广场的范围内。入口顺地形连续抬升。
-    const plazaY = base+.13;
-    addBuildingBox(g,paving,0,.035,0,28,.19,29).receiveShadow = true;
-    terrain.addFlatDeck(lm.x,lm.z,14,14.5,plazaY);
-    const positions = [], uv = [], indices = [];
-    const samples = 16, start = -34.5, end = -14;
-    for (let i=0;i<=samples;i++) {
-      const dz = THREE.MathUtils.lerp(start,end,i/samples);
-      for (const dx of [-2.6,2.6]) {
-        const wx=lm.x+dx,wz=lm.z+dz;
-        const h=terrain.getHeight(wx,wz)+.086;
-        const y=THREE.MathUtils.lerp(h,plazaY+.003,THREE.MathUtils.smoothstep(dz,-21,end));
-        positions.push(wx,y,wz);
-        uv.push((dx+2.6)/2.3,(dz-start)/2.3);
+    function drape(halfWidth, start, end, spacing) {
+      const positions = [], local = [], uv = [], indices = [];
+      const rows = Math.ceil((end-start)/spacing), cols = Math.ceil(halfWidth*2/spacing);
+      const pitch = cols+1;
+      for (let row=0;row<=rows;row++) {
+        const dz=THREE.MathUtils.lerp(start,end,row/rows);
+        for (let col=0;col<=cols;col++) {
+          const dx=THREE.MathUtils.lerp(-halfWidth,halfWidth,col/cols);
+          const x=lm.x+dx,z=lm.z+dz,y=terrain.getHeight(x,z)+.16;
+          positions.push(x,y,z);
+          local.push(dx,y-base,dz);
+          uv.push(dx/2.3,dz/2.3);
+          if (row && col) {
+            const i=row*pitch+col;
+            indices.push(i-pitch-1,i-1,i-pitch,i-pitch,i-1,i);
+          }
+        }
       }
-      if (i) {
-        const index=i*2;
-        indices.push(index-2,index,index-1,index-1,index,index+1);
-      }
+      terrain.street.add(positions,indices);
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute(local,3));
+      geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      const mesh=new THREE.Mesh(geometry,paving);
+      mesh.receiveShadow = true;
+      g.add(mesh);
     }
-    terrain.street.add(positions,indices);
-    const approach = new THREE.BufferGeometry();
-    approach.setAttribute('position',new THREE.Float32BufferAttribute(positions.map((n,i)=>n-g.position.getComponent(i%3)),3));
-    approach.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-    approach.setIndex(indices);
-    approach.computeVertexNormals();
-    const walk = new THREE.Mesh(approach,paving);
-    walk.receiveShadow = true;
-    g.add(walk);
+    // 两段均沿地形采样，在接缝处重叠一个短区间，避免铺装没入更高的地面。
+    drape(14,-14.5,14.5,1.8);
+    drape(2.6,-35,-13.9,1.3);
     for (const side of [-1,1]) {
-      addBuildingBox(g,edging,side*13.8,.149,0,.31,.065,28.9).receiveShadow = true;
+      for (let dz=-12.8;dz<=13;dz+=3.2) {
+        const dx=side*13.8;
+        const y=terrain.getWalkHeight(lm.x+dx,lm.z+dz)-base;
+        addBuildingBox(g,edging,dx,y+.034,dz,.31,.069,3.10).receiveShadow = true;
+      }
       // 低矮坐墙限定在侧缘，中央通道与入口不占用。
-      addBuildingBox(g,paleGranite,side*10.8,.349,5,3.6,.43,1.12,true);
-      addBuildingBox(g,warmGranite,side*10.8,.614,5,3.8,.12,1.22).receiveShadow = true;
-      physics.addBox(lm.x+side*10.8,base+.385,lm.z+5,1.9,.287,.61,0,'exterior');
+      const dx=side*10.8, y=terrain.getWalkHeight(lm.x+dx,lm.z+5)-base;
+      addBuildingBox(g,paleGranite,dx,y+.215,5,3.6,.43,1.12,true);
+      addBuildingBox(g,warmGranite,dx,y+.48,5,3.8,.12,1.22).receiveShadow = true;
+      physics.addBox(lm.x+dx,base+y+.265,lm.z+5,1.9,.265,.61,0,'exterior');
     }
     root.add(g);
   }
