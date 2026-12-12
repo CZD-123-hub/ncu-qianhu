@@ -2,12 +2,13 @@ import { annexes } from './publicRooms.js';
 import { Vector3, MathUtils } from 'three';
 
 // 两侧法向均指向可行走区域。通过时保持相对朝向、横向偏移与步速。
-export function createPassages({player,interiors,doors,propLib,switchZone,changeRoom,canvas}) {
+export function createPassages({player,interiors,doors,propLib,switchZone,changeRoom}) {
   const portals=doors.map(d=>{
     const p=d.portal.getWorldPosition(new Vector3());
     const n=d.portal.getWorldDirection(new Vector3());
     return {x:p.x,z:p.z,y:p.y+.16,yaw:Math.atan2(n.x,n.z),id:d.id,door:d};
   });
+  interiors.portalFrames=new Map(portals.map(p=>[p.id,p]));
   let loading=null,ready=false,retryAt=0;
   function preload(){
     if(ready || loading || performance.now()<retryAt)return loading;
@@ -18,7 +19,8 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
     return loading;
   }
   function cross(from,to,offset,id){
-    const {velX,velZ,avatarYaw,targetYaw,yaw,pitch}=player;
+    const {velX,velZ,avatarYaw,targetYaw,yaw,pitch,targetPitch}=player;
+    const depth=(player.pos.x-from.x)*Math.sin(from.yaw)+(player.pos.z-from.z)*Math.cos(from.yaw);
     const landing=(door,lateral,dist)=>({
       x:door.x+Math.sin(door.yaw)*dist+Math.cos(door.yaw)*lateral,
       z:door.z+Math.cos(door.yaw)*dist-Math.sin(door.yaw)*lateral,
@@ -29,10 +31,12 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
     const turn=dest.yaw+Math.PI-from.yaw;
     const delta=Math.atan2(Math.sin(turn),Math.cos(turn));
     const c=Math.cos(delta), s=Math.sin(delta);
-    const pos=landing(dest,-offset,.96);
+    // 保留跨越碰撞边界的步幅余量，预留墙厚与角色半径。
+    const pos=landing(dest,-offset,MathUtils.clamp(1.39-depth,.63,.86));
     player.teleport(pos.x,pos.z,yaw+delta,undefined,pitch,true);
     player.avatarYaw=avatarYaw+delta;
     player.targetYaw=targetYaw+delta;
+    player.targetPitch=targetPitch;
     player.velX=velX*c+velZ*s;
     player.velZ=velZ*c-velX*s;
     if(id){
@@ -44,11 +48,7 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
   }
   function update(dt){
     player.portalBehind=null;
-    if(player.portalNear){
-      player.camera.near=player.portalNear;
-      player.camera.updateProjectionMatrix();
-      player.portalNear=null;
-    }
+
     if(player.autoTour || player.photoMode || player.sittingBench || player.driving ||
        player.ridingShuttle || player.shuttleTransfer) return;
     const inside=interiors.activeId;

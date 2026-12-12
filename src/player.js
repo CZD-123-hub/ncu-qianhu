@@ -696,6 +696,11 @@ export class PlayerController {
   }
 
   update(dt) {
+    if(this.portalNear){
+      this.camera.near=this.portalNear;
+      this.camera.updateProjectionMatrix();
+      this.portalNear=null;
+    }
     const clampedDt = Math.min(dt, 0.05);
 
     if (document.pointerLockElement !== this.dom) {
