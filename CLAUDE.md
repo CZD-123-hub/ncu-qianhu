@@ -1,8 +1,3 @@
-# CLAUDE.md
+# AI 助手入口
 
-Read and strictly follow [AGENTS.md](./AGENTS.md) and [DEVELOPMENT.md](./DEVELOPMENT.md) before making any changes.
-
-**Critical reminder**: After every code modification, you MUST:
-1. Run `npm run build` and verify zero errors.
-2. Commit and `git push origin main` to GitHub (`CZD-123-hub/ncu-qianhu`).
-3. Ensure the live Cloudflare Pages site (`https://ncu-qianhu.pages.dev/`, project `ncu-qianhu`, account `a741f0ec4d2dd12f174703f84974c57c`) is updated via GitHub Actions (`.github/workflows/deploy-pages.yml`), Wrangler CLI, or Cloudflare MCP (`tools/cf-upload-assets.mjs`), and verify `HTTP 200` + new `index-*.js` hash before reporting completion.
+请先按 [AGENTS.md](AGENTS.md) 检查本地状态、远程未合并分支和交接记录，阅读[开发手册](DEVELOPMENT.md)及管理文档。每轮使用独立功能分支并更新交接。保存或切换设备只授权同步开发分支。预览和正式发布分别遵循用户授权。

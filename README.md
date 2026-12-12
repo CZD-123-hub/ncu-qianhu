@@ -11,7 +11,7 @@
 - **4260 亩全校可走**：真实地形起伏（来龙山/仪凤山、前湖/润溪湖/龙腾湖）、445 栋实拍建筑立面 PBR 校舍、360° 红谷滩 CBD 城市天际线与梅岭远山。
 - **11 大精细建模核心地标**：正校门（323m 弧形门楼）、和平女神广场、校训文化墙（格物致新·厚德泽人）、前湖校区图书馆（21 层）、正气广场（92m 圆形下沉广场 + 中华正气龙）、智慧之眼（主教学楼）、润溪湖八角观景亭/防腐木栈道/白石拱桥、白帆体育场、综合体育馆、学生食堂、学生宿舍区（修贤园）。
 - **5 处可进入室内**：图书馆大厅/阅览区、教学楼走廊/阶梯教室、学生食堂、综合体育馆室内球场、宿舍楼一层公共大厅与走廊。
-- **零穿墙 & 实踩台阶物理**：Rapier3D WASM 物理碰撞 + 2D OBB 硬兜底 + 全校台阶/圆台/抛物线拱桥/室内讲台精确落脚。
+- **零穿墙 & 实踩台阶物理**：空间哈希物理碰撞 + 2D OBB 硬兜底 + 全校台阶/圆台/抛物线拱桥/室内讲台精确落脚。
 - **写实 6 态人体动作与光影**：真实步频走/跑/跳/落地缓冲、分材质脚步声、10:12 侧顺光双级阴影、单反真树叶 PBR、实时平面水面倒影、昼夜与 4 种天气及拍照模式。
 
 ## 本地运行
@@ -23,6 +23,6 @@ npm run build                       # 构建生产版到 dist/
 npx vite preview --port 4173 --host # 预览生产版
 ```
 
-## 自动线上更新（Cloudflare Pages）
+## 双端协作与发布
 
-本仓库已配置 GitHub Actions（[`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml)）：在 GitHub 仓库 Secrets 中添加 `CLOUDFLARE_API_TOKEN` 后，任何终端或手机端聊天框 Agent 只需将改动 `git push origin main`，即可自动构建并发布到 **`https://ncu-qianhu.pages.dev/`**。详细配置与其他手动部署方式请见 **[DEVELOPMENT.md](./DEVELOPMENT.md)**。
+手机 ChatGPT Work 和电脑 Codex 均按 [AGENTS.md](AGENTS.md) 接手。先核对远程开发分支、[任务清单](TASKS.md)、[已知问题](KNOWN_ISSUES.md)、[路线图](ROADMAP.md)和[更新记录](CHANGELOG.md)。交接只同步开发分支，预览和生产发布须分别获授权。详见[开发手册](DEVELOPMENT.md)。

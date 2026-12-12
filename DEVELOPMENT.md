@@ -1,6 +1,6 @@
 # 开发与多 Agent 协作说明（DEVELOPMENT.md）
 
-本文档面向所有后续接手本项目的开发者与 AI Agent（包括桌面端、云端以及手机端聊天框触发的编码 Agent），完整说明项目结构、设计约束、避坑清单，以及**改完代码后如何提交 GitHub 并同步线上更新到 Cloudflare Pages**。
+本文档面向所有后续接手本项目的开发者与 AI Agent（包括桌面端、云端以及手机端聊天框触发的编码 Agent），完整说明项目结构、设计约束、避坑清单，以及双端交接与授权上线流程。
 
 ---
 
@@ -12,7 +12,7 @@
 | **GitHub 仓库** | `https://github.com/CZD-123-hub/ncu-qianhu`（默认分支 `main`） |
 | **线上永久公网地址** | **`https://ncu-qianhu.pages.dev/`** |
 | **部署平台** | Cloudflare Pages（Project: `ncu-qianhu`，Account ID: `a741f0ec4d2dd12f174703f84974c57c`） |
-| **核心技术栈** | Vite 8 + Three.js 0.187 + Rapier3D WASM (`@dimforge/rapier3d-compat`) + WebGL2 PBR/GLSL |
+| **核心技术栈** | Vite 8 + Three.js 0.187 + 空间哈希碰撞检测 + WebGL2 PBR/GLSL |
 | **产品定位** | 手机/电脑浏览器点开即玩的纯步行写实 3D 校园漫游（零安装、零登录、单文件 `< 25 MB`） |
 
 > **核心定位提醒**：项目已明确聚焦**纯步行写实校园漫游**，不再需要 GTA 跑车驾驶玩法（`src/vehicles.js` 仅作历史保留，未启用）。所有优化应围绕建筑实景相似度、光影材质、人物动作、防穿模/防陷地与移动端流畅度展开。
@@ -29,7 +29,7 @@ ncu-qianhu/
 ├── HANDOFF.md                      # 历代版本演进记录与最新部署版本
 ├── MODEL_GUIDE.md                  # 自定义 .glb 地标模型替换指南
 ├── .github/workflows/
-│   └── deploy-pages.yml            # push 到 main 后自动构建并发布到 Cloudflare Pages
+│   └── deploy-pages.yml            # 推送可触发生产或分支预览部署
 ├── index.html                      # 页面入口、HUD UI、天气/时刻/导览抽屉
 ├── package.json                    # 脚本与依赖（Node >= 20）
 ├── vite.config.js                  # Vite 打包配置（拆包 three / rapier）
@@ -37,7 +37,7 @@ ncu-qianhu/
 │   ├── main.js                     # 主入口、场景装配顺序、渲染循环与自动曝光
 │   ├── config.js                   # 画质档位（low/medium/high）与 12 个地标坐标/出生点
 │   ├── terrain.js                  # DEM 高程地形 + 可行走台面/圆台/抛物线拱桥注册表
-│   ├── physics.js                  # Rapier3D 角色控制器、OBB 防穿墙兜底、台阶贴地吸附
+│   ├── physics.js                  # 空间哈希角色碰撞、OBB 防穿墙兜底、台阶贴地吸附
 │   ├── player.js                   # 第一/第三人称相机、6 态走/跑/跳/落地缓冲与脚步材质识别
 │   ├── landmarks.js                # 全校核心地标建模、台阶可行走面与碰撞体
 │   ├── worldBuilder.js             # 445 栋卫星描边建筑、道路、桥梁、路灯与 CC0 3D 街具
@@ -91,72 +91,15 @@ npx vite preview --port 4173 --host
 
 ---
 
-## 4. 手机端聊天框开发 + 全自动线上更新配置（强烈推荐）
+## 4. 同步与上线
 
-本仓库已内置 **GitHub Actions 自动部署流水线** [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml)。
+执行 [AGENTS.md](AGENTS.md) 的双端协作规则。先检查远程未合并分支和 [HANDOFF.md](HANDOFF.md)，每轮独立开发，结束时更新交接。保存进度时仅推送开发分支。未授权预览时在交接提交加入 `[skip ci]` 并在本地验证。
 
-### 只需用户一次性配置 1 个 Secret，后续彻底全自动：
-1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/) → 右上角头像 → **My Profile** → **API Tokens** → **Create Token**。
-2. 选择模板或自定义权限：**Account → Cloudflare Pages → Edit**（作用范围选当前账户 `a741f0ec4d2dd12f174703f84974c57c`），生成 Token。
-3. 打开 GitHub 仓库 `https://github.com/CZD-123-hub/ncu-qianhu` → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**：
-   - Name：`CLOUDFLARE_API_TOKEN`
-   - Secret：粘贴上一步生成的 Token
-4. **配置完成后**：今后你在手机端任意聊天框（GitHub Copilot / ChatGPT Codex / Claude Code / Antigravity 等）让 Agent 修改代码并 `git push origin main`，GitHub Actions 会在 **~40 秒内自动执行 `npm ci` → `npm run build` → 覆盖部署到 `https://ncu-qianhu.pages.dev/`**，并在 Action 日志中自动验证线上 `HTTP 200`！
+## 5. 授权发布时的操作
 
----
-
-## 5. 修改完成后的强制上传与线上更新规范（所有 Agent 必读）
-
-每次代码或资源修改完成后，**必须按以下 4 步闭环交付，不得只停留在本地修改**：
-
-### 第 1 步：构建验证
-```bash
-npm run build
-```
-确认打包退出码为 `0`，并记住生成的最新入口文件名 `dist/assets/index-<HASH>.js`。如改动了界面/建筑/物理碰撞，建议同时在预览环境检查 `0` 控制台/WebGL 报错。
-
-### 第 2 步：提交并推送到 GitHub
-```bash
-git status
-git add -A
-git commit -m "vXX.X: <清晰描述本次改动>"
-git push origin main
-```
-- 严禁提交 `node_modules/`、`dist/`、`.env` 或任何 API Token / JWT。
-- 如版本有实质功能或视觉迭代，同步更新 `HANDOFF.md` 顶部记录。
-
-### 第 3 步：更新线上 Cloudflare Pages（三选一，优先顺序如下）
-
-#### 方式 A：GitHub Actions 自动部署（已配置 `CLOUDFLARE_API_TOKEN` 时）
-推送到 `main` 后会自动触发 `.github/workflows/deploy-pages.yml`。可用以下命令确认部署成功：
-```bash
-gh run list --limit 3
-gh run watch
-```
-
-#### 方式 B：命令行 Wrangler 直接部署（环境具备 Cloudflare Token 或已 `wrangler login`）
-```bash
-CLOUDFLARE_ACCOUNT_ID=a741f0ec4d2dd12f174703f84974c57c npx wrangler pages deploy dist --project-name=ncu-qianhu --branch=main
-```
-
-#### 方式 C：Cloudflare MCP + Direct Upload 脚本（无 Wrangler 但有 Cloudflare MCP 时）
-1. 调用 Cloudflare API 获取临时上传 JWT：
-   `GET /accounts/a741f0ec4d2dd12f174703f84974c57c/pages/projects/ncu-qianhu/upload-token`
-2. 执行跨平台资产上传脚本（切勿在日志或文件中持久化 JWT）：
-   ```bash
-   CF_UPLOAD_JWT="<临时JWT>" node tools/cf-upload-assets.mjs
-   ```
-3. 读取脚本生成的 `.cf-pages-manifest.json`，调用 `POST /accounts/a741f0ec4d2dd12f174703f84974c57c/pages/projects/ncu-qianhu/deployments`（附带 `manifest`、`branch: "main"` 与 `public/_headers`），轮询直到 `latest_stage.status === "success"`。
-
-### 第 4 步：线上真实验证与回报
-部署完成后，必须验证公网地址已切换至最新包：
-```bash
-curl -s -o /dev/null -w "%{http_code}\n" https://ncu-qianhu.pages.dev/
-curl -s https://ncu-qianhu.pages.dev/ | grep -o "index-[A-Za-z0-9_-]*\.js"
-```
-确认返回 `200` 且匹配本次构建的 `index-<HASH>.js`，然后在回复中给用户提供带防缓存参数的最新访问链接（如 `https://ncu-qianhu.pages.dev/?v=17`）。
-
----
+1. 按协作规范通过发布前验收，再合入 main。GitHub Actions 使用仓库 Secrets 中的 `CLOUDFLARE_API_TOKEN` 和对应账户配置。凭据缺失时可能仅构建成功，须核对实际部署步骤。
+2. 用 `gh run list --branch main` 核对提交和工作流，再用 `gh run watch <运行编号>` 查看结果。核对正式首页状态码和实际入口文件，记录部署 ID、构建产物和验收结果。
+3. 默认使用 [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml)。若需授权的应急发布，Wrangler 或 Cloudflare MCP 可配合 `tools/cf-upload-assets.mjs` 使用。项目名 `ncu-qianhu`，账户 ID `a741f0ec4d2dd12f174703f84974c57c`，保留 `public/_headers`。上传令牌只在运行时提供。未经授权不得绕过发布流程。
 
 ## 6. 核心避坑与回归防线清单
 
@@ -165,8 +108,8 @@ curl -s https://ncu-qianhu.pages.dev/ | grep -o "index-[A-Za-z0-9_-]*\.js"
    - 在 `src/landmarks.js` 内请优先使用已封装好的 `addLocalDeck()`、`addLocalBoxCollider()` 和 `addPoolRimBarrier()`，避免旋转地标（`main_gate` 旋转 `0.55`、`library` / `canteen` 旋转 `Math.PI / 2`）手工算错世界坐标；
    - 室内抬高台面（如教室讲台）需调用 `physics.addInteriorDeck(cx, cz, hw, hd, y)`。
 2. **防止人物穿墙**：
-   - 新增室外或室内碰撞盒调用 `physics.addBox(...)` 后，确保会触发 `physics.syncWorld()`（`movePlayer` 在 `_dirty` 为真时会自动同步 Rapier3D BVH）。
-   - `autostep` 保持 `0.28m`，禁止盲目调高，否则人物会翻墙/翻花坛/翻栏杆。
+   - 新增室外或室内碰撞盒调用 `physics.addBox(...)` 后，确保会触发 `physics.syncWorld()`（`movePlayer` 在 `_dirty` 为真时会自动重建空间哈希网格）。
+   - 勿盲目调高跨步阈值，否则人物会翻墙/翻花坛/翻栏杆。
 3. **GLSL 与阴影坑**：
    - `src/photoRealShader.js` 中修改 `fog_fragment` 时，严禁写 `defined(NUM_DIR_LIGHTS)`（Three.js 预编译会替换成 `defined(3)` 报错），必须写 `#if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) ) && NUM_DIR_LIGHTS > 0`。
    - `src/environment.js` 的 `captureLocalEnv()` 必须在太阳阴影位置更新之后运行，并在 `cubeCam.update()` 前后保存/恢复 `renderer.shadowMap.needsUpdate`，否则主相机阴影会丢失。
