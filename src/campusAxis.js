@@ -11,13 +11,15 @@ export function alignAxisRoads(roads) {
   return roads.map(r=>{
     const p=r.pts;
     if (!p?.length) return r;
+    if (starts(p[0],204.5,31.2) && starts(p.at(-1),175.2,-199.4))
+      return {...r,w:7,pts:[...p.slice(0,3),[174,-103],[174,-190],p.at(-1)]};
     if (starts(p[0],175.2,-199.4) && starts(p.at(-1),-239.6,-314.4))
       return {...r,w:9.4,pts:p.slice(0,-2)};
     if (r.name==='隆基路' && starts(p[0],-239.6,-314.4) && starts(p.at(-1),139.8,-311.2))
       return {...r,w:8.8,pts:northRoad.slice(0,3)};
     if (r.name==='隆基路' && starts(p[0],139.8,-311.2)) return {...r,w:8.8};
     if (starts(p[0],248.1,-20.5) && starts(p.at(-1),246.1,-308.7))
-      return {...r,w:8.6};
+      return {...r,w:8.6,pts:[...p.slice(0,3),[208,-103],[208,-190],...p.slice(3)]};
     return r;
   });
 }
@@ -28,7 +30,8 @@ function path(id,x1,z1,x2,z2,width,level,kind='stone') {
     rz:(Math.abs(dz)+width*Math.abs(dx)/length)/2};
 }
 export const walks = [
-  path('causeway',191,-232,191,-102,9.2,0.195),
+  path('causeway',191,-216,191,-102,52,0.195,'bridge'),
+  path('arrival',191,-232,191,-215,19,0.20),
   path('century',8,-258,134.8,-258,9.6,0.205),
   path('century_north',8,-278,134.8,-278,9.6,0.205),
   path('library_axis',-109,-264,-22,-264,11,0.26),

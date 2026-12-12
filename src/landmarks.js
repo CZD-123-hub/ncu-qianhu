@@ -1,4 +1,4 @@
-import { gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
+import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { walks, beds, court } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -340,7 +340,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const g = new THREE.Group();
     const gy = terrain.getHeight(lm.x, lm.z);
     g.position.set(lm.x, gy, lm.z);
-    const facing = 0.55;
+    const facing = 0;
     g.rotation.y = facing;
     g.userData.batchBoundary = true;
     g.userData.cullDist = isLow ? 520 : 760;
@@ -362,8 +362,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       { macroScale: 0.05, colorStrength: 0.14, roughMin: 0.36, roughMax: 0.78 },
     );
     for (const [bx, bw] of [[-11.5, 1.85], [0, 1.45], [11.5, 1.85]]) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.05, 126), bandMat);
-      band.position.set(bx, 0.155, -58); band.receiveShadow = true;
+      const band = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.05, 86), bandMat);
+      band.position.set(bx, 0.155, -38); band.receiveShadow = true;
       g.add(band);
     }
 
@@ -459,55 +459,33 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       notch.position.set(px + side * 0.45, clearH + 2.02, -R + mainPierD / 2 - 0.04);
       gateModel.add(notch);
 
+      const barrierZ = guardZ - lm.z + 4;
       // Sleek low-profile automatic campus vehicle boom-gate barrier + LPR camera column + yellow-black rubber speed bump
       const gateBox = new THREE.Mesh(createBeveledBoxGeometry(0.42, 1.04, 0.42, 0.03), gateBoxMat);
-      gateBox.position.set(side * (openHalfW - 0.78), 0.67, -R - 2.0); gateBox.castShadow = true;
+      gateBox.position.set(side * 19.7, 0.67, barrierZ); gateBox.castShadow = true;
       const gateBoxCap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.46), portalFrameMat);
-      gateBoxCap.position.set(side * (openHalfW - 0.78), 1.22, -R - 2.0);
+      gateBoxCap.position.set(side * 19.7, 1.22, barrierZ);
       const armPole = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.09, 0.06), armPoleMat);
-      armPole.position.set(side * (openHalfW - 2.22), 1.82, -R - 2.0);
+      armPole.position.set(side * 18.26, 1.82, barrierZ);
       armPole.rotation.z = side * 0.54;
       const lprStand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.48, 0.22), lprBlueMat);
-      lprStand.position.set(side * (openHalfW - 0.78), 0.89, -R - 0.65); lprStand.castShadow = true;
+      lprStand.position.set(side * 19.7, 0.89, barrierZ + 1.35); lprStand.castShadow = true;
       const lprHead = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.28), portalFrameMat);
-      lprHead.position.set(side * (openHalfW - 0.78), 1.68, -R - 0.65);
+      lprHead.position.set(side * 19.7, 1.68, barrierZ + 1.35);
       const laneBump = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.06, 0.38), gateBumpMat);
-      laneBump.position.set(side * (openHalfW - 3.3), 0.18, -R - 3.15); laneBump.receiveShadow = true;
+      laneBump.position.set(side * 17, 0.24, barrierZ + 3.15); laneBump.receiveShadow = true;
       gateModel.add(gateBox, gateBoxCap, armPole, lprStand, lprHead, laneBump);
-      addLocalBoxCollider(lm,gy,facing,gateBox.position.x,0.70,-R-2,0.46,1.12,0.46);
-      addLocalBoxCollider(lm,gy,facing,lprStand.position.x,1,-R-0.65,0.32,1.7,0.28);
-      addLocalDeck(lm,gy,facing,laneBump.position.x,laneBump.position.z,4.4,0.38,0.21);
+      addLocalBoxCollider(lm,gy,facing,gateBox.position.x,0.70,barrierZ,0.46,1.12,0.46);
+      addLocalBoxCollider(lm,gy,facing,lprStand.position.x,1,barrierZ+1.35,0.32,1.7,0.28);
+      addLocalDeck(lm,gy,facing,laneBump.position.x,laneBump.position.z,4.4,0.38,0.27);
       for (let j=0;j<6;j++) {
         const t = (j-2.5)*0.6;
         addLocalBoxCollider(lm,gy,facing,armPole.position.x+t*Math.cos(armPole.rotation.z),
-          armPole.position.y+t*Math.sin(armPole.rotation.z),-R-2,0.53,0.40,0.12);
+          armPole.position.y+t*Math.sin(armPole.rotation.z),barrierZ,0.53,0.40,0.12);
       }
 
       addLocalBoxCollider(lm, gy, facing, px, totalH / 2 + 0.15, -R, mainPierW, totalH, mainPierD);
       addLocalBoxCollider(lm, gy, facing, px, 0.40, -R, mainPierW + 0.38, 0.52, mainPierD + 0.38);
-    }
-
-    // Modern glazed campus security guard kiosk ("保卫处值班室") tucked neatly beside the inner right gate pier (clear of central vista!)
-    {
-      const kx = openHalfW + mainPierW + 2.8;
-      const kz = -R - 5.2;
-      const kPlinth = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 2.5), darkGranite);
-      kPlinth.position.set(kx, 0.26, kz); kPlinth.receiveShadow = true;
-      const kLower = new THREE.Mesh(createBeveledBoxGeometry(3.1, 1.02, 2.2, 0.04), whitePierMat);
-      kLower.position.set(kx, 0.86, kz); kLower.castShadow = true; kLower.receiveShadow = true;
-      const kGlass = new THREE.Mesh(new THREE.BoxGeometry(2.96, 1.42, 2.06), getLobbyParallaxMat('dorm', 2));
-      kGlass.position.set(kx, 2.02, kz);
-      const kRoof = new THREE.Mesh(createBeveledBoxGeometry(3.85, 0.24, 2.95, 0.04), portalFrameMat);
-      kRoof.position.set(kx, 2.86, kz); kRoof.castShadow = true;
-      const kTrim = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.10, 3.02), whiteStone);
-      kTrim.position.set(kx, 3.01, kz);
-      const kSign = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.3, 0.34),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture('保卫处 · 一号门执勤岗亭', { bg: '#1e3a8a', fg: '#ffffff', border: '#93c5fd', w: 512, h: 72, fontSize: 32, shadow: false }) }),
-      );
-      kSign.position.set(kx, 2.88, kz + 1.49);
-      gateModel.add(kPlinth, kLower, kGlass, kRoof, kTrim, kSign);
-      addLocalBoxCollider(lm, gy, facing, kx, 1.5, kz, 3.3, 3.0, 2.4);
     }
 
     // Continuous smooth upper white stone beam + overhanging honed coping cornice casting crisp shadow line!
@@ -697,12 +675,6 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       mainFlagGeo.computeVertexNormals();
     });
 
-    // Seamless wet-granite inner ceremonial courtyard extending from Main Gate portal to Rear Pavilion
-    const innerCourt = new THREE.Mesh(new THREE.BoxGeometry(28.5, 0.34, 38), gatePlazaMat);
-    innerCourt.position.set(0, -0.02, -R - 18); innerCourt.receiveShadow = true;
-    g.add(innerCourt);
-    addLocalDeck(lm, gy, facing, 0, -R - 18, 28.5, 38, 0.15);
-
     // Three-tier circular honed white-granite ceremonial flagpole dais + brushed-gold base collar + recessed warm uplights!
     const dais1 = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.65, 0.24, 32), paleGranite);
     dais1.position.set(0, 0.27, -R - 20); dais1.castShadow = true; dais1.receiveShadow = true;
@@ -782,14 +754,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addLushShrubCluster(g, ox, 0.54, -R - 11.2 + oz, 1, 0, ox);
     }
 
-    for (const sx of [-12.2, 12.2]) {
-      const sideCurb = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.38, 25.5), copingMat);
-      sideCurb.position.set(sx, 0.33, -R - 14.5); sideCurb.castShadow = true; sideCurb.receiveShadow = true;
-      const sideHedge = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 24.4), hedgeMat);
-      sideHedge.position.set(sx, 0.68, -R - 14.5); sideHedge.castShadow = true; sideHedge.receiveShadow = true;
+    for (const sx of [-11, 11]) {
+      const sideCurb = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.38, 39), copingMat);
+      sideCurb.position.set(sx, 0.33, -R - 41); sideCurb.castShadow = true; sideCurb.receiveShadow = true;
+      const sideHedge = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.72, 38.6), hedgeMat);
+      sideHedge.position.set(sx, 0.68, -R - 41); sideHedge.castShadow = true; sideHedge.receiveShadow = true;
       g.add(sideCurb, sideHedge);
-      addLocalBoxCollider(lm, gy, facing, sx, 0.65, -R - 14.5, 2.5, 1.3, 25.5);
-      for (let sz = -R - 4; sz >= -R - 25; sz -= 4.2) {
+      addLocalBoxCollider(lm, gy, facing, sx, 0.65, -R - 41, 3.8, 1.3, 39);
+      for (let sz = -R - 23; sz >= -R - 59; sz -= 4.2) {
         addLushShrubCluster(g, sx, 0.88, sz, 1, 0, sz);
       }
     }
@@ -801,10 +773,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const palmFrondMat = new THREE.MeshStandardMaterial({
       map: textures.palmFrond, alphaTest: 0.32, alphaToCoverage: true, color: '#dce8cf', roughness: 0.76, side: THREE.DoubleSide, envMapIntensity: 0.42,
     });
-    for (const pz of [-R - 6, -R - 14, -R - 22]) {
-      for (const px of [-14.2, 14.2]) {
+    for (const pz of [-R - 24, -R - 35, -R - 46, -R - 57]) {
+      for (const px of [-11, 11]) {
         const palm = buildPalmTree(palmBark, palmFrondMat);
-        palm.position.set(px, 0.15, pz);
+        palm.position.set(px, 0.55, pz);
+        addLocalBoxCollider(lm,gy,facing,px,3.65,pz,0.72,6.2,0.72);
         palm.rotation.y = (px + pz) * 0.45;
         g.add(palm);
       }
@@ -894,84 +867,62 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       defaultTarget: { targetHeight: 11.5, offsetY: 0.45 },
     });
 
-    // Sculptural modern reception pavilion: REAL DSLR CC0 glass curtain PBR + cantilevered bronze louvers + lit glass foyer lobby!
-    const rearGlass = makeRealFacadeMat('glass_curtain', 1.6, 0.35, '#dce9f5');
-    const rearStoneGlass = makeRealFacadeMat('white_modern', 1.4, 0.35, '#f2f0ea');
-    const mullionDark = new THREE.MeshStandardMaterial({ color: '#1b222c', metalness: 0.76, roughness: 0.26 });
-    const bronzeLouver = new THREE.MeshStandardMaterial({ color: '#473c32', metalness: 0.65, roughness: 0.34 });
-    const soffitDark = new THREE.MeshStandardMaterial({ color: '#1d242e', roughness: 0.88, metalness: 0.08 });
-    const pavLedMat = new THREE.MeshStandardMaterial({
-      color: '#fff6de', emissive: new THREE.Color('#ffd38a'), emissiveIntensity: 0.55, roughness: 0.2,
-    });
-    env.registerLampMaterial(pavLedMat);
-    const pavZ = -R - 30;
-    for (const sx of [-11.5, 11.5]) {
-      const coreGlass = new THREE.Mesh(new THREE.BoxGeometry(14.0, 3.65, 4.4), rearGlass);
-      coreGlass.position.set(sx, 2.2, pavZ);
-      const backWall = new THREE.Mesh(new THREE.BoxGeometry(14.2, 3.7, 0.5), rearStoneGlass);
-      backWall.position.set(sx, 2.2, pavZ - 2.35);
-      const wingPlinth = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.56, 6.4), darkGranite);
-      wingPlinth.position.set(sx, 0.32, pavZ); wingPlinth.receiveShadow = true;
-      const wingStep = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.22, 7.2), copingMat);
-      wingStep.position.set(sx, 0.22, pavZ); wingStep.receiveShadow = true;
-      const topSoffit = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.14, 6.4), soffitDark);
-      topSoffit.position.set(sx, 3.84, pavZ);
-      const topFascia = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.70, 6.8), whiteStone);
-      topFascia.position.set(sx, 4.24, pavZ); topFascia.castShadow = true; topFascia.receiveShadow = true;
-      const darkTrim = new THREE.Mesh(new THREE.BoxGeometry(15.8, 0.20, 7.1), mullionDark);
-      darkTrim.position.set(sx, 4.66, pavZ);
-      const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.06, 0.14), pavLedMat);
-      ledStrip.position.set(sx, 3.76, pavZ + 2.35);
-      // 3-tier cantilevered dark-bronze horizontal sun-shading louvers casting crisp diagonal shadow stripes!
-      for (const ly of [3.42, 3.12]) {
-        const louver = new THREE.Mesh(new THREE.BoxGeometry(13.8, 0.07, 0.92), bronzeLouver);
-        louver.position.set(sx, ly, pavZ + 2.65); louver.castShadow = true;
-        g.add(louver);
+    // 用户航拍 00:19–00:21：桥面两侧车道、中央草坪、白色值班区。
+    const postZ = guardZ - lm.z;
+    const roadSurface = new THREE.MeshStandardMaterial({color:'#62656b',roughness:0.94});
+    const windowGlass = new THREE.MeshStandardMaterial({color:'#344f5b',metalness:0.38,roughness:0.18});
+    const signal = new THREE.MeshBasicMaterial({map:makeSignTexture('南 昌 大 学 欢 迎 您',
+      {bg:'#75212a',fg:'#ffdfac',w:1024,h:80,fontSize:50,shadow:false})});
+    const boothLabel = new THREE.MeshBasicMaterial({map:makeSignTexture('保 安 岗 亭',
+      {bg:'#203d67',fg:'#ffffff',w:512,h:80,fontSize:52,shadow:false})});
+    function booth(x,w,d) {
+      const box = (mat,y,width,height,depth) =>
+        addBuildingBox(g,mat,x,y,postZ,width,height,depth,true);
+      box(darkGranite,0.31,w,0.24,d);
+      box(whitePierMat,0.82,w,0.82,d);
+      box(windowGlass,2,w-0.14,1.6,d-0.14);
+      box(portalFrameMat,2.48,w,0.065,d);
+      box(whiteBeamMat,1.21,w+0.13,0.09,d+0.13);
+      const desk=new THREE.Mesh(new THREE.PlaneGeometry(w-0.18,1.16),getLobbyParallaxMat('dorm',2));
+      desk.position.set(x,1.84,postZ+d/2-0.05);
+      g.add(desk);
+      // 侧门朝向相邻车道，门扇保持关闭。
+      const jamb=x+(w<5?-1:1)*Math.sign(x)*w/2;
+      addBuildingBox(g,portalFrameMat,jamb,1.49,postZ,0.10,2.5,1.11);
+      addBuildingBox(g,windowGlass,jamb,1.83,postZ,0.12,1.53,0.94);
+      addBuildingBox(g,whiteBeamMat,jamb,1.37,postZ+0.34,0.17,0.51,0.05);
+      box(whiteBeamMat,2.98,w+0.74,0.38,d+0.76);
+      box(darkGranite,3.2,w+0.56,0.08,d+0.58);
+      for (const edge of [-1,1]) {
+        for (let i=-2;i<=2;i++)
+          addBuildingBox(g,whitePierMat,x+i*(w-0.16)/4,2,postZ+edge*(d-0.14)/2,0.16,1.62,0.16);
+        for (const i of [-1,1])
+          addBuildingBox(g,whitePierMat,x+edge*(w-0.14)/2,2,postZ+i*d/4,0.16,1.62,0.16);
       }
-      const endWall = new THREE.Mesh(new THREE.BoxGeometry(0.95, 3.75, 5.2), whiteStone);
-      endWall.position.set(sx + Math.sign(sx) * 7.2, 2.18, pavZ); endWall.castShadow = true; endWall.receiveShadow = true;
-      g.add(coreGlass, backWall, wingPlinth, wingStep, topSoffit, topFascia, darkTrim, ledStrip, endWall);
-      // Solid colliders for Main Gate rear reception pavilion wings so player can NEVER clip inside!
-      const wpPav = new THREE.Vector3(sx, 0, pavZ).applyAxisAngle(new THREE.Vector3(0, 1, 0), facing);
-      physics.addBox(lm.x + wpPav.x, gy + 2.4, lm.z + wpPav.z, 7.8, 2.4, 3.3, facing, 'exterior');
-      for (let colX = -6.6; colX <= 6.6; colX += 3.3) {
-        const colF = new THREE.Mesh(new THREE.BoxGeometry(0.58, 3.72, 0.74), whiteStone);
-        colF.position.set(sx + colX, 2.15, pavZ + 2.74); colF.castShadow = true; colF.receiveShadow = true;
-        const colBase = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.26, 0.90), darkGranite);
-        colBase.position.set(sx + colX, 0.48, pavZ + 2.74);
-        g.add(colF, colBase);
-      }
-      for (let mx = -5.6; mx <= 5.6; mx += 2.8) {
-        const mFin = new THREE.Mesh(new THREE.BoxGeometry(0.10, 3.65, 0.24), mullionDark);
-        mFin.position.set(sx + mx, 2.2, pavZ + 2.22);
-        g.add(mFin);
-      }
+      const label=new THREE.Mesh(new THREE.PlaneGeometry(2.46,0.39),boothLabel);
+      label.position.set(x,2.97,postZ+d/2+0.39);
+      g.add(label);
+      addLocalBoxCollider(lm,gy,facing,x,1.72,postZ,w,3.06,d);
     }
-    // Iconic crimson campus welcome banner spanning the pure-white rear pavilion (directly matching ref/wiki_0.jpg!)
-    const ledWelcome = new THREE.Mesh(
-      new THREE.PlaneGeometry(24.0, 1.15),
-      new THREE.MeshStandardMaterial({
-        map: makeSignTexture('热烈欢迎莅临南昌大学 · 格物致新 厚德泽人', { bg: '#b21e24', fg: '#fffbeb', w: 1280, h: 96, fontSize: 46, shadow: false }),
-        roughness: 0.65,
-      }),
-    );
-    ledWelcome.position.set(0, 4.30, pavZ + 3.50);
-    const pavBridgeSoffit = new THREE.Mesh(new THREE.BoxGeometry(38.6, 0.16, 6.6), soffitDark);
-    pavBridgeSoffit.position.set(0, 3.80, pavZ);
-    const pavBridgeBeam = new THREE.Mesh(new THREE.BoxGeometry(39.0, 0.88, 6.9), whiteStone);
-    pavBridgeBeam.position.set(0, 4.30, pavZ); pavBridgeBeam.castShadow = true; pavBridgeBeam.receiveShadow = true;
-    const pavBridgeTrim = new THREE.Mesh(new THREE.BoxGeometry(39.4, 0.22, 7.2), mullionDark);
-    pavBridgeTrim.position.set(0, 4.80, pavZ);
-    const centerLed = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.06, 0.16), pavLedMat);
-    centerLed.position.set(0, 3.72, pavZ + 2.6);
-    g.add(ledWelcome, pavBridgeSoffit, pavBridgeBeam, pavBridgeTrim, centerLed);
-    for (const px of [-5.0, 5.0]) {
-      const planter = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.56, 1.5), copingMat);
-      planter.position.set(px, 0.42, pavZ + 3.8); planter.castShadow = true; planter.receiveShadow = true;
-      g.add(planter);
-      addLocalBoxCollider(lm, gy, facing, px, 0.55, pavZ + 3.8, 1.55, 1.1, 1.55);
-      addLushShrubCluster(g, px, 0.68, pavZ + 3.8, 1, 0, px);
+    wingBox(copingMat,0,0.3,-124,9.6,0.22,32,0);
+    wingBox(turf,0,0.44,-124,9.2,0.16,31.6,0);
+    for (const side of [-1,1]) {
+      const x=side*17;
+      addBuildingBox(g,roadSurface,x,0.186,-130,7,0.06,92);
+      addLocalDeck(lm,gy,facing,x,-130,7,92,0.216);
+      for (const edge of [-1,1])
+        addBuildingBox(g,whiteStone,x+edge*3.22,0.221,-130,0.12,0.008,92);
+      for(let i=0;i<6;i++)
+        addBuildingBox(g,whiteStone,x,0.221,-145+i*0.85,6,0.008,0.38);
+      booth(side*23,4.3,7);
+      booth(side*8,5.8,5);
+      for(const dz of [-3,3]) wingBox(whitePierMat,side*12.7,1.95,postZ+dz,0.43,3.54,0.43,0);
     }
+    wingBox(whiteBeamMat,0,3.92,postZ,26.6,0.52,8.4,0);
+    addBuildingBox(g,darkGranite,0,4.22,postZ,26.1,0.1,8);
+    const banner=new THREE.Mesh(new THREE.PlaneGeometry(19,0.91),signal);
+    banner.position.set(0,3.8,postZ+4.22);
+    g.add(banner);
 
     modelManager?.registerSlot('main_gate', {
       anchor: g,
@@ -1003,9 +954,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.add(ppFloor);
     terrain.addFlatDeck(lm.x, lm.z, 35, 35, gy + 0.16);
 
-    // The satellite mosaic shows a narrow north–south causeway between
-    // the two service roads and an east–west promenade to the library.
-    // Never cover the entrance or the flower beds with a full-width plaza.
+    // 桥面整幅承托道路、值班区与两侧步行通道。
     const promenade = applyGroundMacroShader(
       makeStoneMat(plazaPbr, 5, 44, '#d6cebe', 0.83, 0.42),
       {macroScale:0.048, colorStrength:0.15, roughMin:0.48, roughMax:0.91, puddleStrength:0.48},
@@ -1090,15 +1039,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     // Short repeated balusters are grouped into two continuous collision rails.
     for (const side of [-1,1]) {
-      const offset=1+side*4.55;
-      for(let j=0;j<=33;j++){
+      const offset=1+side*25.75;
+      for(let j=0;j<=37;j++){
         addBuildingBox(g,paleGranite,offset,0.77,56+2.4*j,0.34,1.2,0.34,true);
         addBuildingBox(g,paleGranite,offset,1.38,56+2.4*j,0.42,0.10,0.42);
       }
       for (const h of [0.52,0.85,1.17]) {
-        addBuildingBox(g,paleGranite,offset,h,95.6,0.17,0.14,79.2);
+        addBuildingBox(g,paleGranite,offset,h,100.4,0.17,0.14,88.8);
       }
-      addLocalBoxCollider(lm,gy,0,offset,0.78,95.6,0.40,1.32,79.6);
+      addLocalBoxCollider(lm,gy,0,offset,0.78,100.4,0.40,1.32,89.2);
     }
     floor(lm.x,lm.z,22,30,0.26,paleGranite);
     addBuildingBox(g,mirrorPoolMat,0,0.28,0,19.4,0.20,27.4);

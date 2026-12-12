@@ -105,7 +105,7 @@ npx vite preview --port 4173 --host
 
 1. **防止人物陷地 / 浮空**：
    - 新增任何抬高广场、门前台阶、亭台或拱桥，都必须同步调用 `terrain.addFlatDeck(cx, cz, hw, hd, y, rotY)`、`terrain.addCircleDeck(cx, cz, rMax, y, rMin)` 或 `terrain.addBridgeDeck(x1, z1, x2, z2, halfW, y, archHeight)`；
-   - 在 `src/landmarks.js` 内请优先使用已封装好的 `addLocalDeck()`、`addLocalBoxCollider()` 和 `addPoolRimBarrier()`，避免旋转地标（`main_gate` 旋转 `0.55`、`library` / `canteen` 旋转 `Math.PI / 2`）手工算错世界坐标；
+   - 在 `src/landmarks.js` 内请优先使用已封装好的 `addLocalDeck()`、`addLocalBoxCollider()` 和 `addPoolRimBarrier()`，避免旋转地标（`main_gate` 朝向 `0`、`library` / `canteen` 旋转 `Math.PI / 2`）手工算错世界坐标；
    - 室内抬高台面（如教室讲台）需调用 `physics.addInteriorDeck(cx, cz, hw, hd, y)`。
 2. **防止人物穿墙**：
    - 新增室外或室内碰撞盒调用 `physics.addBox(...)` 后，确保会触发 `physics.syncWorld()`（`movePlayer` 在 `_dirty` 为真时会自动重建空间哈希网格）。
@@ -114,7 +114,7 @@ npx vite preview --port 4173 --host
    - `src/photoRealShader.js` 中修改 `fog_fragment` 时，严禁写 `defined(NUM_DIR_LIGHTS)`（Three.js 预编译会替换成 `defined(3)` 报错），必须写 `#if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) ) && NUM_DIR_LIGHTS > 0`。
    - `src/environment.js` 的 `captureLocalEnv()` 必须在太阳阴影位置更新之后运行，并在 `cubeCam.update()` 前后保存/恢复 `renderer.shadowMap.needsUpdate`，否则主相机阴影会丢失。
 4. **核心地标坐标系参考（米，+X 东，+Z 南）**：
-   - 正校门 `main_gate`: `(172, -16)`, `rotY = 0.55`
+   - 正校门 `main_gate`: `(191, -20)`, `rotY = 0`。v46 广场原点与门洞分开，门洞 `(191,-102)`，岗亭横轴 `z=-176`，用 entranceProfile.js 的 gateWorld 转换局部坐标。门内回归机位 `gate_entry`、`gate_guard`。
    - 中心广场 `peace_plaza`: `(190, -266)`
    - 校训文化墙 `motto_wall`: `(190, -342)`
    - 前湖校区图书馆 `library`: `(-133, -264)`, `rotY = Math.PI / 2`

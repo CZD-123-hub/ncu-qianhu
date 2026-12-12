@@ -1,4 +1,5 @@
 import { breeze } from './survey.js';
+import { gateWorld as gateLocal } from './entranceProfile.js';
 import { onWalk } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -575,9 +576,6 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
 
   // 1. CURATED CORE SIGHTSEEING AXIS CAMPHOR AVENUES & LAKESIDE WILLOWS (lush, framed views everywhere!)
   // Flanking Main Gate grand ceremonial approach & colonnade perimeter
-  const gFacing = 0.55;
-  const gSin = Math.sin(gFacing), gCos = Math.cos(gFacing);
-  const gateLocal = (lx, lz) => [172 + lx * gCos + lz * gSin, -16 - lx * gSin + lz * gCos];
   for (const lz of [-18, -32, -46, -60]) {
     for (const lx of [-40, 40]) {
       const [wx, wz] = gateLocal(lx, lz);
@@ -589,14 +587,6 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     const [wx, wz] = gateLocal(Math.sin(a) * 95, -Math.cos(a) * 95);
     pushCurated(camphors, wx, wz, 1.25);
   }
-  // Lush layered green wooded hillside backdrop behind the Main Gate rear pavilion (matching dense green skyline in ref/wiki_0.jpg!)
-  for (let gx = -46; gx <= 46; gx += 11) {
-    for (const gz of [-126, -138, -152]) {
-      const [wx, wz] = gateLocal(gx + (gz % 7), gz);
-      pushCurated(camphors, wx, wz, 1.35 + (Math.abs(gx) % 3) * 0.12);
-    }
-  }
-
   // Century Plaza <-> Peace Plaza lush double-row Camphor & Golden Ginkgo avenue framing the 21-story Library & Motto Wall!
   for (let x = -98; x <= 148; x += 18) {
     const drift = Math.sin(x * 0.74) * 0.8;
@@ -935,7 +925,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   // The plaza ring intersects both approaches. Filter after sampling to keep
   // the seeded layout stable and exclude trunks, pits and ground shadows together.
   // 正门硬质广场内只保留 landmarks.js 按航拍布置的树池。
-  const inWalk = ({x,z}) => onWalk(x,z,1.2) || Math.hypot(x-172,z+16)<92;
+  const inWalk = ({x,z}) => onWalk(x,z,1.2) || Math.hypot(x-191,z+20)<92;
   for (const trees of [camphors, willows, ginkgos, metasequoias]) {
     for (let i=trees.length-1; i>=0; --i) {
       const {x,z}=trees[i];
@@ -967,7 +957,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       const x = (rand() - 0.5) * 2650;
       const z = (rand() - 0.5) * 2900;
       // Keep impostors in mid/far forest belts & outer scenic horizons (never crowding immediate foreground plazas!)
-      if (Math.hypot(x - 172, z + 16) < 115) continue;
+      if (Math.hypot(x - 191, z + 20) < 115) continue;
       if (Math.hypot(x + 133, z + 264) < 110) continue;
       if (Math.hypot(x - 481.5, z + 539.5) < 125) continue;
       if (Math.hypot(x - 300, z + 990) < 95) continue;

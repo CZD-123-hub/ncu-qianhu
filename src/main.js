@@ -227,6 +227,9 @@ async function boot() {
   ]);
   const world = await worldRes.json();
   world.roads = alignAxisRoads(world.roads);
+  // 两座桥头简模已由 landmarks 的岗亭和碰撞替代，避免立面重叠。
+  world.buildings = world.buildings.filter(b =>
+    !(b.kind === 'gate' && /^(west|east) bridge gatehouse$/.test(b.note)));
 
   const landmarks = LANDMARKS.map((lm) => {
     const ov = (world.landmarks || []).find((w) => w.id === lm.id);
@@ -238,7 +241,7 @@ async function boot() {
   terrain.addFlatPad(25, -281, 228, 51, 16, 2.35);
   // Keep terrain mesh vertices below the full width of the raised entrance walk.
   const entranceWalk=walks.find(w=>w.id==="causeway");
-  terrain.addFlatPad(entranceWalk.x, entranceWalk.z, 12, entranceWalk.rz+5, 12, 2.35);
+  terrain.addFlatPad(entranceWalk.x, entranceWalk.z, entranceWalk.rx+3, entranceWalk.rz+5, 12, 2.35);
   for (const lm of landmarks) {
     if (lm.pad) terrain.addFlatPad(lm.x, lm.z, lm.pad[0], lm.pad[1], 24, lm.pad[2] ?? null);
   }

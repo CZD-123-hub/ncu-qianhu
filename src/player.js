@@ -21,7 +21,7 @@ export class PlayerController {
     this.ridingShuttle = null;
     this.sittingBench = null;
     this.autoTour = null;
-    this.pos = new THREE.Vector3(149.0, 2.5, -53.5);
+    this.pos = new THREE.Vector3(191, 2.5, -64);
     this.yaw = 0.55;
     this.pitch = -0.08;
     this.targetYaw = this.yaw;
@@ -440,7 +440,7 @@ export class PlayerController {
     if (x > 372 && x < 398 && z > -1225 && z < -1211) return 'wood';
     // Hardscaped stone/granite plazas & core monuments
     if (
-      Math.hypot(x - 172, z + 16) < 95 ||
+      Math.hypot(x - 191, z + 20) < 95 ||
       (x > -128 && x < 235 && z > -306 && z < -226) ||
       Math.hypot(x - 481.5, z + 539.5) < 92 ||
       (x > 250 && x < 350 && z > -1010 && z < -935) ||
