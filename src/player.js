@@ -262,8 +262,8 @@ export class PlayerController {
     this.avatarYaw = bench.yaw;
     this.yaw = bench.yaw;
     this.targetYaw = bench.yaw;
-    this.pitch = -0.03;
-    this.targetPitch = -0.03;
+    this.pitch = bench.study?(this.mode==='first'?-.61:-.23):-.03;
+    this.targetPitch = this.pitch;
     this._syncAvatarVisibility();
     return true;
   }
@@ -810,7 +810,7 @@ export class PlayerController {
         const b = this.sittingBench;
         const start=this.sitStart;
         if(start)start.time+=clampedDt;
-        const t=start?THREE.MathUtils.smoothstep(start.time,0,.53):1;
+        const t=start?THREE.MathUtils.smoothstep(start.time,.06,.71):1;
         const loc=this.pos.set(b.x,b.y,b.z);
         if(start)loc.lerp(start.pos,1-t);
         const angle=start?Math.atan2(Math.sin(start.turn-b.yaw),Math.cos(start.turn-b.yaw)):0;
@@ -822,7 +822,7 @@ export class PlayerController {
         if (this.avatar && (this.mode === 'third'||b.study)) {
           this.avatar.root.position.copy(loc);
           this.avatar.root.rotation.set(-.14*Math.sin(Math.PI*t),b.yaw+angle*(1-Math.min(t*1.6,1)),0);
-          if(t<.22)this.avatar.setState('Walk',.1,.62);
+          if(t<.36)this.avatar.setState('Walk',.14,.67);
           else this.avatar.setState('Sit',.32,1);
           this.avatar.advance(clampedDt);
           activityPose(this.avatar,b.study&&t===1?'sit_study':'Sit');

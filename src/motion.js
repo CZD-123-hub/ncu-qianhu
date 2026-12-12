@@ -94,6 +94,11 @@ export function activityPose(inst,mode,turn=0){
     const reading=mode==='sit_study';
     b.head.rotation.x+=reading?(phone?.43:book?.34:.24):mode==='phone_walk'?.32:mode==='photo_pose'?.04:.1;
     b.head.rotation.y+=.045*Math.sin(t*1.7);
+    if(reading&&inst.studyKind){
+      const pause=THREE.MathUtils.smoothstep(Math.cos(t*.65),.68,1);
+      b.head.rotation.x-=pause*.17;
+      if(b.spine2)b.spine2.rotation.x+=.055*(1-pause);
+    }
     if(!prop)return;
     prop.getWorldPosition(goal);
     model.worldToLocal(goal);

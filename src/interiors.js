@@ -1,7 +1,7 @@
 import {studyDesk} from './study.js';
 import { addLift, buildAnnex, annexes } from './publicRooms.js';
 import { roomMap } from './roomMap.js';
-import { activityPose } from './motion.js';
+import { activityPose,carryPose } from './motion.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { clonePbrSet, makeSignTexture } from './textures.js';
@@ -1234,7 +1234,14 @@ export class InteriorManager {
       { x: 8.4 + 0.62, z: 0.8 - 0.78, yaw: Math.PI, variant: 'male', topTint: '#cbd5e1', bottomTint: '#334155' },
     ];
     for (const d of diners) {
-      this._spawnInteriorNpc({ x: d.x, z: d.z, yaw: d.yaw, variant: d.variant, topTint: d.topTint, bottomTint: d.bottomTint, state: 'Sit', lookDown: true });
+      const diner=this._spawnInteriorNpc({ x: d.x, z: d.z, yaw: d.yaw, variant: d.variant, topTint: d.topTint, bottomTint: d.bottomTint, state: 'Sit', lookDown: true });
+      if(diner){
+        const point=new THREE.Vector3(d.x,.81,d.z-.59*Math.cos(d.yaw));
+        this.interiorAnimators.push(()=>{
+          const t=(diner.mixer.time+diner.gesturePhase)%6.2;
+          carryPose(diner,point,'tray',true,t<1.8?t:0);
+        });
+      }
     }
     this._addPottedPlant(-11.2, 7.6, 1.3);
     this._addPottedPlant(11.2, 7.6, 1.3);
