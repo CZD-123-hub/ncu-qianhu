@@ -25,6 +25,35 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   const root = new THREE.Group();
   root.name = 'campus-landmarks';
   const animators = [];
+  // Preserve the architectural silhouette until the local insert is decoded.
+  const inserts = [];
+  function detail(lm,parent,file,stone,metal,...fallback) {
+    for(const obj of fallback) obj.userData.noBatch=true;
+    let pending=false, object=null;
+    inserts.push(pos=>{
+      const d=Math.hypot(pos.x-lm.x,pos.z-lm.z);
+      const limit=isLow ? 125 : 190;
+      if (!pending && !object && d<limit+45 && modelManager && !navigator.connection?.saveData) {
+        pending=true;
+        modelManager.loader.load('./models/'+file+'.glb',({scene})=>{
+          scene.traverse(child=>{
+            if(!child.isMesh) return;
+            const isStone=child.material.name==='stone';
+            child.material.dispose();
+            child.material=isStone ? stone : metal;
+            child.castShadow=!isLow;
+            child.receiveShadow=true;
+          });
+          object=scene;
+          object.visible=false;
+          parent.add(scene);
+        },undefined,()=>{ /* Keep the lightweight architecture if offline. */ });
+      }
+      if(!object) return;
+      object.visible=d < limit+(object.visible?20:0);
+      for(const obj of fallback) obj.visible=!object.visible;
+    });
+  }
   const autoDoors = [];
   const _doorWorldTmp = new THREE.Vector3();
   const byId = Object.fromEntries(landmarks.map((l) => [l.id, l]));
@@ -1765,6 +1794,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       skyRail.position.set(7.9, 58.3, 3.05);
       skyRail.rotation.z = 0.56;
       libFallback.add(skyStair, skyRail);
+      detail(lm,libFallback,'library-gallery',pureWhiteLib,portalFrameMat,skyStair,skyRail);
     }
     // Deep reveals and rain ledges, one batched material for both sides.
     for (let row = 0; row < 7; row++) {
@@ -2419,6 +2449,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       );
       huiBack.position.set(0, 9.65, -3.05);
       eyeFallback.add(eyeArchRing, huiBack);
+      detail(lm,eyeFallback,'wisdom-oculus',eyeWhite,brushedSteel,eyeArchRing);
     }
     const porticoBeam = new THREE.Mesh(createBeveledBoxGeometry(15.2, 1.45, 5.0, 0.07, { uTile: 8.0, vTile: 4.0 }), eyeWhite);
     porticoBeam.position.set(0, 5.05, -0.6); porticoBeam.castShadow = true; porticoBeam.receiveShadow = true;
@@ -3717,6 +3748,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     root,
     update(t, playerPos = null) {
       for (const fn of animators) fn(t);
+      if(playerPos) for(const fn of inserts) fn(playerPos);
       if (playerPos && autoDoors.length) {
         for (let i = 0; i < autoDoors.length; i++) {
           const d = autoDoors[i];
