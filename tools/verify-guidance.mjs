@@ -16,9 +16,12 @@ try{
       __setPaused(true);
       const {player,ui,passages,physics}=__gta;
       const results=[];
-      for(const [x,z,id] of [[191,-64,'library'],[185,-318,'library'],[-535,-150,'dorm'],[-435,-254,'canteen'],[300,-950,'classroom'],[998,-460,'gym']]){
+      for(const [x,z,id,via] of [[191,-64,'library'],[185,-318,'library'],[-535,-150,'dorm'],[-435,-254,'canteen'],[300,-950,'classroom'],[998,-460,'gym'],
+        [-524,-128,'canteen',[-486,-188]],[-435,-254,'dorm',[-486,-188]],
+        [1007,-460,'stadium',[1055,-480]],[1044,-762,'gym',[1055,-480]],
+        [339,-1218,'runxi_lake',[373.8,-1218]]]){
         player.teleport(x,z,0);
-        const lm=ui.landmarks.findIndex(l=>l.interiorId===id);
+        const lm=ui.landmarks.findIndex(l=>l.interiorId===id||l.id===id);
         const start=player.pos.clone();
         document.getElementById('map-walk').click();
         document.querySelectorAll('#landmark-list button')[lm].click();
@@ -30,6 +33,8 @@ try{
         const line=ui.guide.points;
         if(start.distanceTo(player.pos)>.001)throw Error('步行被传送');
         const door=passages.portals.find(d=>d.id===id);
+        if(via&&!line.some(([a,b])=>Math.hypot(a-via[0],b-via[1])<.05))
+          throw Error('缺少片区路点 '+[id,...via]);
         if(id==='library'){
           const ordered=x===185?[[-103,-321.6],[-103,-296]]:[[150,-258],[131,-258],[8,-258]];
           let last=-1;
@@ -50,7 +55,7 @@ try{
             if(pos)miss=Math.max(miss,Math.hypot(pos.x-line[i][0],pos.z-line[i][1]));
           }
         }
-        results.push([id,line.length,Math.round(performance.now()-t),miss,line.length?Math.hypot(door.x-line.at(-1)[0],door.z-line.at(-1)[1]):null]);
+        results.push([id,line.length,Math.round(performance.now()-t),miss,line.length?Math.hypot((door||ui.landmarks[lm].spawn).x-line.at(-1)[0],(door||ui.landmarks[lm].spawn).z-line.at(-1)[1]):null]);
         ui.guide.cancel();
       }
       player.teleport(191,-64,0);

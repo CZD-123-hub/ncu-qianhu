@@ -1,3 +1,4 @@
+import {gymExit,dormLink} from './districtPaths.js';
 import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
@@ -84,6 +85,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     parent.add(mesh);
     return mesh;
   };
+
   const addFramedWindow = (facade, frame, glass, x, y, width, height, columns) => {
     addBuildingBox(facade, frame, x, y, 0, width + 0.14, height + 0.14, 0.14);
     addBuildingBox(facade, glass, x, y, 0.084, width, height, 0.052);
@@ -2893,6 +2895,27 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       bridge.add(railMesh, botCurb);
     }
     g.add(bridge);
+    // 桥端原有落脚判定延伸至水上，为它补齐实体平台和三面护栏。
+    addBuildingBox(g,whiteStone,-46.4,-.08,0,2.8,.56,4.5);
+    terrain.addFlatDeck(lm.x-46.4,lm.z,1.4,2.25,gy+.2);
+    for(const z of [-2.08,2.08]){
+      addBuildingBox(g,darkGranite,-46.4,-1.2,z,1.35,2.4,.66);
+      addBuildingBox(g,marbleBalMat,-46.35,.72,z,2.7,.86,.15);
+      addBuildingBox(g,whiteStone,-46.35,1.2,z,2.7,.13,.24);
+      addBuildingBox(g,whiteStone,-47.62,.79,z,.32,1.18,.32,true);
+      physics.addBox(lm.x-46.4,gy+.75,lm.z+z,1.4,.62,.2,0,'exterior');
+    }
+    addBuildingBox(g,marbleBalMat,-47.62,.72,0,.15,.86,4.16);
+    addBuildingBox(g,whiteStone,-47.62,1.2,0,.26,.13,4.34);
+    physics.addBox(lm.x-47.62,gy+.75,lm.z,.18,.62,2.25,0,'exterior');
+    // 桥面按抛物线分段，压边石与两侧栏杆之间留出排水缝。
+    for(const side of [-1,1])for(let i=0;i<32;i++){
+      const x=(i-15.5)*33/32, slope=-4.3*x/(16.5**2);
+      const y=.2+2.15*(1-(x/16.5)**2);
+      const edge=addBuildingBox(bridge,darkGranite,x,y-.009,side*1.69,Math.hypot(1,slope)*33/32-.014,.042,.21);
+      edge.rotation.z=Math.atan(slope);
+    }
+    addBuildingBox(g,railTimber,-12.25,.33,0,.5,.30,3.68);
 
     // v33: Cut-granite masonry shoreline retaining wall + stone coping parapet flanking Runxi Lake promenade (matching NCU 360° Runxi Lake!)
     {
@@ -3345,6 +3368,17 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     gymPlaza.position.set(0, -0.02, 34); gymPlaza.receiveShadow = true;
     g.add(gymPlaza);
     terrain.addFlatDeck(lm.x, lm.z + 34, 56, 76, gy + 0.34);
+    // 广场东缘分两级落地，保留向北绕开体育馆的通道。
+    const exitZ=gymExit[1]-lm.z;
+    addBuildingBox(g,paleGranite,57,-.04,exitZ,2,.42,7);
+    terrain.addFlatDeck(gymExit[0],gymExit[1],1,3.5,gy+.17);
+    for(const [x,y] of [[55.83,.34],[57.83,.17]])
+      addBuildingBox(g,darkGranite,x,y,exitZ,.13,.014,7);
+    for(const side of [-1,1]){
+      for(const x of [-9.2,9.2])
+        addBuildingBox(g,darkGranite,x+side*3,.34,67,.22,.014,46);
+      addBuildingBox(g,darkGranite,36.6,.34,exitZ+side*3,38.8,.014,.22);
+    }
 
     const gymFallback = new THREE.Group();
     g.add(gymFallback);
@@ -3672,6 +3706,20 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     dormCourt.position.set(0, -0.06, 20); dormCourt.receiveShadow = true;
     g.add(dormCourt);
     terrain.addFlatDeck(lm.x, lm.z + 20, 44, 38, gy + 0.22);
+    // 宿舍东侧通往食堂，石材收边在原道路前止步。
+    const linkX=dormLink[0]-lm.x;
+    addBuildingBox(g,dormCourtMat,linkX,-.14,-24,5,.5,12);
+    terrain.addFlatDeck(dormLink[0],dormLink[1]-6,2.5,6,gy+.11);
+    for(const side of [-1,1]){
+      addBuildingBox(g,darkGranite,linkX+side*2.3,.11,-24,.24,.015,12);
+      addBuildingBox(g,darkGranite,linkX+side*2.3,.22,-2.15,.24,.015,31.7);
+      addBuildingBox(g,darkGranite,11.1,.22,16+side*2.3,49.2,.015,.24);
+    }
+    for(const z of [-17.8,13.7]){
+      addBuildingBox(g,darkGranite,linkX,.22,z,4.38,.014,.3);
+      for(let i=-16;i<=16;i++)
+        addBuildingBox(g,brushedSteel,linkX+i*.13,.23,z,.058,.012,.28);
+    }
 
     const dormFallback = new THREE.Group();
     g.add(dormFallback);
