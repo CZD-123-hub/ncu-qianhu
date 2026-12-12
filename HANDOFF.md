@@ -1,4 +1,17 @@
-# 最新交接 · v47 校园地图、加载页与人物动作
+# 最新交接 · 双端协作规范完善
+
+- **时间与环境**：2026-12-12 17:33 北京时间，ChatGPT Work。
+- **版本、分支与基线**：项目 v47，开发分支 `codex/dual-ai-collaboration`，基于 `origin/main@a3cb18a`。
+- **目标**：完善电脑 Codex 与手机 ChatGPT Work 的协作、交接和发布规范，并同步 GitHub 开发分支。
+- **完成内容与文件**：AGENTS.md 补齐六份文档的职责、恢复方法和远端核验规则。HANDOFF.md 记录本轮并保留历史。TASKS.md 标注文档验收及接手分支，KNOWN_ISSUES.md 记录两端鉴权差异，ROADMAP.md 补充长期维护方向，CHANGELOG.md 增加文档变更条目。
+- **重要决策**：保留已有技术规范及长期发布授权，按本轮仅建立协作机制的范围处理。原协作分支 `codex/dual-ai-handoff@5cc8d8f` 已包含在 main。本轮从最新 main 独立开分支，提交带 `[skip ci]`。
+- **未完成与风险**：待下一轮从另一端实际接手并验证流程。历史分支 `realism-v17-stage1` 的八个未合并提交保留供相关任务比对，`ci-shots` 为截图产物。真机及实景待验证事项见 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
+- **构建与测试**：检查六份文档的相互引用、提交范围和 `git diff --check`。本轮仅修改 Markdown，未执行业务构建、功能测试或浏览器视觉验收。
+- **GitHub 同步状态**：已从 GitHub 拉取并核对 `origin/main@a3cb18a`。GitHub 连接已确认具备写权限，本次文档通过该连接发布到 `codex/dual-ai-collaboration`。以 `git ls-remote origin refs/heads/codex/dual-ai-collaboration` 核对远端提交，核验结果随本轮回复报告。
+- **正式网站部署状态**：沿用上一条 v47 的发布记录。本轮未发起部署或重新验证正式站。
+- **接手事项与下一步**：先拉取 `origin/codex/dual-ai-collaboration` 并阅读本记录。后续任务先读取 [AGENTS.md](AGENTS.md)、[TASKS.md](TASKS.md) 和 [ROADMAP.md](ROADMAP.md)，核对远程最新进度后另开任务分支。
+
+# 历史交接 · v47 校园地图、加载页与人物动作
 
 - **时间与环境**：2026-12-12 16:26 北京时间，电脑 Codex，分支 `codex/v47-map-motion`，基于 main@ce0b756。
 - **目标**：根据用户两张截图重做导览和加载界面，改善全校人物动作，重点消除反坐。
