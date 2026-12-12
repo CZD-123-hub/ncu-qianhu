@@ -11,7 +11,7 @@ try {
  console.log(await page.evaluate(()=>{
    __setPaused(true);
    const {characters:c}=__gta;
-   const targets=[[190,-74],[-74,-264],[306,-963],[365,-1218],[-440,-245],[1038,-770]];
+   const targets=[[190,-74],[-74,-264],[306,-963],[365,-1218],[-440,-245],[1038,-770],[-581,1002]];
    const seen=new Set(),errors=new Set(),results=[];
    for(const [x,z] of targets){
      const before=seen.size;
@@ -29,4 +29,27 @@ try {
    if(errors.size||seen.size===0)throw Error("行人通行异常 "+[...errors]);
    return {total:c.pedestrians.length,seen:seen.size,errors:[...errors],results};
  }));
+ const rooms=await page.evaluate(async()=>{
+   const result=[];
+   const {interiors:r,player:p}=__gta;
+   for(const id of ['library','classroom','canteen','dorm','gym']){
+     await __enterInterior(id);
+     const person=r.interiorNpcs.find(n=>n.inst.visitor)?.inst;
+     if(!person)throw Error('缺少访客 '+id);
+     p.pos.set(100,0,100);
+     let seated=false,freed=false,walked=0;
+     const last=person.root.position.clone();
+     for(let t=0;t<2200;t++){
+       r.update(.05,t*.05);
+       if(r.seats.some(s=>s.reserved))seated=true;
+       else if(seated)freed=true;
+       walked+=last.distanceTo(person.root.position);
+       last.copy(person.root.position);
+     }
+     result.push({id,seated,freed,walked:Math.round(walked)});
+   }
+   return result;
+ });
+ console.log(rooms);
+ if(rooms.some(r=>r.walked<5||(['library','classroom','canteen'].includes(r.id)&&!r.freed)))throw Error('活动未闭环');
 }finally{await browser?.close();server.httpServer.close()}

@@ -557,7 +557,7 @@ export class InteriorManager {
     let nearest=null, best=1.15;
     for(const seat of this.seats){
       const d=Math.hypot(pos.x-seat.x,pos.z-seat.z);
-      if(d>=best || Math.abs(pos.y-seat.y)>.35 || (pos.z-seat.z)*Math.cos(seat.yaw)<-.15) continue;
+      if(seat.reserved || d>=best || Math.abs(pos.y-seat.y)>.35 || (pos.z-seat.z)*Math.cos(seat.yaw)<-.15) continue;
       if(this.interiorNpcs.some(({inst})=>Math.hypot(inst.root.position.x-seat.x,inst.root.position.z-seat.z)<.55)) continue;
       best=d;
       nearest={...seat,returnX:pos.x,returnZ:pos.z};
@@ -663,34 +663,77 @@ export class InteriorManager {
       dorm:[[-4,1.5,1,0],[-3.2,3.3,5,3.14],[5,1.8,3,-1.57],[5,.6,1,0],[-4,.6,2,1.57]]
     };
     const goals=routes[id];
+    // 给来访者预留一个独立座位，走近前先检查玩家是否就座。
+    const targetSeat = this.seats.find(s=>{
+      if(id==='library')return s.x>2.5&&s.x<2.8&&s.z>1;
+      if(id==='canteen')return s.x>2&&s.x<2.4&&s.z>5;
+      if(id==='classroom')return s.x< -2.95&&s.z>5;
+      return false;
+    });
+    if(targetSeat&&!this.interiorNpcs.some(n=>n.inst.root.position.distanceTo(new THREE.Vector3(targetSeat.x,0,targetSeat.z))<.6)){
+      if(id==='classroom')goals.splice(2,0,[-8.6,3,1,-1.57],[-4.4,3,0,0]);
+      const index=id==='classroom'?4:id==='canteen'?3:2;
+      goals.splice(index,0,[targetSeat.x,targetSeat.z+.52,id==='canteen'?15:id==='classroom'?36:26,targetSeat.yaw,targetSeat]);
+      if(id==='canteen')goals.splice(index+1,0,[9.9,7.3,3,Math.PI]);
+    }
+    // 固定在接待台和桌边的人也属于障碍，留出肩宽。
+    const occupied=this.interiorNpcs.map(({inst})=>{
+      const {x,z}=inst.root.position;
+      return {cx:x,cz:z,cos:1,sin:0,hx:.43,hz:.43,minY:0,maxY:1.7};
+    });
+    const navigation=roomMap(this.floorSize,[...this.physics.interiorBoxes,...occupied],this.exitDoor);
     const route=[goals[0]];
     for(let i=0;i<goals.length;i++){
       const [x,z]=goals[i], goal=goals[(i+1)%goals.length];
-      const points=this.map.path(x,z,this.map.field(goal[0],goal[1]));
+      const points=navigation.path(x,z,navigation.field(goal[0],goal[1]));
       if(!points.length) return;
       // 只保留转弯处，避免直线路段逐格减速。
       for(let j=1;j<points.length-1;j++){
         const [a,b]=points[j-1],[c,d]=points[j+1];
         if(a!==c && b!==d) route.push([...points[j],0,0]);
       }
-      if(i<goals.length-1) route.push([...points.at(-1),goal[2],goal[3]]);
+      if(i<goals.length-1) route.push([...points.at(-1),...goal.slice(2)]);
     }
     const actor=this._spawnInteriorNpc({x:route[0][0],z:route[0][1],variant:'female',topTint:'#89a4ac',bottomTint:'#334155'});
     if(!actor) return;
     const pace=id==='gym'?2.85:1.28;
-    let next=1, wait=0, speed=0;
+    let next=1, wait=0, speed=0, seated=0;
+    actor.visitor=true;
     this.interiorAnimators.push(dt=>{
       const pos=actor.root.position;
-      const [x,z,pause,yaw]=route[next];
+      const [x,z,pause,yaw,seat]=route[next];
+      if(seat && wait>0){
+        wait-=dt;
+        const hold=Math.min(pause-wait,wait);
+        seated=THREE.MathUtils.smoothstep(hold,.2,.86);
+        pos.x=THREE.MathUtils.lerp(x,seat.x,seated);
+        pos.z=THREE.MathUtils.lerp(z,seat.z,seated);
+        actor.root.rotation.y+=Math.atan2(Math.sin(yaw-actor.root.rotation.y),Math.cos(yaw-actor.root.rotation.y))*(1-Math.exp(-10*dt));
+        actor.setState(hold>.51?'Sit':'Idle',.32);
+        if(actor.footShadow)actor.footShadow.visible=hold<=.51;
+        if(wait<=0){
+          seat.reserved=false;
+          next=(next+1)%route.length;
+        }
+        return;
+      }
+      if(seat && !wait && this.playerPos && Math.hypot(this.playerPos.x-seat.x,this.playerPos.z-seat.z)<.68){
+        speed=0;
+        actor.setState('Idle',.18);
+        return;
+      }
       const dx=x-pos.x,dz=z-pos.z,d=Math.hypot(dx,dz);
       const angle=wait>0?yaw:Math.atan2(-dx,-dz);
       const delta=angle-actor.root.rotation.y;
       actor.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-9*dt));
-      const blocked=q=>q&&Math.hypot(pos.x-q.x,pos.z-q.z)<1 && dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
+      const blocked=q=>q&&Math.hypot(pos.x-q.x,pos.z-q.z)<.74 && dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
       const yieldWay=blocked(this.playerPos)||this.interiorNpcs.some(n=>n.inst!==actor&&blocked(n.inst.root.position));
       speed= THREE.MathUtils.damp(speed,wait>0||yieldWay?0:pause?Math.min(pace,d*5):pace,10,dt);
       if(wait>0 || d<.055){
-        if(wait<=0) wait=pause;
+        if(wait<=0){
+          wait=pause;
+          if(seat)seat.reserved=true;
+        }
         wait-=dt;
         if(wait<=0) next=(next+1)%route.length;
       } else if(!yieldWay){
@@ -945,7 +988,29 @@ export class InteriorManager {
     this.physics.addInteriorDeck(2.5, -6.5, 6.1, 1.3, 0.24);
     this._box(1.25, 1.08, 0.8, 0.7, 0.78, -6.0, darkMat, true);
     this._box(0.48, 0.18, 0.42, 2.5, 4.35, -3.0, new THREE.MeshStandardMaterial({ color: '#e2e8f0' }), false);
-    this._spawnInteriorNpc({ x: 1.7, y: 0.24, z: -6.15, yaw: Math.PI, variant: 'male', topTint: '#334155', bottomTint: '#0f172a', state: 'Idle' });
+    const teacher=this._spawnInteriorNpc({ x: 1.7, y: 0.24, z: -6.15, yaw: Math.PI, variant: 'male', topTint: '#334155', bottomTint: '#0f172a', state: 'Idle' });
+
+    if(teacher)this.interiorAnimators.push((dt,time)=>{
+      const hour=this.hour??10;
+      const lecture=hour>=8&&hour<12||hour>=14&&hour<17.6||hour>=19&&hour<21;
+      const phase=time%24;
+      const dest=lecture?2.5+1.5*Math.sin(time*.28):1.75;
+      const pos=teacher.root.position;
+      const old=pos.x;
+      pos.x=THREE.MathUtils.damp(pos.x,Math.max(1.76,dest),3,dt);
+      const yaw=lecture&&phase>16?0:Math.PI;
+      const delta=yaw-teacher.root.rotation.y;
+      teacher.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-4*dt));
+      const moving=Math.abs(pos.x-old)>.25*dt;
+      teacher.setState(moving?'Walk':'Idle',.25,moving ? .43 : 1);
+      const b=teacher.bones;
+      if(lecture&&b.rArm&&b.rForeArm){
+        const gesture=THREE.MathUtils.smoothstep(Math.sin(time*1.54),-.75,.83);
+        b.rArm.rotation.x-=.43*gesture;
+        b.rForeArm.rotation.x-=.34*gesture;
+        if(b.head)b.head.rotation.y+=.24*Math.sin(time*.71);
+      }
+    });
 
     if (this.propLib?.has('school_desk') && this.propLib?.has('school_chair')) {
       const deskItems = [];

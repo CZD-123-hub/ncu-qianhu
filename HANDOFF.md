@@ -1,3 +1,11 @@
+# v56 校园生活与分区整合
+
+2026-12-12 20:06 北京时间，电脑 Codex，codex/v56-campus-routines 基于 v55 a37f857。本轮整合 v51–v56 的实景、室内通行、活动和动作优化。
+
+- interiors、characters 增加课堂讲解、南院行人、访客预留和归还座位，静态人物参与室内规划。main 修正室内点地图后被延迟退出覆盖。ui 增加实际门口方向，audio 增加翻页和餐具环境音。参考和操作见 [实景核对记录](CAMPUS_REFERENCE.md)。
+- 构建 index-CKuOTuy1.js 通过，最大单文件 5451493 字节。verify-passages 桌面和模拟手机累计 200 次出入、四类座位状态循环、两处扩展空间往返、餐饮和篮球逻辑通过。verify-route 通行、地图、乘车、19 个长椅与动作检查通过。verify-athletics 八条分道通过。verify-crowd 七处累计 35 分钟加速演算，37 名行人中观察 26 人，未检测到不可行走坐标，另验证三类访客座位释放。已检查双端室内截图与体育场。加速演算不等同真机持续使用。
+- GitHub main 176204a 已重新 fetch，待推送本轮分支和发布合并。正式站上次核实 v50。分区门槛仍切换坐标，多层楼梯、跨楼人物日程和按机位逐栋实测待完成，布局示意须保留说明。下一步按实景证据补图书馆、电梯和校园支路。
+
 # v55 食堂就餐和球馆练习
 
 2026-12-12 19:56 北京时间，电脑 Codex，codex/v55-life-actions 基于 f6e1b89。roomActivities、motion、audio、main、interiors、index.html 和 style 串联窗口取餐、就座用餐、回收餐盘，以及取球、运球、定向投篮和落地反弹。通过构建 index-CRF5d1FA.js、verify-passages 桌面和模拟手机测试。verify-crowd 在六处加速演算共 30 分钟，35 人中观察到 24 人，未检测到非法位置，不代表真机时长或全员无碰撞。GitHub main 176204a，正式站 v50。下一步整合教学与步行联动。

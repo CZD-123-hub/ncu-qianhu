@@ -1064,6 +1064,15 @@ export class UIManager {
           }
         }
 
+        for(const door of this.entrances||[]){
+          const [dx,dz]=this._worldToMap(door.x,door.z,this.miniMapBase.width,this.miniMapBase.height);
+          const x=W*(.5+(dx-mx)/cropW),y=H*(.5+(dz-my)/cropH);
+          if(x<0||x>W||y<0||y>H)continue;
+          mmCtx.save();mmCtx.translate(x,y);mmCtx.rotate(-door.yaw);
+          mmCtx.strokeStyle='#fff';mmCtx.lineWidth=6;mmCtx.beginPath();
+          mmCtx.moveTo(-6,4);mmCtx.lineTo(-6,-3);mmCtx.lineTo(6,-3);mmCtx.lineTo(6,4);mmCtx.stroke();
+          mmCtx.strokeStyle='#116c53';mmCtx.lineWidth=3;mmCtx.stroke();mmCtx.restore();
+        }
         // Player / vehicle directional arrow at radar center
         const arrowYaw = driving && this.vehicles.activeCar ? this.vehicles.activeCar.yaw : this.player.yaw;
         mmCtx.save();
@@ -1225,7 +1234,7 @@ export class UIManager {
           doorBtn.classList.toggle('hidden', !showDoor);
         }
         if (showDoor) {
-          const txt = `走近正门自动进入 · E 快捷进入`;
+          const txt = `走至门前自动进入 · E 快捷进入`;
           if (txt !== this._lastDoorText) {
             this._lastDoorText = txt;
             doorBtn.textContent = txt;

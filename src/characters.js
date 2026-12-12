@@ -421,6 +421,9 @@ export class CharacterSystem {
       { pts: [[-436, -240], [-454, -240], [-454, -260], [-436, -260]], speed: 1.34, variant: 'female', topTint: '#fde68a', bottomTint: '#475569', scale: 0.95, priority: 0.74 },
       { pts: [[-492, -196], [-470, -196], [-470, -178], [-492, -178]], speed: 1.28, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.96, priority: 0.24, behavior: 'parcel_walk' },
       { pts: [[-471, -193], [-488, -184], [-512, -162], [-488, -188]], speed: 1.32, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.40, behavior: 'parcel_walk' },
+      // 南院湖心广场沿铺装往返，保留通往北侧的中央通道。
+      {pts:[[-589,993],[-589,1009],[-574,1009],[-574,993]],speed:1.26,variant:'female',topTint:'#efe8d9',bottomTint:'#495364',scale:.96,priority:.19},
+      {pts:[[-582,969],[-582,1000],[-580,1000],[-580,969]],speed:1.35,variant:'male',topTint:'#b1c1c9',bottomTint:'#303744',scale:1,priority:.32},
       // Athletic student joggers running laps around the 400m Baifan Stadium track (v23 #8!)
       ...[0, 1, 2, 3].map((ji) => {
         return {
@@ -439,7 +442,7 @@ export class CharacterSystem {
     this.maxActiveNpcs = quality?.id === 'low' ? 16 : routes.length;
     // Sample the full campus on phones, not just the first sixteen gate/library paths.
     const activeRoutes = quality?.id === 'low'
-      ? routes.filter((_,i) => i % 2 === 0).slice(0, this.maxActiveNpcs) : routes;
+      ? routes.filter((r,i) => i%2===0 && (r.priority??.5)<.78).slice(0,this.maxActiveNpcs) : routes;
     activeRoutes.forEach(r => {
       const idx = routes.indexOf(r);
       const behavior = r.behavior || (idx % 6 === 1 ? 'phone_walk' : 'walk');

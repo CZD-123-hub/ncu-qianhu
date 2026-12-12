@@ -500,16 +500,15 @@ async function boot() {
       });
     },
     onExitInterior: () => {
-      fadeTransition(() => {
-        interiors.exit();
-        exteriorRoot.visible = true;
-        physics.syncWorld();
-        ui.setInteriorState(null);
-        if (savedExteriorPose) {
-          player.teleport(savedExteriorPose.x, savedExteriorPose.z, savedExteriorPose.yaw);
-        }
-        renderer.shadowMap.needsUpdate = true;
-      });
+      if(!interiors.activeId)return;
+      interiors.exit();
+      exteriorRoot.visible = true;
+      physics.syncWorld();
+      ui.setInteriorState(null);
+      if (savedExteriorPose) {
+        player.teleport(savedExteriorPose.x, savedExteriorPose.z, savedExteriorPose.yaw);
+      }
+      renderer.shadowMap.needsUpdate = true;
     },
     onQualityChange: (preset) => {
       quality = preset;
@@ -654,6 +653,7 @@ async function boot() {
       ui.setInteriorState(id);
       renderer.shadowMap.needsUpdate=true;
     },canvas});
+  ui.entrances=passages.portals;
   const activities=roomActivities(interiors,player,audio);
   window.__gta = { activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
   window.__boardShuttle = () => {
@@ -701,6 +701,7 @@ async function boot() {
       worldBuilt.update(elapsed, env);
       characters.update(dt, player.pos, inInterior, env.timeHours, env.weather);
     } else {
+      interiors.hour=env.timeHours;
       interiors.update(dt, elapsed);
     }
     const moved = Math.hypot(player.pos.x - lastX, player.pos.z - lastZ) > 0.02;
@@ -714,6 +715,7 @@ async function boot() {
       }
     }
     audio.update(dt, {
+      roomId: interiors.activeId,yaw:player.yaw,
       playerPos: player.pos,
       walkPhase: player.walkPhase,
       moving: moved,

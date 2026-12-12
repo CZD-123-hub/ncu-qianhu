@@ -279,10 +279,47 @@ export class CampusAudio {
     }
   }
 
-  update(dt, { playerPos, walkPhase, moving, sprinting = false, surface = 'stone', grounded, weather, nightFactor, isInterior, fountainPos }) {
+  _roomSound(id,pos,yaw){
+    const library=id==='library'||id==='library5';
+    const dishes=id==='canteen';
+    const ctx=this.ctx,t=ctx.currentTime;
+    const dx=(Math.random()-.5)*12-pos.x,dz=(dishes?-3:0)-pos.z;
+    const dist=Math.hypot(dx,dz);
+    const pan=ctx.createStereoPanner();
+    pan.pan.value=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,dist);
+    pan.connect(this.master);
+    const gain=ctx.createGain();
+    const length=library?.33:dishes?.22:.12;
+    gain.gain.setValueAtTime(.0001,t);
+    gain.gain.linearRampToValueAtTime((library?.041:dishes?.018:.024)/(1+dist*.13),t+(library?.11:.009));
+    gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+    gain.connect(pan);
+    if(dishes){
+      for(const freq of [1360,2220,3480]){
+        const tone=ctx.createOscillator();
+        tone.frequency.value=freq*(.91+.18*Math.random());
+        tone.connect(gain);tone.start(t);tone.stop(t+length);
+      }
+    } else {
+      const noise=ctx.createBufferSource(),band=ctx.createBiquadFilter();
+      noise.buffer=this.noiseBuf;
+      band.type='bandpass';band.frequency.value=library?2100:1100;
+      band.frequency.exponentialRampToValueAtTime(library?580:2400,t+length);
+      noise.connect(band).connect(gain);noise.start(t,Math.random(),length);
+    }
+  }
+
+  update(dt, { roomId,yaw=0,playerPos, walkPhase, moving, sprinting = false, surface = 'stone', grounded, weather, nightFactor, isInterior, fountainPos }) {
     if (!this.ctx || !this.enabled) return;
     const now = this.ctx.currentTime;
 
+    if(isInterior&&['library','library5','canteen','classroom'].includes(roomId)){
+      this.roomTimer=(this.roomTimer??1.5)-dt;
+      if(this.roomTimer<=0){
+        this._roomSound(roomId,playerPos,yaw);
+        this.roomTimer=roomId==='canteen'?1+Math.random()*2:4+Math.random()*8;
+      }
+    }
     // Gentle wind ambience (softer indoors)
     const targetWind = isInterior ? 0.03 : (weather === 'rain' ? 0.16 : 0.11);
     this.windGain.gain.setTargetAtTime(targetWind, now, 0.35);
