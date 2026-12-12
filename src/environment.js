@@ -246,7 +246,8 @@ export class EnvironmentSystem {
     let raw = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        raw = await this.hdrLoader.loadAsync(attempt === 0 ? url : `${url}?r=${attempt}`);
+        const first = import.meta.env.PROD && this.quality.id === "low" ? url.replace("./pbr/", "./mobile/pbr/") : url;
+        raw = await this.hdrLoader.loadAsync(attempt === 0 ? first : url + "?r=" + attempt);
         break;
       } catch {
         if (attempt < 2) await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));

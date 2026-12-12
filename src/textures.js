@@ -542,7 +542,8 @@ export async function createTextureLibrary(renderer, quality = null) {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const reqUrl = attempt === 0 ? url : `${url}${url.includes('?') ? '&' : '?'}r=${attempt}`;
-        const raw = await loader.loadAsync(reqUrl);
+        const mobile = import.meta.env.PROD && isLow && attempt === 0;
+        const raw = await loader.loadAsync(mobile ? reqUrl.replace("./pbr/", "./mobile/pbr/") : reqUrl);
         raw.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         raw.wrapS = raw.wrapT = THREE.RepeatWrapping;
         raw.minFilter = THREE.LinearMipmapLinearFilter;

@@ -7,8 +7,8 @@ import * as THREE from 'three';
  * using Three.js's own HDRLoader decoder + standard Radiance adaptive RLE encoder.
  * Saves ~4.0 MB on initial mobile/web boot while keeping PMREM & sky lighting virtually identical!
  */
-const srcPath = 'public/pbr/hdri/day_clear.hdr';
-const dstPath = 'public/pbr/hdri/day_clear_1k.hdr';
+const srcPath = process.argv[2] || 'public/pbr/hdri/day_clear.hdr';
+const dstPath = process.argv[3] || 'public/pbr/hdri/day_clear_1k.hdr';
 
 const buf = fs.readFileSync(srcPath);
 const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
