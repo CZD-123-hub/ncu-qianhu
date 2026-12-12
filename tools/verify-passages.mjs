@@ -83,6 +83,20 @@ try {
    await page.screenshot({path:'.ci-shots/'+id+'-'+mobile+'.jpg'});
    await page.evaluate(()=>__setPaused(true));
  }
+ await page.evaluate(async()=>{
+   const {activities:a,player:p,interiors:r}=__gta;
+   const tick=n=>{for(let i=0;i<n;i++){p.update(.04);a.update(.04)}};
+   const check=s=>{if(a.stage!==s)throw Error('活动异常 '+s+' '+a.stage)};
+   await __enterInterior('canteen');
+   p.teleport(0,-6.1,0);tick(2);a.act();check('full');
+   const seat=r.seats.find(b=>b.x>2&&b.z>5);
+   p.teleport(seat.x,seat.z+.75,0);
+   p.sitOnBench(r.nearestSeat(p.pos));tick(16);a.act();check('eat');tick(139);check('empty');
+   p.standUp();p.teleport(10,7,0);tick(1);a.act();check('');
+   await __enterInterior('gym');
+   p.teleport(-10.2,7.6,0);tick(2);a.act();check('ball');
+   p.teleport(9,1,0);tick(5);a.act();tick(15);check('air');tick(175);check('floor');
+ });
  await page.close();
  if(errors.length||results.length!==50||results.some(r=>!r[6])) process.exitCode=1;
  }

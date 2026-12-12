@@ -68,6 +68,18 @@ export class CampusAudio {
     this.noiseBuf = buf;
   }
 
+  playBounce(){
+    if(!this.ctx||!this.enabled)return;
+    const t=this.ctx.currentTime;
+    const osc=this.ctx.createOscillator(), gain=this.ctx.createGain();
+    osc.frequency.setValueAtTime(162,t);
+    osc.frequency.exponentialRampToValueAtTime(63,t+.092);
+    gain.gain.setValueAtTime(.14,t);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.17);
+    osc.connect(gain).connect(this.master);
+    osc.start();osc.stop(t+.18);
+  }
+
   playDoor() {
     if(!this.enabled || !this.noiseBuf) return;
     const ctx=this.ctx, t=ctx.currentTime;

@@ -1,3 +1,4 @@
+import {roomActivities} from './roomActivities.js';
 import { createPassages } from './passages.js';
 import { buildShoreDetails } from './shoreDetails.js';
 import { walks, alignAxisRoads } from './campusAxis.js';
@@ -653,7 +654,8 @@ async function boot() {
       ui.setInteriorState(id);
       renderer.shadowMap.needsUpdate=true;
     },canvas});
-  window.__gta = { passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
+  const activities=roomActivities(interiors,player,audio);
+  window.__gta = { activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
   window.__boardShuttle = () => {
     const s = campusLife.shuttles?.[0];
     return s ? player.boardShuttle(s) : false;
@@ -682,6 +684,7 @@ async function boot() {
     const inInterior = Boolean(interiors.activeId);
     if (!inInterior) campusLife.update(dt, elapsed, player.pos);
     player.update(dt);
+    activities.update(dt);
     frameInspection(dt);
     if (player.avatar?.umbrella) {
       player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle && !player.shuttleTransfer;

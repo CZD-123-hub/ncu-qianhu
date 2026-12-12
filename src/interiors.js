@@ -1096,6 +1096,12 @@ export class InteriorManager {
     this._box(0.65, 0.88, 2.8, 12.55, 0.44, 1.5, steel, true);
     this._box(0.06, 0.9, 2.6, 12.88, 1.55, 1.5, new THREE.MeshStandardMaterial({ color: '#e0f2fe', metalness: 0.85, roughness: 0.08 }), false);
 
+    this._box(2.1,.95,.78,10,.475,8.51,steel,true);
+    this._box(1.82,.056,.55,10,.978,8.51,steel,false);
+    const recycle=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.42),new THREE.MeshBasicMaterial({
+      map:makeSignTexture('餐盘回收',{bg:'#234747',fg:'#fcf6de',w:384,h:96,fontSize:48})
+    }));
+    recycle.position.set(10,.59,8.1);recycle.rotation.y=Math.PI;this.root.add(recycle);
     // 2 Canteen Staff behind serving line + 4 Seated Dining Students!
     this._spawnInteriorNpc({ x: -4.2, z: -8.95, yaw: Math.PI, variant: 'female', topTint: '#f8fafc', bottomTint: '#334155', state: 'Idle' });
     this._spawnInteriorNpc({ x: 4.4, z: -8.95, yaw: Math.PI, variant: 'male', topTint: '#f8fafc', bottomTint: '#1e293b', state: 'Idle' });
@@ -1111,13 +1117,16 @@ export class InteriorManager {
         this._box(2.35, 0.06, 1.02, tx, 0.75, tz, tableTop, true);
         this._box(0.08, 0.72, 0.82, tx - 0.94, 0.36, tz, steel, false);
         this._box(0.08, 0.72, 0.82, tx + 0.94, 0.36, tz, steel, false);
-        if ((row + col) % 2 === 0) {
+        if ((row === 0 && col < 2) || (row === 1 && col >= 2)) {
+          if(col%2===0){
           this._box(0.42, 0.025, 0.30, tx - 0.44, 0.79, tz + 0.18, trayOrange, false);
           const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.06, 10), bowlMat);
           b1.position.set(tx - 0.50, 0.83, tz + 0.18); this.root.add(b1);
+          } else {
           this._box(0.42, 0.025, 0.30, tx + 0.46, 0.79, tz - 0.18, trayBlue, false);
           const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.06, 10), bowlMat);
           b2.position.set(tx + 0.50, 0.83, tz - 0.18); this.root.add(b2);
+          }
         }
         for (const ox of [-0.62, 0.62]) {
           for(const side of [-1,1]) this.seats.push({indoor:true,x:tx+ox,y:0,z:tz+side*.78,yaw:side<0?Math.PI:0,name:'餐桌座位'});

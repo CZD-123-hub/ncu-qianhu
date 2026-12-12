@@ -595,3 +595,7 @@ body.in-photo-mode .perf-debug-hud { top: max(58px, calc(52px + env(safe-area-in
   .interior-banner { top: calc(91px + env(safe-area-inset-top)); max-width: 96vw; }
   #interior-name { overflow: hidden; text-overflow: ellipsis; }
 }
+
+#room-action { bottom: max(120px, calc(105px + env(safe-area-inset-bottom))); background: #075d54; color: white; }
+#room-action:disabled { background: #122c36d9; pointer-events:none; }
+@media(max-width:600px) {#room-action {bottom:calc(233px + env(safe-area-inset-bottom));}}
