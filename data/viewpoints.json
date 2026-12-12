@@ -13,5 +13,10 @@
   "runxi_bridge": null,
   "gym_front": null,
   "canteen_front": null,
-  "dorm_zone": null
+  "dorm_zone": null,
+  "gate_entry": null,
+  "gate_guard": null,
+  "red_path": null,
+  "library_axis": null,
+  "library_door": null
 }

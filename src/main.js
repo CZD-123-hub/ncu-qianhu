@@ -442,11 +442,14 @@ async function boot() {
 
   let doorPreview;
   const views=windowViews({renderer,scene,interiors,exteriorRoot,camera,env,player,culler,quality});
+  let windowCalls=0,doorCalls=0;
   const renderFrame = () => {
+    renderer.info.reset();
     doorPreview?.hide();
     views.update();
+    windowCalls=renderer.info.render.calls;
     doorPreview?.update();
-    renderer.info.reset();
+    doorCalls=renderer.info.render.calls-windowCalls;
     // Default Medium & Low tiers run direct hardware-MSAA + baked vertex AO + native AgX (fast on phones & laptops!).
     // High tier (or user-enabled N8AO toggle) engages lazy Half-Res N8AO + Bloom + AgX + SMAA.
     const useComposer = (quality.id === 'high' || aoEnabled) && !interiors.activeId;
@@ -470,6 +473,7 @@ async function boot() {
     }
   };
   window.__perfStats = () => ({
+    windowCalls,doorCalls,
     calls: renderer.info.render.calls,
     triangles: renderer.info.render.triangles,
     quality: quality.id,

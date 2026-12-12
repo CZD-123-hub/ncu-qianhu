@@ -180,6 +180,7 @@ try {
     const buf = Buffer.from(b64, 'base64');
     fs.writeFileSync(path.join(OUT_DIR, `${shot.file}.jpg`), buf);
     const stats = await page.evaluate(() => (window.__perfStats ? window.__perfStats() : {}));
+    fs.writeFileSync(path.join(OUT_DIR, shot.file+'.stats.json'),JSON.stringify(stats,null,2));
     console.log(`Captured ${shot.file}.jpg (${(buf.length / 1024).toFixed(1)} KB) | calls=${stats.calls} tris=${stats.triangles}`);
   }
 

@@ -8,10 +8,14 @@ const image=(dir,file)=> {
   if(!dir||!file||!fs.existsSync(path.join(dir,file)))return '<span>待补充</span>';
   return '<img loading="lazy" src="data:image/jpeg;base64,'+fs.readFileSync(path.join(dir,file)).toString('base64')+'">';
 };
+const frames={gate_entry:18,gate_guard:18,causeway:18,century:286,red_path:292,library_axis:296,dorm_zone:132,stadium:100};
 const cards=Object.entries(refs).map(([id,file])=>{
   const cam=CAM_PRESETS[id];
-  return '<section><h2>'+cam.label+'</h2><p>'+id+' · X '+cam.x+' m · Z '+cam.z+' m</p><div>'+
-    [image('ref',file),image(before,id+'.jpg'),image(after,id+'.jpg')].join('')+'</div></section>';
+  const sec=frames[id];
+  const frame=sec&&String(sec).padStart(3,'0')+'.jpg';
+  const hint=sec?'航拍 '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):(file?'实拍 · 外形核对':'D · 缺少参考');
+  return '<section><h2>'+cam.label+'</h2><p>'+id+' · X '+cam.x+' m · Z '+cam.z+' m · 偏航 '+(cam.yaw*180/Math.PI).toFixed(1)+'° · 俯仰 '+(cam.pitch*180/Math.PI).toFixed(1)+'° · '+hint+'</p><div>'+
+    [frame&&fs.existsSync(path.join('.ci-shots/drone',frame))?image('.ci-shots/drone',frame):image('ref',file),image(before,id+'.jpg'),image(after,id+'.jpg')].join('')+'</div></section>';
 });
 fs.mkdirSync('.ci-shots',{recursive:true});
 fs.writeFileSync('.ci-shots/review.html',`<!doctype html><html lang="zh"><meta charset="utf-8"><title>前湖校区实景复核</title>
