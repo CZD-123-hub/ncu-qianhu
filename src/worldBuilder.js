@@ -1255,60 +1255,7 @@ function _buildCampusProps(root, terrain, textures, propLib, physics, quality = 
     root.add(propLib.createInstanced('planter_box', planters, { castShadow: false, receiveShadow: true, chunkSize: 380, maxDist: 130 }));
   }
 
-  // 5. Real photo-scanned CC0 3D Plaza & Lakeside Benches!
-  const benches = [
-    [-82, -242, 0], [-66, -242, 0], [-50, -242, 0], [-34, -242, 0],
-    [-82, -286, Math.PI], [-66, -286, Math.PI], [-50, -286, Math.PI], [-34, -286, Math.PI],
-    [172, -238, Math.PI / 2], [208, -238, -Math.PI / 2],
-    [462, -482, 0.3], [500, -482, -0.3],
-  ];
-  if (propLib?.has('plaza_bench') || propLib?.has('park_bench')) {
-    const plazaItems = [];
-    const parkItems = [];
-    benches.forEach(([x, z, rot], i) => {
-      const y = terrain.getWalkHeight(x, z);
-      physics?.addBox(x, y + 0.45, z, 1.15, 0.45, 0.35, rot, 'exterior');
-      const it = { x, y, z, rotY: rot, scale: 1.0 };
-      if (i >= 10 && propLib.has('park_bench')) parkItems.push(it);
-      else if (propLib.has('plaza_bench')) plazaItems.push(it);
-      else parkItems.push(it);
-    });
-    if (plazaItems.length) root.add(propLib.createInstanced('plaza_bench', plazaItems, { castShadow: !isLow, chunkSize: 380, maxDist: 145 }));
-    if (parkItems.length) root.add(propLib.createInstanced('park_bench', parkItems, { castShadow: !isLow, chunkSize: 380, maxDist: 145 }));
-    return;
-  }
-
-  const seat = new THREE.BoxGeometry(2.2, 0.08, 0.52); seat.translate(0, 0.46, 0);
-  const back = new THREE.BoxGeometry(2.2, 0.42, 0.07); back.rotateX(-0.18); back.translate(0, 0.76, -0.23);
-  const woodGeo = mergeGeometries([seat.toNonIndexed(), back.toNonIndexed()], false);
-
-  const leg1 = new THREE.BoxGeometry(0.1, 0.46, 0.5); leg1.translate(-0.88, 0.23, 0);
-  const leg2 = new THREE.BoxGeometry(0.1, 0.46, 0.5); leg2.translate(0.88, 0.23, 0);
-  const legGeo = mergeGeometries([leg1.toNonIndexed(), leg2.toNonIndexed()], false);
-
-  const woodMat = new THREE.MeshStandardMaterial({
-    map: textures.woodDeck.map,
-    normalMap: textures.woodDeck.normalMap,
-    roughnessMap: textures.woodDeck.roughnessMap,
-    color: '#c29970',
-    roughness: 0.78,
-  });
-  const ironMat = new THREE.MeshStandardMaterial({ color: '#27303a', metalness: 0.72, roughness: 0.38 });
-  const benchWood = new THREE.InstancedMesh(woodGeo, woodMat, benches.length);
-  const benchLegs = new THREE.InstancedMesh(legGeo, ironMat, benches.length);
-  benchWood.castShadow = true; benchWood.receiveShadow = true;
-  benchLegs.castShadow = true;
-  for (let i = 0; i < benches.length; i++) {
-    const [x, z, rot] = benches[i];
-    dummy.position.set(x, terrain.getWalkHeight(x, z), z);
-    dummy.rotation.set(0, rot, 0);
-    dummy.updateMatrix();
-    benchWood.setMatrixAt(i, dummy.matrix);
-    benchLegs.setMatrixAt(i, dummy.matrix);
-  }
-  benchWood.instanceMatrix.needsUpdate = true;
-  benchLegs.instanceMatrix.needsUpdate = true;
-  root.add(benchWood, benchLegs);
+  // 长椅待地标台面注册后由 buildSeats 统一生成。
 }
 
 /**

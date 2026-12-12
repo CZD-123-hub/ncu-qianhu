@@ -228,6 +228,7 @@ export const CAM_PRESETS = {
   gate_island: {id:'gate_island',label:'世界和平女神像',x:191,z:-60,yaw:Math.PI,pitch:0.16,minAspect:0.85},
   gate_wings: {id:'gate_wings',label:'正校门红白交界',x:191,z:-47,yaw:0.42,pitch:0.095,minAspect:1.25},
   motto_front: {id:'motto_front',label:'校训墙正立面',x:190,z:-308,yaw:0,pitch:0.025,minAspect:0.98},
+  bench_study: {id:'bench_study',label:'世纪广场长椅',x:-80.6,z:-239.5,yaw:.65,pitch:-.29,minAspect:.82},
   gate_entry: {id:'gate_entry',label:'一号门内侧',x:198,z:-106,yaw:0,pitch:0},
   gate_guard: {id:'gate_guard',label:'一号门岗亭',x:197.5,z:-154,yaw:-0.08,pitch:0.025,minAspect:0.88},
   causeway: { id: 'causeway', label: '迎宾步道', x:198, z:-142, yaw:0, pitch:0.015 },

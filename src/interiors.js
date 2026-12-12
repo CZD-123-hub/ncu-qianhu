@@ -1,3 +1,4 @@
+import { activityPose } from './motion.js';
 import * as THREE from 'three';
 import { clonePbrSet, makeSignTexture } from './textures.js';
 import { getSoftContactAoTexture } from './photoRealShader.js';
@@ -36,7 +37,8 @@ export class InteriorManager {
     const cdt = Math.min(dt, 0.05);
     for (let i = 0; i < this.interiorNpcs.length; i++) {
       const n = this.interiorNpcs[i];
-      n.inst.mixer.update(cdt);
+      n.inst.advance(cdt);
+      activityPose(n.inst,n.inst.propMode);
       if (n.inst.bones?.head) {
         n.inst.bones.head.rotation.y = Math.sin(elapsed * 0.7 + n.phase) * 0.14;
         if (n.lookDown) n.inst.bones.head.rotation.x = 0.22;
@@ -391,7 +393,8 @@ export class InteriorManager {
     if (!inst) return null;
     inst.root.position.set(x, y, z);
     inst.root.rotation.y = yaw;
-    inst.setState(state, 0, 1.0);
+    inst.setState(state,0,1+.06*Math.cos(x+z));
+    inst.advance(Math.abs(x*.31+z*.71));
     if (state === 'Sit' && inst.footShadow) inst.footShadow.visible = false;
     this.root.add(inst.root);
     this.interiorNpcs.push({ inst, phase: (x * 1.7 + z * 2.3), lookDown });
@@ -1109,7 +1112,7 @@ export class InteriorManager {
     // 3 Sporty Campus Students on court & cleanly seated on courtside bench!
     this._spawnInteriorNpc({ x: -3.8, z: -0.8, yaw: -1.1, variant: 'male', topTint: '#dc2626', bottomTint: '#0f172a', state: 'Idle' });
     this._spawnInteriorNpc({ x: -1.8, z: -1.4, yaw: 1.8, variant: 'male', topTint: '#f8fafc', bottomTint: '#1e3a8a', state: 'Idle' });
-    this._spawnInteriorNpc({ x: 8.2, z: 8.82, yaw: 0, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', state: 'Sit' });
+    this._spawnInteriorNpc({ x: 8.2, y: .03, z: 8.82, yaw: 0, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', state: 'Sit' });
 
     for (let x = -14; x <= 14; x += 5.6) this._box(0.35, 0.55, 24, x, 10.2, 0, trussMat, false);
     // v34 Nano Banana warm oak acoustic timber-slat paneling along lower arena side walls + floor contact AO!

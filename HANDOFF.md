@@ -1,4 +1,14 @@
-# 最新交接 · v46 正门至和平广场
+# 最新交接 · v47 校园地图、加载页与人物动作
+
+- **时间与环境**：2026-12-12 16:18 北京时间，电脑 Codex，分支 `codex/v47-map-motion`，基于 main@ce0b756。
+- **目标**：根据用户两张截图重做导览和加载界面，改善全校人物动作，重点消除反坐。
+- **界面**：index.html、src/style.css、main.js 重排校园封面、进度及分端提示。src/atlas.js、ui.js 分离导览与小地图，新增高清绘制、搜索、缩放、拖动、标签传送和比例尺，避免拖动误传送。
+- **座位与动作**：实查长椅靠背和角色膝盖方向，旧朝向相反。src/seating.js 在地标台面完成后生成长椅、碰撞、玩家和学生座位。campusLife.js、worldBuilder.js、landmarks.js、propLibrary.js 去重并停止预载破损的旧椅模型。motion.js、characters.js、interiors.js、player.js 统一推进动画，平滑切换、转向和步频，按持物或骑行目标调节四肢。模型局部 +Z 朝前，外层角色组 -Z 朝前，不可混用。
+- **检查**：npm run build 退出码 0，入口 `index-C7dQ3Kz8.js`。tools/verify-route.mjs 的 14 次路线、11 项校门检查、19 处玩家起坐、5 名室外读者、10 名骑行者及混合权重、地图拖动点选通过。Chromium 390×844 和 1024×576 核对首屏、地图、搜索及传送，复查广场与湖边。config.js、tools/ci-screenshots.mjs 增加 bench_study。开发手册和管理文档同步。
+- **风险与下一步**：下轮从最新 main 开独立分支。继续在真机上检查长时间运行、极窄屏和不同模型的手指接触、拥挤时避障。用 `?cam=bench_study&view=first` 核对坐姿。
+- **发布**：GitHub 与正式站待核验。
+
+# 历史交接 · v46 正门至和平广场
 
 - **时间与环境**：2026-12-12 15:56 北京时间，电脑 Codex，分支 `codex/v46-gate-access`，基于 main@4f30dce。
 - **目标与依据**：核实门内断路和岗亭。用户航拍 00:19–00:21、ref/sat-z18.jpg 与门前参考照。旧门洞中心约 (129,-86)，与桥心横向相差约 62 米。旧接待楼横挡去路。

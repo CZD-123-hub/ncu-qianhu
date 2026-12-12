@@ -28,16 +28,14 @@ import { installPhotorealAtmosphereShader } from './photoRealShader.js';
 import { PerfMonitor } from './perfHud.js';
 
 const SPLASH_TIPS_DESKTOP = [
-  '漫步正校门、21 层前湖图书馆与润溪湖，步入 5 座实景室内空间',
-  '靠近校园小白车或站台按 F 乘坐，360° 环游 4260 亩前湖校园',
-  '支持春樱、盛夏、深秋金杏、暖冬四季切换与雨天自动撑伞漫步',
-  '右上角可开启 10 大地标打卡集章，按 P 导出胶片感校园明信片',
+  '沿正门旁的棕榈步道，走向中心广场',
+  '按 M 打开地图，选择想去的地方',
+  '靠近长椅按 R 坐下，静看湖边光影',
+  '按 P 拍照，留住此刻的前湖',
 ];
 const SPLASH_TIPS_MOBILE = [
-  '漫步正校门、21 层前湖图书馆与润溪湖，步入 5 座实景室内空间',
-  '靠近校园小白车或站台轻触上车，360° 环游 4260 亩前湖校园',
-  '支持春樱、盛夏、深秋金杏、暖冬四季切换与雨天自动撑伞漫步',
-  '右上角可开启 10 大地标打卡集章，一键导出胶片感校园明信片',
+  SPLASH_TIPS_DESKTOP[0], '轻触地图，选择想去的地方',
+  '左手控制行走，右手滑动环顾四周', '切换到黄昏，看看润溪湖的晚霞',
 ];
 let splashTipTimer = null;
 function startSplashTips() {
@@ -72,7 +70,8 @@ const setProgress = (pct, msg) => {
   const txt = document.getElementById('loading-text');
   const pctEl = document.getElementById('loading-pct');
   if (bar) bar.style.width = `${clamped}%`;
-  if (txt) txt.textContent = msg;
+  const stages = {8:'准备校园',22:'载入天空与人物',48:'铺展湖岸与草木',68:'绘制校园建筑',84:'点亮校园地标'};
+  if (txt) txt.textContent = stages[clamped] || msg;
   if (pctEl) pctEl.textContent = clamped < 10 ? `0${clamped}` : String(clamped);
 };
 
