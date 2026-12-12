@@ -214,7 +214,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
       }),
-      { macroScale: 0.036, colorStrength: 0.18, roughMin: 0.28, roughMax: 0.80, puddleStrength: 0.88, puddleScale: 0.055 },
+      { asphalt: true, macroScale: 0.036, colorStrength: 0.18, roughMin: 0.28, roughMax: 0.80, puddleStrength: 0.88, puddleScale: 0.055 },
     );
     const m = new THREE.Mesh(mergeGeometries(aveGeos, false), aveMat);
     m.receiveShadow = true;
@@ -235,7 +235,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       }),
-      { macroScale: 0.057, colorStrength: 0.17, roughMin: 0.40, roughMax: 0.92, puddleStrength: 0.65 }),
+      { asphalt: true, macroScale: 0.057, colorStrength: 0.17, roughMin: 0.40, roughMax: 0.92, puddleStrength: 0.65 }),
     );
     m.receiveShadow = true;
     root.add(m);

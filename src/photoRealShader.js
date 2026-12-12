@@ -56,6 +56,7 @@ export function updateGroundEnvUniforms({ wetness, cloudTime, cloudStrength } = 
  *   water puddles reflecting real HDRI clouds & golden sunlight!
  */
 export function applyGroundMacroShader(mat, {
+  asphalt = false,
   macroScale = 0.045,
   colorStrength = 0.18,
   roughMin = 0.40,
@@ -66,7 +67,7 @@ export function applyGroundMacroShader(mat, {
   coolTint = [0.85, 0.87, 0.91],
 } = {}) {
   const prevCompile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => `groundNV_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
+  mat.customProgramCacheKey = () => `groundNV_${asphalt}_${puddleScale}_${warmTint}_${coolTint}_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
   if ('envMapIntensity' in mat) mat.envMapIntensity = Math.max(mat.envMapIntensity ?? 1.0, 1.85);
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
@@ -94,13 +95,20 @@ export function applyGroundMacroShader(mat, {
         float prWet = clamp(uWetness, 0.0, 1.0);
         float prDamp = smoothstep(0.45, 0.62, prPuddleN) * ${puddleStrength.toFixed(3)} * prWet;
         float prPuddle = smoothstep(0.58, 0.72, prPuddleN) * ${puddleStrength.toFixed(3)} * smoothstep(0.32, 0.82, prWet);
-        // Per-slab natural granite quarry tone variation + crisp recessed slab expansion joints (breaks flat uniform grey grid!)
-        vec2 prSlabUv = vPrWPos.xz * 0.65;
-        vec2 prSlabId = floor(prSlabUv);
-        vec2 prSlabFr = fract(prSlabUv);
-        float prSlabVar = mix(0.91, 1.07, _prHash(prSlabId));
-        float prJoint = smoothstep(0.0, 0.028, min(min(prSlabFr.x, 1.0 - prSlabFr.x), min(prSlabFr.y, 1.0 - prSlabFr.y)));
-        float prJointAO = mix(0.82, 1.0, prJoint);
+        ${asphalt ? `
+        // Asphalt has aggregate and broad patches, no square granite joints.
+        float prAggregate = _prNoise(vPrWPos.xz * 37.0) - 0.5;
+        float prNear = 1.0 - smoothstep(4.0,26.0,distance(cameraPosition,vPrWPos));
+        float prSlabVar = 0.96 + 0.075 * smoothstep(0.35,0.63,prN2) + prAggregate*0.16*prNear;
+        float prJointAO = 1.0;` : `
+        // Stagger cut stone. Fade subpixel joints before the distant grid shimmers.
+        vec2 prSlabUv = vPrWPos.xz * vec2(0.93,1.48);
+        float prFootprint = max(fwidth(prSlabUv.x), fwidth(prSlabUv.y));
+        prSlabUv.x += 0.5 * mod(floor(prSlabUv.y),2.0);
+        vec2 prEdge = 0.5 - abs(fract(prSlabUv)-0.5);
+        float prFade = 1.0-smoothstep(0.08,0.41,prFootprint);
+        float prSlabVar = 1.0+(_prHash(floor(prSlabUv))-.5)*0.125*prFade;
+        float prJointAO = 1.0 - 0.22*prFade*(1.0-smoothstep(0.0,0.018+prFootprint*0.45,min(prEdge.x,prEdge.y)));`}
         vec3 prTint = mix(vec3(${coolTint.join(',')}), vec3(${warmTint.join(',')}), prMacro);
         float prGrime = mix(1.0 - ${colorStrength.toFixed(3)}, 1.0 + ${(colorStrength * 0.55).toFixed(3)}, prMacro * 0.72 + prN3 * 0.28);
         float prWetDark = mix(1.0, 0.56, prDamp * 0.65 + prPuddle * 0.35 + max(0.0, prWet - 0.85) * 0.55);
@@ -145,11 +153,12 @@ export function applyArchitectureWeatheringShader(mat, {
   scale = 0.08,
 } = {}) {
   const prevCompile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => `archWeatherNV_${baseY}_${aoHeight}_${aoDarken}_${weatherStrength}`;
+  mat.customProgramCacheKey = () => `archWeatherNV_${scale}_${baseY}_${aoHeight}_${aoDarken}_${weatherStrength}`;
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
     shader.uniforms.uCloudTime = GROUND_ENV_UNIFORMS.uCloudTime;
     shader.uniforms.uCloudStrength = GROUND_ENV_UNIFORMS.uCloudStrength;
+    shader.uniforms.uFacadeWet = GROUND_ENV_UNIFORMS.uWetness;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vArchWPos;\nvarying vec3 vArchWNrm;')
       .replace(
@@ -159,7 +168,7 @@ export function applyArchitectureWeatheringShader(mat, {
         vArchWNrm = normalize(mat3(modelMatrix) * objectNormal);`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uCloudTime;\nuniform float uCloudStrength;\nvarying vec3 vArchWPos;\nvarying vec3 vArchWNrm;\n${WORLD_NOISE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nuniform float uCloudTime;\nuniform float uCloudStrength;\nuniform float uFacadeWet;\nvarying vec3 vArchWPos;\nvarying vec3 vArchWNrm;\n${WORLD_NOISE_GLSL}`)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -174,7 +183,13 @@ export function applyArchitectureWeatheringShader(mat, {
         float underAO = mix(0.80, 1.0, smoothstep(-0.6, 0.25, vArchWNrm.y));
         float stain = mix(1.0 - ${weatherStrength.toFixed(3)}, 1.0 + ${(weatherStrength * 0.45).toFixed(3)}, wN * 0.66 + streak * 0.34);
         float archCloud = _prCloudShade(vArchWPos.xz, uCloudTime, uCloudStrength * 0.72);
-        diffuseColor.rgb *= baseAO * curbGrime * underAO * stain * archCloud * mossTint;`,
+        float facadeRain=uFacadeWet*mix(0.28,1.0,smoothstep(0.26,0.77,streak));
+        facadeRain*=mix(1.0,0.48,smoothstep(0.1,1.4,hAbove));
+        diffuseColor.rgb *= baseAO * curbGrime * underAO * stain * archCloud * mossTint * (1.0-0.23*facadeRain);`,
+      )
+      .replace('#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        roughnessFactor=mix(roughnessFactor,min(roughnessFactor,0.32),facadeRain*0.65);`,
       );
   };
   mat.needsUpdate = true;
