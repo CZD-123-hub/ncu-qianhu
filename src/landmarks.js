@@ -920,6 +920,29 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     wingBox(copingMat,0,0.3,-124,9.6,0.22,32,0);
     wingBox(turf,0,0.44,-124,9.2,0.16,31.6,0);
+    // 00:18 中央草坪上的曲线色带。全部收在原有树池碰撞内。
+    const shrub=new THREE.MeshStandardMaterial({color:'#425f28',roughness:.94});
+    const blossom=new THREE.MeshStandardMaterial({color:'#a24349',roughness:.89});
+    const curves=[[],[]];
+    for(let i=0;i<78;i++){
+      const t=i/77;
+      const x=2.35*Math.sin(t*3*Math.PI),z=-138.6+t*29.2;
+      const bush=new THREE.DodecahedronGeometry(.47,0);
+      bush.scale(1.52,.83,1.2).translate(x,.68,z);
+      curves[0].push(bush);
+      const bud=new THREE.IcosahedronGeometry(.16,0);
+      bud.scale(1.5,.68,1.36).translate(x+.21*Math.cos(i*3),.982,z);
+      curves[1].push(bud);
+    }
+    curves.forEach((pieces,i)=>{
+      const ribbon=new THREE.Mesh(mergeGeometries(pieces),i?blossom:shrub);
+      ribbon.castShadow=true;ribbon.receiveShadow=true;g.add(ribbon);
+    });
+    for(const side of [-1,1]){
+      for(let i=0;i<12;i++){
+        addBuildingBox(g,darkGranite,side*4.7,.413,-138.6+i*2.66,.18,.006,.015);
+      }
+    }
     for (const side of [-1,1]) {
       const x=side*17;
       addBuildingBox(g,roadSurface,x,0.186,-130,7,0.06,92);
@@ -1472,6 +1495,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     floralCrown.receiveShadow = true;
     g.add(floralCrown);
 
+    // 04:56 花坛外围浅色径向分格，贴地收边。
+    for(let i=-5;i<=5;i++){
+      const angle=i*.24, x=8.85*Math.sin(angle), z=parterreZ+5.42*Math.cos(angle);
+      const y=terrain.getWalkHeight(lm.x+x,lm.z+z)-gy;
+      const trim=addBuildingBox(g,paleGranite,x,y+.006,z,.17,.012,2.15);
+      trim.rotation.y=angle;
+    }
     // Solid collider covering the raised elliptical parterre so player walks cleanly around the stone curb
     for (const [pxCol, pzCol, hwCol, hdCol] of [
       [0, 2.5, 5.4, 2.7], [-5.2, 1.8, 2.5, 2.0], [5.2, 1.8, 2.5, 2.0],
@@ -1628,6 +1658,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.add(libPlaza);
     addLocalDeck(lm, gy, Math.PI / 2, 0, 66, 74, 108, 0.25);
 
+    // 门前石铺面的分区拼缝，保留正中主通行带。
+    for(const side of [-1,1]){
+      for(let i=0;i<21;i++){
+        addBuildingBox(g,darkGranite,side*16,.252,25+4*i,15.8,.005,.021);
+      }
+      addBuildingBox(g,darkGranite,side*8,.252,65,.13,.005,82);
+    }
     // Low granite planter beds flanking Century Plaza filled with real photo-scanned 3D shrubs & ferns (ZERO boxy green bricks!)
     for (const sx of [-26, 26]) {
       const curb = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.44, 70), paleGranite);
