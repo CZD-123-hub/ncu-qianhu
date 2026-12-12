@@ -3,6 +3,21 @@
 export const whiteTop = 15.85 + 0.44;
 export const redTop = whiteTop * 0.86;
 export const whiteBaysLeft = 2;
+// 航拍 00:16、05:14 和 sat-z18：白翼短，红廊双排。尺寸为比例估计。
+export const gateRadius = 82;
+export const redDepth = 5.8;
+export const wingBays = side => side < 0 ? 12 : 3;
+export function gatePoint(angle, radius = gateRadius) {
+  return {x: radius * Math.sin(angle), z: -radius * Math.cos(angle)};
+}
+export function gateAngle(side, index) {
+  const start = Math.asin(17 / gateRadius);
+  return side * (start + index * (Math.PI * 0.48 - start) / wingBays(-1));
+}
+export const palmBeds = Array.from({length: 7}, (_, i) => {
+  const angle = gateAngle(-1, 3 + i * 1.42);
+  return { ...gatePoint(angle, 72), angle, w: 8.6, d: 4.4 };
+});
 export const isRedBay = (side, index) => side < 0 && index >= whiteBaysLeft;
 
 // Straight inscription panel, with only the two unlettered ends tapering.

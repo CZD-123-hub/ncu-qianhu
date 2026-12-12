@@ -1,4 +1,4 @@
-import { whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
+import { gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { walks } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -323,8 +323,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         const a = (i / tr.n) * Math.PI * 2 + ti * 0.42;
         const f = new THREE.Mesh(frondGeo, frondMat);
         f.position.y = tr.y;
-        f.rotation.y = a;
-        f.rotation.x = tr.pitch;
+        f.rotation.set(tr.pitch,a,0,'YXZ');
         f.scale.setScalar(tr.scale);
         f.castShadow = true;
         p.add(f);
@@ -391,7 +390,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     gateWings.name = 'main-gate-wings';
     g.add(gateModel, gateWings);
 
-    const R = 82;
+    const R = gateRadius;
     const whitePierMat = makeWhiteGateMat(1.2, 3.2);
     const whiteBeamMat = makeWhiteGateMat(3.4, 0.55);
     const whiteSidePierMat = makeWhiteGateMat(0.85, 2.6);
@@ -475,9 +474,17 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const laneBump = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.06, 0.38), gateBumpMat);
       laneBump.position.set(side * (openHalfW - 3.3), 0.18, -R - 3.15); laneBump.receiveShadow = true;
       gateModel.add(gateBox, gateBoxCap, armPole, lprStand, lprHead, laneBump);
+      addLocalBoxCollider(lm,gy,facing,gateBox.position.x,0.70,-R-2,0.46,1.12,0.46);
+      addLocalBoxCollider(lm,gy,facing,lprStand.position.x,1,-R-0.65,0.32,1.7,0.28);
+      addLocalDeck(lm,gy,facing,laneBump.position.x,laneBump.position.z,4.4,0.38,0.21);
+      for (let j=0;j<6;j++) {
+        const t = (j-2.5)*0.6;
+        addLocalBoxCollider(lm,gy,facing,armPole.position.x+t*Math.cos(armPole.rotation.z),
+          armPole.position.y+t*Math.sin(armPole.rotation.z),-R-2,0.53,0.40,0.12);
+      }
 
-      const wp = new THREE.Vector3(px, totalH / 2, -R).applyAxisAngle(new THREE.Vector3(0, 1, 0), facing);
-      physics.addBox(lm.x + wp.x, gy + totalH / 2, lm.z + wp.z, mainPierW / 2, totalH / 2, mainPierD / 2, facing, 'exterior');
+      addLocalBoxCollider(lm, gy, facing, px, totalH / 2 + 0.15, -R, mainPierW, totalH, mainPierD);
+      addLocalBoxCollider(lm, gy, facing, px, 0.40, -R, mainPierW + 0.38, 0.52, mainPierD + 0.38);
     }
 
     // Modern glazed campus security guard kiosk ("保卫处值班室") tucked neatly beside the inner right gate pier (clear of central vista!)
@@ -568,95 +575,69 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // 1b. Asymmetric Real-World Sweeping Semi-Circular Colonnade Wings (matching NCU 360° Main Gate!):
     // Left wing (side === -1) is a stepped-down polished dark terracotta-red granite colonnade with silver English lettering;
     // Right wing (side === 1) is the tall pure-white limestone twin-beam colonnade!
-    const wingSegs = 12;
-    const startX = openHalfW + mainPierW + 1.8;
-    const startAng = Math.asin(startX / R);
-    const maxAng = Math.PI * 0.48;
+    const redRadius = R+2.5;
     const redWingBeamMat = applyArchitectureWeatheringShader(
-      makeStoneMat(v31.mottoGranite || textures.graniteWall, 2.6, 0.7, '#c67d6e', 0.40, 0.82),
+      makeStoneMat(v31.mottoGranite || textures.graniteWall, 2.6, 0.7, '#883f42', 0.40, 0.82),
       { baseY: 2.2, aoHeight: 2.0, aoDarken: 0.22, weatherStrength: 0.08 },
     );
     const redWingPierMat = applyArchitectureWeatheringShader(
-      makeStoneMat(v31.mottoGranite || textures.graniteWall, 1.1, 2.2, '#be7566', 0.42, 0.85),
+      makeStoneMat(v31.mottoGranite || textures.graniteWall, 1.1, 2.2, '#833b3e', 0.42, 0.85),
       { baseY: 2.2, aoHeight: 2.0, aoDarken: 0.24, weatherStrength: 0.08 },
     );
-    // Both sides remain white for the first two bays. The lower red
-    // colonnade meets a white pier, with a level cornice along each arc.
+    // 00:16 白梁越过交界柱；05:13–14 外侧有第二排柱和横梁，顶部敞开。
+    function wingBox(mat, x, y, z, w, h, d, rot) {
+      addBuildingBox(gateWings, mat, x, y, z, w, h, d, true).rotation.y = rot;
+      addLocalBoxCollider(lm, gy, facing, x, y, z, w, h, d, rot);
+    }
+    function pierAt(a, radius, top, width, mat, trim) {
+      const {x,z} = gatePoint(a, radius);
+      wingBox(mat, x, top/2, z, width, top-0.3, 2.3, -a);
+      wingBox(trim, x, 0.40, z, width+0.32, 0.5, 2.62, -a);
+      addPierContactShadow(gateWings, x, z, width+2.8, 4.6, -a);
+    }
     for (const side of [-1, 1]) {
-      for (let i = 0; i < wingSegs; i++) {
-        const red = isRedBay(side,i);
-        const bMat = red ? redWingBeamMat : whiteBeamMat;
-        const pMat = red ? redWingPierMat : whiteSidePierMat;
-        const t1 = i / wingSegs;
-        const t2 = (i + 1) / wingSegs;
-        const a1 = side * (startAng + t1 * (maxAng - startAng));
-        const a2 = side * (startAng + t2 * (maxAng - startAng));
-        const x1 = i === 0 ? side * (openHalfW + mainPierW - 0.1) : Math.sin(a1) * R;
-        const z1 = i === 0 ? -R : -Math.cos(a1) * R;
-        const x2 = Math.sin(a2) * R, z2 = -Math.cos(a2) * R;
-        const hMid = (red ? redTop : whiteTop) - 0.39;
-        const segLen = Math.hypot(x2 - x1, z2 - z1) + 0.55;
-        const segAng = Math.atan2(x2 - x1, z2 - z1);
-
-        const uBeam = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.1, segLen), bMat);
-        uBeam.position.set((x1 + x2) / 2, hMid - 0.95, (z1 + z2) / 2);
-        uBeam.rotation.y = segAng;
-        uBeam.castShadow = true; uBeam.receiveShadow = true;
-
-        // Matching overhanging cornice coping cap along sweeping colonnade
-        const uCoping = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.3, segLen + 0.1), copingMat);
-        uCoping.position.set((x1 + x2) / 2, hMid + 0.24, (z1 + z2) / 2);
-        uCoping.rotation.y = segAng;
-        uCoping.castShadow = true;
-
-        const lBeam = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.3, segLen), bMat);
-        lBeam.position.set((x1 + x2) / 2, hMid - (red ? 3.95 : 4.45), (z1 + z2) / 2);
-        lBeam.rotation.y = segAng;
-        lBeam.castShadow = true; lBeam.receiveShadow = true;
-        gateWings.add(uBeam, uCoping, lBeam);
-
-        // Brushed metallic-silver "NANCHANG UNIVERSITY" block letters mounted along inner red-granite left wing lintel!
-        if (red && i < whiteBaysLeft + 2) {
-          const word = i === whiteBaysLeft ? 'UNIVERSITY' : 'NANCHANG';
-          const enTex = makeSignTexture(word, { bg: 'transparent', fg: '#e5ebf2', w: 640, h: 112, fontSize: 64, shadow: true });
-          const enMesh = new THREE.Mesh(
-            new THREE.PlaneGeometry(segLen * 0.86, 1.15),
-            new THREE.MeshStandardMaterial({ map: enTex, transparent: true, alphaTest: 0.12, metalness: 0.82, roughness: 0.24 }),
-          );
-          const nx = Math.cos(segAng) * 1.18;
-          const nz = -Math.sin(segAng) * 1.18;
-          enMesh.position.set((x1 + x2) / 2 + nx, hMid - 0.95, (z1 + z2) / 2 + nz);
-          enMesh.rotation.y = segAng + Math.PI / 2;
-          gateWings.add(enMesh);
+      for (let i = 0; i < wingBays(side); i++) {
+        const red = isRedBay(side, i);
+        const top = red ? redTop : whiteTop;
+        const beam = red ? redWingBeamMat : whiteBeamMat;
+        const pier = red ? redWingPierMat : whiteSidePierMat;
+        const trim = red ? redWingBeamMat : copingMat;
+        const a = gateAngle(side, i), b = gateAngle(side, i+1);
+        const endWhite = !red && (i+1 === wingBays(side) || isRedBay(side,i+1));
+        for (const r of red ? [redRadius, redRadius+redDepth] : [R]) {
+          const p = i ? gatePoint(a,r) : {x:side*(openHalfW+mainPierW-0.1),z:-R};
+          const q = gatePoint(b,r);
+          const x = (p.x+q.x)/2, z = (p.z+q.z)/2;
+          const len = Math.hypot(q.x-p.x,q.z-p.z);
+          const rot = Math.atan2(side*(p.z-q.z),side*(q.x-p.x));
+          const over = endWhite ? 5.4 : 0;
+          const dx = side*Math.cos(rot)*over/2, dz = -side*Math.sin(rot)*over/2;
+          wingBox(beam,x+dx,top-1.34,z+dz,len+over+0.24,2.1,2.3,rot);
+          wingBox(trim,x+dx,top-0.15,z+dz,len+over+0.32,0.3,2.58,rot);
+          wingBox(beam,x+dx*0.52,top-(red?4.34:4.84),z+dz*0.52,len+over*0.52+0.24,1.3,2.1,rot);
+          pierAt(b,r,top,i<=2 ? 2.75 : 1.85,pier,trim);
+          if (red && i===whiteBaysLeft) pierAt(a,r,top,2.1,pier,trim);
+          // 侧洞矮墙与通道交替，廊后留出入口。
+          if ((!red && i!==1) || (red && r===redRadius && i%3===0)) {
+            wingBox(pier,x,0.87,z,len,1.44,1.26,rot);
+            wingBox(trim,x,1.66,z,len,0.14,1.38,rot);
+          }
+          if (red && r===redRadius && i>whiteBaysLeft && i<=whiteBaysLeft+2) {
+            const word = i===whiteBaysLeft+1 ? 'UNIVERSITY' : 'NANCHANG';
+            const map = makeSignTexture(word, {bg:'transparent',fg:'#e5ebf2',w:640,h:112,fontSize:64,shadow:true});
+            const sign = new THREE.Mesh(new THREE.PlaneGeometry(len*0.92,1.22),
+              new THREE.MeshStandardMaterial({map,transparent:true,alphaTest:0.12,metalness:0.55,roughness:0.35}));
+            sign.position.set(x+Math.sin(rot)*1.17,top-1.34,z+Math.cos(rot)*1.17);
+            sign.rotation.y = rot;
+            gateWings.add(sign);
+          }
         }
-
-        const isInner = i <= 2;
-        const pw = isInner ? 2.75 : 1.85;
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(pw, hMid, 2.3), pMat);
-        pier.position.set(x2, hMid / 2 + 0.15, z2);
-        pier.rotation.y = -a2;
-        pier.castShadow = true; pier.receiveShadow = true;
-
-        const wPlinth = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.42, 0.62, 2.72), copingMat);
-        wPlinth.position.set(x2, 0.45, z2);
-        wPlinth.rotation.y = -a2;
-        wPlinth.receiveShadow = true;
-        gateWings.add(pier, wPlinth);
-        addPierContactShadow(gateWings, x2, z2, pw + 2.8, 4.6, -a2);
-
-        if (i >= 1) {
-          const lowWall = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.55, segLen * 0.92), pMat);
-          lowWall.position.set((x1 + x2) / 2, 0.9, (z1 + z2) / 2);
-          lowWall.rotation.y = segAng; lowWall.castShadow = true; lowWall.receiveShadow = true;
-          const wallCap = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.18, segLen * 0.94), copingMat);
-          wallCap.position.set((x1 + x2) / 2, 1.72, (z1 + z2) / 2);
-          wallCap.rotation.y = segAng;
-          gateWings.add(lowWall, wallCap);
-          addLocalBoxCollider(lm, gy, facing, (x1 + x2) / 2, 0.95, (z1 + z2) / 2, 1.32, 1.9, segLen * 0.92, segAng);
+        if (red) {
+          for (const angle of i===whiteBaysLeft ? [a,b] : [b]) {
+            const {x,z} = gatePoint(angle,redRadius+redDepth/2);
+            wingBox(beam,x,top-1.7,z,1.12,1.52,redDepth,-angle);
+          }
         }
-
-        const wp = new THREE.Vector3(x2, hMid / 2, z2).applyAxisAngle(new THREE.Vector3(0, 1, 0), facing);
-        physics.addBox(lm.x + wp.x, gy + hMid / 2, lm.z + wp.z, pw / 2, hMid / 2, 1.15, facing - a2, 'exterior');
       }
     }
 
@@ -829,20 +810,89 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
     }
 
-    // Lush landscaped granite-curbed shrub beds softening the outer edges of the Main Gate wings
-    for (const sx of [-1, 1]) {
-      for (const [bx, bz] of [[24.5, -75], [37.5, -67]]) {
-        const bedCurb = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.42, 3.0), copingMat);
-        bedCurb.position.set(sx * bx, 0.36, bz); bedCurb.rotation.y = sx * -0.28;
-        bedCurb.castShadow = true; bedCurb.receiveShadow = true;
-        const bedSoil = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.48, 2.3), hedgeMat);
-        bedSoil.position.set(sx * bx, 0.52, bz); bedSoil.rotation.y = sx * -0.28;
-        bedSoil.receiveShadow = true;
-        g.add(bedCurb, bedSoil);
-        addLocalBoxCollider(lm, gy, facing, sx * bx, 0.55, bz, 9.2, 1.1, 3.0, sx * -0.28);
-        addLushShrubCluster(g, sx * bx, 0.58, bz, 5, 3.2, sx * -0.28);
+    // 00:12 弧形树池独立于穿门后的纵向绿化带。
+    const turf = new THREE.MeshStandardMaterial({
+      map: textures.grassPbr.map, color: '#91ae5b', roughness: 0.95,
+    });
+    for (const {x,z,w,d,angle} of palmBeds) {
+      wingBox(copingMat,x,0.35,z,w,0.40,d,-angle);
+      wingBox(turf,x,0.58,z,w-0.42,0.12,d-0.42,-angle);
+      const palm = buildPalmTree(palmBark,palmFrondMat);
+      palm.position.set(x,0.64,z);
+      palm.rotation.y = angle*3;
+      g.add(palm);
+      addLocalBoxCollider(lm,gy,facing,x,3.72,z,0.72,6.2,0.72);
+    }
+
+    // 05:18 路侧半环绿岛，内圈留出步行区。草面、路缘与碰撞共用分段坐标。
+    const islandZ = 5, islandRadius = 17, steps = 32;
+    const delta = Math.PI/steps;
+    const lawn = new THREE.Mesh(new THREE.RingGeometry(11,23,steps,1,0,Math.PI),turf);
+    lawn.rotation.x = -Math.PI/2;
+    lawn.position.set(0,0.30,islandZ);
+    lawn.receiveShadow = true;
+    const uv = lawn.geometry.attributes.uv;
+    for (let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*8,uv.getY(i)*8);
+    g.add(lawn);
+    terrain.addCircleDeck(lm.x+islandZ*Math.sin(facing),lm.z+islandZ*Math.cos(facing),23,gy+0.30,11,facing);
+    for (let i=0;i<steps;i++) {
+      const a = -Math.PI/2+(i+0.5)*delta;
+      const {x,z} = gatePoint(a,islandRadius);
+      const w = 2*islandRadius*Math.tan(delta/2);
+      for (const r of [11,23]) {
+        const p = gatePoint(a,r*Math.cos(delta/2));
+        wingBox(copingMat,p.x,0.24,p.z+islandZ,w*r/islandRadius+0.04,0.18,0.32,-a);
+      }
+      if (i%4===1 && Math.abs(x)>6) {
+        addLushShrubCluster(g,x,0.52,z+islandZ,5,1.14,-a);
+        addLocalBoxCollider(lm,gy,facing,x,0.78,z+islandZ,3.42,1.0,1.64,-a);
       }
     }
+    for (const side of [-1,1]) wingBox(copingMat,side*17,0.24,islandZ,12,0.18,0.32,0);
+
+    // 保留 peace_plaza 模型槽和分级加载，按雕像的新位置计算距离。
+    const monument = new THREE.Group();
+    const statueZ = islandZ-islandRadius;
+    monument.position.set(0,0.72,statueZ);
+    g.add(monument);
+    const redStone = makeStoneMat(v31.mottoGranite || textures.graniteWall,2,2,'#873b42',0.42,0.8);
+    wingBox(redStone,0,0.53,statueZ,8,0.46,7,0);
+    wingBox(redStone,0,0.95,statueZ,6.8,0.38,5.8,0);
+    addLocalBoxCollider(lm,gy,facing,0,3.15,statueZ,4.6,4.3,4.6);
+    const statueFallback = new THREE.Group();
+    monument.add(statueFallback);
+
+    const ped1 = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.95, 1.05, 24), darkGranite);
+    ped1.position.y = 0.88; ped1.castShadow = true;
+    const ped2 = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.95, 3.5, 24), paleGranite);
+    ped2.position.y = 2.95; ped2.castShadow = true; ped2.receiveShadow = true;
+    statueFallback.add(ped1, ped2);
+
+    const lathePts = [
+      new THREE.Vector2(1.25, 0), new THREE.Vector2(1.05, 1.2), new THREE.Vector2(0.75, 2.6),
+      new THREE.Vector2(0.42, 4.0), new THREE.Vector2(0.55, 5.1), new THREE.Vector2(0.28, 5.8),
+      new THREE.Vector2(0.38, 6.2), new THREE.Vector2(0.0, 6.65),
+    ];
+    const body = new THREE.Mesh(new THREE.LatheGeometry(lathePts, 28), bronze);
+    body.position.y = 4.65; body.castShadow = true;
+    const armCurveL = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.35, 9.55, 0), new THREE.Vector3(-1.35, 10.65, 0.2), new THREE.Vector3(-1.95, 11.85, 0.1),
+    ]);
+    const armCurveR = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.35, 9.55, 0), new THREE.Vector3(1.35, 10.65, 0.2), new THREE.Vector3(1.95, 11.85, 0.1),
+    ]);
+    const armL = new THREE.Mesh(new THREE.TubeGeometry(armCurveL, 14, 0.14, 10, false), bronze);
+    const armR = new THREE.Mesh(new THREE.TubeGeometry(armCurveR, 14, 0.14, 10, false), bronze);
+    const dove = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), brushedGold);
+    dove.scale.set(2.2, 0.42, 0.9); dove.position.set(0, 12.15, 0.15);
+    statueFallback.add(body, armL, armR, dove);
+
+    modelManager?.registerSlot('peace_plaza', {
+      anchor: monument,
+      fallbackGroup: statueFallback,
+      landmark: {x:lm.x+statueZ*Math.sin(facing),z:lm.z+statueZ*Math.cos(facing)},
+      defaultTarget: { targetHeight: 11.5, offsetY: 0.45 },
+    });
 
     // Sculptural modern reception pavilion: REAL DSLR CC0 glass curtain PBR + cantilevered bronze louvers + lit glass foyer lobby!
     const rearGlass = makeRealFacadeMat('glass_curtain', 1.6, 0.35, '#dce9f5');
@@ -933,7 +983,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   }
 
   // ---------------------------------------------------------
-  // 2. 和平女神广场（香槟铜世界和平女神像 + 倒影水池）
+  // 2. 中心广场（红色花形雕塑与倒影水池）
   // ---------------------------------------------------------
   if (byId.peace_plaza) {
     const lm = byId.peace_plaza;
@@ -1001,41 +1051,27 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     terrain.addCircleDeck(lm.x, lm.z, 17.8, gy + 0.47);
     addPoolRimBarrier(lm.x, gy + 0.16, lm.z, 14.0, 1.25);
 
-    const statueFallback = new THREE.Group();
-    g.add(statueFallback);
-
-    const ped1 = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.9, 1.05, 24), darkGranite);
-    ped1.position.y = 0.88; ped1.castShadow = true;
-    const ped2 = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.95, 3.5, 24), paleGranite);
-    ped2.position.y = 2.95; ped2.castShadow = true; ped2.receiveShadow = true;
-    statueFallback.add(ped1, ped2);
-    physics.addBox(lm.x, gy + 2.2, lm.z, 3.2, 2.2, 3.2, 0, 'exterior');
-
-    const lathePts = [
-      new THREE.Vector2(1.25, 0), new THREE.Vector2(1.05, 1.2), new THREE.Vector2(0.75, 2.6),
-      new THREE.Vector2(0.42, 4.0), new THREE.Vector2(0.55, 5.1), new THREE.Vector2(0.28, 5.8),
-      new THREE.Vector2(0.38, 6.2), new THREE.Vector2(0.0, 6.65),
-    ];
-    const body = new THREE.Mesh(new THREE.LatheGeometry(lathePts, 28), bronze);
-    body.position.y = 4.65; body.castShadow = true;
-    const armCurveL = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.35, 9.55, 0), new THREE.Vector3(-1.35, 10.65, 0.2), new THREE.Vector3(-1.95, 11.85, 0.1),
-    ]);
-    const armCurveR = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.35, 9.55, 0), new THREE.Vector3(1.35, 10.65, 0.2), new THREE.Vector3(1.95, 11.85, 0.1),
-    ]);
-    const armL = new THREE.Mesh(new THREE.TubeGeometry(armCurveL, 14, 0.14, 10, false), bronze);
-    const armR = new THREE.Mesh(new THREE.TubeGeometry(armCurveR, 14, 0.14, 10, false), bronze);
-    const dove = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), brushedGold);
-    dove.scale.set(2.2, 0.42, 0.9); dove.position.set(0, 12.15, 0.15);
-    statueFallback.add(body, armL, armR, dove);
-
-    modelManager?.registerSlot('peace_plaza', {
-      anchor: g,
-      fallbackGroup: statueFallback,
-      landmark: lm,
-      defaultTarget: { targetHeight: 11.5, offsetY: 0.45 },
-    });
+    // 00:24 校内水池是红色花形雕塑，保留原池沿、倒影和步道。
+    const lacquer = new THREE.MeshStandardMaterial({color:'#bd1635',metalness:0.36,roughness:0.32});
+    addBuildingBox(g,darkGranite,0,1.12,0,6,1.24,6,true);
+    addLocalBoxCollider(lm,gy,0,0,1.12,0,6,1.24,6);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(3.6,2.55,0.86,32),lacquer);
+    cup.position.y = 2.15;
+    cup.castShadow = cup.receiveShadow = true;
+    g.add(cup);
+    const petal = new THREE.SphereGeometry(1,16,10);
+    for (let tier=0;tier<2;tier++) {
+      for (let k=0;k<8;k++) {
+        const a = (k+tier*0.5)*Math.PI/4;
+        const leaf = new THREE.Mesh(petal,lacquer);
+        leaf.scale.set(1.58,0.42,3.45-tier*0.6);
+        leaf.rotation.order = 'YXZ';
+        leaf.rotation.set(-0.44-tier*0.38,a,0);
+        leaf.position.set(Math.sin(a)*(2.45-tier),3.05+tier*0.86,Math.cos(a)*(2.45-tier));
+        leaf.castShadow = leaf.receiveShadow = true;
+        g.add(leaf);
+      }
+    }
     root.add(g);
   }
 

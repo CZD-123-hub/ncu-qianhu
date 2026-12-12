@@ -1,95 +1,37 @@
-# AGENTS.md — AI Agent Development & Deployment Guide (`ncu-qianhu`)
+# 南昌大学前湖校区 3D 漫游 · AI 开发规范
 
-This repository is the **Nanchang University Qianhu Campus (南昌大学前湖校区) 3D Photorealistic Web Campus Explorer**, permanently hosted on Cloudflare Pages at **`https://ncu-qianhu.pages.dev/`**.
+电脑端 Codex 桌面客户端与手机端 ChatGPT 网页 Work 同等负责开发、调试、测试和授权发布。两端共享[代码仓库](https://github.com/CZD-123-hub/ncu-qianhu)与[正式网站](https://ncu-qianhu.pages.dev/)。以远程分支、实际代码和随分支提交的中文文档恢复上下文。聊天记录可能不互通，旧版自动上线说明已废止。
 
-Every AI coding agent (desktop, cloud, or mobile chat) working on this repo MUST read this file, [DEVELOPMENT.md](./DEVELOPMENT.md), and [ROADMAP.md](./ROADMAP.md) before making changes.
+## 开始或接手
 
----
+听到“继续南大3D项目”“接着上次开发”“接手手机端的开发进度”“接手电脑端的开发进度”等指令，自动完成以下检查，无需用户重复介绍。
 
-## 1. Non-Negotiable Product Goals & Constraints
+1. 先执行 `git status -sb`、`git branch -avv`、`git remote -v`，核对仓库、当前分支、暂存、未暂存和未跟踪文件。保留未提交工作，必要时使用独立工作区。禁止擅自清理或覆盖。
+2. 执行 `git fetch origin --prune`、`git branch -r --no-merged origin/main` 和 `git log --all --oneline --decorate -20`。检查未合并分支及其交接记录（`git show origin/<分支>:HANDOFF.md`），以 `git log --left-right --oneline origin/main...origin/<分支>` 比较差异。排除截图产物 ci-shots。拉取失败时明确标记远端待确认。
+3. 核对另一端的任务、依赖和决策，优先接手指定或相关的最新开发分支。已有同名分支只能安全快进（`git merge --ff-only origin/<分支>`）。有分叉时先分析双方差异，保留两端成果并测试，无法判断时记录冲突再确认。不要盲合所有远程分支。
+4. 每轮从已核实的进度创建独立功能分支，如 `git switch --no-track -c codex/<新任务> origin/<交接分支>`。无相关未合并工作才以 origin/main 为基线。避免两端同时写同一分支。
+5. 修改前通读本文件、[开发手册](DEVELOPMENT.md)、[最新交接](HANDOFF.md)、[任务](TASKS.md)、[已知问题](KNOWN_ISSUES.md)、[路线图](ROADMAP.md)，查阅[更新记录](CHANGELOG.md)。缺失时先检查其他分支，再按已核实信息补齐。未核实的进度写“待确认”。
 
-1. **Zero-install instant web experience** for both mobile and desktop browsers (`https://ncu-qianhu.pages.dev/`).
-2. **Pure on-foot realistic exploration**: Do **NOT** re-add GTA sports car driving (`src/vehicles.js` is legacy/unused). Focus on architectural realism, natural lighting/foliage/water, fluid human walk/run/jump biomechanics, and smooth mobile/PC FPS.
-3. **Zero wall clipping & zero floor/stair sinking**:
-   - Every solid building, wall, column, pool rim, planter, bench, and balustrade MUST have matching `physics.addBox(...)` colliders (and `physics.syncWorld()` is called after scene build).
-   - Every raised plaza, staircase, pavilion floor, interior dais, and arched bridge MUST be registered in `terrain` (`addFlatDeck`, `addCircleDeck`, `addBridgeDeck`) or `physics.addInteriorDeck` so the player's shoes never sink into floors or float above bridges.
-4. **Cloudflare Pages asset limit**: No single file inside `public/` or `dist/` may exceed **25 MB** (currently largest file is ~5.2 MB; total `dist/` is ~36.7 MB). Compress new textures to `.webp` and 3D `.glb` models with Meshopt/Draco.
-5. **Visual truth**: Always cross-check landmark edits against the real campus photos kept in `ref/` (`wiki_0.jpg`, `wiki_1.jpg`, `wiki_2.jpg`, `ncu_library.jpg`, `ncu_wisdom_eye.jpg`, `ncu_peace_goddess.jpg`, `ncu_zhengqi_dragon.jpg`).
+## 开发与收尾
 
----
+- 保持架构与核心功能，避免重复实现、回退或删除另一端成果。随时记录关键决策。未经授权禁止强推、破坏性重置或覆盖。禁止提交密钥、令牌、密码、`.env`、`node_modules/`、`dist/` 和上传凭据。
+- 代码或资源改动后执行 `npm run build`，记录退出码与入口文件。按改动执行相关测试。纯文档至少检查链接、差异和 `git diff --check`。区分实测、模拟与未测。
+- **每轮结束即使未完成也须在 HANDOFF.md 顶部新增记录**，保留历史。字段包括北京时间、环境（电脑 Codex / ChatGPT Work）、版本、当前分支及基线、本轮目标、完成内容、修改文件及原因、重要决策、剩余任务、问题与风险、构建测试结果、GitHub 同步状态、正式部署状态、下一步、接手注意事项。同步状态注明远程分支及核验方式，发布时补入口文件和部署 ID，未知写待确认。
+- 按实际变化更新 TASKS.md 的状态与验收项、KNOWN_ISSUES.md 的风险与复查方法、ROADMAP.md 的方向和 CHANGELOG.md 的版本记录。所有维护文档使用中文。
 
-## 2. Standard Commands
+## 保存、切换和发布权限
 
-```bash
-npm ci                              # Install dependencies
-npm run dev                         # Local dev server (Vite --host)
-npm run build                       # Production build -> dist/
-npx vite preview --port 4173 --host # Local production preview
-npm run gen                         # Regenerate public/world/world.json from data/
-```
+用户已授权双端在开发完成并通过下述发布检查后，自动推送 GitHub 并发布正式网站，无需再次询问。若用户要求暂不上线、仅保存、同步或切换设备，只交接开发分支。用户明确要求不推送时只保留本地成果。未完成功能或存在关键错误时暂停上线，说明原因。分支预览仍需单独授权。
 
----
+- **交接**。用户说“我要切换到手机开发”“我要切换到电脑开发”“保存当前进度”“交接给另一个AI”“同步项目”等，即授权将本次成果和交接文档同步到 GitHub 开发分支。先完成收尾，逐项暂存相关文件并检查 `git diff --cached`，提交前再次拉取核对远端。执行 `git push -u origin HEAD:refs/heads/<开发分支>`，用 `git ls-remote origin refs/heads/<开发分支>` 比对 `git rev-parse HEAD`。一致后报告分支、提交号、剩余任务和下一步。失败时保留本地提交并说明阻塞。不得将未完成工作推入 main。
+- **仅同步时避免预览**。现有 deploy-pages.yml 对除 ci-shots 外的分支推送也会尝试部署。未授权预览时，在本次开发分支的最新提交信息加入 `[skip ci]`，需要时新建交接提交，不改写已共享历史。此标记也跳过截图检查，须本地验证并记录。仅在明确授权预览时触发分支部署。
+- **正式上线**。仅限用户明确要求上线或已授权完成后自动上线。核对最新 main 与待发布差异，执行完整构建、功能测试、浏览器视觉检查、手机和电脑体验检查，排除关键错误后合并到 main。确保发布提交不带跳过标记，可用独立合并提交。推送 main 触发 GitHub Actions，核对对应提交的构建、截图及 Cloudflare Pages 部署结果。验证正式首页 HTTP 200 且脚本名匹配发布构建，提供带版本参数的链接。更新交接、任务和发布记录。未核验不得宣称上线。
 
-## 3. Architecture Quick Map
+## 技术约束
 
-- `src/main.js` — App bootstrap, WebGL2 renderer, build order (`terrain` → `worldBuilder` → `landmarks` → `campusLife` → `characters` → `interiors` → `player` → `physics.syncWorld()`), render loop.
-- `src/perfOptimizer.js` & `src/aoBaker.js` — Static geometry batching, 5Hz distance culling, and zero-runtime-cost architectural vertex AO baking.
-- `src/perfHud.js` — `?debug=1` real-device GPU/FPS/1%-low HUD, `?bench=1` 6-landmark benchmark scorecard, and adaptive dynamic DPR scaling.
-- `src/config.js` — Quality presets (`low`/`medium`/`high`), 12 `LANDMARKS`, `INTERIORS_META`, and 8 fixed `?cam=` comparison presets (`CAM_PRESETS`).
-- `src/terrain.js` — DEM terrain heightmap + walkable surface registry (`addFlatDeck` with `rotY`, `addCircleDeck`, `addBridgeDeck` with parabolic `archHeight`).
-- `src/physics.js` — Rapier3D WASM character controller (`autostep = 0.28m`), `syncWorld()` BVH sync, horizontal sub-stepping (`<= 0.14m`), 2D OBB hard push-out `_resolveHardBoxes`, stair step-down snapping (`<= 0.34m`), and `addInteriorDeck`.
-- `src/player.js` — Dual 3rd/1st-person controller, 6-state human walk/run/jump/land physics, `smoothFootY` stair smoothing, surface-type detection.
-- `src/landmarks.js` — All major NCU landmarks (Main Gate, Peace Plaza, Motto Wall, Library, Zhengqi Plaza, Wisdom Eye, Runxi Lake pavilion & arched bridge, White Sail Stadium, Gym Arena, Canteen, Xiuxian Dormitory) with `addLocalDeck`, `addLocalBoxCollider`, `addPoolRimBarrier`.
-- `src/worldBuilder.js` — 445 satellite-traced campus buildings, roads, bridges, streetlights, CC0 3D props, and colliders.
-- `src/environment.js` — 10:12 default 3/4 raking sunlight, dual-cascade shadows (`sun` + `macroSun`), HDRI IBL, on-demand 128px `CubeCamera` local reflection probe, 360° Honggutan CBD skyline & Meiling mountains.
-- `src/photoRealShader.js` — Global Rayleigh/Mie height fog, zero-pass AgX filmic split-tone, multi-tone granite & puddle ground shader, analytical architectural GI/AO shader.
-- `src/foliage.js` & `src/textures.js` — DSLR leaf cluster PBR atlases (`camphor_cluster_*`, `ginkgo_cluster_*`), AmbientCG building facades, throttled max-8 concurrency texture queue + 3× retry.
-- `src/water.js` — Real-time distance-culled 2-frame-throttled planar water reflections + rain ripples.
-- `src/characters.js` — Rigged male/female avatars (`character.glb`, `character_f.glb`), matte cotton fabric normal map, 24 LOD walking/seated students.
-- `src/interiors.js` — 5 enterable interiors (Library, Classroom, Canteen, Gym, Dormitory).
-
----
-
-## 4. Critical Technical Invariants (DO NOT BREAK)
-
-1. **`fog_fragment` GLSL guard**: Three.js replaces `NUM_DIR_LIGHTS` with a literal integer (e.g. `3`), so `defined(NUM_DIR_LIGHTS)` is a GLSL compile error! Always use `#if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) ) && NUM_DIR_LIGHTS > 0`.
-2. **`CubeCamera` shadow preservation**: In `src/environment.js`, always update sun shadow position BEFORE `captureLocalEnv()`, and save/restore `renderer.shadowMap.needsUpdate` around `cubeCam.update()` so 6-face cubemap renders never swallow main-camera shadow updates.
-3. **Build order in `src/main.js`**: `buildCampusWorld` runs BEFORE `buildCampusLandmarks`. Any code inside `worldBuilder.js` cannot assume landmark `addFlatDeck`s exist yet (keep `propY` idempotent with `Math.max`).
-4. **Rotated landmarks**: `main_gate` (`rotY = 0.55`), `library` (`rotY = Math.PI/2`), and `canteen` (`rotY = Math.PI/2`) are rotated groups. Always use `addLocalDeck()` and `addLocalBoxCollider()` inside `src/landmarks.js` instead of hand-computing world X/Z offsets.
-
----
-
-## 5. MANDATORY Delivery & Live Deployment Workflow (MUST RUN AFTER EVERY CODE CHANGE)
-
-Whenever you modify files in this repository, **editing code locally is NOT enough**. You MUST complete ALL steps below so the user's live site updates automatically and stays synced across mobile and desktop:
-
-1. **Build & verify locally**:
-   ```bash
-   npm run build
-   ```
-   Confirm exit code `0` and note the newly generated `dist/assets/index-<HASH>.js` filename.
-2. **Update documentation if architecture/version changed**:
-   - Update `HANDOFF.md` with the new version notes, deployment ID, and bundle hash.
-3. **Commit & push to GitHub (`main` branch)**:
-   ```bash
-   git add -A
-   git commit -m "<concise summary of changes>"
-   git push origin main
-   ```
-   - Never commit `node_modules/`, `dist/`, `.env`, or any Cloudflare/GitHub tokens.
-4. **Deploy to Cloudflare Pages (`ncu-qianhu` -> `https://ncu-qianhu.pages.dev/`)**:
-   - **Path A (Automatic via GitHub Actions — default)**:
-     - Pushing to `main` automatically deploys to production (`https://ncu-qianhu.pages.dev/`) AND runs `.github/workflows/screenshots.yml` to capture 8 fixed `?cam=` regression screenshots into the `ci-shots` branch + Actions Job Summary.
-     - Pushing to any feature branch (e.g. `feat-v18`) automatically deploys to a branch preview URL (`https://<branch>.ncu-qianhu.pages.dev/`) without affecting production! Check `gh run list -L 3`.
-   - **Path B (Direct Wrangler CLI — if running in an environment with `CLOUDFLARE_API_TOKEN` or `wrangler login`)**:
-     ```bash
-     CLOUDFLARE_ACCOUNT_ID=a741f0ec4d2dd12f174703f84974c57c npx wrangler pages deploy dist --project-name=ncu-qianhu --branch=main
-     ```
-   - **Path C (Cloudflare MCP + `tools/cf-upload-assets.mjs` — if running in an agent with Cloudflare MCP)**:
-     1. Request upload JWT: `GET /accounts/a741f0ec4d2dd12f174703f84974c57c/pages/projects/ncu-qianhu/upload-token`.
-     2. Upload `dist/` assets (never echo/commit the JWT):
-        `CF_UPLOAD_JWT="<jwt>" node tools/cf-upload-assets.mjs`
-     3. Create Pages deployment (`POST /accounts/a741f0ec4d2dd12f174703f84974c57c/pages/projects/ncu-qianhu/deployments`) with the generated `.cf-pages-manifest.json`, `branch: "main"`, and `public/_headers`, then poll until `status === "success"`.
-5. **Verify Live Production Site**:
-   - Confirm `https://ncu-qianhu.pages.dev/` returns `HTTP 200` and references the new `index-<HASH>.js` bundle.
-   - Reply to the user with the live URL + cache-bust query (e.g. `https://ncu-qianhu.pages.dev/?v=<version>`) so they can test immediately on their phone.
+- 手机与桌面浏览器零安装、纯步行写实探索。`src/vehicles.js` 仅历史保留，不恢复跑车驾驶。优先保证建筑、光照、植被、水面、人体动作及流畅度。实景地标对照 `ref/wiki_0.jpg` 至 `wiki_2.jpg` 和 `ref/ncu_*.jpg`，区分估算与实测。
+- `public/` 与 `dist/` 单文件小于 25 MB，纹理优先 WebP，GLB 用 Meshopt 或 Draco。性能目标见路线图。
+- 实体建筑、墙柱、池沿、花池、长椅、栏杆等均匹配 `physics.addBox`。抬高广场、楼梯、亭台、室内台面、拱桥注册 `addFlatDeck`、`addCircleDeck`、`addBridgeDeck` 或 `physics.addInteriorDeck`。构建后 `physics.syncWorld()`，验证防穿墙、防陷地与贴地。
+- `src/main.js` 先构建地形和 buildCampusWorld，再构建 buildCampusLandmarks、校园生活、人物、室内与玩家。worldBuilder 不依赖稍后注册的地标台面，propY 保持 Math.max 幂等。旋转地标正门（0.55）、图书馆与食堂（π/2）用 landmarks.js 的 addLocalDeck 和 addLocalBoxCollider。
+- `fog_fragment` 使用 `#if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) ) && NUM_DIR_LIGHTS > 0`，禁止 `defined(NUM_DIR_LIGHTS)`。environment.js 在 captureLocalEnv 前更新太阳阴影位置，cubeCam.update 前后保存和恢复 renderer.shadowMap.needsUpdate。
+- 模块索引与命令见开发手册。静态合批与顶点遮蔽见 perfOptimizer.js、aoBaker.js，性能监控用 `?debug=1`、`?bench=1`，固定机位用 `?cam=`。
