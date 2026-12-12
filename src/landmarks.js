@@ -3744,6 +3744,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
     }
 
+    // 宿舍楼窗扇后的遮光帘和空调支架为示意，沿用同一组材质参与静态合批。
+    const curtains=['#c2b8a6','#83979c','#a7aaa2'].map(color=>
+      new THREE.MeshStandardMaterial({color,roughness:1}));
     // White aluminum enclosures, narrower landing lights and exposed AC brackets.
     for (const side of [-1, 1]) {
       const face = new THREE.Group();
@@ -3760,12 +3763,22 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           if (isLanding) continue;
           addBuildingBox(face, dormWall, bx, y - 0.89, 0.19, 3.09, 0.16, 0.46);
           if(!isLow){
+            const seed=Math.abs(Math.round(bx*10)*13+floor*17+side*7);
+            if(seed%5<3){
+              const offset=seed%2?1:-1;
+              const width=.28+.08*(seed%4);
+              addBuildingBox(face,curtains[seed%3],bx+offset*(1.36-width/2),y,.081,width,1.46,.018);
+            }
             const line=bx+1.56;
             addBuildingBox(face,acCase,line,y-.025,.25,.069,3.06,.065);
             for(const dy of [-1.08,.6])
               addBuildingBox(face,portalFrameMat,line,y+dy,.2,.105,.045,.19);
           }
           const acX = bx + (floor % 2 === 0 ? 0.95 : -0.95);
+          if(!isLow)for(const dx of [-.23,.23]){
+            addBuildingBox(face,portalFrameMat,acX+dx,y-1.48,.24,.04,.044,.46);
+            addBuildingBox(face,portalFrameMat,acX+dx,y-1.32,.06,.04,.34,.05);
+          }
           addBuildingBox(face, acCase, acX, y - 1.25, 0.22, 0.63, 0.41, 0.43);
           addBuildingBox(face, portalFrameMat, acX - 0.12, y - 1.25, 0.448, 0.29, 0.28, 0.04);
         }
