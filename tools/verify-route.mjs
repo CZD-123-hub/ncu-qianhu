@@ -1,14 +1,17 @@
 import {chromium} from 'playwright';
 import {palmBeds} from '../src/entranceProfile.js';
 import {preview} from 'vite';
-const server=await preview({preview:{host:'127.0.0.1',port:4287,strictPort:true}});
+const port = Number(process.env.QA_PORT || 4287);
+const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN || undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 try {
 const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
-await page.goto('http://127.0.0.1:4287/?cam=causeway&view=first&quality=low');
-await page.waitForFunction(()=>!!window.__gta,undefined,{timeout:180000});
+await page.goto(`http://127.0.0.1:${port}/?cam=causeway&view=first&quality=low`);
+await page.waitForFunction(()=>window.__gta || document.querySelector('#loading-screen.is-error'),undefined,{timeout:180000});
+const startupError = await page.evaluate(()=>document.querySelector('#loading-screen.is-error #loading-text')?.textContent);
+if (startupError) throw new Error(startupError);
 const result=await page.evaluate(async bedAngle=>{
   window.__setPaused(true);
   const {physics,player,ui}=window.__gta;
@@ -50,6 +53,17 @@ const result=await page.evaluate(async bedAngle=>{
     }
     walks.push({x,z,miss,jumps,covered});
   }
+  // 南院新铺步道接到庭院，坡度和可行走面由路面三角形一致提供。
+  const southX = -581, southZ = 970;
+  physics.teleport(southX,null,southZ);
+  let south, southStep=0, priorY=physics.terrain.getWalkHeight(southX,southZ);
+  for(let step=0;step<224;step++) {
+    south=physics.movePlayer(0,-.04,.125);
+    southStep=Math.max(southStep,Math.abs(south.y-priorY));
+    priorY=south.y;
+  }
+  if (Math.abs(south.x-southX)>.1 || Math.abs(south.z-(southZ+28))>.12 || southStep>.24)
+    throw Error('医学部步道通行异常 '+JSON.stringify({south,southStep}));
   // 校门局部坐标，验证真实场景中门洞、红廊和障碍物。
   const gateChecks=[];
   const c=1, s=0;
@@ -122,17 +136,101 @@ const checks=await page.evaluate(()=>{
       check(Math.abs(sum-1)<.001,'动作混合权重 '+name+' '+sum);
     }
   }
-  for(const rider of characters.cyclists){
-    const pos={x:rider.wx+2,z:rider.wz+2};
-    for(let i=0;i<10;i++)characters.update(.03,pos);
+  let maxHandGap = 0;
+  let maxFootGap = 0;
+  function checkContacts(inst, contacts, label) {
+    for (const [index, side] of ['l', 'r'].entries()) {
+      const hand = inst.bones[side + 'Hand'].getWorldPosition(player.pos.clone());
+      const foot = inst.bones[side + 'Foot'].getWorldPosition(player.pos.clone());
+      const handGap = hand.distanceTo(contacts.grips[index].getWorldPosition(player.pos.clone()));
+      const footGap = foot.distanceTo(contacts.feet[index].getWorldPosition(player.pos.clone()));
+      check(handGap < .07 && footGap < .025, label + ' 手脚偏差 ' + handGap + '/' + footGap);
+      maxHandGap = Math.max(maxHandGap, handGap);
+      maxFootGap = Math.max(maxFootGap, footGap);
+    }
+  }
+  for (const rider of characters.cyclists) {
+    for (let i = 0; i < 24; i++) {
+      const yaw = rider.root.rotation.y;
+      characters.update(.035, {x: rider.wx + Math.cos(yaw)*3, z: rider.wz - Math.sin(yaw)*3}, false, 10.1, 'clear');
+      checkContacts(rider.inst, rider.vehicle, rider.scooter ? '电动车' : '单车');
+    }
     const knee=rider.inst.bones.rLeg.getWorldPosition(player.pos.clone());
     const hip=rider.inst.bones.hips.getWorldPosition(player.pos.clone());
     const forward=rider.root.worldToLocal(knee).z-rider.root.worldToLocal(hip).z;
     check(forward<-.08,'骑行屈膝方向 '+forward);
   }
+  const bike = characters.cyclists.find(rider => !rider.scooter);
+  bike.t = .5;
+  bike.turnDistance = 0;
+  bike.dir = 1;
+  bike.started = false;
+  bike.wx = (bike.ax+bike.bx)*.5;
+  bike.wz = (bike.az+bike.bz)*.5;
+  characters.update(.035,{x:bike.wx+3,z:bike.wz+3},false,10.1,'clear');
+  function bikeFrame(distance, sideways = 0) {
+    const yaw = bike.root.rotation.y;
+    characters.update(.035, {x:bike.wx-Math.sin(yaw)*distance+Math.cos(yaw)*sideways,
+      z:bike.wz-Math.cos(yaw)*distance-Math.sin(yaw)*sideways},false,10.1,'clear');
+  }
+  for (let i=0;i<35;i++) bikeFrame(2.6);
+  const planted = bike.footSupport.point.clone();
+  const stopWheel = bike.vehicle.frontWheel.rotation.x;
+  for (let i=0;i<12;i++) bikeFrame(2.6);
+  const foot = bike.inst.bones.lFoot.getWorldPosition(player.pos.clone());
+  check(bike.visualSpeed === 0 && bike.footSupport.weight > .95
+    && planted.distanceTo(bike.footSupport.point) < .001 && foot.distanceTo(planted) < .045
+    && Math.abs(stopWheel-bike.vehicle.frontWheel.rotation.x) < .001, '自行车停车撑脚');
+  for (let i=0;i<32;i++) bikeFrame(2.6,3);
+  check(bike.visualSpeed > 1 && bike.footSupport.weight < .015 && bike.pedalRate > .7,'自行车重新起步 ' + [bike.visualSpeed,bike.footSupport.weight,bike.pedalRate]);
+
+  const shuttle = campusLife.shuttles[0];
+  check(player.boardShuttle(shuttle), '无法乘坐观光车');
+  for (let frame = 0; frame < 24; frame++) {
+    campusLife.update(.045, frame * .045, player.pos);
+    player.update(.045);
+    const seat = shuttle.riderSeat.origin.getWorldPosition(player.pos.clone());
+    check(player.pos.distanceTo(seat) < .001, '车辆行进时座位与玩家脱离');
+    checkContacts(player.avatar, shuttle.riderSeat, '玩家乘车');
+    for (const {inst, seat, mode} of shuttle.passengers) {
+      checkContacts(inst, seat, mode);
+      const knee = shuttle.group.worldToLocal(inst.bones.rLeg.getWorldPosition(player.pos.clone()));
+      const hip = shuttle.group.worldToLocal(inst.bones.hips.getWorldPosition(player.pos.clone()));
+      check(knee.z - hip.z > .10, '观光车乘客朝向 '+mode);
+    }
+  }
+  check(player.exitShuttle() && player.shuttleTransfer,'观光车无法请求停靠');
+  function shuttleFrame(frame) {
+    campusLife.update(.045,frame*.045,player.pos);
+    player.update(.045);
+  }
+  let steppingOff = false;
+  for(let i=0;i<140 && player.shuttleTransfer;i++) {
+    shuttleFrame(i);
+    steppingOff ||= Boolean(player.shuttleTransfer?.stepped);
+  }
+  check(steppingOff && !player.ridingShuttle && !player.shuttleTransfer && !shuttle.accessHold,'观光车无法完成下车');
+  check(player.boardShuttle(shuttle,{walkUp:true}),'无法从车旁请求上车');
+  let steppingOn = false;
+  for(let i=0;i<190 && player.shuttleTransfer;i++) {
+    shuttleFrame(i);
+    steppingOn ||= Boolean(player.shuttleTransfer?.stepped);
+  }
+  check(steppingOn && player.ridingShuttle===shuttle && !shuttle.accessHold,'观光车无法完成上车');
+  shuttleFrame(1);
+  checkContacts(player.avatar,shuttle.riderSeat,'上车后坐姿');
+  const female = readers.find(n => n.inst.model.getObjectByName('Wolf3D_Head')?.morphTargetDictionary?.eyeBlinkLeft !== undefined)?.inst;
+  check(female, '女角色眨眼形态缺失');
+  const head = female.model.getObjectByName('Wolf3D_Head');
+  let maxBlink = 0;
+  for (let time = 0; time <= 6; time += .045) {
+    female.express(time, 'passenger');
+    maxBlink = Math.max(maxBlink, head.morphTargetInfluences[head.morphTargetDictionary.eyeBlinkLeft]);
+  }
+  check(maxBlink > .7, '眨眼权重没有随时间变化');
   player.mode=old;
   player.teleport(191,-64,0);
-  return {readers:readers.length,seats:seats.length,riders:characters.cyclists.length};
+  return {readers:readers.length,seats:seats.length,riders:characters.cyclists.length,maxHandGap,maxFootGap,maxBlink};
 });
 console.log(checks);
 await page.evaluate(()=>document.getElementById('btn-teleport').click());

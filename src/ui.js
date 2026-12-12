@@ -243,11 +243,11 @@ export class UIManager {
 
     // Campus Shuttle Ride & Scenic Bench Sit toggles (v27 #7 & #8!)
     const toggleShuttle = () => {
-      if (this.isInterior || this.player.photoMode) return;
+      if (this.isInterior || this.player.photoMode || this.player.shuttleTransfer) return;
       if (this.player.ridingShuttle) {
         this.player.exitShuttle();
       } else if (this._nearShuttle?.shuttle) {
-        this.player.boardShuttle(this._nearShuttle.shuttle);
+        this.player.boardShuttle(this._nearShuttle.shuttle, {walkUp:true});
       }
     };
     const toggleBenchSit = () => {
@@ -1148,19 +1148,20 @@ export class UIManager {
       }
 
       // Rideable Campus Shuttle & Scenic Bench contextual pills
+      const transferring = this.player.shuttleTransfer;
       const riding = Boolean(this.player.ridingShuttle);
       const sitting = Boolean(this.player.sittingBench);
-      this._nearShuttle = (!riding && !sitting && this.campusLife)
+      this._nearShuttle = (!transferring && !riding && !sitting && this.campusLife)
         ? this.campusLife.findNearestShuttleOrStop(this.player.pos.x, this.player.pos.z)
         : null;
-      this._nearBench = (!riding && !sitting && !this._nearShuttle && this.campusLife)
+      this._nearBench = (!transferring && !riding && !sitting && !this._nearShuttle && this.campusLife)
         ? this.campusLife.findNearestBench(this.player.pos.x, this.player.pos.z)
         : null;
       if (shuttleBtn) {
-        const showSh = riding || Boolean(this._nearShuttle);
+        const showSh = Boolean(transferring) || riding || Boolean(this._nearShuttle);
         shuttleBtn.classList.toggle('hidden', !showSh);
         if (showSh) {
-          shuttleBtn.textContent = riding
+          shuttleBtn.textContent = transferring ? (transferring.boarding ? '🚌 正在上车' : '🚶 正在下车') : riding
             ? '🚶 按 F 下车步行（正在环校观光）'
             : `🚌 按 F 搭乘校园小白车（${this._nearShuttle.label}）`;
         }

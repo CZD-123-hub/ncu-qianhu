@@ -1,3 +1,4 @@
+import { activityPose, shuttleStepPose, vehiclePose } from './motion.js';
 import * as THREE from 'three';
 
 /**
@@ -19,6 +20,8 @@ export class PlayerController {
     this.photoMode = false;
     this.driving = false;
     this.ridingShuttle = null;
+    this.shuttleTransfer = null;
+    this.shuttleAccessSide = 1;
     this.sittingBench = null;
     this.autoTour = null;
     this.pos = new THREE.Vector3(191, 2.5, -64);
@@ -92,32 +95,162 @@ export class PlayerController {
     this._syncAvatarVisibility();
   }
 
-  boardShuttle(shuttle) {
-    if (!shuttle || this.physics.isInterior) return false;
+  boardShuttle(shuttle, {walkUp = false} = {}) {
+    if (!shuttle || this.physics.isInterior || this.shuttleTransfer || this.autoTour) return false;
+    if (walkUp) {
+      const local = shuttle.group.worldToLocal(this.pos.clone());
+      if (Math.hypot(local.x,local.z) > 13) return false;
+      const side = local.x >= 0 ? 1 : -1;
+      shuttle.accessHold = true;
+      this.shuttleTransfer = {shuttle, side, boarding: true, elapsed: 0, walking: true, stepped: false};
+      this.sittingBench = null;
+      this.velX = this.velY = this.velZ = 0;
+      this.physics.teleport(this.pos.x, this.pos.y, this.pos.z);
+      return true;
+    }
     this.sittingBench = null;
     this.ridingShuttle = shuttle;
     this.velX = 0; this.velZ = 0; this.velY = 0;
     const pose = shuttle.getSeatPose();
     this.pos.set(pose.x, pose.y, pose.z);
     this.avatarYaw = pose.yaw;
-    this.yaw = pose.yaw;
-    this.targetYaw = pose.yaw;
-    this.pitch = -0.05;
-    this.targetPitch = -0.05;
+    this.yaw = this.targetYaw = pose.yaw + (this.mode === 'third' ? .48 : 0);
+    this.pitch = this.targetPitch = -.05;
+    this.avatar?.setState('Sit', 0, 1, true);
     this._syncAvatarVisibility();
     return true;
   }
 
   exitShuttle() {
-    if (!this.ridingShuttle) return false;
-    const pose = this.ridingShuttle.getSeatPose();
-    this.ridingShuttle = null;
-    this.teleport(pose.exitX, pose.exitZ, this.yaw, undefined, -0.05);
+    if (!this.ridingShuttle || this.shuttleTransfer) return false;
+    const shuttle = this.ridingShuttle;
+    shuttle.accessHold = true;
+    this.shuttleTransfer = {
+      shuttle, side: this.shuttleAccessSide, boarding: false, elapsed: 0, walking: false, stepped: false,
+    };
     return true;
   }
 
+  cancelShuttleTransfer() {
+    if (this.shuttleTransfer) this.shuttleTransfer.shuttle.accessHold = false;
+    this.shuttleTransfer = null;
+  }
+
+  updateShuttleTransfer(dt) {
+    const transfer = this.shuttleTransfer;
+    const {shuttle, boarding} = transfer;
+    const frame = shuttle.group;
+    const groundAt = this.physics.terrain;
+    // Choose an open, walkable landing before moving the passenger off the vehicle.
+    if (!boarding && !transfer.stepped) {
+      if (!shuttle.stationary) return false;
+      const findLanding = side => {
+        const beside = frame.localToWorld(this._tmpVecA.set(side*1.08,0,.20));
+        const landing = frame.localToWorld(this._tmpVecB.set(side*1.62,0,.20));
+        const y = groundAt.getWalkHeight(landing.x,landing.z);
+        if (Math.abs(y-frame.position.y) > .44) return false;
+        const dx=landing.x-beside.x, dz=landing.z-beside.z;
+        const length=Math.hypot(dx,dz);
+        return this.physics.raycastCamera(beside.x,y+.65,beside.z,dx/length,0,dz/length,length+.24) >= length+.14;
+      };
+      if (!findLanding(transfer.side)) transfer.side *= -1;
+      if (!findLanding(transfer.side)) {
+        this.cancelShuttleTransfer();
+        return false;
+      }
+    }
+    const path = [
+      [transfer.side * 1.62, 0, .20],
+      [transfer.side * .99, .33, .20],
+      [transfer.side * .61, .43, .19],
+      [.34, shuttle.riderSeat.origin.position.y, shuttle.riderSeat.origin.position.z],
+    ];
+    const entry = frame.localToWorld(this._tmpVecA.set(...path[0]));
+    entry.y = groundAt.getWalkHeight(entry.x,entry.z);
+    const entryX = entry.x, entryY = entry.y, entryZ = entry.z;
+    transfer.elapsed += dt;
+    if (transfer.walking) {
+      const dx = entryX - this.pos.x, dz = entryZ - this.pos.z;
+      const distance = Math.hypot(dx,dz);
+      if (shuttle.stationary && distance < .19) {
+        transfer.walking = false;
+        transfer.elapsed = 0;
+      } else {
+        const step = Math.min(1, 2.0*dt/Math.max(distance,.001));
+        const next = this.physics.movePlayer(dx*step,-.045,dz*step);
+        this.pos.set(next.x,next.y,next.z);
+        this.avatarYaw = Math.atan2(-dx,-dz);
+        this.drawShuttleTransfer(dt, distance > .22 ? 'Walk' : 'Idle', this.avatarYaw, 1.62);
+        if (transfer.elapsed > 7.5) {
+          this.cancelShuttleTransfer();
+          this._syncAvatarVisibility();
+        }
+        return true;
+      }
+    }
+    transfer.stepped = true;
+    const t = THREE.MathUtils.clamp(transfer.elapsed / 1.65,0,1);
+    const u = boarding ? t : 1-t;
+    const segment = Math.min(2,Math.floor(u*3));
+    const mix = THREE.MathUtils.smoothstep(u*3-segment,0,1);
+    const a = path[segment], b = path[segment+1];
+    const point = frame.localToWorld(this._tmpVecB.set(
+      THREE.MathUtils.lerp(a[0],b[0],mix),
+      THREE.MathUtils.lerp(a[1],b[1],mix),
+      THREE.MathUtils.lerp(a[2],b[2],mix),
+    ));
+    this.pos.copy(point);
+    if (segment === 0) this.pos.y = THREE.MathUtils.lerp(entryY,frame.position.y+.33,mix);
+    const forwardYaw = frame.rotation.y + Math.PI;
+    const facing = frame.rotation.y + transfer.side * Math.PI/2;
+    const facingDelta = Math.atan2(Math.sin(forwardYaw-facing),Math.cos(forwardYaw-facing));
+    const yaw = facing + facingDelta*THREE.MathUtils.smoothstep(u,.54,1);
+    this.avatarYaw = yaw;
+    this.drawShuttleTransfer(dt,u > .72 ? 'Sit' : 'Walk',yaw,THREE.MathUtils.lerp(1.6,1.23,Math.min(1,u*1.35)));
+    if (this.avatar?.root.visible) {
+      const duck = THREE.MathUtils.smoothstep(u,.28,.53) * (1-THREE.MathUtils.smoothstep(u,.73,.93));
+      this.avatar.model.position.y -= .16 * duck;
+      const rail = frame.localToWorld(new THREE.Vector3(transfer.side * .84,1.25,.54));
+      const step = frame.localToWorld(new THREE.Vector3(transfer.side*.98,.404,.23));
+      const gripWeight = THREE.MathUtils.smoothstep(u,.10,.33) * (1-THREE.MathUtils.smoothstep(u,.63,.82));
+      const stepWeight = THREE.MathUtils.smoothstep(u,.05,.25) * (1-THREE.MathUtils.smoothstep(u,.36,.6));
+      shuttleStepPose(this.avatar,rail,step,gripWeight,stepWeight,transfer.side < 0);
+    }
+    if (t >= 1) {
+      this.cancelShuttleTransfer();
+      if (boarding) {
+        this.shuttleAccessSide = transfer.side;
+        this.boardShuttle(shuttle);
+      } else this.teleport(entryX,entryZ,yaw,entryY,-.05);
+    }
+    return true;
+  }
+
+  drawShuttleTransfer(dt, state, yaw, eyeHeight) {
+    this.grounded = true;
+    this.sprinting = false;
+    this.jumpQueued = false;
+    this.yaw = this.targetYaw = yaw + (this.mode === 'third' ? .48 : 0);
+    this._syncAvatarVisibility();
+    if (this.avatar?.root.visible) {
+      this.avatar.root.position.copy(this.pos);
+      this.avatar.root.rotation.set(0,yaw,0);
+      this.avatar.setState(state,.22,state === 'Walk' ? .61 : 1);
+      this.avatar.advance(dt);
+    }
+    if (this.mode === 'third') {
+      const x = this.pos.x + Math.sin(this.yaw)*3.75;
+      const z = this.pos.z + Math.cos(this.yaw)*3.75;
+      this.camera.position.lerp(this._tmpVecA.set(x,this.pos.y+2.05,z),1-Math.exp(-12*dt));
+      this.camera.lookAt(this.pos.x,this.pos.y+1.15,this.pos.z);
+    } else {
+      this.camera.position.lerp(this._tmpVecA.set(this.pos.x,this.pos.y+eyeHeight,this.pos.z),1-Math.exp(-17*dt));
+      this.camera.lookAt(this.pos.x-Math.sin(yaw)*6,this.camera.position.y-.44,this.pos.z-Math.cos(yaw)*6);
+    }
+  }
+
   sitOnBench(bench) {
-    if (!bench || this.physics.isInterior) return false;
+    if (!bench || this.physics.isInterior || this.shuttleTransfer) return false;
     this.ridingShuttle = null;
     this.sittingBench = bench;
     this.velX = 0; this.velZ = 0; this.velY = 0;
@@ -149,6 +282,7 @@ export class PlayerController {
 
   startAutoTour(stops, { onStopChange = null, onExit = null } = {}) {
     if (!Array.isArray(stops) || !stops.length) return false;
+    this.cancelShuttleTransfer();
     this.ridingShuttle = null;
     this.sittingBench = null;
     this.velX = 0;
@@ -203,7 +337,7 @@ export class PlayerController {
 
   _syncAvatarVisibility() {
     if (!this.avatar) return;
-    const seated = Boolean(this.ridingShuttle || this.sittingBench);
+    const seated = Boolean(this.ridingShuttle || this.sittingBench || this.shuttleTransfer?.stepped);
     const show = !this.physics.isInterior && !this.autoTour && !this.photoMode && (this.driving || this.mode === 'third');
     this.avatar.root.visible = show;
     if (this.autoTour) {
@@ -408,6 +542,7 @@ export class PlayerController {
   }
 
   teleport(x, z, yaw = this.yaw, y = undefined, pitch = -0.06) {
+    this.cancelShuttleTransfer();
     this.ridingShuttle = null;
     this.sittingBench = null;
     this.physics.teleport(x, y, z);
@@ -600,10 +735,15 @@ export class PlayerController {
       }
     }
 
+    if (this.shuttleTransfer && this.updateShuttleTransfer(clampedDt)) return;
+
     // 1. Campus Shuttle Sightseeing Ride Mode (v27 #7 — 360° free look seated inside the moving white shuttle!)
     if (this.ridingShuttle) {
       const pose = this.ridingShuttle.getSeatPose();
       this.pos.set(pose.x, pose.y, pose.z);
+      const turn = pose.yaw - this.avatarYaw;
+      this.yaw += turn;
+      this.targetYaw += turn;
       this.avatarYaw = pose.yaw;
       this.grounded = true;
       this.sprinting = false;
@@ -611,25 +751,27 @@ export class PlayerController {
       this._syncAvatarVisibility();
       if (this.avatar && this.mode === 'third') {
         this.avatar.root.position.set(pose.x, pose.y, pose.z);
-        this.avatar.root.rotation.set(0, pose.yaw, 0);
-        this.avatar.setState('Sit', 0.14, 1.0);
+        this.avatar.root.rotation.order = 'YXZ';
+        this.avatar.root.rotation.set(pose.pitch, pose.yaw, pose.roll);
         this.avatar.advance(clampedDt);
+        vehiclePose(this.avatar, this.ridingShuttle.riderSeat, 'passenger', pose.inertia);
       }
       const camPitch = THREE.MathUtils.clamp(this.pitch, -0.65, 0.52);
       const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
       const dirY = -Math.sin(camPitch);
       const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
       if (this.mode === 'third') {
-        const anchorY = pose.y + 1.55;
-        const dist = 4.9;
+        const anchorY = pose.y + 1.05;
+        const dist = 5.25;
         const cx = pose.x + dirX * dist;
         const cz = pose.z + dirZ * dist;
         const minY = (this.physics.terrain?.getWalkHeight(cx, cz) ?? 0) + 0.6;
-        this.camera.position.set(cx, Math.max(minY, anchorY + dirY * dist), cz);
-        this.camera.lookAt(pose.x - dirX * 12, anchorY - dirY * 12, pose.z - dirZ * 12);
+        this.camera.position.set(cx, Math.max(minY, pose.y + 1.82 + dirY * dist * .42), cz);
+        this.camera.lookAt(pose.x, anchorY + .12, pose.z);
       } else {
-        this.camera.position.set(pose.x, pose.y + 1.25, pose.z);
-        this.camera.lookAt(pose.x - dirX * 14, pose.y + 1.25 - dirY * 14, pose.z - dirZ * 14);
+        const eyeY = pose.y + 1.23;
+        this.camera.position.set(pose.x, eyeY, pose.z);
+        this.camera.lookAt(pose.x - dirX * 14, eyeY - dirY * 14, pose.z - dirZ * 14);
       }
       return;
     }
@@ -655,6 +797,7 @@ export class PlayerController {
           this.avatar.root.rotation.set(0, b.yaw, 0);
           this.avatar.setState('Sit', 0.34, 1.0);
           this.avatar.advance(clampedDt);
+          activityPose(this.avatar, 'Sit');
         }
         const camPitch = THREE.MathUtils.clamp(this.pitch, -0.55, 0.50);
         const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
@@ -852,6 +995,7 @@ export class PlayerController {
         this.avatar.setState('Idle', 0.22, 1.0);
       }
       this.avatar.advance(clampedDt);
+      this.avatar.express(this.avatar.mixer.time, horizSpeed > 3.1 ? 'Run' : 'Idle', camLookDiff);
       this._applyProceduralPosePostProcess(clampedDt, horizSpeed, camLookDiff);
     }
 

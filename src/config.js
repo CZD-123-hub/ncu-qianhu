@@ -255,6 +255,7 @@ export const CAM_PRESETS = {
   canteen_side: { id: 'canteen_side', label: '学生食堂侧面', x: -438.0, z: -215.0, yaw: 0.95, pitch: 0.09 },
   dorm_zone: { id: 'dorm_zone', label: '修贤园宿舍正面', x: -526.0, z: -128.0, yaw: -0.05, pitch: 0.12 },
   dorm_side: { id: 'dorm_side', label: '修贤园宿舍端墙', x: -482.0, z: -137.0, yaw: 1.01, pitch: 0.12 },
+  medical_campus: { id:'medical_campus',label:'医学部湖心广场',x:-581,z:972,yaw:Math.PI,pitch:-.08,minAspect:.79 },
   cainiao: { id: 'cainiao', label: '西区菜鸟驿站与食堂', x: -464.0, z: -196.0, yaw: 1.57, pitch: -0.02 },
 };
 

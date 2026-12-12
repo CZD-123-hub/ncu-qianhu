@@ -1,29 +1,34 @@
+import { buildAxisGarden } from './axisGarden.js';
+import { makeParkedBicycleParts } from './campusTransport.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { vehiclePose } from './motion.js';
 import { buildSeats } from './seating.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeSignTexture } from './textures.js';
+import { getSoftContactAoTexture } from './photoRealShader.js';
 import { batchStaticContainer } from './perfOptimizer.js';
 
 /**
  * Photorealistic campus life & atmosphere (v21):
  * - 5 detailed white NCU Campus Shuttles ("校园小白车") cruising real OSM Wusi Ave & Yinke Rd
  * - Modern steel-and-glass shuttle stop shelters with illuminated route maps & wayfinding totems
- * - Instanced rows of Chinese campus shared bikes (美团黄/哈啰蓝/青桔青) & student e-scooters (~6 DCs total!)
+ * - Instanced rows of campus shared bikes and student e-scooters
  * - Wind-rippling crimson campus banners, West Campus CaiNiao Parcel Station (菜鸟驿站) & 4-color sorted trash kiosks
  * - Graceful white swans gliding on Runxi Lake + circling white egrets overhead
  * - Stone-curbed landscaped campus flowerbeds with organic layered botanical foliage
  */
-export function buildCampusLife({ world, terrain, textures, env, propLib, physics, quality }) {
+export function buildCampusLife({ world, terrain, textures, env, propLib, physics, quality, characters }) {
   const root = new THREE.Group();
   root.name = 'campus-life';
 
-  const shuttles = _buildShuttleBuses(root, world.roads || [], terrain, env);
+  const shuttles = _buildShuttleBuses(root, world.roads || [], terrain, env, characters);
   const busStops = _buildBusStopsAndWayfinding(root, terrain, textures, propLib);
   _buildCampusBikesAndScooters(root, terrain, physics, quality);
   const bannerAnim = _buildCampusLifeStructures(root, terrain, textures, env, physics);
   _buildStreetMicroProps(root, terrain, textures, env, physics, quality);
   const wildlife = _buildSwansAndBirds(root);
-  _buildFlowerbeds(root, terrain, textures, propLib);
+  _buildFlowerbeds(root, terrain, textures, propLib, physics, quality);
 
   const scenicBenches=buildSeats(root,terrain,physics,textures,quality);
 
@@ -39,7 +44,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
     }
     for (const st of busStops) {
       const d = Math.hypot(st.x - px, st.z - pz);
-      if (d <= 8.0 && bestShuttle) {
+      if (d <= 8.0 && bestShuttle && bestDist <= 13) {
         return { shuttle: bestShuttle, dist: d, atStop: true, label: st.name };
       }
     }
@@ -63,15 +68,15 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
     scenicBenches,
     findNearestShuttleOrStop,
     findNearestBench,
-    update(dt, elapsed) {
-      for (const s of shuttles) s.update(dt);
+    update(dt, elapsed, playerPos) {
+      for (const s of shuttles) s.update(dt, playerPos);
       wildlife.update(dt, elapsed);
       bannerAnim(elapsed);
     },
   };
 }
 
-function _buildShuttleBuses(root, roads, terrain, env) {
+function _buildShuttleBuses(root, roads, terrain, env, characters) {
   const byName = (prefix) => roads.filter((r) => r.name && r.name.startsWith(prefix) && r.pts?.length >= 2);
 
   function chainRoadGroup(list) {
@@ -105,7 +110,7 @@ function _buildShuttleBuses(root, roads, terrain, env) {
 
   const whiteBody = new THREE.MeshStandardMaterial({ color: '#f3f5f8', roughness: 0.24, metalness: 0.18, envMapIntensity: 1.5 });
   const accentBlue = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.34, metalness: 0.22 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: '#1e354a', roughness: 0.04, metalness: 0.35, envMapIntensity: 2.2 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#87b4c4', roughness: .14, metalness: .18, envMapIntensity: 1.2, transparent: true, opacity: .28, depthWrite: false });
   const seatMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.82 });
   const tireMat = new THREE.MeshStandardMaterial({ color: '#171b21', roughness: 0.9 });
   const rimMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.82, roughness: 0.25 });
@@ -120,16 +125,29 @@ function _buildShuttleBuses(root, roads, terrain, env) {
 
   function makeShuttleMesh() {
     const g = new THREE.Group();
-    // Sleek sculpted NCU electric sightseeing shuttle body (beveled extruded side profile!)
+    g.rotation.order = 'YXZ';
+    function part(w, h, d, x, y, z, mat, radius = .025) {
+      const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 1, radius), mat);
+      mesh.position.set(x, y, z);
+      g.add(mesh);
+      return mesh;
+    }
+    function anchor(parent, x, y, z) {
+      const point = new THREE.Object3D();
+      point.position.set(x, y, z);
+      parent.add(point);
+      return point;
+    }
+    // Chassis stops at the cabin floor. The taller nose remains ahead of the driver's feet.
     const sideProfile = new THREE.Shape();
     sideProfile.moveTo(-2.3, 0.34);
-    sideProfile.lineTo(2.45, 0.34);
-    sideProfile.quadraticCurveTo(2.74, 0.36, 2.74, 0.68);
-    sideProfile.quadraticCurveTo(2.72, 1.02, 2.24, 1.1);
-    sideProfile.lineTo(1.85, 1.1);
-    sideProfile.lineTo(1.75, 0.94);
-    sideProfile.lineTo(-2.05, 0.94);
-    sideProfile.lineTo(-2.3, 1.06);
+    sideProfile.lineTo(2.42, 0.34);
+    sideProfile.quadraticCurveTo(2.69, 0.35, 2.72, 0.61);
+    sideProfile.quadraticCurveTo(2.65, 0.88, 2.36, 0.95);
+    sideProfile.lineTo(1.96, 0.95);
+    sideProfile.lineTo(1.78, 0.50);
+    sideProfile.lineTo(-2.18, 0.50);
+    sideProfile.lineTo(-2.3, 0.58);
     sideProfile.closePath();
 
     const bodyGeo = new THREE.ExtrudeGeometry(sideProfile, {
@@ -145,8 +163,14 @@ function _buildShuttleBuses(root, roads, terrain, env) {
     body.castShadow = true; body.receiveShadow = true;
     g.add(body);
 
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.81, 0.14, 4.72), accentBlue);
-    stripe.position.set(0, 0.68, 0.12);
+    part(1.56, .036, 3.91, 0, .555, -.18, bumperMat, .012);
+    for (const x of [-.88, .88]) {
+      part(.037, .094, 4.55, x, .452, .12, accentBlue, .013);
+      part(.13, .072, 2.85, x, .345, -.36, bumperMat);
+      part(.044, .10, .14, x, .719, 2.06, rimMat);
+      part(.058, .16, .22, x * 1.14, 1.54, 1.91, bumperMat);
+      part(.018, .117, .17, x * 1.17, 1.54, 1.93, rimMat, .007);
+    }
     const bumperF = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.2, 0.22), bumperMat);
     bumperF.position.set(0, 0.42, 2.72);
     const bumperR = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.2, 0.18), bumperMat);
@@ -155,11 +179,18 @@ function _buildShuttleBuses(root, roads, terrain, env) {
     // Sloped wrap-around panoramic windshield with slender pillars
     const wind = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.92, 0.06), glassMat);
     wind.position.set(0, 1.5, 2.12); wind.rotation.x = -0.28;
-    const dash = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.26, 0.48), bumperMat);
-    dash.position.set(0, 1.04, 1.98);
-    const wheelSteer = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 8, 16), bumperMat);
-    wheelSteer.position.set(-0.44, 1.24, 1.64); wheelSteer.rotation.x = -0.55;
-    g.add(dash, wheelSteer);
+    part(1.57, .14, .34, 0, 1.035, 2.02, bumperMat, .055);
+    part(.24, .046, .106, -.35, 1.117, 1.95, accentBlue, .016);
+    const steering = anchor(g, -.35, 1.31, 1.355);
+    steering.rotation.order = 'XYZ';
+    steering.rotation.x = -.53;
+    const wheelSteer = new THREE.Mesh(new THREE.TorusGeometry(.144, .019, 7, 18), tireMat);
+    const steeringHub = new THREE.Mesh(new THREE.BoxGeometry(.19, .027, .023), bumperMat);
+    steering.add(wheelSteer, steeringHub);
+    const column = part(.065, .065, .56, -.35, 1.21, 1.62, bumperMat, .020);
+    column.rotation.x = .38;
+    steering.userData.noBatch = true;
+    const driverGrips = [anchor(steering, .138, .027, -.025), anchor(steering, -.138, .02, -.025)];
 
     // Aerodynamic beveled fiberglass roof canopy
     const roofShape = new THREE.Shape();
@@ -185,16 +216,40 @@ function _buildShuttleBuses(root, roads, terrain, env) {
       pil.position.set(px, 1.5, pz);
       g.add(pil);
     }
-    // Contoured passenger seats with backrests & chrome grab rails
-    for (const sz of [-1.45, -0.35, 0.75]) {
-      const cushion = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 0.46), seatMat);
-      cushion.position.set(0, 0.84, sz);
-      const backrest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.48, 0.1), seatMat);
-      backrest.position.set(0, 1.08, sz - 0.2); backrest.rotation.x = -0.14;
-      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.5, 8), rimMat);
-      rail.rotation.z = Math.PI / 2; rail.position.set(0, 1.34, sz - 0.22);
-      g.add(cushion, backrest, rail);
+    const seatY = .92;
+    for (const z of [-1.48, -.35, .86]) {
+      part(1.44, .12, .445, 0, seatY - .06, z, seatMat, .053);
+      part(1.44, .43, .088, 0, 1.10, z - .219, seatMat, .038).rotation.x = -.10;
+      for (const x of [-.57, .57]) {
+        part(.10, .28, .095, x, .705, z, bumperMat);
+        part(.09, .037, .36, x * 1.27, 1.11, z + .055, bumperMat, .013);
+      }
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, 1.39, 8), rimMat);
+      rail.rotation.z = Math.PI / 2;
+      rail.position.set(0, 1.342, z - .246);
+      g.add(rail);
     }
+
+    function seat(x, z, driver = false) {
+      const origin = anchor(g, x, seatY - .49, z - .037);
+      // +Z is the vehicle's nose. A rider facing the nose has their left hand on +X.
+      const feet = [anchor(g, x + .115, .648, z + .46), anchor(g, x - .115, .648, z + .48)];
+      const grips = driver ? driverGrips : [
+        anchor(g, x + .117, 1.115, z + .32), anchor(g, x - .122, 1.095, z + .30),
+      ];
+      return {origin, feet, grips};
+    }
+    const riderSeat = seat(.34, -.35);
+    for (const side of [-1, 1]) {
+      part(.42,.095,.63,side*.98,.265,.20,bumperMat,.025);
+      part(.39,.021,.59,side*.98,.321,.20,seatMat,.009);
+      for (let i = 0; i < 4; i++) part(.31,.011,.022,side*.98,.335,.03 + i*.106,rimMat,.004);
+      part(.055,.44,.059,side*.811,1.18,.58,rimMat,.021);
+    }
+    const passengers = [
+      {seat: seat(-.35, .86, true), mode: 'driver'},
+      {seat: seat(.34, -1.48), mode: 'passenger'},
+    ];
     const signL = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.3), roofSignMat);
     signL.position.set(-0.92, 2.1, 0); signL.rotation.y = -Math.PI / 2;
     const signR = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.3), roofSignMat);
@@ -211,7 +266,6 @@ function _buildShuttleBuses(root, roads, terrain, env) {
     for (const wx of [-0.86, 0.86]) for (const wz of [-1.42, 1.56]) {
       const wg = new THREE.Group();
       wg.userData.noBatch = true;
-      wg.position.set(wx, 0.34, wz);
       const tire = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.1, 10, 20), tireMat);
       tire.rotation.y = Math.PI / 2;
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.18, 14), rimMat);
@@ -219,13 +273,15 @@ function _buildShuttleBuses(root, roads, terrain, env) {
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.21, 10), bumperMat);
       cap.rotation.z = Math.PI / 2;
       wg.add(tire, hub, cap);
-      g.add(wg);
-      wheels.push(wg);
+      const axle = anchor(g, wx, .34, wz);
+      axle.add(wg);
+      axle.userData.noBatch = true;
+      wheels.push({axle, roll: wg, front: wz > 0});
     }
-    g.add(stripe, bumperF, bumperR, wind, roof, signL, signR);
+    g.add(bumperF, bumperR, wind, roof, signL, signR);
     batchStaticContainer(g);
     g.userData.noBatch = true;
-    return { g, wheels };
+    return {g, wheels, steering, riderSeat, passengers};
   }
 
   function makePathSampler(pts) {
@@ -263,41 +319,117 @@ function _buildShuttleBuses(root, roads, terrain, env) {
 
   configs.forEach((cfg, idx) => {
     const sampler = makePathSampler(routes[cfg.rIdx]);
-    const { g, wheels } = makeShuttleMesh();
+    const {g, wheels, steering, riderSeat, passengers} = makeShuttleMesh();
     root.add(g);
+    for (const [seatIndex, entry] of passengers.entries()) {
+      const driver = entry.mode === 'driver';
+      entry.inst = characters?.createInstance({
+        variant: (idx + seatIndex) % 2 ? 'female' : 'male',
+        topTint: driver ? '#628294' : ['#c8a796', '#b8cbc6', '#aebad6'][idx % 3],
+        bottomTint: '#3f4851', appearance: idx * 2 + seatIndex + 70,
+        scale: driver ? .96 : .95, castShadow: false,
+      });
+      if (!entry.inst) continue;
+      entry.seat.origin.add(entry.inst.root);
+      entry.inst.root.rotation.y = Math.PI;
+      entry.inst.footShadow.visible = false;
+      entry.inst.setState('Sit', 0);
+      entry.inst.advance(.19 * idx);
+    }
     let dist = sampler.total * cfg.startFrac;
     let dir = cfg.dir;
+    let turning = 0;
+    let velocity = cfg.speed;
+    let initialized = false;
+    let bodyLean = 0;
+    let steeringAngle = 0;
+    const lane = 1.9;
+    const turnLength = Math.PI * lane;
+    const seatWorld = new THREE.Vector3();
+    const exitWorld = new THREE.Vector3();
     const routeName = routeNames[cfg.rIdx] || '校园观光环线';
     const runner = {
       id: `shuttle_${idx}`,
       routeName,
       group: g,
       pos: g.position,
+      riderSeat,
+      passengers,
+      accessHold: false,
+      get stationary() {return velocity < .095;},
       getSeatPose() {
-        const rot = g.rotation.y;
-        const sin = Math.sin(rot), cos = Math.cos(rot);
-        // Passenger sits cleanly on the middle right sightseeing bench (local x=0.38, z=-0.35), facing forward along shuttle heading!
-        const lx = 0.36, lz = -0.35;
-        const wx = g.position.x + lx * cos + lz * sin;
-        const wz = g.position.z - lx * sin + lz * cos;
-        // Step cleanly onto right-hand roadside sidewalk curb on dismount
-        const ex = g.position.x - 2.55 * cos;
-        const ez = g.position.z + 2.55 * sin;
-        return { x: wx, y: g.position.y + 0.38, z: wz, yaw: rot + Math.PI, exitX: ex, exitZ: ez };
+        riderSeat.origin.getWorldPosition(seatWorld);
+        exitWorld.set(-2.55, 0, riderSeat.origin.position.z);
+        g.localToWorld(exitWorld);
+        return {
+          x: seatWorld.x, y: seatWorld.y, z: seatWorld.z, yaw: g.rotation.y + Math.PI,
+          pitch: -g.rotation.x, roll: -g.rotation.z, inertia: bodyLean,
+          exitX: exitWorld.x, exitZ: exitWorld.z,
+        };
       },
-      update(dt) {
-        dist += dir * cfg.speed * dt;
-        if (dist >= sampler.total) { dist = sampler.total; dir = -1; }
-        else if (dist <= 0) { dist = 0; dir = 1; }
+      update(dt, playerPos) {
         const p = sampler.sample(dist);
-        const fx = p.tx * dir, fz = p.tz * dir;
-        const rx = -fz, rz = fx;
-        const wx = p.x + rx * 1.9;
-        const wz = p.z + rz * 1.9;
-        const wy = terrain.getWalkHeight(wx, wz);
-        g.position.set(wx, wy + 0.08, wz);
-        g.rotation.y = Math.atan2(fx, fz);
-        for (const w of wheels) w.rotation.x += cfg.speed * dt * 2.5;
+        const before = sampler.sample(dist - 3);
+        const after = sampler.sample(dist + 3);
+        const bearing = Math.atan2(after.x - before.x, after.z - before.z);
+        const remaining = dir > 0 ? sampler.total - dist : dist;
+        const desired = runner.accessHold ? 0 : turning > 0 ? 2.9 : Math.min(cfg.speed, Math.sqrt(2.9 ** 2 + 3.8 * remaining));
+        const previousSpeed = velocity;
+        velocity = THREE.MathUtils.damp(velocity, desired, 3.6, dt);
+        if (runner.accessHold && velocity < .085) velocity = 0;
+        const step = dt * velocity;
+        if (turning > 0) {
+          turning += step;
+          if (turning >= turnLength) {
+            dist -= dir * (turning - turnLength);
+            dir *= -1;
+            turning = 0;
+          }
+        } else if (step >= remaining) {
+          dist = dir > 0 ? sampler.total : 0;
+          turning = Math.max(.0001, step - remaining);
+        } else dist += dir * step;
+
+        const point = sampler.sample(dist);
+        const smoothBefore = sampler.sample(dist - 3);
+        const smoothAfter = sampler.sample(dist + 3);
+        const tangent = Math.atan2(smoothAfter.x - smoothBefore.x, smoothAfter.z - smoothBefore.z);
+        const along = tangent + (dir < 0 ? Math.PI : 0);
+        const angle = turning / lane;
+        const across = lane * Math.cos(angle), forward = lane * Math.sin(angle);
+        const x = point.x - Math.cos(along) * across + Math.sin(along) * forward;
+        const z = point.z + Math.sin(along) * across + Math.cos(along) * forward;
+        const heading = along + angle;
+        const delta = heading - g.rotation.y;
+        const turn = initialized ? Math.atan2(Math.sin(delta), Math.cos(delta)) : 0;
+        const yaw = initialized ? g.rotation.y + turn * (1 - Math.exp(-11 * dt)) : heading;
+        const fx = Math.sin(yaw), fz = Math.cos(yaw);
+        const roadY = terrain.getWalkHeight(x, z);
+        const frontY = terrain.getWalkHeight(x + fx * 1.56, z + fz * 1.56);
+        const backY = terrain.getWalkHeight(x - fx * 1.42, z - fz * 1.42);
+        const tilt = THREE.MathUtils.clamp(Math.atan2(backY - frontY, 2.98), -.11, .11);
+        const height = Math.max(roadY, (frontY + backY) * .5) + .025;
+        g.position.set(x, initialized ? THREE.MathUtils.damp(g.position.y, height, 15, dt) : height, z);
+        bodyLean = THREE.MathUtils.damp(bodyLean, THREE.MathUtils.clamp((previousSpeed - velocity) * .16, -.035, .06), 5, dt);
+        const bank = THREE.MathUtils.damp(g.rotation.z, THREE.MathUtils.clamp(turn * .20, -.042, .042), 9, dt);
+        g.rotation.set(THREE.MathUtils.damp(g.rotation.x, tilt + bodyLean * .45, 9, dt), yaw, bank);
+        initialized = true;
+        const curve = Math.atan2(Math.sin(tangent - bearing), Math.cos(tangent - bearing));
+        steeringAngle = THREE.MathUtils.damp(steeringAngle,
+          THREE.MathUtils.clamp(turn * 1.55 + curve, -.46, .46), 8, dt);
+        steering.rotation.z = -steeringAngle * 1.5;
+        for (const {axle, roll, front} of wheels) {
+          if (front) axle.rotation.y = steeringAngle;
+          roll.rotation.x += step / .34;
+        }
+        const near = playerPos && (x - playerPos.x) ** 2 + (z - playerPos.z) ** 2 < 58 ** 2;
+        for (const entry of passengers) {
+          if (!entry.inst) continue;
+          entry.inst.root.visible = Boolean(near);
+          if (!near) continue;
+          entry.inst.advance(dt);
+          vehiclePose(entry.inst, entry.seat, entry.mode, bodyLean);
+        }
       },
     };
     runner.update(0.016);
@@ -475,65 +607,67 @@ function _buildSwansAndBirds(root) {
   };
 }
 
-function _buildFlowerbeds(root, terrain, textures, propLib) {
-  const curbMat = new THREE.MeshStandardMaterial({
-    map: textures.graniteWall.map,
-    normalMap: textures.graniteWall.normalMap,
-    roughnessMap: textures.graniteWall.roughnessMap,
-    color: '#dedbd4',
-    roughness: 0.78,
+function _buildFlowerbeds(root, terrain, textures, propLib, physics, quality) {
+  const curb = new THREE.MeshStandardMaterial({
+    map: textures.graniteWall.map, normalMap: textures.graniteWall.normalMap,
+    roughnessMap: textures.graniteWall.roughnessMap, color: '#c8c3b9', roughness: .81,
   });
-  const shrubMat = new THREE.MeshStandardMaterial({
-    map: textures.grassPbr.map,
-    normalMap: textures.grassPbr.normalMap,
-    normalScale: new THREE.Vector2(1.4, 1.4),
-    color: '#2e5424',
-    roughness: 0.9,
-  });
-  const bloomCols = ['#9f2a42', '#b86820', '#a83c5e', '#c2513e'].map(
-    (c) => new THREE.MeshStandardMaterial({ map: textures.grassPbr.map, color: c, roughness: 0.9 }),
-  );
-
-  const spots = [
-    [172, -242, 0], [208, -242, 0], [172, -290, 0], [208, -290, 0],
-    [-86, -248, 0], [-86, -280, 0],
+  const earth = new THREE.MeshStandardMaterial({color:'#66553d',roughness:.98});
+  const low = quality?.id === 'low';
+  const gardenSpots = [
+    {name:'中心广场', spots:[[172,-242,0],[208,-242,0],[172,-290,0],[208,-290,0]], width: 9.6, tone: 0},
+    {name:'图书馆', spots:[[-86,-248,0],[-86,-280,0]], width: 9.6, tone: 2},
+    {name:'正气广场', spots:[[459,-479,0],[505,-479,0]], width: 5.4, tone: 1, added: true},
+    {name:'智慧之眼', spots:[[276,-954,.15],[326,-954,-.15]], width: 6.3, tone: 4, added: true},
+    {name:'综合体育馆', spots:[[980,-468,0],[1020,-468,0]], width: 5.9, tone: 1, added: true},
+    {name:'学生食堂', spots:[[-442,-239,Math.PI/2],[-454,-266,Math.PI/2]], width: 4.1, tone: 3, added: true},
+    {name:'修贤园', spots:[[-538,-148,0],[-510,-149,0]], width: 5.6, tone: 0, added: true},
+    {name:'人文楼', spots:[[-363,-249,0],[-360,-278,0]], width: 4.5, tone: 2, added: true},
+    {name:'智华科技楼', spots:[[154,-1087,0]], width: 5.0, tone: 4, added: true},
+    {name:'西区驿站', spots:[[-470,-191,0]], width: 3.6, tone: 3, added: true},
+    {name:'医学部', spots:[[-605,976,0],[-557,976,0]], width: 4.8, tone: 2, added: true},
   ];
-
-  spots.forEach(([x, z, rot], idx) => {
-    const g = new THREE.Group();
-    g.position.set(x, terrain.getWalkHeight(x, z), z);
-    g.rotation.y = rot;
-
-    // Beveled real granite planter curb box + lush textured evergreen mound
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.44, 2.6), curbMat);
-    curb.position.y = 0.22; curb.castShadow = true; curb.receiveShadow = true;
-    const hedge = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.56, 2.05), shrubMat);
-    hedge.position.y = 0.58; hedge.castShadow = true; hedge.receiveShadow = true;
-    g.add(curb, hedge);
-
-    // Place real photo-scanned CC0 3D shrubs along granite planters when loaded!
-    if (propLib?.has('shrub')) {
-      for (const sx of [-3.1, 0, 3.1]) {
-        const sh = propLib.cloneProp('shrub', { x: sx, y: 0.4, z: 0, rotY: idx + sx, scale: 0.85 });
-        if (sh) g.add(sh);
+  for (const {name, spots, width, tone, added} of gardenSpots) {
+    const beds = [];
+    const row = new THREE.Group();
+    row.name = 'planting-' + name;
+    row.userData.batchBoundary = true;
+    row.userData.cullDist = low ? 100 : 140;
+    row.userData.cullCenter = [spots[0][0],spots[0][1]];
+    for (const [index,[x,z,yaw]] of spots.entries()) {
+      const y = terrain.getWalkHeight(x,z);
+      if (added && y < .4) continue;
+      const depth = added ? 1.58 : 2.6;
+      if (added) {
+        const c=Math.cos(yaw),s=Math.sin(yaw);
+        const samples=[[0,0],[-width/2,-depth/2],[-width/2,depth/2],[width/2,-depth/2],[width/2,depth/2]];
+        if (samples.some(([dx,dz])=>Number.isFinite(terrain.street.height(x+dx*c+dz*s,z-dx*s+dz*c,-Infinity)))) continue;
       }
-    } else {
-      const bMat = bloomCols[idx % bloomCols.length];
-      for (let i = -14; i <= 14; i++) {
-        const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14 + (Math.abs(i) % 3) * 0.04, 1), bMat);
-        tuft.scale.set(1.2, 0.65, 1.1);
-        tuft.position.set(i * 0.3, 0.86 + (Math.abs(i) % 2) * 0.05, Math.sin(i * 1.9) * 0.62);
-        g.add(tuft);
-      }
+      const frame = new THREE.Group();
+      frame.position.set(x,y,z);
+      frame.rotation.y = yaw;
+      const sill = new THREE.Mesh(new RoundedBoxGeometry(width,.34,depth,1,.05),curb);
+      sill.position.y = .17;
+      sill.receiveShadow = true;
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(width-.19,.044,depth-.20),earth);
+      soil.position.y = .34;
+      soil.receiveShadow = true;
+      frame.add(sill,soil);
+      const sh = propLib?.cloneProp('shrub', {x:-width*.29,y:.35,z:0,rotY:index+tone,scale:added?.45:.62});
+      if (sh) frame.add(sh);
+      row.add(frame);
+      if (added) physics.addBox(x,y+.19,z,width*.5,.20,depth*.5,yaw,'exterior');
+      beds.push({x,z,w:width,d:depth,y:y+.365,angle:yaw,tone,tree:false});
     }
-    root.add(g);
-  });
+    buildAxisGarden(row,{x:0,z:0},beds,[],terrain,low,false);
+    root.add(row);
+  }
 }
 
 /**
  * Phase 5 (v21): High-density Instanced Chinese University Shared Bikes (美团黄/哈啰蓝/青桔青)
  * & Student E-Scooters parked neatly outside Library, Wisdom Eye, Canteen, Dorms & Gym!
- * Uses 3 merged material parts per vehicle type -> ONLY 6 Draw Calls campus-wide!
+ * Bicycles share the moving model and are instanced per row. Scooters use three merged parts.
  */
 function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
   const isLow = quality?.id === 'low';
@@ -555,53 +689,6 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
     arr.push(g.toNonIndexed());
   };
 
-  // --- 1. Shared Campus Bicycle merged 3-material template (Dark Rubber/Saddle, Chrome, Painted Frame+Basket) ---
-  const bDark = [];
-  const bChrome = [];
-  const bPaint = [];
-  for (const wz of [-0.52, 0.52]) {
-    const tire = new THREE.TorusGeometry(0.30, 0.036, 7, 16);
-    tire.rotateY(Math.PI / 2);
-    tire.translate(0, 0.33, wz);
-    bDark.push(tire.toNonIndexed());
-    const rim = new THREE.TorusGeometry(0.25, 0.015, 5, 14);
-    rim.rotateY(Math.PI / 2);
-    rim.translate(0, 0.33, wz);
-    bChrome.push(rim.toNonIndexed());
-    const hub = new THREE.CylinderGeometry(0.032, 0.032, 0.10, 6);
-    hub.rotateZ(Math.PI / 2);
-    hub.translate(0, 0.33, wz);
-    bChrome.push(hub.toNonIndexed());
-  }
-  // Diamond bike frame + fork + rear stays + front basket (painted per-instance in Meituan/Hello/Qingju colors!)
-  addTube(bPaint, 0, 0.33, -0.52, 0, 0.80, -0.18, 0.022); // rear seat stay
-  addTube(bPaint, 0, 0.33, -0.52, 0, 0.34, -0.04, 0.020); // chain stay
-  addTube(bPaint, 0, 0.34, -0.04, 0, 0.84, -0.18, 0.025); // seat tube
-  addTube(bPaint, 0, 0.34, -0.04, 0, 0.78, 0.42, 0.026);  // down tube
-  addTube(bPaint, 0, 0.78, -0.16, 0, 0.80, 0.42, 0.022);  // top tube
-  addTube(bPaint, 0, 0.33, 0.52, 0, 0.88, 0.41, 0.024);   // front fork
-  const basket = new THREE.BoxGeometry(0.32, 0.22, 0.26);
-  basket.translate(0, 0.86, 0.56);
-  bPaint.push(basket.toNonIndexed());
-  // Handlebar, stem, seatpost & kickstand (chrome)
-  addTube(bChrome, 0, 0.86, 0.41, 0, 1.02, 0.38, 0.018);
-  addTube(bChrome, -0.28, 1.02, 0.36, 0.28, 1.02, 0.36, 0.016);
-  addTube(bChrome, 0, 0.33, -0.08, -0.18, 0.02, -0.14, 0.012);
-  // Saddle & grips (dark)
-  const saddle = new THREE.BoxGeometry(0.15, 0.06, 0.26);
-  saddle.translate(0, 0.90, -0.20);
-  bDark.push(saddle.toNonIndexed());
-  for (const gx of [-0.26, 0.26]) {
-    const grip = new THREE.CylinderGeometry(0.022, 0.022, 0.11, 6);
-    grip.rotateZ(Math.PI / 2);
-    grip.translate(gx, 1.02, 0.36);
-    bDark.push(grip.toNonIndexed());
-  }
-
-  const bikeDarkGeo = mergeGeometries(bDark, false);
-  const bikeChromeGeo = mergeGeometries(bChrome, false);
-  const bikePaintGeo = mergeGeometries(bPaint, false);
-
   // --- 2. Student Campus E-Scooter merged 3-material template (Dark Tires/Seat, Chrome, Painted Fairing/Box) ---
   const sDark = [];
   const sChrome = [];
@@ -616,23 +703,26 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
     hub.translate(0, 0.27, wz);
     sChrome.push(hub.toNonIndexed());
   }
-  const deck = new THREE.BoxGeometry(0.42, 0.12, 0.72);
+  const deck = new RoundedBoxGeometry(.38, .11, .69, 1, .045);
   deck.translate(0, 0.34, 0.02);
-  sDark.push(deck.toNonIndexed());
-  const seat = new THREE.BoxGeometry(0.32, 0.16, 0.62);
+  sDark.push(deck);
+  const seat = new RoundedBoxGeometry(.32, .10, .58, 1, .042);
   seat.translate(0, 0.80, -0.24);
-  sDark.push(seat.toNonIndexed());
+  sDark.push(seat);
   // Front leg-shield cowl, rear side fairing, fender & rear helmet box (painted per-instance!)
-  const frontCowl = new THREE.BoxGeometry(0.42, 0.62, 0.24);
+  const frontCowl = new RoundedBoxGeometry(.34, .55, .20, 1, .079);
   frontCowl.rotateX(-0.18);
   frontCowl.translate(0, 0.68, 0.44);
-  sPaint.push(frontCowl.toNonIndexed());
-  const rearBody = new THREE.BoxGeometry(0.38, 0.36, 0.70);
+  sPaint.push(frontCowl);
+  const rearBody = new RoundedBoxGeometry(.36, .34, .63, 1, .092);
   rearBody.translate(0, 0.56, -0.28);
-  sPaint.push(rearBody.toNonIndexed());
-  const topBox = new THREE.BoxGeometry(0.34, 0.28, 0.32);
+  sPaint.push(rearBody);
+  const topBox = new RoundedBoxGeometry(.34, .23, .32, 1, .08);
   topBox.translate(0, 0.94, -0.68);
-  sPaint.push(topBox.toNonIndexed());
+  sPaint.push(topBox);
+  sChrome.push(new RoundedBoxGeometry(.21, .057, .045, 1, .021).translate(0, .85, .55));
+  sDark.push(new RoundedBoxGeometry(.271, .064, .21, 1, .026).translate(0, .353, .55));
+  addTube(sDark, -.125, .30, -.06, -.19, .01, -.16, .012);
   // Handlebar, front fork & mirrors (chrome)
   addTube(sChrome, -0.10, 0.28, 0.56, -0.10, 0.98, 0.42, 0.022);
   addTube(sChrome, 0.10, 0.28, 0.56, 0.10, 0.98, 0.42, 0.022);
@@ -656,7 +746,7 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
   const bikePalette = ['#eab308', '#eab308', '#2563eb', '#2563eb', '#14b8a6', '#14b8a6', '#475569', '#b91c1c'];
   const scootPalette = ['#e5e7eb', '#263850', '#4f7368', '#a83630', '#dcd3c0', '#3b4252'];
 
-  const bikeItems = [];
+  const bikeRows = [];
   const scootItems = [];
 
   const addRow = (targetArr, cx, cz, dirX, dirZ, count, spacing, faceYaw, isScooter = false) => {
@@ -666,6 +756,8 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
     // Single clean row box collider so protagonist never clips through parked bikes/scooters!
     const rowAng = Math.atan2(dirX, dirZ);
     physics?.addBox(cx, midY + 0.55, cz, 0.95, 0.55, len * 0.5, rowAng, 'exterior');
+    const items = isScooter ? targetArr : [];
+    if (!isScooter) targetArr.push({x: cx, z: cz, items});
     for (let i = 0; i < actualCount; i++) {
       const off = (i - (actualCount - 1) * 0.5) * spacing;
       const x = cx + dirX * off + (rnd() - 0.5) * 0.08;
@@ -673,31 +765,31 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
       const y = terrain.getWalkHeight(x, z);
       const jitterYaw = faceYaw + (rnd() - 0.5) * 0.22;
       const leanZ = (rnd() - 0.5) * 0.14 + (isScooter ? 0.05 : 0.08);
-      targetArr.push({ x, y, z, yaw: jitterYaw, leanZ, cIdx: Math.floor(rnd() * (isScooter ? scootPalette.length : bikePalette.length)) });
+      items.push({ x, y, z, yaw: jitterYaw, leanZ, cIdx: Math.floor(rnd() * (isScooter ? scootPalette.length : bikePalette.length)) });
     }
   };
 
   // 1. Qianhu Library painted bicycle bays (world coords aligned with Phase 3 U-racks at local lx=±21, lz=28..41!)
-  addRow(bikeItems, -98.5, -285.0, 1, 0, 14, 0.88, 0, false);
-  addRow(bikeItems, -98.5, -243.0, 1, 0, 14, 0.88, Math.PI, false);
+  addRow(bikeRows, -98.5, -285.0, 1, 0, 14, 0.88, 0, false);
+  addRow(bikeRows, -98.5, -243.0, 1, 0, 14, 0.88, Math.PI, false);
   // 2. Wisdom Eye (Main Teaching Building) south flanking bays (clear of reflecting pools & entry path!)
-  addRow(bikeItems, 270.0, -962.5, 1, 0, 13, 0.88, Math.PI, false);
+  addRow(bikeRows, 270.0, -962.5, 1, 0, 13, 0.88, Math.PI, false);
   addRow(scootItems, 330.0, -962.5, 1, 0, 8, 1.15, Math.PI, true);
   // 3. Student Canteen dining plaza north & south flanks
-  addRow(bikeItems, -448.0, -269.0, 1, 0, 12, 0.88, 0, false);
+  addRow(bikeRows, -448.0, -269.0, 1, 0, 12, 0.88, 0, false);
   addRow(scootItems, -448.0, -231.0, 1, 0, 9, 1.15, Math.PI, true);
   // 4. Xiuxian Dormitory courtyard flanks (iconic packed student e-scooter & shared-bike rows!)
-  addRow(bikeItems, -542.5, -153.5, 1, 0, 13, 0.88, 0, false);
+  addRow(bikeRows, -542.5, -153.5, 1, 0, 13, 0.88, 0, false);
   addRow(scootItems, -505.5, -153.5, 1, 0, 10, 1.12, 0, true);
   addRow(scootItems, -542.5, -141.5, 1, 0, 8, 1.15, Math.PI, true);
   // 5. Comprehensive Gym front apron wings
-  addRow(bikeItems, 971.5, -496.0, 1, 0, 12, 0.88, Math.PI, false);
+  addRow(bikeRows, 971.5, -496.0, 1, 0, 12, 0.88, Math.PI, false);
   addRow(scootItems, 1024.0, -496.0, 1, 0, 7, 1.15, Math.PI, true);
   // 6. Peace Plaza perimeter & Zhengqi Plaza approach bike stands
-  addRow(bikeItems, 162.0, -222.5, 1, 0, 10, 0.88, Math.PI, false);
-  addRow(bikeItems, 444.0, -476.0, 1, 0, 10, 0.88, Math.PI, false);
+  addRow(bikeRows, 162.0, -222.5, 1, 0, 10, 0.88, Math.PI, false);
+  addRow(bikeRows, 444.0, -476.0, 1, 0, 10, 0.88, Math.PI, false);
 
-  const emitGroup = (items, dGeo, cGeo, pGeo, palette, cullDist) => {
+  const emitGroup = (items, dGeo, cGeo, pGeo, palette) => {
     if (!items.length) return;
     const dInst = new THREE.InstancedMesh(dGeo, darkMat, items.length);
     const cInst = new THREE.InstancedMesh(cGeo, chromeMat, items.length);
@@ -725,14 +817,42 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
     dInst.computeBoundingBox(); dInst.computeBoundingSphere();
     cInst.computeBoundingBox(); cInst.computeBoundingSphere();
     pInst.computeBoundingBox(); pInst.computeBoundingSphere();
-    if (cullDist) {
-      // Only 3 DCs total across entire campus — frustum culling handles per-mesh visibility cleanly
-    }
     root.add(dInst, cInst, pInst);
   };
 
-  emitGroup(bikeItems, bikeDarkGeo, bikeChromeGeo, bikePaintGeo, bikePalette, 0);
-  emitGroup(scootItems, scootDarkGeo, scootChromeGeo, scootPaintGeo, scootPalette, 0);
+  const bicycleParts = makeParkedBicycleParts();
+  const shadow = {
+    geometry: new THREE.PlaneGeometry(.68, 1.77).rotateX(-Math.PI / 2),
+    material: new THREE.MeshBasicMaterial({
+      map: getSoftContactAoTexture(), transparent: true, opacity: .54,
+      depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+    }),
+  };
+  bicycleParts.push(shadow);
+  for (const {x, z, items} of bikeRows) {
+    const row = new THREE.Group();
+    row.name = 'bicycle-parking';
+    row.userData.noBatch = true;
+    row.userData.cullCenter = [x, z];
+    row.userData.cullDist = isLow ? 90 : 130;
+    for (const part of bicycleParts) {
+      const {geometry, material, tinted} = part;
+      const ground = part === shadow;
+      const batch = new THREE.InstancedMesh(geometry, material, items.length);
+      items.forEach((item, index) => {
+        dummy.position.set(item.x, item.y + (ground ? .024 : 0), item.z);
+        dummy.rotation.set(0, item.yaw + Math.PI, ground ? 0 : item.leanZ);
+        dummy.updateMatrix();
+        batch.setMatrixAt(index, dummy.matrix);
+        if (tinted) batch.setColorAt(index, tint.set(bikePalette[item.cIdx]));
+      });
+      batch.computeBoundingSphere();
+      batch.castShadow = !isLow && tinted;
+      row.add(batch);
+    }
+    root.add(row);
+  }
+  emitGroup(scootItems, scootDarkGeo, scootChromeGeo, scootPaintGeo, scootPalette);
 }
 
 /**

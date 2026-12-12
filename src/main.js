@@ -1,3 +1,4 @@
+import { buildShoreDetails } from './shoreDetails.js';
 import { walks, alignAxisRoads } from './campusAxis.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -275,8 +276,10 @@ async function boot() {
   setWaterReflectorsEnabled(quality.id !== 'low');
   exteriorRoot.add(landmarkGroup.root);
   await modelManager.applyAllEnabled();
+  const shoreDetails = buildShoreDetails(world.water,terrain,quality);
+  exteriorRoot.add(shoreDetails.root);
 
-  const campusLife = buildCampusLife({ world, terrain, textures, env, propLib, physics, quality });
+  const campusLife = buildCampusLife({ world, terrain, textures, env, propLib, physics, quality, characters });
   exteriorRoot.add(campusLife.root);
 
   // Bake zero-runtime-cost geometric architectural vertex AO (corners, plinths, stairs, soffits) BEFORE static batching!
@@ -601,14 +604,16 @@ async function boot() {
   window.__setPaused = (p) => { loopPaused = Boolean(p); };
   window.__captureJpeg = (q = 0.85) => {
     const inInterior = Boolean(interiors.activeId);
+    if (!inInterior) campusLife.update(0, 0, player.pos);
     player.update(0.016);
     if (player.avatar?.umbrella) {
-      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle;
+      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle && !player.shuttleTransfer;
     }
     env.update(0.016, player.pos, inInterior, player.avatar?.root || null);
     if (!inInterior) {
       culler.update(1, player.pos, true);
       water.update(0.016, env);
+      shoreDetails.update(water.uniforms.uTime.value,env.weather);
       updateWaterReflectors(0.016, env);
       characters.update(0.016, player.pos, false, env.timeHours, env.weather);
     } else {
@@ -644,21 +649,22 @@ async function boot() {
     const dt = Math.min(rawDt, 0.05);
     elapsed += dt;
     const inInterior = Boolean(interiors.activeId);
+    if (!inInterior) campusLife.update(dt, elapsed, player.pos);
     player.update(dt);
     frameInspection(dt);
     if (player.avatar?.umbrella) {
-      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle;
+      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle && !player.shuttleTransfer;
     }
     env.update(dt, player.pos, inInterior, player.avatar?.root || null);
     if (!inInterior) {
       culler.update(dt, player.pos);
       modelManager.updateDetail(player.pos, quality, renderer);
       water.update(dt, env);
+      shoreDetails.update(elapsed,env.weather);
       updateWaterReflectors(dt, env);
       grassField.update(elapsed);
       landmarkGroup.update(elapsed, player.pos);
       worldBuilt.update(elapsed, env);
-      campusLife.update(dt, elapsed);
       characters.update(dt, player.pos, inInterior, env.timeHours, env.weather);
     } else {
       interiors.update(dt, elapsed);

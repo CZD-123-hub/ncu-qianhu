@@ -1,4 +1,6 @@
-import { motionController, steer, activityPose } from './motion.js';
+import { addCanvasSatchel, addCycleHelmet, addEyewear, appearanceProfile, faceController } from './characterAppearance.js';
+import { motionController, steer, activityPose, vehiclePose } from './motion.js';
+import { makeCampusTwoWheeler } from './campusTransport.js';
 import { benches, readers, seatPose } from './seating.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -166,126 +168,10 @@ export class CharacterSystem {
   }
 
   /**
-   * Builds a low-DC campus electric scooter or shared bicycle facing local -Z (v35 living campus traffic!)
-   */
-  _createCyclistVehicleMesh(bodyColor = '#0ea5e9', isScooter = true) {
-    const g = new THREE.Group();
-    if (!this._wheelGeo) {
-      const tire = new THREE.TorusGeometry(0.21, 0.042, 8, 18);
-      tire.rotateY(Math.PI / 2);
-      const hub = new THREE.CylinderGeometry(0.055, 0.055, 0.06, 10);
-      hub.rotateZ(Math.PI / 2);
-      const spokeA = new THREE.BoxGeometry(0.025, 0.36, 0.018);
-      const spokeB = new THREE.BoxGeometry(0.025, 0.018, 0.36);
-      const parts = [tire, hub, spokeA, spokeB].map((p) => p.toNonIndexed());
-      let tv = 0;
-      for (const p of parts) tv += p.attributes.position.count;
-      const pArr = new Float32Array(tv * 3), nArr = new Float32Array(tv * 3);
-      let off = 0;
-      for (const p of parts) {
-        pArr.set(p.attributes.position.array, off);
-        nArr.set(p.attributes.normal.array, off);
-        off += p.attributes.position.count * 3;
-      }
-      this._wheelGeo = new THREE.BufferGeometry();
-      this._wheelGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
-      this._wheelGeo.setAttribute('normal', new THREE.BufferAttribute(nArr, 3));
-      this._wheelMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.72, metalness: 0.22 });
-      this._chromeMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.32, metalness: 0.78 });
-      this._seatMat = new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.82, metalness: 0.05 });
-      this._headlightMat = new THREE.MeshStandardMaterial({
-        color: '#fef9c3', emissive: new THREE.Color('#fde047'), emissiveIntensity: 0.85, roughness: 0.2,
-      });
-    }
-
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: bodyColor, roughness: 0.36, metalness: 0.18, envMapIntensity: 0.9,
-    });
-
-    const frontWheel = new THREE.Mesh(this._wheelGeo, this._wheelMat);
-    frontWheel.position.set(0, 0.24, -0.54);
-    frontWheel.castShadow = true;
-    const rearWheel = new THREE.Mesh(this._wheelGeo, this._wheelMat);
-    rearWheel.position.set(0, 0.24, 0.52);
-    rearWheel.castShadow = true;
-    g.add(frontWheel, rearWheel);
-
-    const pedals=[];
-    if (isScooter) {
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 0.84), bodyMat);
-      deck.position.set(0, 0.22, -0.02);
-      const frontShield = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.56, 0.14), bodyMat);
-      frontShield.position.set(0, 0.52, -0.40);
-      frontShield.rotation.x = 0.18;
-      const rearPod = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.26, 0.42), bodyMat);
-      rearPod.position.set(0, 0.42, 0.26);
-      const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.09, 0.40), this._seatMat);
-      saddle.position.set(0, 0.58, 0.22);
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.42, 8), this._chromeMat);
-      stem.position.set(0, 0.84, -0.36);
-      stem.rotation.x = 0.16;
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.54, 8), this._chromeMat);
-      bar.rotation.z = Math.PI / 2;
-      bar.position.set(0, 0.98, -0.33);
-      const basket = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.20), this._wheelMat);
-      basket.position.set(0, 0.74, -0.50);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), this._headlightMat);
-      lamp.position.set(0, 0.66, -0.48);
-      deck.castShadow = frontShield.castShadow = rearPod.castShadow = true;
-      g.add(deck, frontShield, rearPod, saddle, stem, bar, basket, lamp);
-    } else {
-      const downTube = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.72, 8), bodyMat);
-      downTube.position.set(0, 0.44, -0.18);
-      downTube.rotation.x = 0.72;
-      const seatTube = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.56, 8), bodyMat);
-      seatTube.position.set(0, 0.48, 0.16);
-      seatTube.rotation.x = -0.22;
-      const chainStay = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.48, 8), bodyMat);
-      chainStay.position.set(0, 0.26, 0.30);
-      chainStay.rotation.x = Math.PI / 2;
-      const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.68, 8), this._chromeMat);
-      fork.position.set(0, 0.56, -0.46);
-      fork.rotation.x = 0.22;
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.52, 8), this._chromeMat);
-      bar.rotation.z = Math.PI / 2;
-      bar.position.set(0, 0.94, -0.39);
-      const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.28), this._seatMat);
-      saddle.position.set(0, 0.74, 0.22);
-      const basket = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.17, 0.20), this._wheelMat);
-      basket.position.set(0, 0.76, -0.52);
-      g.add(downTube, seatTube, chainStay, fork, bar, saddle, basket);
-      for(const side of [-1,1]){
-        const lever=new THREE.Mesh(new THREE.BoxGeometry(.025,.026,.15),this._chromeMat);
-        const plate=new THREE.Mesh(new THREE.BoxGeometry(.14,.025,.10),this._seatMat);
-        g.add(lever,plate);
-        pedals.push({lever,plate,side});
-      }
-    }
-
-    const ao = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.82, 1.88),
-      new THREE.MeshBasicMaterial({
-        map: getSoftContactAoTexture(),
-        transparent: true,
-        opacity: 0.42,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      })
-    );
-    ao.rotation.x = -Math.PI / 2;
-    ao.position.y = 0.025;
-    g.add(ao);
-
-    return { group: g, frontWheel, rearWheel, pedals };
-  }
-
-  /**
    * Creates an independent animated human instance facing local -Z (matching PlayerController & Vehicles).
    * Tints ONLY jacket/pants outfit materials so skin, hair & face stay 100% natural!
    */
-  createInstance({ variant = 'male', topTint = null, bottomTint = null, scale = 0.98, castShadow = true, backpackColor = null, umbrellaColor = null, capColor = null, propMode = null } = {}) {
+  createInstance({ variant = 'male', topTint = null, bottomTint = null, scale = 0.98, castShadow = true, backpackColor = null, umbrellaColor = null, capColor = null, propMode = null, appearance = null, helmetColor = null, satchelColor = null } = {}) {
     const pack = this.models[variant] || this.models.male;
     if (!pack?.template) return null;
 
@@ -299,6 +185,7 @@ export class CharacterSystem {
     const topCol = topTint ? new THREE.Color(topTint) : null;
     const botCol = bottomTint ? new THREE.Color(bottomTint) : null;
     const bones = {};
+    const profile = appearanceProfile(appearance);
     model.traverse((obj) => {
       if (obj.isBone) {
         const bn = obj.name || '';
@@ -310,6 +197,9 @@ export class CharacterSystem {
         else if (bn === 'Spine2') bones.spine2 = obj;
         else if (bn === 'Neck') bones.neck = obj;
         else if (bn === 'Head') bones.head = obj;
+        else if (bn === 'LeftEye') bones.leftEye = obj;
+        else if (bn === 'RightEye') bones.rightEye = obj;
+        else if (/^(Left|Right)Hand(Index|Middle|Ring|Pinky)[23]$/.test(bn)) bones[bn] = obj;
         else if (bn === 'LeftUpLeg') bones.lUpLeg = obj;
         else if (bn === 'LeftLeg') bones.lLeg = obj;
         else if (bn === 'LeftFoot') bones.lFoot = obj;
@@ -334,7 +224,7 @@ export class CharacterSystem {
         if (/Hair/i.test(mn)) {
           // Natural dark Chinese university student hair (eliminates stylized neon purple anime hair!)
           m.map = null;
-          m.color.set(variant === 'female' ? '#231c18' : '#181514');
+          m.color.set(profile?.hair ?? (variant === 'female' ? '#231c18' : '#181514'));
           m.roughness = 0.76;
           m.metalness = 0.0;
           if ('envMapIntensity' in m) m.envMapIntensity = 0.32;
@@ -359,10 +249,12 @@ export class CharacterSystem {
             );
           };
         } else if (/Footwear/i.test(mn)) {
+          if (profile) m.color.multiply(new THREE.Color(profile.shoes));
           m.roughness = 0.84;
           m.metalness = 0.0;
           if ('envMapIntensity' in m) m.envMapIntensity = 0.28;
         } else {
+          if (profile && /Wolf3D_(Skin|Body)/i.test(mn)) m.color.multiply(new THREE.Color(profile.skin));
           m.roughness = Math.max(0.68, m.roughness ?? 0.78);
           if ('envMapIntensity' in m) m.envMapIntensity = 0.42;
           m.customProgramCacheKey = () => 'ncuSkinWrapV35';
@@ -386,9 +278,14 @@ export class CharacterSystem {
     if (backpackColor && bones.spine2) {
       const packMesh = this._createBackpackMesh(backpackColor);
       bones.spine2.add(packMesh);
+    } else if (satchelColor && bones.spine2) {
+      addCanvasSatchel(bones.spine2, satchelColor);
     }
-    if (capColor && bones.head) {
-      bones.head.add(this._createCapMesh(capColor));
+    if (bones.head) {
+      const female = pack === this.models.female && pack !== this.models.male;
+      if (helmetColor) addCycleHelmet(bones.head, female, helmetColor);
+      else if (capColor) bones.head.add(this._createCapMesh(capColor));
+      if (profile?.glasses && !helmetColor) addEyewear(bones.head, female, appearance % 4 === 1);
     }
     let umbrella = null;
     if (umbrellaColor && bones.spine2) {
@@ -459,7 +356,9 @@ export class CharacterSystem {
 
     const {setState,advance}=motionController(mixer,actions,model,bones,variant,scale);
     setState('Idle',0);
-    return {root,model,mixer,actions,footShadow,bones,umbrella,prop,propMode,setState,advance};
+    return {root, model, mixer, actions, footShadow, bones, umbrella, prop, propMode, setState, advance,
+      express: faceController(model, bones, profile, appearance), gesturePhase: (appearance ?? 0) * 1.619,
+      glance: profile?.glance ?? .14, pace: profile?.pace ?? 1};
   }
 
   /**
@@ -540,9 +439,11 @@ export class CharacterSystem {
     // Sample the full campus on phones, not just the first sixteen gate/library paths.
     const activeRoutes = quality?.id === 'low'
       ? routes.filter((_,i) => i % 2 === 0).slice(0, this.maxActiveNpcs) : routes;
-    activeRoutes.forEach((r, idx) => {
+    activeRoutes.forEach(r => {
+      const idx = routes.indexOf(r);
       const behavior = r.behavior || (idx % 6 === 1 ? 'phone_walk' : 'walk');
       const hasPack = behavior !== 'jog' && idx % 3 !== 2;
+      const satchel = !hasPack && behavior === 'walk' && idx % 2 === 0;
       const hasCap = behavior === 'jog' || idx % 4 === 0;
       const inst = this.createInstance({
         variant: r.variant,
@@ -550,13 +451,16 @@ export class CharacterSystem {
         bottomTint: r.bottomTint,
         scale: r.scale,
         castShadow: idx % 2 === 0,
+        appearance: idx + Math.floor(idx / 5),
         backpackColor: hasPack ? packPalette[idx % packPalette.length] : null,
+        satchelColor: satchel ? packPalette[(idx + 3) % packPalette.length] : null,
         umbrellaColor: behavior === 'jog' ? null : umbPalette[idx % umbPalette.length],
         capColor: hasCap ? capPalette[idx % capPalette.length] : null,
         propMode: behavior === 'phone_walk' || behavior === 'parcel_walk' ? behavior : null,
       });
       if (!inst) return;
-      inst.setState(behavior === 'jog' ? 'Run' : 'Walk', 0, behavior === 'jog' ? (r.speed / (4.2*r.scale)) : (r.speed / (1.55*r.scale)));
+      const speed = r.speed * inst.pace;
+      inst.setState(behavior === 'jog' ? 'Run' : 'Walk', 0, speed / ((behavior === 'jog' ? 4.2 : 1.55) * r.scale));
       inst.advance(idx * 0.41);
 
       const pts = r.pts;
@@ -576,7 +480,7 @@ export class CharacterSystem {
         lens,
         total,
         dist: (idx * 0.29 * total) % total,
-        speed: r.speed,
+        speed,
         priority: r.priority ?? 0.5,
         zone: behavior === 'jog' ? 'track' : pts[0][0] < -410 ? 'residence'
           : pts[0][1] < -1150 ? 'lake' : pts[0][1] < -910 ? 'class'
@@ -608,13 +512,14 @@ export class CharacterSystem {
       { x: 186, z: -69, yaw: -0.14, mode: 'Idle', propMode: 'photo_pose', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
       { x: 188, z: -73, yaw: Math.PI - 0.46, mode: 'Idle', propMode: null, variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
     ];
-    for (const s of sitSpots) {
+    for (const [index, s] of sitSpots.entries()) {
       const inst = this.createInstance({
         variant: s.variant,
         topTint: s.topTint,
         bottomTint: s.bottomTint,
         scale: s.variant === 'female' ? 0.95 : 0.98,
         castShadow: true,
+        appearance: index + 39,
         propMode: s.propMode,
         umbrellaColor: s.mode === 'Idle' ? '#334155' : '#1d4ed8',
       });
@@ -636,7 +541,7 @@ export class CharacterSystem {
     this.cyclists = [];
     const bikeRoutes = [
       // Peace Plaza NE -> NW perimeter avenue (directly in view at ?cam=peace_plaza!)
-      { ax: 214.0, az: -236.0, bx: 162.0, bz: -236.0, speed: 3.9, color: '#0ea5e9', scooter: true, variant: 'male', top: '#f8fafc', bot: '#1e293b', pack: '#334155', cap: '#0f172a' },
+      { ax: 214.0, az: -233.0, bx: 166.0, bz: -233.0, speed: 3.9, color: '#0ea5e9', scooter: true, variant: 'male', top: '#f8fafc', bot: '#1e293b', pack: '#334155', cap: '#0f172a' },
       { ax: 159.0, az: -236.0, bx: 159.0, bz: -296.0, speed: 3.5, color: '#f59e0b', scooter: false, variant: 'female', top: '#fde68a', bot: '#334155', pack: '#475569', cap: null },
       // Main Gate Plaza East-West outer avenue
       { ax: 168.0, az: -58.0, bx: 122.0, bz: -82.0, speed: 4.0, color: '#10b981', scooter: true, variant: 'male', top: '#93c5fd', bot: '#1f2937', pack: '#1e293b', cap: '#1e3a8a' },
@@ -663,16 +568,16 @@ export class CharacterSystem {
         scale: r.variant === 'female' ? 0.94 : 0.97,
         castShadow: true,
         backpackColor: r.pack,
-        capColor: r.cap,
+        appearance: idx + 55,
+        helmetColor: r.scooter ? (r.cap || (idx % 2 === 0 ? '#424d55' : '#e5dcce')) : null,
+        capColor: r.scooter ? null : r.cap,
       });
       if (!inst) return;
       inst.setState('Sit', 0, 1.0, true);
-      inst.advance(0.08 * (idx + 1));
-      if (inst.footShadow) inst.footShadow.visible = false;
-      inst.root.position.set(0, r.scooter ? 0.17 : 0.32, 0.22);
-      if (inst.bones?.spine) inst.bones.spine.rotation.x += 0.16;
-
-      const veh = this._createCyclistVehicleMesh(r.color, r.scooter);
+      inst.advance(0);
+      inst.footShadow.visible = false;
+      const veh = makeCampusTwoWheeler(r.color, r.scooter);
+      inst.root.position.set(0, veh.saddleY - .482, .154);
       const riderRoot = new THREE.Group();
       riderRoot.userData.noBatch = true;
       riderRoot.add(veh.group, inst.root);
@@ -685,10 +590,8 @@ export class CharacterSystem {
       this.pedGroup.add(riderRoot);
 
       this.cyclists.push({
-        root: riderRoot, pedals:veh.pedals, scooter:r.scooter, phase:t0*Math.PI*2,
+        root: riderRoot, vehicle: veh, scooter: r.scooter, phase: t0 * Math.PI * 2,
         inst,
-        frontWheel: veh.frontWheel,
-        rearWheel: veh.rearWheel,
         ax: r.ax,
         az: r.az,
         bx: r.bx,
@@ -697,6 +600,9 @@ export class CharacterSystem {
         speed: r.speed,
         t: t0,
         dir: idx % 2 === 0 ? 1 : -1,
+        turnDistance: 0,
+        pedalRate: 0,
+        footSupport: !r.scooter ? {point: new THREE.Vector3(), weight: 0, planted: false} : null,
         wx,
         wz,
         curSpeedScale: 1.0,
@@ -849,7 +755,7 @@ export class CharacterSystem {
       if(p._d2<55*55||p._accum>=.065){
         p.inst.advance(p._accum);
         p._accum=0;
-        activityPose(p.inst,p.behavior);
+        activityPose(p.inst,p.behavior,turn);
       }
     }
 
@@ -877,8 +783,8 @@ export class CharacterSystem {
 
       const dxSeg = (c.bx - c.ax) / c.dist;
       const dzSeg = (c.bz - c.az) / c.dist;
-      const fwdX = dxSeg * c.dir;
-      const fwdZ = dzSeg * c.dir;
+      const fwdX = c.started ? -Math.sin(c.root.rotation.y) : dxSeg * c.dir;
+      const fwdZ = c.started ? -Math.cos(c.root.rotation.y) : dzSeg * c.dir;
 
       // Politely yield-brake if player is directly ahead within 5.5m
       const toPx = playerPos.x - c.wx;
@@ -889,38 +795,82 @@ export class CharacterSystem {
       const targetScale = wantYield ? 0.0 : 1.0;
       c.curSpeedScale += (targetScale - c.curSpeedScale) * (1 - Math.exp(-7.5 * cdt));
 
-      const remaining=(c.dir>0?1-c.t:c.t)*c.dist;
-      const brake=THREE.MathUtils.clamp(Math.sqrt(remaining/2.6),.16,1);
-      const turnHold=Math.max(0,(c.turnHold||0)-cdt);
-      c.turnHold=turnHold;
-      const stepDist = c.speed*c.curSpeedScale*cdt*brake*(1-turnHold/.45);
-      c.t += (stepDist / c.dist) * c.dir;
-      if (c.t >= 1.0 && c.dir>0) { c.t = 1.0; c.dir = -1; c.turnHold=.45; }
-      else if (c.t <= 0.0 && c.dir<0) { c.t = 0.0; c.dir = 1; c.turnHold=.45; }
+      // Opposite directions take adjacent tracks and join through a low-speed round end.
+      const turnRadius = .70;
+      const turnLength = Math.PI * turnRadius;
+      const remaining = (c.dir > 0 ? 1 - c.t : c.t) * c.dist;
+      const targetSpeed = c.turnDistance > 0 ? 1.45 : Math.min(c.speed, Math.sqrt(1.45 ** 2 + 3.4 * remaining));
+      const lastSpeed = c.visualSpeed ?? c.speed;
+      let speed = THREE.MathUtils.damp(lastSpeed, targetSpeed * c.curSpeedScale, 8, cdt);
+      if (wantYield && speed < .12) speed = 0;
+      const stepDist = speed * cdt;
+      if (c.turnDistance > 0) {
+        c.turnDistance += stepDist;
+        if (c.turnDistance >= turnLength) {
+          c.dir *= -1;
+          c.t += c.dir * (c.turnDistance - turnLength) / c.dist;
+          c.turnDistance = 0;
+        }
+      } else if (stepDist >= remaining) {
+        c.t = c.dir > 0 ? 1 : 0;
+        c.turnDistance = Math.max(.0001, stepDist - remaining);
+      } else c.t += (stepDist / c.dist) * c.dir;
 
-      c.wx = c.ax + (c.bx - c.ax) * c.t;
-      c.wz = c.az + (c.bz - c.az) * c.t;
+      const along = Math.atan2(dxSeg * c.dir, dzSeg * c.dir);
+      const angle = c.turnDistance / turnRadius;
+      const across = turnRadius * Math.cos(angle);
+      const forward = turnRadius * Math.sin(angle);
+      c.wx = c.ax + (c.bx - c.ax) * c.t - Math.cos(along) * across + Math.sin(along) * forward;
+      c.wz = c.az + (c.bz - c.az) * c.t + Math.sin(along) * across + Math.cos(along) * forward;
       const wy = c.groundY(c.wx, c.wz);
       c.root.position.set(c.wx, wy, c.wz);
-      steer(c.root,Math.atan2(-dxSeg*c.dir,-dzSeg*c.dir),cdt,!c.started);
-      c.started=true;
-      c.phase=(c.phase+stepDist*1.45)%(2*Math.PI);
-      c.acc=(c.acc||0)+cdt;
-      if(d2<45*45||c.acc>.09){
-        c.inst.advance(c.acc);
-        activityPose(c.inst,c.scooter?'scooter':'cycle',c.phase);
-        for(const {lever,plate,side} of c.pedals){
-          const a=c.phase+(side>0?Math.PI:0),dy=.14*Math.sin(a),dz=-.14*Math.cos(a);
-          lever.position.set(side*.086,.244+dy*.5,-.1+dz*.5);
-          lever.rotation.x=a;
-          plate.position.set(side*.14,.244+dy,-.1+dz);
+      const turn = steer(c.root, along + angle + Math.PI, cdt, !c.started);
+      c.started = true;
+      const support = c.footSupport;
+      if (support) {
+        const planting = wantYield && speed < .22;
+        const coasting = wantYield || c.turnDistance > 0 || targetSpeed < c.speed - .35;
+        c.pedalRate = THREE.MathUtils.damp(c.pedalRate, coasting ? 0 : speed * 1.62, 8, cdt);
+        c.phase = (c.phase + c.pedalRate * cdt) % (2 * Math.PI);
+        if (planting) {
+          const angle = .7 - Math.PI - c.phase;
+          c.phase += Math.atan2(Math.sin(angle),Math.cos(angle)) * (1 - Math.exp(-5*cdt));
         }
-        c.acc=0;
+        c.inst.root.position.y = THREE.MathUtils.damp(c.inst.root.position.y,
+          c.vehicle.saddleY - .482 - (planting ? .105 : 0), 11, cdt);
+        if (planting && !support.planted) {
+          c.root.localToWorld(support.point.set(-.33, 0, .055));
+          support.point.y = c.groundY(support.point.x,support.point.z) + .078;
+          support.planted = true;
+        }
+        support.weight = THREE.MathUtils.damp(support.weight, planting ? 1 : 0, planting ? 12 : 18, cdt);
+        if (!planting && support.weight < .002) support.planted = false;
       }
 
-      const spin = stepDist / 0.24;
-      c.frontWheel.rotation.x -= spin;
-      c.rearWheel.rotation.x -= spin;
+      const {fork, frontWheel, rearWheel, radius, pedals} = c.vehicle;
+      c.visualSpeed = speed;
+      c.brakeLean = THREE.MathUtils.damp(c.brakeLean ?? 0,
+        THREE.MathUtils.clamp((lastSpeed - speed) * .13, -.025, .045), 5, cdt);
+      c.root.rotation.order = 'YXZ';
+      c.root.rotation.z = THREE.MathUtils.damp(c.root.rotation.z,
+        THREE.MathUtils.clamp(turn * .24, -.18, .18) * c.visualSpeed / c.speed + (support?.weight ?? 0)*.065, 8, cdt);
+      fork.rotation.y = THREE.MathUtils.damp(fork.rotation.y, THREE.MathUtils.clamp(turn, -.46, .46), 11, cdt);
+      const spin = stepDist / radius;
+      frontWheel.rotation.x -= spin;
+      rearWheel.rotation.x -= spin;
+
+      c.acc = (c.acc || 0) + cdt;
+      const near = d2 < 45 * 45;
+      if (near || c.acc >= .09) {
+        for (const {pivot, plate, side} of pedals) {
+          pivot.rotation.x = c.phase + (side > 0 ? Math.PI : 0);
+          plate.rotation.x = -pivot.rotation.x;
+        }
+        c.inst.advance(c.acc);
+        vehiclePose(c.inst, c.vehicle, c.scooter ? 'scooter' : 'cycle', c.brakeLean,
+          {support, turn, braking: wantYield && speed > .24});
+        c.acc = 0;
+      }
     }
   }
 }

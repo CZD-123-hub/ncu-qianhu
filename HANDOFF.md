@@ -1,4 +1,62 @@
-# 最新交接 · v47 校园地图、加载页与人物动作
+# 最新交接 · v50 全校园场景精修
+
+- **时间与环境**：2026-12-12 18:28 北京时间，ChatGPT Work。
+- **版本、分支与基线**：v50，`codex/v50-campus-scene-refinement`，基于 `codex/v49-campus-walk-and-rides@79cbe3c`。
+- **目标与完成**：从 v49 中轴样段扩到全校园。主路加轮迹、路肩湿润、格栅和人行道石缝。教学及生活区复用花坛细节。湖岸补芦苇、岸石和浅水层次。白帆体育场补跑道纹理和球网，南院广场增设接地步道。五个室内补地板接缝、入口垫和灯罩。
+- **改动与决定**：src/photoRealShader.js、src/worldBuilder.js 扩展共用铺面。src/axisGarden.js、src/campusLife.js 分区种植并检测新增花坛避开车道。src/shoreDetails.js、src/water.js 沿已有水系采样。src/landmarks.js、src/interiors.js、src/config.js 与 src/main.js 接入场景和机位。工具扩充南院、连廊、西区与室内截图库，并检查南院步道通行。
+- **待办与风险**：花坛、格栅和植物为场景细化，具体位置与品种待现场核对。未实测手机帧率和电量，没有调整正式站入口或现有地图地理基线。
+- **构建与测试**：npm run build 通过，入口 `index-C_GYmnlJ.js`。桌面和模拟手机各通过 43 个代表机位，包括五个室内。南院步道在全量检查后加入，随后复查南院桌面与手机截图，并通过含南院步道的通行与乘坐回归。
+- **GitHub 与部署**：开发分支待核验远端引用。`main@a3cb18a` 仍为正式基线，本轮仅同步开发分支。
+- **接手事项**：使用固定机位复查旱湿变化、边缘摆件和行走。后续安排真机和同机位实景对照，避免把场景美术调整当作现场测绘。
+
+# 历史交接 · v49 中轴景观与乘坐动作
+
+- **时间与环境**：2026-12-12 18:14 北京时间，ChatGPT Work。
+- **版本、分支与基线**：v49，`codex/v49-campus-walk-and-rides`，基于 `codex/v48-bicycle-detail@5b44c48`。
+- **目标与完成**：精修中心广场至图书馆的石板、红色慢行道、过街排水、草地和花坛，增加树根、落叶与不同树冠。实现自行车滑行、停车撑脚与起步，观光车停稳后迈阶、扶把、落座和下车。
+- **修改文件与原因**：src/campusAxis.js、src/axisGarden.js、src/landmarks.js、src/foliage.js 锁定植栽范围及分区剔除，src/photoRealShader.js 细化路面干湿和颗粒。src/campusLife.js、src/player.js、src/motion.js、src/ui.js、src/main.js 联动车辆停靠、接触点、状态和镜头。src/characters.js 分开车轮速度与踩踏。tools/verify-route.mjs 复测停车、起步和连续上下车。
+- **重要决策**：先处理既有中轴通行区，沿用地形及道路基线。按花坛与路段分区实例化近景小品。骑手撑脚使用世界坐标锚点。观光车停稳后才进入台阶动作，下车检查可通行侧，地图快捷乘车保留原入口。
+- **待办与风险**：手机实机帧率、手指握持和雨后路段待验。植栽为艺术调整，树种与花坛细节仍需现场照片复核。两侧均不适合落地时会继续乘坐。其余校园场景以本段为参照逐步处理。
+- **构建与测试**：npm run build 通过，入口 `index-DNPW7Obx.js`。Chromium 通行与动作回归通过，覆盖原有路线、19 处长椅、10 名骑手、单车撑脚起步和观光车上下车。桌面与模拟手机检查花坛、草地、树木、雨后路面及观光车踏板。
+- **同步与部署**：目标远端 `codex/v49-campus-walk-and-rides`，提交后以远端引用核验。正式基线仍为 `main@a3cb18a`，本轮仅同步开发分支。
+- **接手事项**：以第一人称沿已有广场通道和红色步道检查。修改车身时同步检查踏板、扶手、座位和路面锚点。优先进行手机实机回归。
+
+# 历史交接 · v48 单车近景精修
+
+- **时间与环境**：2026-12-12 17:57 北京时间，ChatGPT Work。
+- **版本、分支与基线**：v48，`codex/v48-bicycle-detail`，从 `codex/v48-campus-people-transit@1326171` 接手。
+- **目标与完成**：完善骑行和停放单车的近景。增加车架管件、交叉辐条、挡泥板、网篮、齿盘、飞轮与链传动、制动部件、车铃和反光片。
+- **修改文件与决策**：src/campusTransport.js 共用动静单车模型，齿盘随曲柄转，车把、脚踏和原骨骼锚点对齐。src/campusLife.js 按车排实例化并以距离剔除远处车排，保留停车位置和碰撞，添加接地阴影。
+- **构建与验证**：npm run build 通过，入口 `index-DbuVp96b.js`。通行、人物手脚接触、观光车上下车回归通过。桌面及手机尺寸 Chromium 检查骑行近景、停车排和远距离剔除。真机性能待验。
+- **同步与部署**：目标远端 `codex/v48-bicycle-detail`，提交后以 `git ls-remote` 核验。当前正式基线仍为 `main@a3cb18a`。本轮仅同步开发分支。
+- **接手事项与下一步**：保持车轮轴、曲柄轴和骑手锚点同步。链条为静态几何，独立滚动待后续近景需求。可在中心广场和图书馆停车排复查侧面与背面。
+
+# 历史交接 · v48 人物神态与校园交通
+
+- **时间与环境**：2026-12-12 17:47 北京时间，ChatGPT Work。
+- **版本、分支与基线**：v48，开发分支 `codex/v48-campus-people-transit`，基于 `codex/dual-ai-collaboration@58525b9`。正式开发基线为 v47 的 `main@a3cb18a`。
+- **目标与完成**：扩充人物外观和神态，调整步行、骑行与乘坐表现。电动车、单车、停放车辆和观光车补充模型细节，修正骑手扶把、踩踏和乘客坐姿。
+- **修改文件**：src/characterAppearance.js、src/characters.js 与 src/interiors.js 配置外观、配饰及室内外行为。src/campusTransport.js、src/campusLife.js 建模并提供接触点。src/motion.js 解算四肢，src/player.js 和 src/main.js 同帧同步车辆和玩家。tools/verify-route.mjs 复核动作与上车，tools/ci-screenshots.mjs 增加观光机位。
+- **重要决策**：沿用男女模型及动作资源，按模板支持的形态控制表情。电动车和单车的脚踏、把手提供世界坐标锚点。观光车沿 +Z，骑行车体和人物根节点沿 -Z。中心广场骑行避开东侧长椅。
+- **未完成与风险**：仍使用两套基础身体和脸型。男模型的眨眼、上车下车连续动画、停车撑脚、拥挤让行以及真机长时间帧率待补或复查。
+- **构建与测试**：锁定依赖构建通过，入口 `index-YfvfjqgL.js`。Chromium 检查 14 条通行路线、11 项正门检查、19 处长椅、10 名骑手、观光车车内姿势与上下车通过。桌面及窄屏检查单车、电动车、观光车内外和长椅读者。手机 Chromium 回归另通过 19 个机位，真机待验。
+- **GitHub 同步与部署**：功能提交 `dab9512` 的远端开发分支和本地文件树一致。更新 main 的操作被自动审批拦截，本次合入须用户明确授权。`main` 仍为 `a3cb18a`，正式站 HTTP 200，仍加载 v47 的 `index-C7dQ3Kz8.js`。
+- **下一步与接手事项**：优先补停车及从踏板进入座位的连续动作。近景检查手指实际包握车把、头盔与头发的接合。新增角色模板时重新跑手脚接触回归。
+
+# 历史交接 · 双端协作规范完善
+
+- **时间与环境**：2026-12-12 17:33 北京时间，ChatGPT Work。
+- **版本、分支与基线**：项目 v47，开发分支 `codex/dual-ai-collaboration`，基于 `origin/main@a3cb18a`。
+- **目标**：完善电脑 Codex 与手机 ChatGPT Work 的协作、交接和发布规范，并同步 GitHub 开发分支。
+- **完成内容与文件**：AGENTS.md 补齐六份文档的职责、恢复方法和远端核验规则。HANDOFF.md 记录本轮并保留历史。TASKS.md 标注文档验收及接手分支，KNOWN_ISSUES.md 记录两端鉴权差异，ROADMAP.md 补充长期维护方向，CHANGELOG.md 增加文档变更条目。
+- **重要决策**：保留已有技术规范及长期发布授权，按本轮仅建立协作机制的范围处理。原协作分支 `codex/dual-ai-handoff@5cc8d8f` 已包含在 main。本轮从最新 main 独立开分支，提交带 `[skip ci]`。
+- **未完成与风险**：待下一轮从另一端实际接手并验证流程。历史分支 `realism-v17-stage1` 的八个未合并提交保留供相关任务比对，`ci-shots` 为截图产物。真机及实景待验证事项见 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
+- **构建与测试**：检查六份文档的相互引用、提交范围和 `git diff --check`。本轮仅修改 Markdown，未执行业务构建、功能测试或浏览器视觉验收。
+- **GitHub 同步状态**：已从 GitHub 拉取并核对 `origin/main@a3cb18a`。GitHub 连接已确认具备写权限，本次文档通过该连接发布到 `codex/dual-ai-collaboration`。以 `git ls-remote origin refs/heads/codex/dual-ai-collaboration` 核对远端提交，核验结果随本轮回复报告。
+- **正式网站部署状态**：沿用上一条 v47 的发布记录。本轮未发起部署或重新验证正式站。
+- **接手事项与下一步**：先拉取 `origin/codex/dual-ai-collaboration` 并阅读本记录。后续任务先读取 [AGENTS.md](AGENTS.md)、[TASKS.md](TASKS.md) 和 [ROADMAP.md](ROADMAP.md)，核对远程最新进度后另开任务分支。
+
+# 历史交接 · v47 校园地图、加载页与人物动作
 
 - **时间与环境**：2026-12-12 16:26 北京时间，电脑 Codex，分支 `codex/v47-map-motion`，基于 main@ce0b756。
 - **目标**：根据用户两张截图重做导览和加载界面，改善全校人物动作，重点消除反坐。

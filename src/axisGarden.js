@@ -1,0 +1,161 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { getSoftContactAoTexture } from './photoRealShader.js';
+import { onWalk, walks } from './campusAxis.js';
+
+// Coordinates are relative to the plaza group. Planting is confined to soil inside raised beds and existing lawns.
+export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low, verges = true) {
+  let state = 43837;
+  const random = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  const compose = (geometries) => {
+    const pieces = geometries.map(geo => geo.index ? geo.toNonIndexed() : geo.clone());
+    const result = mergeGeometries(pieces);
+    pieces.forEach(geo => geo.dispose());
+    geometries.forEach(geo => geo.dispose());
+    return result;
+  };
+  function foliageBlade(width,length,rise) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute([
+      0,0,0, -width,.014,length*.51, 0,rise,length*.53,
+      width,.015,length*.48, 0,.027,length,
+    ],3));
+    geo.setIndex([0,1,2, 0,2,3, 1,4,2, 2,4,3]);
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute([.5,0,0,.51,.5,.53,1,.48,.5,1],2));
+    geo.computeVertexNormals();
+    return geo;
+  }
+  const plant = compose([
+    new THREE.CylinderGeometry(.008, .014, .22, 5).translate(0, .11, 0),
+    ...[0, 2.1, 4.2].map(a => foliageBlade(.032,.11,.039).rotateX(-.38).translate(0,.11,.018).rotateY(a)),
+  ]);
+  const rosette = compose(Array.from({length: 9}, (_, i) =>
+    foliageBlade(.073,.19,.084).rotateX(-.26).translate(0,.027+(i%3)*.024,.01).rotateY(i*2.4)));
+  const petals = compose(Array.from({length: 5}, (_, i) => foliageBlade(.034,.082,.022)
+    .translate(0,.233,.008).rotateY(i * Math.PI * .4)));
+  const centres = new THREE.SphereGeometry(.025, 7, 4).scale(1, .63, 1).translate(0, .242, 0);
+  const grass = new THREE.BufferGeometry();
+  const blades = [];
+  for (const a of [0, 2.09, 4.18, 1.04]) {
+    const s = Math.sin(a), c = Math.cos(a), x = s * .041, z = c * .041;
+    blades.push(x - c * .018, 0, z + s * .018, x + c * .018, 0, z - s * .018, x * 2.1, .14, z * 2.1);
+  }
+  grass.setAttribute('position', new THREE.Float32BufferAttribute(blades, 3));
+  grass.computeVertexNormals();
+
+  const ground = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const leafLitter = new THREE.CircleGeometry(.055, 5).rotateX(-Math.PI / 2);
+  const green = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: .94, side: THREE.DoubleSide});
+  const blossom = new THREE.MeshStandardMaterial({color: '#fffaf4', roughness: .76, side: THREE.DoubleSide});
+  const stamen = new THREE.MeshStandardMaterial({color: '#dfad42', roughness: .9});
+  const litterMat = new THREE.MeshStandardMaterial({color: '#e8c9a8', roughness: 1});
+  const patchMat = new THREE.MeshBasicMaterial({
+    map: getSoftContactAoTexture(), color: '#473523', transparent: true, opacity: .46, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2,
+  });
+  const palette = ['#ca526d', '#eda5a9', '#fff1c9', '#b67ea7', '#de6c49'];
+  const greens = ['#35582f', '#55733f', '#496735', '#657d45'];
+  const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
+
+  function emit(parent, geometry, material, items, offset = 0) {
+    if (!items.length) return;
+    const instances = new THREE.InstancedMesh(geometry, material, items.length);
+    items.forEach((item, i) => {
+      const {x,z,y,s = 1,rot = 0,color, width = s, length = s} = item;
+      dummy.position.set(x - origin.x, y + offset, z - origin.z);
+      dummy.rotation.set(0, rot, 0);
+      dummy.scale.set(width,s,length);
+      dummy.updateMatrix();
+      instances.setMatrixAt(i, dummy.matrix);
+      if (color) instances.setColorAt(i, tint.set(color));
+    });
+    instances.receiveShadow = true;
+    instances.computeBoundingSphere();
+    parent.add(instances);
+  }
+  const zones = new Map();
+  const zone = (x,z) => {
+    const cx = Math.floor(x / 42) * 42 + 21, cz = Math.floor(z / 42) * 42 + 21;
+    const key = cx + ',' + cz;
+    if (!zones.has(key)) zones.set(key, {cx, cz, flowers: [], stems: [], lichen: [], leaves: [], tufts: [], rosettes: []});
+    return zones.get(key);
+  };
+
+  for (const {x,z,w,d,y,angle,tree,tone = 0} of plantingBeds) {
+    const c = Math.cos(angle), sine = Math.sin(angle);
+    const flowerCount = Math.round((low ? 78 : 124) * Math.min(1,w*d/40));
+    const area = zone(x,z);
+    for (let i = 0; i < flowerCount; i++) {
+      const cluster = i % 5;
+      const localX = ((cluster + .5) / 5 - .5) * (w - .55) + (random() - .5) * (w - .8) / 5;
+      const line = Math.floor(i / 5) % 2 ? 1 : -1;
+      const localZ = line * (d * .32 - random() * .26) + (random() - .5) * d * .31;
+      if (Math.hypot(localX,localZ) < (tree ? .95 : .62)) continue;
+      const point = {x: x + localX*c + localZ*sine, z: z - localX*sine + localZ*c, y,
+        s: .78 + random() * .75, rot: random() * Math.PI * 2};
+      area.flowers.push({...point, color: palette[(cluster + Math.floor(x / 18) + tone + 500) % palette.length]});
+      area.stems.push({...point, color: greens[i % greens.length]});
+      const s = 1.6 + random() * 1.25;
+      area.rosettes.push({...point,width:s,length:s,s:s*.52,rot:point.rot + .51,color:greens[(i+1) % greens.length]});
+    }
+    if (tree) area.lichen.push({x,z,y: y+.008,width: 2.3,length: 2.05});
+    for (let i = 0; i < (low ? 45 : 72); i++) {
+      const lx = (random() - .5) * (w - .76);
+      const lz = (random() - .5) * (d - .73);
+      if (Math.hypot(lx,lz) < .68 || Math.sin(lx * 2.6)*Math.cos(lz*3.7) < -.42) continue;
+      const width = 1.2 + random()*1.4;
+      area.rosettes.push({x:x+lx*c+lz*sine,z:z-lx*sine+lz*c,y,width,length:width,
+        s:width*.56,rot:random()*6.28,color:greens[i%greens.length]});
+    }
+    for (let i = 0; i < (tree ? 12 : 5); i++) {
+      const a = random() * Math.PI * 2, distance = .4 + random() * .8;
+      area.leaves.push({x:x+Math.sin(a)*distance,z:z+Math.cos(a)*distance,y:y+.012,
+        s: .68 + random(), rot: a, color: i % 2 ? '#aa743e' : '#867546'});
+    }
+  }
+
+  for (const {x,z,w,d,y} of lawns) {
+    const area = zone(x,z);
+    const count = low ? 115 : 215;
+    for (let i = 0; i < count; i++) {
+      const dx = (random() - .5) * (w - .42), dz = (random() - .5) * (d - .42);
+      const wx = x + dx, wz = z + dz;
+      const edge = Math.min(w / 2 - Math.abs(dx), d / 2 - Math.abs(dz));
+      const nearStone = w < d ? Math.abs(dx - 4 * Math.round(dx / 4)) < .27 : Math.abs(dz - 3 * Math.round(dz / 3)) < .27;
+      if (nearStone || onWalk(wx,wz,.09) || Math.sin(wx*.83)*Math.cos(wz*.62) < -.42) continue;
+      area.tufts.push({x:wx,z:wz,y,s:(.38 + random() * .75)*Math.min(1, .45+edge*.38),
+        rot:random()*Math.PI*2,color:greens[i % greens.length]});
+    }
+  }
+  for (const walk of verges ? walks.filter(w => w.kind === 'red') : []) {
+    const sine = Math.sin(walk.angle), cosine = Math.cos(walk.angle);
+    for (let metre = 1; metre < walk.length - 1; metre += low ? .66 : .38) {
+      const offset = walk.width * .5 + .15 + random() * 1.42;
+      const x = walk.x1 + metre*sine + offset*cosine;
+      const z = walk.z1 + metre*cosine - offset*sine;
+      if (onWalk(x,z,.12) || random() < .22) continue;
+      zone(x,z).tufts.push({x,z,y:terrain.getWalkHeight(x,z)-group.position.y+.008,
+        s:.42 + random()*.6,rot:random()*6.28,color:greens[Math.floor(random()*greens.length)]});
+    }
+  }
+  for (const {cx,cz,flowers,stems,lichen,leaves,tufts,rosettes} of zones.values()) {
+    const patch = new THREE.Group();
+    patch.name = verges ? 'axis-garden-detail' : 'campus-garden-detail';
+    patch.userData.noBatch = true;
+    patch.userData.cullCenter = [cx,cz];
+    patch.userData.cullDist = low ? 69 : 96;
+    emit(patch, rosette, green, rosettes);
+    emit(patch, plant, green, stems);
+    emit(patch, petals, blossom, flowers);
+    // Matching scale/rotation keeps the yellow centres within the petal ring.
+    emit(patch, centres, stamen, flowers.map(({color, ...flower}) => flower));
+    emit(patch, grass, green, tufts);
+    emit(patch, ground, patchMat, lichen);
+    emit(patch, leafLitter, litterMat, leaves);
+    group.add(patch);
+  }
+}

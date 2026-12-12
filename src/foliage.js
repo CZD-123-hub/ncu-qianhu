@@ -1,6 +1,6 @@
 import { breeze } from './survey.js';
 import { gateWorld as gateLocal } from './entranceProfile.js';
-import { onWalk } from './campusAxis.js';
+import { axisBedTrees, onWalk } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getSoftContactAoTexture } from './photoRealShader.js';
@@ -941,6 +941,12 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   for(let x=-186;x<140;x+=8) {
     const z=-331+Math.sin(x*0.31)*2.5;
     if(!nearRoad(x,z) && !nearObstacle(x,z)) pushCurated(camphors,x,z,1.05,{noPit:true});
+  }
+  // 在通行清理之后布置花坛内部的树心。
+  for (const [i, {x,z}] of axisBedTrees.entries()) {
+    const y = terrain.getHeight(190,-266) + .58 + .25;
+    const list = i % 3 === 1 ? ginkgos : camphors;
+    list.push({x,y,z,scale:.65 + .09 * (i % 4),rot:i*.93,noPit:true});
   }
   addSpecies(camphors, 'camphor');
   addSpecies(willows, 'willow');
