@@ -192,3 +192,20 @@ export function shuttleStepPose(inst, rail, step, gripWeight, stepWeight, fromRi
     }
   }
 }
+
+export function carryPose(inst,world,mode,seated,eating){
+  const {model,bones:b}=inst;
+  const point=model.worldToLocal(goal.copy(world));
+  const {x,y,z}=point;
+  const lift=eating?Math.sin(eating*Math.PI/1.8)**4:0;
+  if(seated&&b.head)b.head.rotation.x+=.16+.12*lift;
+  for(const side of [-1,1]){
+    if(mode==='ball'&&side<0)continue;
+    const right=side>0;
+    const hand=right?b.rHand:b.lHand;
+    const reach=mode==='tray'?.206:mode==='ball'?0:.105;
+    const up=mode==='ball'?Math.max(y+.11,.78):y+.02;
+    poseLimb(right?b.rArm:b.lArm,right?b.rForeArm:b.lForeArm,hand,model,side,
+      x-side*reach*(right?1-lift:1),up+(right?.38*lift:0),z-.045-(right?.28*lift:0));
+  }
+}

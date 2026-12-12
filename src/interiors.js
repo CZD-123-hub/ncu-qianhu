@@ -1,3 +1,5 @@
+import { addLift, buildAnnex, annexes } from './publicRooms.js';
+import { roomMap } from './roomMap.js';
 import { activityPose } from './motion.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -21,6 +23,7 @@ export class InteriorManager {
     this.root.name = 'interior-root';
     this.root.visible = false;
     this.scene.add(this.root);
+    this.rooms = new Map();
     this.activeId = null;
     this.interiorNpcs = [];
     this.interiorAnimators = [];
@@ -30,6 +33,9 @@ export class InteriorManager {
     while (this.root.children.length) this.root.remove(this.root.children[0]);
     this.interiorNpcs = [];
     this.interiorAnimators = [];
+    this.seats = [];
+    this.exitDoor = null;
+    this.link=null;
     this.physics.clearInteriorColliders();
   }
 
@@ -479,6 +485,7 @@ export class InteriorManager {
   }
 
   _addRoomShell(W, H, D, floorMat, wallMat, ceilMat) {
+    this.floorSize={width:W,depth:D};
     const t = 0.4;
     const timber = this.activeId === 'gym';
     floorMat.customProgramCacheKey = () => timber ? 'arena-boards' : 'interior-paving';
@@ -546,6 +553,18 @@ export class InteriorManager {
     this.root.add(p1, p2, p3);
   }
 
+  nearestSeat(pos) {
+    let nearest=null, best=1.15;
+    for(const seat of this.seats){
+      const d=Math.hypot(pos.x-seat.x,pos.z-seat.z);
+      if(seat.reserved || d>=best || Math.abs(pos.y-seat.y)>.35 || (pos.z-seat.z)*Math.cos(seat.yaw)<-.15) continue;
+      if(this.interiorNpcs.some(({inst})=>Math.hypot(inst.root.position.x-seat.x,inst.root.position.z-seat.z)<.55)) continue;
+      best=d;
+      nearest={...seat,returnX:pos.x,returnZ:pos.z};
+    }
+    return nearest;
+  }
+
   _addExitDoor(x, z, rotY = 0) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -574,18 +593,55 @@ export class InteriorManager {
     const sill = new THREE.Mesh(new THREE.BoxGeometry(1.73,.012,.15),
       new THREE.MeshStandardMaterial({color:'#8d9798',roughness:.68,metalness:.37}));
     sill.position.set(0,.008,.13);
-    g.add(jambL, jambR, header, midBar, kick, glass, hL, hR, sign, mat, sill);
+    g.add(jambL, jambR, header, sign, mat, sill);
+    const leaves = [-1,1].map(side=>{
+      const leaf = new THREE.Group();
+      for(const part of [glass,kick]){
+        const panel=part.clone();
+        panel.scale.x=.5;
+        panel.position.x=side*.62;
+        leaf.add(panel);
+      }
+      const stile=midBar.clone();
+      stile.position.x=side*.04;
+      leaf.add(stile,side<0?hL:hR);
+      g.add(leaf);
+      return leaf;
+    });
+    this.exitDoor={x,z,yaw:rotY,leaves,open:0};
     this.root.add(g);
   }
 
   enter(id) {
     this._clear();
     this.activeId = id;
-    if (id === 'library') this._buildLibrary();
+    // 复用已访问的五个室内分区，重新挂载相同的碰撞和活动对象。
+    const room=this.rooms.get(id);
+    if(room){
+      this.root.add(...room.nodes);
+      this.interiorNpcs=room.people;
+      this.interiorAnimators=room.animators;
+      this.seats=room.seats;
+      this.exitDoor=room.door;
+      this.map=room.map;
+      this.link=room.link;
+      this.physics.interiorBoxes=room.boxes;
+      this.physics.interiorDecks=room.decks;
+    } else if (id === 'library') this._buildLibrary();
     else if (id === 'classroom') this._buildClassroom();
     else if (id === 'canteen') this._buildCanteen();
     else if (id === 'gym') this._buildGym();
     else if (id === 'dorm') this._buildDorm();
+    else if(annexes[id])buildAnnex(this,id);
+    if(!room){
+      this.map=roomMap(this.floorSize,this.physics.interiorBoxes,this.exitDoor);
+      if(!annexes[id])this.addVisitors(id);
+      this.rooms.set(id,{link:this.link,map:this.map,nodes:[...this.root.children],people:this.interiorNpcs,
+        animators:this.interiorAnimators,seats:this.seats,door:this.exitDoor,
+        boxes:this.physics.interiorBoxes,decks:this.physics.interiorDecks});
+    }
+    if(this.link)Object.assign(this.link,{armed:true,elapsed:0,open:0});
+    this.exitDoor.open=0;
     this.root.visible = true;
     this.physics.setMode(true, 0);
   }
@@ -595,6 +651,97 @@ export class InteriorManager {
     this._clear();
     this.activeId = null;
     this.physics.setMode(false, 0);
+  }
+
+  addVisitors(id) {
+    // 路点位于家具间的净空区。每站记录停留时间和面向。
+    const routes={
+      library:[[.65,5.6,1,0],[.65,-6,2,-1.57],[.65,-8.7,5,0],[-.65,-8.7,1,1.57],[-.65,4.4,3,1.57]],
+      classroom:[[-8.6,3.6,1,-1.57],[-7.6,-5,4,0],[-8.8,-6,1,3.14],[-8.8,2,2,3.14]],
+      canteen:[[-.8,6.7,1,0],[-.8,-5.6,6,0],[.8,-5.6,1,3.14],[.8,6.7,4,-1.57]],
+      gym:[[5,4,0,0],[5,-4,0,0],[8,-4,0,0],[8,4,3,1.57]],
+      dorm:[[-4,1.5,1,0],[-3.2,3.3,5,3.14],[5,1.8,3,-1.57],[5,.6,1,0],[-4,.6,2,1.57]]
+    };
+    const goals=routes[id];
+    // 给来访者预留一个独立座位，走近前先检查玩家是否就座。
+    const targetSeat = this.seats.find(s=>{
+      if(id==='library')return s.x>2.5&&s.x<2.8&&s.z>1;
+      if(id==='canteen')return s.x>2&&s.x<2.4&&s.z>5;
+      if(id==='classroom')return s.x< -2.95&&s.z>5;
+      return false;
+    });
+    if(targetSeat&&!this.interiorNpcs.some(n=>n.inst.root.position.distanceTo(new THREE.Vector3(targetSeat.x,0,targetSeat.z))<.6)){
+      if(id==='classroom')goals.splice(2,0,[-8.6,3,1,-1.57],[-4.4,3,0,0]);
+      const index=id==='classroom'?4:id==='canteen'?3:2;
+      goals.splice(index,0,[targetSeat.x,targetSeat.z+.52,id==='canteen'?15:id==='classroom'?36:26,targetSeat.yaw,targetSeat]);
+      if(id==='canteen')goals.splice(index+1,0,[9.9,7.3,3,Math.PI]);
+    }
+    // 固定在接待台和桌边的人也属于障碍，留出肩宽。
+    const occupied=this.interiorNpcs.map(({inst})=>{
+      const {x,z}=inst.root.position;
+      return {cx:x,cz:z,cos:1,sin:0,hx:.43,hz:.43,minY:0,maxY:1.7};
+    });
+    const navigation=roomMap(this.floorSize,[...this.physics.interiorBoxes,...occupied],this.exitDoor);
+    const route=[goals[0]];
+    for(let i=0;i<goals.length;i++){
+      const [x,z]=goals[i], goal=goals[(i+1)%goals.length];
+      const points=navigation.path(x,z,navigation.field(goal[0],goal[1]));
+      if(!points.length) return;
+      // 只保留转弯处，避免直线路段逐格减速。
+      for(let j=1;j<points.length-1;j++){
+        const [a,b]=points[j-1],[c,d]=points[j+1];
+        if(a!==c && b!==d) route.push([...points[j],0,0]);
+      }
+      if(i<goals.length-1) route.push([...points.at(-1),...goal.slice(2)]);
+    }
+    const actor=this._spawnInteriorNpc({x:route[0][0],z:route[0][1],variant:'female',topTint:'#89a4ac',bottomTint:'#334155'});
+    if(!actor) return;
+    const pace=id==='gym'?2.85:1.28;
+    let next=1, wait=0, speed=0, seated=0;
+    actor.visitor=true;
+    this.interiorAnimators.push(dt=>{
+      const pos=actor.root.position;
+      const [x,z,pause,yaw,seat]=route[next];
+      if(seat && wait>0){
+        wait-=dt;
+        const hold=Math.min(pause-wait,wait);
+        seated=THREE.MathUtils.smoothstep(hold,.2,.86);
+        pos.x=THREE.MathUtils.lerp(x,seat.x,seated);
+        pos.z=THREE.MathUtils.lerp(z,seat.z,seated);
+        actor.root.rotation.y+=Math.atan2(Math.sin(yaw-actor.root.rotation.y),Math.cos(yaw-actor.root.rotation.y))*(1-Math.exp(-10*dt));
+        actor.setState(hold>.51?'Sit':'Idle',.32);
+        if(actor.footShadow)actor.footShadow.visible=hold<=.51;
+        if(wait<=0){
+          seat.reserved=false;
+          next=(next+1)%route.length;
+        }
+        return;
+      }
+      if(seat && !wait && this.playerPos && Math.hypot(this.playerPos.x-seat.x,this.playerPos.z-seat.z)<.68){
+        speed=0;
+        actor.setState('Idle',.18);
+        return;
+      }
+      const dx=x-pos.x,dz=z-pos.z,d=Math.hypot(dx,dz);
+      const angle=wait>0?yaw:Math.atan2(-dx,-dz);
+      const delta=angle-actor.root.rotation.y;
+      actor.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-9*dt));
+      const blocked=q=>q&&Math.hypot(pos.x-q.x,pos.z-q.z)<.74 && dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
+      const yieldWay=blocked(this.playerPos)||this.interiorNpcs.some(n=>n.inst!==actor&&blocked(n.inst.root.position));
+      speed= THREE.MathUtils.damp(speed,wait>0||yieldWay?0:pause?Math.min(pace,d*5):pace,10,dt);
+      if(wait>0 || d<.055){
+        if(wait<=0){
+          wait=pause;
+          if(seat)seat.reserved=true;
+        }
+        wait-=dt;
+        if(wait<=0) next=(next+1)%route.length;
+      } else if(!yieldWay){
+        const step=Math.min(1,dt*speed/d);
+        pos.x+=dx*step; pos.z+=dz*step;
+      }
+      actor.setState(speed<.14?'Idle':id==='gym'?'Run':'Walk',.19,speed<.14?1:speed/(id==='gym'?4.2:1.55));
+    });
   }
 
   _buildLibrary() {
@@ -625,6 +772,7 @@ export class InteriorManager {
 
     this._addRoomShell(28, 7.8, 22, floorMat, wallMat, ceilMat);
     this._addExitDoor(0, 10.8, Math.PI);
+    addLift(this,false);
 
     // Sunlit floor-to-ceiling north curtain windows showing outdoor sky & treetops + delicate sunbeams & floor sunlight patches!
     for (let x = -10; x <= 10; x += 5) {
@@ -745,6 +893,7 @@ export class InteriorManager {
           libBooks.push({ x: tx, y: tblTopY, z: tz + 0.14, rotY: r * 0.8, scale: 1.0 });
         }
         for (const ox of [-0.78, 0.78]) {
+          for(const side of [-1,1]) this.seats.push({indoor:true,x:tx+ox,y:0,z:tz+side*1.03,yaw:side<0?Math.PI:0,study:true,name:'阅览座位'});
           if (this.propLib?.has('school_chair')) {
             libChairs.push({ x: tx + ox, y: 0, z: tz - 1.03, rotY: 0, scale: 1.0 });
             libChairs.push({ x: tx + ox, y: 0, z: tz + 1.03, rotY: Math.PI, scale: 1.0 });
@@ -839,7 +988,29 @@ export class InteriorManager {
     this.physics.addInteriorDeck(2.5, -6.5, 6.1, 1.3, 0.24);
     this._box(1.25, 1.08, 0.8, 0.7, 0.78, -6.0, darkMat, true);
     this._box(0.48, 0.18, 0.42, 2.5, 4.35, -3.0, new THREE.MeshStandardMaterial({ color: '#e2e8f0' }), false);
-    this._spawnInteriorNpc({ x: 1.7, y: 0.24, z: -6.15, yaw: Math.PI, variant: 'male', topTint: '#334155', bottomTint: '#0f172a', state: 'Idle' });
+    const teacher=this._spawnInteriorNpc({ x: 1.7, y: 0.24, z: -6.15, yaw: Math.PI, variant: 'male', topTint: '#334155', bottomTint: '#0f172a', state: 'Idle' });
+
+    if(teacher)this.interiorAnimators.push((dt,time)=>{
+      const hour=this.hour??10;
+      const lecture=hour>=8&&hour<12||hour>=14&&hour<17.6||hour>=19&&hour<21;
+      const phase=time%24;
+      const dest=lecture?2.5+1.5*Math.sin(time*.28):1.75;
+      const pos=teacher.root.position;
+      const old=pos.x;
+      pos.x=THREE.MathUtils.damp(pos.x,Math.max(1.76,dest),3,dt);
+      const yaw=lecture&&phase>16?0:Math.PI;
+      const delta=yaw-teacher.root.rotation.y;
+      teacher.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-4*dt));
+      const moving=Math.abs(pos.x-old)>.25*dt;
+      teacher.setState(moving?'Walk':'Idle',.25,moving ? .43 : 1);
+      const b=teacher.bones;
+      if(lecture&&b.rArm&&b.rForeArm){
+        const gesture=THREE.MathUtils.smoothstep(Math.sin(time*1.54),-.75,.83);
+        b.rArm.rotation.x-=.43*gesture;
+        b.rForeArm.rotation.x-=.34*gesture;
+        if(b.head)b.head.rotation.y+=.24*Math.sin(time*.71);
+      }
+    });
 
     if (this.propLib?.has('school_desk') && this.propLib?.has('school_chair')) {
       const deskItems = [];
@@ -869,6 +1040,11 @@ export class InteriorManager {
     }
 
     // 5 Seated Attentive Students scattered naturally across lecture rows (clear of spawn [-2.6, 4.4]!)
+    for(let row=0;row<5;row++) for(const block of [-1.2,5.4]) {
+      for(const dx of [-1.8,-.9,0,.9,1.8]) this.seats.push({
+        x:block+dx,y:0,z:-3.4+row*2.15+.58,yaw:0,indoor:true,name:'听课座位'
+      });
+    }
     const classSeats = [
       { x: -1.2, z: -3.4 + 0.58, variant: 'female', topTint: '#fbcfe8', bottomTint: '#334155' },
       { x: 4.5, z: -3.4 + 0.58, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
@@ -985,6 +1161,12 @@ export class InteriorManager {
     this._box(0.65, 0.88, 2.8, 12.55, 0.44, 1.5, steel, true);
     this._box(0.06, 0.9, 2.6, 12.88, 1.55, 1.5, new THREE.MeshStandardMaterial({ color: '#e0f2fe', metalness: 0.85, roughness: 0.08 }), false);
 
+    this._box(2.1,.95,.78,10,.475,8.51,steel,true);
+    this._box(1.82,.056,.55,10,.978,8.51,steel,false);
+    const recycle=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.42),new THREE.MeshBasicMaterial({
+      map:makeSignTexture('餐盘回收',{bg:'#234747',fg:'#fcf6de',w:384,h:96,fontSize:48})
+    }));
+    recycle.position.set(10,.59,8.1);recycle.rotation.y=Math.PI;this.root.add(recycle);
     // 2 Canteen Staff behind serving line + 4 Seated Dining Students!
     this._spawnInteriorNpc({ x: -4.2, z: -8.95, yaw: Math.PI, variant: 'female', topTint: '#f8fafc', bottomTint: '#334155', state: 'Idle' });
     this._spawnInteriorNpc({ x: 4.4, z: -8.95, yaw: Math.PI, variant: 'male', topTint: '#f8fafc', bottomTint: '#1e293b', state: 'Idle' });
@@ -1000,15 +1182,19 @@ export class InteriorManager {
         this._box(2.35, 0.06, 1.02, tx, 0.75, tz, tableTop, true);
         this._box(0.08, 0.72, 0.82, tx - 0.94, 0.36, tz, steel, false);
         this._box(0.08, 0.72, 0.82, tx + 0.94, 0.36, tz, steel, false);
-        if ((row + col) % 2 === 0) {
+        if ((row === 0 && col < 2) || (row === 1 && col >= 2)) {
+          if(col%2===0){
           this._box(0.42, 0.025, 0.30, tx - 0.44, 0.79, tz + 0.18, trayOrange, false);
           const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.06, 10), bowlMat);
           b1.position.set(tx - 0.50, 0.83, tz + 0.18); this.root.add(b1);
+          } else {
           this._box(0.42, 0.025, 0.30, tx + 0.46, 0.79, tz - 0.18, trayBlue, false);
           const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.06, 10), bowlMat);
           b2.position.set(tx + 0.50, 0.83, tz - 0.18); this.root.add(b2);
+          }
         }
         for (const ox of [-0.62, 0.62]) {
+          for(const side of [-1,1]) this.seats.push({indoor:true,x:tx+ox,y:0,z:tz+side*.78,yaw:side<0?Math.PI:0,name:'餐桌座位'});
           if (this.propLib?.has('school_chair')) {
             chrs.push({ x: tx + ox, y: 0, z: tz - 0.78, rotY: 0, scale: 0.98 });
             chrs.push({ x: tx + ox, y: 0, z: tz + 0.78, rotY: Math.PI, scale: 0.98 });
@@ -1133,6 +1319,7 @@ export class InteriorManager {
       this._box(0.08, 0.44, 0.42, lx, 0.22, 8.85, poleMat, false);
     }
 
+    for(const x of [6.45,7.3,9.1,9.95]) this.seats.push({x,y:.03,z:8.82,yaw:0,indoor:true,name:'场边长椅'});
     // 3 Sporty Campus Students on court & cleanly seated on courtside bench!
     this._spawnInteriorNpc({ x: -3.8, z: -0.8, yaw: -1.1, variant: 'male', topTint: '#dc2626', bottomTint: '#0f172a', state: 'Idle' });
     this._spawnInteriorNpc({ x: -1.8, z: -1.4, yaw: 1.8, variant: 'male', topTint: '#f8fafc', bottomTint: '#1e3a8a', state: 'Idle' });
@@ -1256,7 +1443,7 @@ export class InteriorManager {
       this._box(1.05, 2.2, 0.10, dx, 1.1, side, doorMat, false);
       const plate = new THREE.Mesh(
         new THREE.PlaneGeometry(0.42, 0.22),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture(doorNums[i], { bg: '#0f172a', fg: '#fde68a', border: '#d97706', w: 128, h: 64, fontSize: 32, shadow: false }) }),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture(i===4?'样板间':doorNums[i], { bg: '#0f172a', fg: '#fde68a', border: '#d97706', w: 128, h: 64, fontSize: 32, shadow: false }) }),
       );
       plate.position.set(dx, 2.38, side + (side < 0 ? 0.08 : -0.08));
       if (side > 0) plate.rotation.y = Math.PI;

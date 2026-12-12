@@ -62,6 +62,10 @@ export function buildShoreDetails(water, terrain, quality) {
       }
     }
   }
+  // 与既有岸线共用采样点，按季节改变叶色，保留岸石颜色。
+  let currentSeason;
+  const patches=[];
+  const tintSeason={spring:0xc4ed87,summer:0xffffff,autumn:0xffd17d,winter:0xc2ac93};
   const rockGeo = new THREE.DodecahedronGeometry(.34,0);
   const dummy = new THREE.Object3D(), color = new THREE.Color();
   for (const points of clusters.values()) {
@@ -82,9 +86,25 @@ export function buildShoreDetails(water, terrain, quality) {
       dummy.rotation.set(.28,rot,.18);dummy.scale.set(s*1.35,s*.72,s);dummy.updateMatrix();
       rocks.setMatrixAt(i,dummy.matrix);
     });
+    patches.push({leaves,points});
     rocks.receiveShadow=true;
     group.add(leaves,rocks);
     root.add(group);
   }
-  return {root,update(time,weather){wave.value=time;gust.value=breeze(weather,time);}};
+  return {root,update(time,weather){wave.value=time;gust.value=breeze(weather,time);},
+    setSeason(season){
+      if(currentSeason===season)return;
+      currentSeason=season;
+      const tint=new THREE.Color(tintSeason[season]??0xffffff);
+      for(const {leaves,points} of patches){
+        points.forEach((p,i)=>{
+          color.set(p.color);
+          if(season==='winter')color.lerp(tint,.46);
+          else if(season!=='summer')color.lerp(tint,season==='autumn'?.21+.1*Math.sin(p.x):.13);
+          leaves.setColorAt(i,color);
+        });
+        leaves.instanceColor.needsUpdate=true;
+      }
+    }
+  };
 }

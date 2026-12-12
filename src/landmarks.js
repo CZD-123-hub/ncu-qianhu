@@ -1,6 +1,7 @@
+import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
-import { walks, beds, court, axisBedTrees } from './campusAxis.js';
+import { walks, beds, court, axisBedTrees, northVerge } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -59,7 +60,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     });
   }
   const autoDoors = [];
-  const _doorWorldTmp = new THREE.Vector3();
+
   const byId = Object.fromEntries(landmarks.map((l) => [l.id, l]));
   const surfaces = textures.campusSurfaces ?? {};
   const v31 = textures.v31 ?? {};
@@ -278,7 +279,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const leafL = makeLeaf(-1);
     const leafR = makeLeaf(1);
     autoDoors.push({
-      anchor: sensorLed,
+      id: variant === 'teaching' ? 'classroom' : variant, portal:g, anchor: sensorLed,
       leafL,
       leafR,
       baseX: leafW * 0.5 + 0.02,
@@ -767,6 +768,18 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
     }
 
+    // 00:18 入口两侧棕榈树池边缘的低矮花带，沿现有路缘内侧分段种植。
+    for(const side of [-1,1]){
+      const flowerGeo=new THREE.IcosahedronGeometry(.14,0);
+      for(let i=0;i<90;i++){
+        const bloom=new THREE.Mesh(flowerGeo,i%9===0?goldBloomMat:crimsonBloomMat);
+        bloom.position.set(side*(12.46+.07*Math.cos(i*3)),1.06+.04*Math.sin(i),-R-22.4-i*.416);
+        bloom.scale.set(1.35,.7,1.85);
+        bloom.rotation.y=i*.22;
+        g.add(bloom);
+      }
+    }
+
     // Lush Canary Island Date Palms framing BOTH inner edges of the portal + landscaped stone-curbed greenery beds!
     const palmBark = new THREE.MeshStandardMaterial({
       map: textures.barkPbr.map, normalMap: textures.barkPbr.normalMap, color: '#947d62', roughness: 0.9,
@@ -961,7 +974,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       {cutStone:true,macroScale:0.048, colorStrength:0.15, roughMin:0.48, roughMax:0.91, puddleStrength:0.48},
     );
     // 04:46–04:52 图书馆东侧的圆形前庭、三排绿岛和双通道。
-    const redTrack = applyGroundMacroShader(new THREE.MeshStandardMaterial({color:'#a5463e',roughness:0.91}), {
+    const redTrack = applyGroundMacroShader(new THREE.MeshStandardMaterial({color:'#bb3939',roughness:0.91}), {
       track:true, puddleStrength:.17, colorStrength:.12, roughMin:.74, roughMax:.96,
     });
     const chalk = new THREE.MeshStandardMaterial({color:'#ede2cf',roughness:0.84});
@@ -1009,8 +1022,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           w.level-0.019,w.z-lm.z-offset*s,track?0.07:0.21,0.05,w.length);
         trim.rotation.y=w.angle;
       }
-      if (track) for(let d=2;d<w.length;d+=5) {
-        addBuildingBox(g,chalk,w.x1-lm.x+d*s,w.level+0.007,w.z1-lm.z+d*c,0.08,0.008,1.7).rotation.y=w.angle;
+      if (track) for(let d=2;d<w.length;d+=6) {
+        addBuildingBox(g,chalk,w.x1-lm.x+d*s,w.level+0.007,w.z1-lm.z+d*c,0.065,0.008,1.28).rotation.y=w.angle;
       }
     }
     // 西侧南北车道保持连续，过街处只画斑马线，不用石板覆盖沥青。
@@ -1044,6 +1057,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       topiary.scale.set(1.15,.55,1.13);
       topiary.castShadow=topiary.receiveShadow=true;
       g.add(topiary);
+    }
+    for(const {x,z} of northVerge){
+      const y=terrain.getWalkHeight(x,z);
+      if(y>.72)physics.addBox(x,y+1.6,z,.18,1.6,.18,0,'exterior');
     }
     for (const bed of beds) raisedBed(bed.x,bed.z,12.4,5.6,0,axisBedTrees.includes(bed));
     for (const r of [12,20,28,31]) {
@@ -3033,14 +3050,27 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const stFallback = new THREE.Group();
     g.add(stFallback);
 
+    // 与跑道纹理、行人路径共用直段与弧心，避免旧椭圆裁掉外圈。
+    const bound=radius+8*laneWidth+3.2;
+    const outline=new THREE.Shape();
+    outline.absarc(0,straight/2,bound,0,Math.PI,false);
+    outline.absarc(0,-straight/2,bound,Math.PI,Math.PI*2,false);
+    outline.closePath();
+    const surface=new THREE.ExtrudeGeometry(outline,{depth:.85,bevelEnabled:false,curveSegments:48});
+    const {position,uv}=surface.attributes;
+    for(let i=0;i<position.count;i++){
+      uv.setXY(i,.5+position.getX(i)/112.64,.5+position.getY(i)/181.76);
+    }
+    surface.rotateX(-Math.PI/2);
     const track = new THREE.Mesh(
-      new THREE.CylinderGeometry(64, 65, 0.85, 56),
+      surface,
       applyGroundMacroShader(new THREE.MeshStandardMaterial({map:textures.trackOval,roughness:.87}),
         {track:true,colorStrength:.09,puddleStrength:.15,roughMin:.74,roughMax:.96}),
     );
-    track.scale.set(0.88, 1, 1.42); track.position.y = -0.15; track.receiveShadow = true;
+    track.position.y = -.575; track.receiveShadow = true;
     stFallback.add(track);
-    terrain.addFlatDeck(lm.x, lm.z, 56, 90, gy + 0.275);
+    terrain.addFlatDeck(lm.x,lm.z,bound,straight/2,gy+.275);
+    for(const side of [-1,1])terrain.addCircleDeck(lm.x,lm.z+side*straight/2,bound,gy+.275);
 
     const pitch = new THREE.Mesh(
       new THREE.PlaneGeometry(68, 108),
@@ -3078,7 +3108,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       stFallback.add(new THREE.LineSegments(net,new THREE.LineBasicMaterial({color:'#d1c9be',transparent:true,opacity:.68})));
     }
 
-    const seatBlue = new THREE.Color('#527e98');
+    const seatBlue = new THREE.Color('#91bed2');
+    const seatSand = new THREE.Color('#d7aa81');
     const seatRed = new THREE.Color('#a76258');
     const seatMat = new THREE.MeshStandardMaterial({ roughness: 0.66 });
     const seatGeometry = mergeGeometries([
@@ -3097,7 +3128,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         seatDummy.position.set(x, y, z);
         seatDummy.updateMatrix();
         seats.setMatrixAt(seatCount, seatDummy.matrix);
-        seats.setColorAt(seatCount, rowColor);
+        seats.setColorAt(seatCount, !westStand && z>24 ? seatSand : rowColor);
         seatCount++;
       }
     };
@@ -3186,7 +3217,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     for (const [tx, tz] of [[-58, -72], [58, -72], [-58, 72], [58, 72]]) {
       const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.78, 30, 10), brushedSteel);
       mast.position.set(tx, 15, tz);
-      const bank = new THREE.Mesh(new THREE.BoxGeometry(6.5, 2.5, 1.2), floodBulb);
+      addLocalBoxCollider(lm,gy,0,tx,15,tz,1.42,30,1.42);
+      const bank=new THREE.Group();
+      addBuildingBox(bank,portalFrameMat,0,0,0,5.4,3.2,.32);
+      for(let row=-1;row<=1;row++) for(let col=-2;col<=2;col++){
+        addBuildingBox(bank,brushedSteel,col,row,.22,.88,.85,.34);
+        addBuildingBox(bank,floodBulb,col,row,.42,.72,.68,.065);
+      }
       bank.position.set(tx, 30, tz); bank.lookAt(0, 2, 0);
       stFallback.add(mast, bank);
     }
@@ -3591,6 +3628,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     for (let x = -23; x <= 23; x += 4.6) {
       const panel = addBuildingBox(dormFallback, roofSolar, x, height + 0.93, -0.4, 4.2, 0.16, 3.55);
       panel.rotation.x = 0.24;
+      // 02:12 宿舍楼顶连续倾斜集热板，支架与板面按同一坡度定位。
+      for(const dx of [-1.86,1.86]){
+        addBuildingBox(dormFallback,brushedSteel,x+dx,height+.865,-1.9,.08,.93,.08);
+        addBuildingBox(dormFallback,brushedSteel,x+dx,height+.47,1.1,.08,.14,.08);
+      }
+      for(const dx of [-2.07,0,2.07]){
+        const rail=addBuildingBox(dormFallback,brushedSteel,x+dx,height+1.01,-.38,.056,.056,3.56);
+        rail.rotation.x=.24;
+      }
     }
     // 5 symmetrical dark-slate pitched gable attic dormers along the 6F dormitory roofline (matching NCU 360° Xiuxian Dorm!)
     {
@@ -3800,6 +3846,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
   return {
     root,
+    autoDoors,
     async prepareInserts(pos) {
       for (const fn of inserts) fn(pos);
       await Promise.all([...insertLoads]);
@@ -3808,19 +3855,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     update(t, playerPos = null) {
       for (const fn of animators) fn(t);
       if(playerPos) for(const fn of inserts) fn(playerPos);
-      if (playerPos && autoDoors.length) {
-        for (let i = 0; i < autoDoors.length; i++) {
-          const d = autoDoors[i];
-          d.anchor.getWorldPosition(_doorWorldTmp);
-          const dist = Math.hypot(playerPos.x - _doorWorldTmp.x, playerPos.z - _doorWorldTmp.z);
-          const targetOpen = dist < 6.8 ? 1.0 : 0.0;
-          d.open += (targetOpen - d.open) * 0.14;
-          const off = d.baseX + d.open * d.slideMax;
-          d.leafL.position.x = -off;
-          d.leafR.position.x = off;
-          d.ledMat.color.setHex(d.open > 0.25 ? 0x22c55e : 0xef4444);
-        }
-      }
+
     },
   };
 }

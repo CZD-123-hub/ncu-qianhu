@@ -250,8 +250,11 @@ export class PlayerController {
   }
 
   sitOnBench(bench) {
-    if (!bench || this.physics.isInterior || this.shuttleTransfer) return false;
+    if (!bench || Boolean(bench.indoor) !== this.physics.isInterior || this.shuttleTransfer) return false;
     this.ridingShuttle = null;
+    const distance=Math.hypot(this.pos.x-bench.x,this.pos.z-bench.z);
+    this.riseFrom=null;
+    this.sitStart=distance<1.65?{pos:this.pos.clone(),turn:this.avatarYaw,time:0}:null;
     this.sittingBench = bench;
     this.velX = 0; this.velZ = 0; this.velY = 0;
     this.pos.set(bench.x, bench.y, bench.z);
@@ -267,10 +270,12 @@ export class PlayerController {
   standUp() {
     if (!this.sittingBench) return false;
     const b = this.sittingBench;
+    this.riseFrom=this.mode==='third'?{pos:this.avatar?.root.position.clone()??this.pos.clone(),time:0}:null;
+    this.sitStart=null;
     this.sittingBench = null;
     // 站到座面碰撞范围之外，保持朝向再平滑回到站立。
-    const sx = b.x - Math.sin(b.yaw) * 0.92;
-    const sz = b.z - Math.cos(b.yaw) * 0.92;
+    const sx = b.returnX ?? b.x - Math.sin(b.yaw) * 0.92;
+    const sz = b.returnZ ?? b.z - Math.cos(b.yaw) * 0.92;
     this.physics.teleport(sx,undefined,sz);
     const point=this.physics.movePlayer(0,-.05,0);
     this.pos.set(point.x,point.y,point.z);
@@ -338,8 +343,9 @@ export class PlayerController {
   _syncAvatarVisibility() {
     if (!this.avatar) return;
     const seated = Boolean(this.ridingShuttle || this.sittingBench || this.shuttleTransfer?.stepped);
-    const show = !this.physics.isInterior && !this.autoTour && !this.photoMode && (this.driving || this.mode === 'third');
+    const show = !this.autoTour && !this.photoMode && (this.driving || this.mode === 'third');
     this.avatar.root.visible = show;
+    if(this.avatar.studyKit)this.avatar.studyKit.visible=Boolean(this.sittingBench?.study&&!this.sitStart);
     if (this.autoTour) {
       this.avatar.root.position.y = -999;
     }
@@ -545,6 +551,7 @@ export class PlayerController {
     this.cancelShuttleTransfer();
     this.ridingShuttle = null;
     this.sittingBench = null;
+    this.riseFrom=this.sitStart=null;
     this.physics.teleport(x, y, z);
     const res = this.physics.movePlayer(0, -0.05, 0);
     this.pos.set(res.x, res.y, res.z);
@@ -626,12 +633,12 @@ export class PlayerController {
     let targetLiftL = 0;
     let targetLiftR = 0;
 
-    if (this.grounded && !this.driving && !this.physics.isInterior && horizSpeed < 3.4) {
+    if (this.grounded && !this.driving && horizSpeed < 3.4) {
       this.avatar.root.updateMatrixWorld(true);
       bones.lFoot.getWorldPosition(this._tmpVecA);
       bones.rFoot.getWorldPosition(this._tmpVecB);
-      const hL = terrain.getWalkHeight(this._tmpVecA.x, this._tmpVecA.z);
-      const hR = terrain.getWalkHeight(this._tmpVecB.x, this._tmpVecB.z);
+      const hL = this.physics.isInterior ? this.physics.getInteriorFloorY(this._tmpVecA.x,this._tmpVecA.z) : terrain.getWalkHeight(this._tmpVecA.x,this._tmpVecA.z);
+      const hR = this.physics.isInterior ? this.physics.getInteriorFloorY(this._tmpVecB.x,this._tmpVecB.z) : terrain.getWalkHeight(this._tmpVecB.x,this._tmpVecB.z);
       const diff = THREE.MathUtils.clamp(hL - hR, -0.34, 0.34);
       const absDiff = Math.abs(diff);
 
@@ -787,33 +794,40 @@ export class PlayerController {
         this.standUp();
       } else {
         const b = this.sittingBench;
-        this.pos.set(b.x, b.y, b.z);
+        const start=this.sitStart;
+        if(start)start.time+=clampedDt;
+        const t=start?THREE.MathUtils.smoothstep(start.time,0,.53):1;
+        const loc=this.pos.set(b.x,b.y,b.z);
+        if(start)loc.lerp(start.pos,1-t);
+        const angle=start?Math.atan2(Math.sin(start.turn-b.yaw),Math.cos(start.turn-b.yaw)):0;
+        if(t===1)this.sitStart=null;
         this.avatarYaw = b.yaw;
         this.grounded = true;
         this.sprinting = false;
         this._syncAvatarVisibility();
         if (this.avatar && this.mode === 'third') {
-          this.avatar.root.position.set(b.x, b.y, b.z);
-          this.avatar.root.rotation.set(0, b.yaw, 0);
-          this.avatar.setState('Sit', 0.34, 1.0);
+          this.avatar.root.position.copy(loc);
+          this.avatar.root.rotation.set(-.14*Math.sin(Math.PI*t),b.yaw+angle*(1-Math.min(t*1.6,1)),0);
+          if(t<.22)this.avatar.setState('Walk',.1,.62);
+          else this.avatar.setState('Sit',.32,1);
           this.avatar.advance(clampedDt);
-          activityPose(this.avatar, 'Sit');
+          activityPose(this.avatar,b.study&&t===1?'sit_study':'Sit');
         }
         const camPitch = THREE.MathUtils.clamp(this.pitch, -0.55, 0.50);
         const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
         const dirY = -Math.sin(camPitch);
         const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
         if (this.mode === 'third') {
-          const anchorY = b.y + 1.18;
-          const dist = 3.25;
-          const cx = b.x + dirX * dist;
-          const cz = b.z + dirZ * dist;
-          const minY = (this.physics.terrain?.getWalkHeight(cx, cz) ?? 0) + 0.45;
+          const anchorY = loc.y + 1.18+.4*(1-t);
+          const dist = this.physics.raycastCamera(loc.x,anchorY,loc.z,dirX,dirY,dirZ,b.indoor ? 2 : 3.25);
+          const cx = loc.x + dirX * dist;
+          const cz = loc.z + dirZ * dist;
+          const minY = b.indoor ? .45 : (this.physics.terrain?.getWalkHeight(cx, cz) ?? 0) + 0.45;
           this.camera.position.set(cx, Math.max(minY, anchorY + dirY * dist), cz);
-          this.camera.lookAt(b.x - dirX * 14, anchorY - dirY * 14, b.z - dirZ * 14);
+          this.camera.lookAt(loc.x - dirX * 14, anchorY - dirY * 14, loc.z - dirZ * 14);
         } else {
-          this.camera.position.set(b.x, b.y + 1.18, b.z);
-          this.camera.lookAt(b.x - dirX * 14, b.y + 1.18 - dirY * 14, b.z - dirZ * 14);
+          this.camera.position.set(loc.x,loc.y+1.18+.4*(1-t),loc.z);
+          this.camera.lookAt(loc.x-dirX*14,this.camera.position.y-dirY*14,loc.z-dirZ*14);
         }
         return;
       }
@@ -882,7 +896,16 @@ export class PlayerController {
     let moveZ = this.velZ * clampedDt;
 
     // Gentle solid avoidance against nearby campus students (never clip straight through people!)
-    if (this.characters && !this.physics.isInterior) {
+    if (this.physics.isInterior && this.indoorPeople) {
+      for (const {inst} of this.indoorPeople()) {
+        const q = inst.root.position;
+        const dx=this.pos.x+moveX-q.x, dz=this.pos.z+moveZ-q.z;
+        const d=Math.hypot(dx,dz);
+        if(d>.001 && d<.63 && Math.abs(this.pos.y-q.y)<1.5){
+          moveX+=dx*(.63-d)/d; moveZ+=dz*(.63-d)/d;
+        }
+      }
+    } else if (this.characters && !this.physics.isInterior) {
       const [px, pz] = this.characters.resolvePlayerPush(this.pos.x + moveX, this.pos.z + moveZ, 0.72);
       moveX += px;
       moveZ += pz;
@@ -919,7 +942,7 @@ export class PlayerController {
     this.bobBlend += ((moving ? 1 : 0) - this.bobBlend) * Math.min(1, clampedDt * 9);
 
     // Update rigged 3D character mesh & full 6-state biomechanical Idle/Walk/Run/JumpStart/JumpAir/Fall/Land animation!
-    const useThird = this.mode === 'third' && !this.physics.isInterior && Boolean(this.avatar);
+    const useThird = this.mode === 'third' && Boolean(this.avatar);
     this._syncAvatarVisibility();
     // Smooth vertical stair transitions when grounded so climbing/descending 22-28cm granite steps feels silky!
     if (this.smoothFootY === null || !this.grounded || Math.abs(this.pos.y - this.smoothFootY) > 0.55) {
@@ -961,10 +984,17 @@ export class PlayerController {
       this.avatar.root.position.set(this.pos.x, footY, this.pos.z);
       this.avatar.root.rotation.order = 'YXZ';
       this.avatar.root.rotation.set(this.avatarLean, this.avatarYaw, this.avatarBank);
+      if(this.riseFrom){
+        this.riseFrom.time+=clampedDt;
+        const progress=THREE.MathUtils.smoothstep(this.riseFrom.time,0,.39);
+        this.avatar.root.position.lerp(this.riseFrom.pos,1-progress);
+        this.avatar.root.rotation.x-=.19*Math.sin(Math.PI*progress);
+        if(progress===1)this.riseFrom=null;
+      }
 
       // Keep foot contact shadow grounded even during jump (gently fading & shrinking with jump altitude!)
       if (this.avatar.footShadow) {
-        const groundRef = this.physics.terrain ? this.physics.terrain.getWalkHeight(this.pos.x, this.pos.z) : footY;
+        const groundRef = this.physics.isInterior ? this.physics.getInteriorFloorY(this.pos.x,this.pos.z) : this.physics.terrain ? this.physics.terrain.getWalkHeight(this.pos.x, this.pos.z) : footY;
         const airH = Math.max(0, footY - groundRef);
         this.avatar.footShadow.position.y = 0.025 - airH;
         const shScale = Math.max(0.45, 1.0 - airH * 0.45);
@@ -1001,26 +1031,33 @@ export class PlayerController {
 
     if (useThird) {
       // Classic GTA 5 over-the-shoulder camera with 3-whisker padded spring collision (zero pillar snapping!)
-      const shoulderX = this.pos.x + rightX * 0.44;
+      const indoor = this.physics.isInterior;
+      const shoulder = indoor ? .18 : .44;
+      const shoulderX = this.pos.x + rightX * shoulder;
       const shoulderY = footY + 1.52;
-      const shoulderZ = this.pos.z + rightZ * 0.44;
+      const shoulderZ = this.pos.z + rightZ * shoulder;
 
       const camPitch = THREE.MathUtils.clamp(this.pitch, -0.75, 0.58);
       const dirX = Math.sin(this.yaw) * Math.cos(camPitch);
       const dirY = -Math.sin(camPitch);
       const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
 
-      const desiredDist = sprinting && moving ? 3.85 : 3.45;
+      const desiredDist = THREE.MathUtils.lerp(indoor ? 2.15 : sprinting && moving ? 3.85 : 3.45,
+        .92,this.doorApproach||0);
       const safeC = this.physics.raycastCamera(shoulderX, shoulderY, shoulderZ, dirX, dirY, dirZ, desiredDist);
       const safeL = this.physics.raycastCamera(shoulderX - rightX * 0.24, shoulderY, shoulderZ - rightZ * 0.24, dirX, dirY, dirZ, desiredDist);
       const safeR = this.physics.raycastCamera(shoulderX + rightX * 0.24, shoulderY, shoulderZ + rightZ * 0.24, dirX, dirY, dirZ, desiredDist);
-      const safeDist = Math.max(0.78, Math.min(safeC, safeL, safeR) - 0.08);
+      const safeDist = Math.max(indoor ? .09 : .78, Math.min(safeC, safeL, safeR) - 0.08);
       const distRate = safeDist < this.camDistSmooth ? 16.5 : 6.2;
       this.camDistSmooth += (safeDist - this.camDistSmooth) * (1 - Math.exp(-distRate * clampedDt));
 
+      if (indoor) {
+        this.camDistSmooth = Math.min(this.camDistSmooth, safeDist);
+        this.avatar.root.visible = this.camDistSmooth > .39;
+      }
       const camX = shoulderX + dirX * this.camDistSmooth;
       const camZ = shoulderZ + dirZ * this.camDistSmooth;
-      const minCamY = (this.physics.terrain?.getWalkHeight(camX, camZ) ?? 0) + 0.42;
+      const minCamY = indoor ? .42 : (this.physics.terrain?.getWalkHeight(camX, camZ) ?? 0) + 0.42;
       // Subtle Steadicam walking cadence + soft landing impact dip (breaks sterile tripod game feel!)
       const walkBob = Math.sin(this.walkPhase * 2) * 0.022 * this.bobBlend + this.landDip;
       const camY = Math.max(minCamY, shoulderY + dirY * this.camDistSmooth + walkBob);

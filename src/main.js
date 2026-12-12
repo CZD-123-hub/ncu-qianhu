@@ -1,3 +1,5 @@
+import {roomActivities} from './roomActivities.js';
+import { createPassages } from './passages.js';
 import { buildShoreDetails } from './shoreDetails.js';
 import { walks, alignAxisRoads } from './campusAxis.js';
 import * as THREE from 'three';
@@ -301,7 +303,8 @@ async function boot() {
   }
 
   // Spawn lively animated campus pedestrians & dynamic avenue cyclists!
-  characters.spawnPedestrians(exteriorRoot, terrain, quality, world.roads || []);
+  physics.syncWorld();
+  characters.spawnPedestrians(exteriorRoot, terrain, quality, world.roads || [],physics);
 
   const culler = new DistanceCuller();
   culler.collectFromScene(exteriorRoot);
@@ -312,7 +315,7 @@ async function boot() {
   if (params.get('view') === 'first') player.toggleMode();
   player.onJump = () => audio.playJumpPush();
   player.onLand = (surf, imp) => audio.playLandImpact(surf, imp);
-  player.attachAvatar(characters.createInstance({ scale: 0.97, castShadow: true, umbrellaColor: '#991b1b' }));
+  player.attachAvatar(characters.createInstance({ propMode:'sit_study', scale: 0.97, castShadow: true, umbrellaColor: '#991b1b' }));
 
   // Sync Rapier3D spatial collision BVH right after all exterior colliders are created (ZERO wall clipping!)
   physics.syncWorld();
@@ -323,6 +326,7 @@ async function boot() {
     env.setSeason(season);
     worldBuilt.setSeason?.(season);
     grassField.setSeason?.(season);
+    shoreDetails.setSeason(season);
     terrain.setSeason?.(season);
   };
   const weatherParam = params.get('weather');
@@ -479,11 +483,14 @@ async function boot() {
     renderFrame,
     modelManager,
     onEnterInterior: async (interiorId) => {
+      if (interiors.activeId || player.ridingShuttle || player.shuttleTransfer) return;
       const meta = INTERIORS_META[interiorId];
       if (!meta) return;
       savedExteriorPose = { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
       await propLib.preloadInterior();
+      if (interiors.activeId) return;
       fadeTransition(() => {
+        if (interiors.activeId) return;
         exteriorRoot.visible = false;
         interiors.enter(interiorId);
         physics.syncWorld();
@@ -493,16 +500,15 @@ async function boot() {
       });
     },
     onExitInterior: () => {
-      fadeTransition(() => {
-        interiors.exit();
-        exteriorRoot.visible = true;
-        physics.syncWorld();
-        ui.setInteriorState(null);
-        if (savedExteriorPose) {
-          player.teleport(savedExteriorPose.x, savedExteriorPose.z, savedExteriorPose.yaw);
-        }
-        renderer.shadowMap.needsUpdate = true;
-      });
+      if(!interiors.activeId)return;
+      interiors.exit();
+      exteriorRoot.visible = true;
+      physics.syncWorld();
+      ui.setInteriorState(null);
+      if (savedExteriorPose) {
+        player.teleport(savedExteriorPose.x, savedExteriorPose.z, savedExteriorPose.yaw);
+      }
+      renderer.shadowMap.needsUpdate = true;
     },
     onQualityChange: (preset) => {
       quality = preset;
@@ -623,7 +629,33 @@ async function boot() {
     renderFrame();
     return canvas.toDataURL('image/jpeg', q);
   };
-  window.__gta = { player, characters, ui, env, physics, perfMonitor, campusLife };
+  interiors.playerPos=player.pos;
+  player.indoorPeople = () => interiors.interiorNpcs;
+  ui.roomPlan = ctx => interiors.map.draw(ctx,player,interiors.interiorNpcs,interiors.seats);
+  ui.indoorSeat = pos => interiors.nearestSeat(pos);
+  const passages=createPassages({player,interiors,doors:landmarkGroup.autoDoors,propLib,
+    changeRoom(id,label){
+      audio.playDoor();
+      interiors.enter(id);
+      physics.syncWorld();
+      ui.setInteriorState(id);
+      if(label)document.getElementById('interior-name').textContent=label;
+      renderer.shadowMap.needsUpdate=true;
+    },
+    switchZone(id,returnPose){
+      audio.playDoor();
+      if(id) {
+        savedExteriorPose=returnPose;
+        interiors.enter(id);
+      } else interiors.exit();
+      exteriorRoot.visible=!id;
+      physics.syncWorld();
+      ui.setInteriorState(id);
+      renderer.shadowMap.needsUpdate=true;
+    },canvas});
+  ui.entrances=passages.portals;
+  const activities=roomActivities(interiors,player,audio);
+  window.__gta = { activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
   window.__boardShuttle = () => {
     const s = campusLife.shuttles?.[0];
     return s ? player.boardShuttle(s) : false;
@@ -648,9 +680,11 @@ async function boot() {
     const rawDt = clock.getDelta();
     const dt = Math.min(rawDt, 0.05);
     elapsed += dt;
+    passages.update(dt);
     const inInterior = Boolean(interiors.activeId);
     if (!inInterior) campusLife.update(dt, elapsed, player.pos);
     player.update(dt);
+    activities.update(dt);
     frameInspection(dt);
     if (player.avatar?.umbrella) {
       player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle && !player.shuttleTransfer;
@@ -667,6 +701,7 @@ async function boot() {
       worldBuilt.update(elapsed, env);
       characters.update(dt, player.pos, inInterior, env.timeHours, env.weather);
     } else {
+      interiors.hour=env.timeHours;
       interiors.update(dt, elapsed);
     }
     const moved = Math.hypot(player.pos.x - lastX, player.pos.z - lastZ) > 0.02;
@@ -680,6 +715,7 @@ async function boot() {
       }
     }
     audio.update(dt, {
+      roomId: interiors.activeId,yaw:player.yaw,
       playerPos: player.pos,
       walkPhase: player.walkPhase,
       moving: moved,

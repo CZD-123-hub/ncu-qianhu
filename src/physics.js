@@ -307,6 +307,6 @@ export class PhysicsWorld {
         }
       }
     }
-    return bestT < maxDist ? Math.max(0.6, bestT - 0.35) : maxDist;
+    return bestT < maxDist ? Math.max(this.isInterior ? .09 : .6, bestT - (this.isInterior ? .16 : .35)) : maxDist;
   }
 }

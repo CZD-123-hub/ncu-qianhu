@@ -1,3 +1,40 @@
+# v56 校园生活与分区整合
+
+2026-12-12 20:06 北京时间，电脑 Codex，codex/v56-campus-routines 基于 v55 a37f857。本轮整合 v51–v56 的实景、室内通行、活动和动作优化。
+
+- interiors、characters 增加课堂讲解、南院行人、访客预留和归还座位，静态人物参与室内规划。main 修正室内点地图后被延迟退出覆盖。ui 增加实际门口方向，audio 增加翻页和餐具环境音。参考和操作见 [实景核对记录](CAMPUS_REFERENCE.md)。
+- 构建 index-CKuOTuy1.js 通过，最大单文件 5451493 字节。verify-passages 桌面和模拟手机累计 200 次出入、四类座位状态循环、两处扩展空间往返、餐饮和篮球逻辑通过。verify-route 通行、地图、乘车、19 个长椅与动作检查通过。verify-athletics 八条分道通过。verify-crowd 七处累计 35 分钟加速演算，37 名行人中观察 26 人，未检测到不可行走坐标，另验证三类访客座位释放。已检查双端室内截图与体育场。加速演算不等同真机持续使用。
+- GitHub main 176204a 已重新 fetch，待推送本轮分支和发布合并。正式站上次核实 v50。分区门槛仍切换坐标，多层楼梯、跨楼人物日程和按机位逐栋实测待完成，布局示意须保留说明。下一步按实景证据补图书馆、电梯和校园支路。
+
+# v55 食堂就餐和球馆练习
+
+2026-12-12 19:56 北京时间，电脑 Codex，codex/v55-life-actions 基于 f6e1b89。roomActivities、motion、audio、main、interiors、index.html 和 style 串联窗口取餐、就座用餐、回收餐盘，以及取球、运球、定向投篮和落地反弹。通过构建 index-CRF5d1FA.js、verify-passages 桌面和模拟手机测试。verify-crowd 在六处加速演算共 30 分钟，35 人中观察到 24 人，未检测到非法位置，不代表真机时长或全员无碰撞。GitHub main 176204a，正式站 v50。下一步整合教学与步行联动。
+
+# v54 图书馆五楼、宿舍样板间与中轴植被
+
+2026-12-12 19:53 北京时间，电脑 Codex，codex/v54-public-spaces 基于 c0c0b32。publicRooms、passages、main、interiors 增加图书馆电梯和宿舍样板间，campusAxis、landmarks、foliage 根据 04:46 增加红道树列。校方仅确认五楼用途，室内布局均为示意。verify-passages 双端验证五处入口与两个新增区域往返，复看截图后补书架、梯架、桌面，构建 index-B_8dsZrg.js，通过后待整合再测。正式站 v50，GitHub main 176204a。下一步餐饮、教学、运动交互。
+
+# v53 人物避障、座位和学习动作
+
+2026-12-12 19:47 北京时间，电脑 Codex，codex/v53-campus-motion 基于 bdf7f89。walkingPaths、characters、main 使室外路线避开障碍和水面，转角和停留仍需长测。campusLife、player、interiors 限制靠背后入座，叠加转身及重心变化，阅览座位显示笔记本。构建 index-BOY5yYrn.js、双端 200 次门口出入和通行、起坐、地图、乘车回归通过。GitHub main 176204a，正式站 v50，待整合发布。下一步补公共室内分区，保留估算标识。
+
+# v52 航拍对照与白帆跑道
+
+2026-12-12 19:42 北京时间，电脑 Codex，codex/v52-track-and-campus 基于 a351f92。目标为户外局部校正。
+
+- 航拍 01:40 可见红道、绿边、浅色看台和端区。athletics、textures、landmarks 与 characters 共享直道弧心和分道，修正椭圆裁切、跑者切弯、灯架及碰撞。tools/verify-athletics.mjs 八道采样通过，尺寸按标准估算。02:12 补宿舍屋顶支架，04:46、04:56 对照红道颜色与标线。main 和 shoreDetails 让岸草响应季节。
+- 构建 index-BgAEdWUg.js 通过，已看体育场桌面画面。其余双端复测随整合进行。户外支路、真实标线间距和季节色仍待现场核实。
+- 本地待提交，远端 main@176204a，正式站 v50。下一步优化动作和完整回归，验收后一起发布。
+
+# v51 门厅通行和室内导览
+
+2026-12-12 19:38 北京时间，电脑 Codex。分支 codex/v51-campus-access，基线 main@176204a。目标是从门口走进五类建筑、自由切换视角和就座。
+
+- passages、landmarks、main、audio 连接五个滑门与内部门厅，保留方向、速度和快捷入口。参考航拍 00:18 补棕榈树池花带。独立室内坐标在门口切换，仍会有透视变化。
+- interiors、roomMap 缓存已访问的房间，按碰撞网格寻路。各室内有一名行走访客，图书馆、教室、食堂、体育馆可就座。characters 提前避让，player、physics、ui、style 支持双视角、室内脚部高度、出口路线和移动端按钮。
+- 构建通过 index-QiKElhDM.js。tools/verify-passages.mjs 在桌面和模拟手机各验证 100 次门口进或出，含双视角和四类座位循环。查验图书馆截图。v50 通行、地图和乘车测试在前一构建通过，整合后复跑。
+- 本地待提交，GitHub main 已核对 176204a，正式站仍为 v50。下一步整合体育场与航拍资料。未核实各栋内部实测布局，不得当作实测。楼层、电梯、全校连续生活模拟及真机性能未完成。
+
 # 最新交接 · v50 正式发布
 
 - **时间与环境**：2026-12-12 18:49 北京时间，电脑 Codex。发布分支 `codex/v50-release`，当前分支 main。

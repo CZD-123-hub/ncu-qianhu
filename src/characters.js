@@ -1,3 +1,5 @@
+import { walkingPaths } from './walkingPaths.js';
+import { runningLine } from './athletics.js';
 import { addCanvasSatchel, addCycleHelmet, addEyewear, appearanceProfile, faceController } from './characterAppearance.js';
 import { motionController, steer, activityPose, vehiclePose } from './motion.js';
 import { makeCampusTwoWheeler } from './campusTransport.js';
@@ -321,7 +323,9 @@ export class CharacterSystem {
       );
       lapScr.position.set(0, 0.205, 0.41);
       lapScr.rotation.x = 0.25;
-      bones.hips.add(lapBase, lapScr); prop=lapBase;
+      const kit=new THREE.Group();
+      kit.add(lapBase,lapScr);
+      bones.hips.add(kit); prop=lapBase;
     }
 
     // Subtle soft ground-contact AO shadow directly beneath sneakers so character feels 100% rooted!
@@ -357,6 +361,7 @@ export class CharacterSystem {
     const {setState,advance}=motionController(mixer,actions,model,bones,variant,scale);
     setState('Idle',0);
     return {root, model, mixer, actions, footShadow, bones, umbrella, prop, propMode, setState, advance,
+      studyKit:propMode==='sit_study'?prop?.parent:null,
       express: faceController(model, bones, profile, appearance), gesturePhase: (appearance ?? 0) * 1.619,
       glance: profile?.glance ?? .14, pace: profile?.pace ?? 1};
   }
@@ -365,7 +370,8 @@ export class CharacterSystem {
    * Spawns 30 modern male & female college pedestrians (with backpacks, varied builds,
    * time-of-day class-transition density & smooth NPC-to-NPC avoidance!) across campus.
    */
-  spawnPedestrians(parent, terrain, quality = null, _roads = []) {
+  spawnPedestrians(parent, terrain, quality = null, _roads = [],physics=null) {
+    this.paths=physics?walkingPaths(physics):null;
     if (!this.models.male) return;
     parent.add(this.pedGroup);
     this.maxActiveNpcs = quality?.id === 'low' ? 14 : 30;
@@ -415,15 +421,13 @@ export class CharacterSystem {
       { pts: [[-436, -240], [-454, -240], [-454, -260], [-436, -260]], speed: 1.34, variant: 'female', topTint: '#fde68a', bottomTint: '#475569', scale: 0.95, priority: 0.74 },
       { pts: [[-492, -196], [-470, -196], [-470, -178], [-492, -178]], speed: 1.28, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.96, priority: 0.24, behavior: 'parcel_walk' },
       { pts: [[-471, -193], [-488, -184], [-512, -162], [-488, -188]], speed: 1.32, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.40, behavior: 'parcel_walk' },
+      // 南院湖心广场沿铺装往返，保留通往北侧的中央通道。
+      {pts:[[-589,993],[-589,1009],[-574,1009],[-574,993]],speed:1.26,variant:'female',topTint:'#efe8d9',bottomTint:'#495364',scale:.96,priority:.19},
+      {pts:[[-582,969],[-582,1000],[-580,1000],[-580,969]],speed:1.35,variant:'male',topTint:'#b1c1c9',bottomTint:'#303744',scale:1,priority:.32},
       // Athletic student joggers running laps around the 400m Baifan Stadium track (v23 #8!)
       ...[0, 1, 2, 3].map((ji) => {
-        const trackPts = [];
-        for (let k = 0; k < 16; k++) {
-          const a = (k / 16) * Math.PI * 2 + ji * 1.5;
-          trackPts.push([1038 + Math.cos(a) * (44 + ji * 1.4), -831 + Math.sin(a) * (66 + ji * 1.4)]);
-        }
         return {
-          pts: trackPts,
+          pts: runningLine(ji*2,1038,-831),
           speed: 3.15 + ji * 0.18,
           variant: ji % 2 === 0 ? 'male' : 'female',
           topTint: ['#ef4444', '#38bdf8', '#facc15', '#f8fafc'][ji],
@@ -438,7 +442,7 @@ export class CharacterSystem {
     this.maxActiveNpcs = quality?.id === 'low' ? 16 : routes.length;
     // Sample the full campus on phones, not just the first sixteen gate/library paths.
     const activeRoutes = quality?.id === 'low'
-      ? routes.filter((_,i) => i % 2 === 0).slice(0, this.maxActiveNpcs) : routes;
+      ? routes.filter((r,i) => i%2===0 && (r.priority??.5)<.78).slice(0,this.maxActiveNpcs) : routes;
     activeRoutes.forEach(r => {
       const idx = routes.indexOf(r);
       const behavior = r.behavior || (idx % 6 === 1 ? 'phone_walk' : 'walk');
@@ -463,7 +467,8 @@ export class CharacterSystem {
       inst.setState(behavior === 'jog' ? 'Run' : 'Walk', 0, speed / ((behavior === 'jog' ? 4.2 : 1.55) * r.scale));
       inst.advance(idx * 0.41);
 
-      const pts = r.pts;
+      const pts = !this.paths||behavior==='jog'?r.pts:this.paths.circuit(r.pts);
+      if(pts.length<2)return;
       const lens = [];
       let total = 0;
       for (let i = 0; i < pts.length; i++) {
@@ -668,12 +673,24 @@ export class CharacterSystem {
     // Pass 1: advance path coordinates & compute visibility
     const visiblePeds = [];
     for (const p of this.pedestrians) {
-      if (p.priority > density[p.zone]) {
+      // 近处保持人物连续，离开视野范围后再根据课表调整密度。
+      const nearby=p.headingReady && Math.hypot(p.wx-playerPos.x,p.wz-playerPos.z)<38;
+      if (p.priority > density[p.zone] && !nearby) {
         p.headingReady=false;
         p.inst.root.visible = false;
         continue;
       }
-      p.dist = (p.dist + p.speed * paceMult * cdt) % p.total;
+      if(p.pause>0){
+        p.pause-=cdt;
+        p.nextPace=0;
+      }
+      p.pace=THREE.MathUtils.damp(p.pace??1,p.nextPace??1,6,cdt);
+      p.nextPace=1;
+      p.dist = (p.dist + p.speed * paceMult * p.pace * cdt) % p.total;
+      if(p.dist<(p.previousDist||0) && p.behavior!=='jog' && !isRaining){
+        p.pause=p.behavior==='phone_walk'?4.5:p.behavior==='parcel_walk'?2.4:1.3;
+      }
+      p.previousDist=p.dist;
       let rem = p.dist;
       let seg = 0;
       while (seg < p.lens.length - 1 && rem > p.lens[seg]) {
@@ -706,6 +723,19 @@ export class CharacterSystem {
     for (let i = 0; i < visiblePeds.length; i++) {
       const p = visiblePeds[i];
       let pushX = 0, pushZ = 0;
+      // 提前判断前方行人，跟随时减速，迎面时各自靠右。
+      const norm=Math.hypot(p._dx,p._dz)||1;
+      const ux=p._dx/norm,uz=p._dz/norm;
+      function anticipate(x,z){
+        const dx=x-p.wx,dz=z-p.wz;
+        const ahead=dx*ux+dz*uz,lateral=dx*uz-dz*ux;
+        if(ahead<=0 || ahead>2 || Math.abs(lateral)>.76) return;
+        const weight=(1-Math.abs(lateral)/.76)*(1-ahead/2);
+        p.nextPace=Math.min(p.nextPace,Math.max(.12,1-weight*1.65));
+        pushX-=uz*weight*1.28;
+        pushZ+=ux*weight*1.28;
+      }
+      anticipate(playerPos.x,playerPos.z);
       // Avoid player smoothly
       const pdx = p.wx - playerPos.x, pdz = p.wz - playerPos.z;
       const pd2 = pdx * pdx + pdz * pdz;
@@ -719,6 +749,7 @@ export class CharacterSystem {
       for (let j = 0; j < visiblePeds.length; j++) {
         if (i === j) continue;
         const q = visiblePeds[j];
+        anticipate(q.wx,q.wz);
         const ndx = p.wx - q.wx, ndz = p.wz - q.wz;
         const nd2 = ndx * ndx + ndz * ndz;
         if (nd2 > 1e-4 && nd2 < 1.15 * 1.15) {
@@ -736,8 +767,11 @@ export class CharacterSystem {
         p.avoidZ = (p.avoidZ / avoidMag) * 1.1;
       }
 
-      const wx = p._baseX + p.avoidX;
-      const wz = p._baseZ + p.avoidZ;
+      let wx=p._baseX+p.avoidX,wz=p._baseZ+p.avoidZ;
+      if(this.paths&&!this.paths.safe(wx,wz)){
+        p.avoidX=p.avoidZ=0;
+        wx=p._baseX;wz=p._baseZ;
+      }
       const dx=wx-p.wx,dz=wz-p.wz;
       const bearing=p.headingReady&&dx*dx+dz*dz>1e-7?Math.atan2(-dx,-dz):Math.atan2(-p._dx,-p._dz);
       const turn=steer(p.inst.root,bearing,cdt,!p.headingReady);
@@ -751,7 +785,12 @@ export class CharacterSystem {
       p.inst.root.rotation.z=THREE.MathUtils.damp(p.inst.root.rotation.z,THREE.MathUtils.clamp(turn*.045,-.08,.08),7,cdt);
       if (p.inst.umbrella) p.inst.umbrella.visible = isRaining;
 
-      p._accum=(p._accum||0)+cdt*paceMult*p.stride;
+      const resting=p.pace<.13;
+      if(resting!==p.resting){
+        p.inst.setState(resting?'Idle':p.behavior==='jog'?'Run':'Walk',.22,resting?1:p.speed/(p.behavior==='jog'?4.2:1.55));
+        p.resting=resting;
+      }
+      p._accum=(p._accum||0)+cdt*(resting?1:paceMult*p.stride);
       if(p._d2<55*55||p._accum>=.065){
         p.inst.advance(p._accum);
         p._accum=0;

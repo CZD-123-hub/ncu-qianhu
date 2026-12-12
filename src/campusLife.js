@@ -53,8 +53,11 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
 
   const findNearestBench = (px, pz) => {
     let best = null;
-    let bestDist = 3.2;
+    let bestDist = 1.52;
     for (const b of scenicBenches) {
+      // 从靠背外侧、远处或扶手后方不能隔空坐下。
+      const front=(b.x-px)*Math.sin(b.yaw)+(b.z-pz)*Math.cos(b.yaw);
+      if(front<.45)continue;
       const d = Math.hypot(b.x - px, b.z - pz);
       if (d < bestDist) { bestDist = d; best = b; }
     }
