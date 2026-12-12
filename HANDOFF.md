@@ -1,11 +1,11 @@
 # 最新交接 · v46 正门至和平广场
 
-- **时间与环境**：2026-12-12 15:45 北京时间，电脑 Codex，分支 `codex/v46-gate-access`，基于 main@4f30dce。
+- **时间与环境**：2026-12-12 15:56 北京时间，电脑 Codex，分支 `codex/v46-gate-access`，基于 main@4f30dce。
 - **目标与依据**：核实门内断路和岗亭。用户航拍 00:19–00:21、ref/sat-z18.jpg 与门前参考照。旧门洞中心约 (129,-86)，与桥心横向相差约 62 米。旧接待楼横挡去路。
 - **改动**：src/entranceProfile.js、config.js、worldBuilder.js、player.js 与 ui.js 校准门洞 (191,-102)、门前道具、出生点和导览。src/campusAxis.js、main.js、terrain.js、foliage.js 使桥面连续，避让树木。src/landmarks.js 重建棕榈带、草坪、两侧道路、白色岗亭、横向顶棚及碰撞，道闸移到车道。加载时排除两座重叠的 bridge gatehouse 简模，保留原始 world.json，正门局部 -Z 通向校内。AGENTS.md、DEVELOPMENT.md 和管理文档同步。
 - **验证**：npm run build 退出码 0，入口 `index-BkL8Bw7a.js`。tools/check-realism.mjs 检查门洞与值班区卫星控制点，tools/verify-route.mjs 通过 14 次通行与 11 项校门检查，含门外绕旗台走左右通道再穿顶棚至和平广场的四次单程检查。tools/ci-screenshots.mjs 新增 gate_entry、gate_guard。Chromium 390×844、1024×576 各八个入口机位检查后调整岗亭取景，去重后重测通行与两个门内机位。
 - **待办与风险**：值班区中心约 (191,-176)，分间、车道宽度与文字系估算。优先补地面实拍，核实桥头水岸和学府大道。勿把旧门前广场坐标当门洞。真机性能待验。
-- **发布**：本地验证，GitHub 与正式站待核验。
+- **发布**：功能分支 `7891d39`、main 发布 `50297d3` 均已同步。[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48948879217) `6d663e95` 成功，正式首页与新版脚本均返回 HTTP 200。[全校截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48948879218)通过，已发布至 ci-shots。下轮从最新 main 开独立分支。
 
 # 历史交接 · v45 校训墙至图书馆道路校准
 
