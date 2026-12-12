@@ -1,3 +1,5 @@
+import {doorViews} from './doorViews.js';
+import {windowViews} from './windowViews.js';
 import {roomActivities} from './roomActivities.js';
 import { createPassages } from './passages.js';
 import { buildShoreDetails } from './shoreDetails.js';
@@ -437,7 +439,12 @@ async function boot() {
   });
   if (cleanMode) perfMonitor.setDynamicDprEnabled(false);
 
+  let doorPreview;
+  const views=windowViews({renderer,scene,interiors,exteriorRoot,camera,env,player,culler,quality});
   const renderFrame = () => {
+    doorPreview?.hide();
+    views.update();
+    doorPreview?.update();
     renderer.info.reset();
     // Default Medium & Low tiers run direct hardware-MSAA + baked vertex AO + native AgX (fast on phones & laptops!).
     // High tier (or user-enabled N8AO toggle) engages lazy Half-Res N8AO + Bloom + AgX + SMAA.
@@ -603,6 +610,7 @@ async function boot() {
     }
   });
   canvas.addEventListener('webglcontextrestored', () => {
+    views.reset();
     renderer.shadowMap.needsUpdate = true;
     env._lastEnvX = 1e9;
     culler.update(1, player.pos, true);
@@ -653,7 +661,9 @@ async function boot() {
       ui.setInteriorState(id);
       renderer.shadowMap.needsUpdate=true;
     },canvas});
+  doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler});
   ui.entrances=passages.portals;
+  ui.currentEntrance=()=>passages.portals.find(d=>d.id===({library5:'library',sampleDorm:'dorm'}[interiors.activeId]||interiors.activeId));
   const activities=roomActivities(interiors,player,audio);
   window.__gta = { activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
   window.__boardShuttle = () => {

@@ -1,3 +1,24 @@
+# v60 进出门与导览整合验收
+
+2026-12-12 20:31 北京时间，电脑 Codex，codex/v60-integration 基于 b09b1af。目标是走到实际模型入口、看见门后空间、连续步行出入并保留双视角。
+
+- doorViews、passages、player 修正预加载、过门速度、相机偏移和切换后门扇状态。ui 在靠近入口时收起遮挡提示。tools/verify-passages.mjs 加入停步、退回及继续步行等回归。
+- 构建通过 index-DgY-kLjW.js、index-s76COFa3.css，最大文件 5451493 字节。verify-passages 桌面与模拟触屏各 100 次穿门，覆盖五栋建筑、双视角和室内活动。verify-route、verify-crowd、verify-guidance 通过，七处采样观察到 26 名室外人物，双端各六条导航回放到门前。已查看两端截图。
+- 采用室内外分区及限频取景。仍需实测真机内存、补齐真实平面和楼梯、复核窗外近墙、跨楼日程及多人排队。接手时先核对 CAMPUS_REFERENCE.md，勿将示意楼层当作实测。
+- v56 已部署 f939aa34，截图运行 48972380916 成功，ci-shots 为 6fd6b2d。v57–60 待推送与正式部署核验。
+
+# v59 双向门厅取景
+
+2026-12-12 20:22 北京时间，电脑 Codex，codex/v59-door-views 基于 ec9ba16。doorViews、main、passages、landmarks 增加从室外观察室内的视窗和室内门外视野，离开取景时恢复场景、阴影和物理模式。构建 index-Cri9b_94.js，通过桌面和模拟手机五门预览及六条导航验证。门厅缓存按接近时加载，仍为分区坐标，需检查交错出入及显存。GitHub 和正式站 v56，下一步整合验收。
+
+# v58 室内窗外校园视差
+
+2026-12-12 20:19 北京时间，电脑 Codex，codex/v58-window-views 基于 05a21cd。windowViews、interiors、main 将图书馆、教室和宿舍的窗景改为从校园场景按整排窗户取景，按档位限频，离开后恢复渲染状态。构建 index-D6MIN91F.js 双端通行、交互测试通过。截图发现五楼西侧近墙遮挡，已改为东侧示意，整合后复测。正式站 v56，截图工作流 48972380916 已成功。尚未推送本分支。下一步补门口可见空间。
+
+# v57 步行导航至建筑门口
+
+2026-12-12 20:14 北京时间，电脑 Codex，codex/v57-walk-guidance 基于 b39a836。v56 正式部署 [48972380915](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48972380915) 成功，部署 f939aa34，正式首页及 index-CKuOTuy1.js 均 HTTP 200。已逐一核实六条分支。index.html、ui、atlas、style、main、walkGuide 加入选择目的地、分帧搜索、大小地图蓝线与偏航重算。verify-guidance 双端各 6 条路线物理回放到各门前 1.45 米，构建 index-tsQvjYT_.js。随后调整地图提示与室内定位，待整合复测。长距离搜索可能失败，不承诺无障碍或最短路径。当前本地待推送，下一步替换重复窗景。
+
 # v56 校园生活与分区整合
 
 2026-12-12 20:06 北京时间，电脑 Codex，codex/v56-campus-routines 基于 v55 a37f857。本轮整合 v51–v56 的实景、室内通行、活动和动作优化。

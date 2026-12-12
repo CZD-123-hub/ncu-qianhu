@@ -279,7 +279,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const leafL = makeLeaf(-1);
     const leafR = makeLeaf(1);
     autoDoors.push({
-      id: variant === 'teaching' ? 'classroom' : variant, portal:g, anchor: sensorLed,
+      id: variant === 'teaching' ? 'classroom' : variant, portal:g, leafH, anchor: sensorLed,
       leafL,
       leafR,
       baseX: leafW * 0.5 + 0.02,

@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+
+// 门洞是观察另一侧场景的离轴视窗。只有接近门且面向门时才更新。
+export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler}){
+  const low=quality.id==='low';
+  const target=new THREE.WebGLRenderTarget(low?256:512,low?320:640);
+  const view=new THREE.PerspectiveCamera(),prev=new THREE.Vector3();
+  const pane=new THREE.Mesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({map:target.texture,fog:false}));
+  pane.visible=false;
+  scene.add(pane);
+  const facing=new THREE.Vector3();
+  let key='',time=0;
+  function update(){
+    pane.visible=false;
+    if(!passages.ready()||player.autoTour||player.ridingShuttle)return;
+    const id=interiors.activeId;
+    camera.getWorldDirection(facing);
+    for(const outer of passages.portals){
+      if(id&&id!==outer.id)continue;
+      const source=id?interiors.exitDoor:outer;
+      const nx=Math.sin(source.yaw),nz=Math.cos(source.yaw);
+      const dx=camera.position.x-source.x,dz=camera.position.z-source.z;
+      const depth=nx*dx+nz*dz,u=dx*nz-dz*nx;
+      if(depth<.15||depth>10||Math.abs(u)>5||facing.x*nx+facing.z*nz>-.12)continue;
+      if(!id&&(outer.door.open<.04||Math.abs(player.pos.y-source.y)>1))continue;
+      const width=id?2.46:outer.door.slideMax*2+.03;
+      const height=id?2.5:outer.door.leafH;
+      const base=id?0:outer.y;
+      const eye=camera.position.y-base;
+      const tag=(id?'out':'in')+outer.id;
+      const now=performance.now();
+      if(key!==tag||now-time>650||(now-time>(low?180:80)&&prev.distanceToSquared(camera.position)>.008)){
+        const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
+        const avatar=player.avatar?.root,shown=avatar?.visible;
+        try{
+          if(!id){
+            interiors.enter(outer.id);
+            // 预览只推进可见门厅的活动。窗景缓存可能仍属于上一个房间。
+            interiors.update(.04,now*.001);
+            for(const p of interiors.panes)p.mesh.material.map=interiors.textures.windowView;
+          }
+          const dest=id?outer:interiors.exitDoor;
+          const s=Math.sin(dest.yaw),c=Math.cos(dest.yaw);
+          view.position.set(dest.x-s*depth-c*u,(id?outer.y:0)+eye,dest.z-c*depth+s*u);
+          view.lookAt(view.position.x+s,view.position.y,view.position.z+c);
+          view.near=depth+.32;
+          view.far=Math.max(camera.far,1000);
+          const scale=view.near/depth;
+          view.projectionMatrix.makePerspective((-width/2-u)*scale,(width/2-u)*scale,
+            (height-eye)*scale,-eye*scale,view.near,view.far);
+          view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
+          if(avatar)avatar.visible=false;
+          exteriorRoot.visible=!!id;
+          interiors.root.visible=!id;
+          if(id)culler.update(1,view.position,true);
+          renderer.shadowMap.needsUpdate=false;
+          renderer.setRenderTarget(target);
+          renderer.render(scene,view);
+          key=tag;prev.copy(camera.position);time=now;
+        }finally{
+          renderer.setRenderTarget(previous);
+          renderer.shadowMap.needsUpdate=shadow;
+          exteriorRoot.visible=!id;
+          if(id)interiors.root.visible=true;
+          else interiors.exit();
+          if(avatar)avatar.visible=shown;
+        }
+      }
+      pane.visible=true;
+      const offset=id?-.09:.018;
+      pane.position.set(source.x+nx*offset,base+height/2,source.z+nz*offset);
+      pane.rotation.y=source.yaw;
+      pane.scale.set(width,height,1);
+      return;
+    }
+    key='';
+  }
+  return {update,hide(){pane.visible=false;}};
+}

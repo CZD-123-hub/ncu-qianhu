@@ -88,6 +88,7 @@
         <button id="btn-exit-interior" class="btn-accent">🚪 走出建筑</button>
       </div>
 
+      <button id="walk-hint" class="hidden" title="结束步行导航"></button>
       <button id="room-action" class="door-prompt hidden"></button>
       <!-- Persistent Context Action Pills (Doorway / Campus Shuttle / Scenic Bench) -->
       <button id="door-prompt" class="door-prompt hidden">🚪 进入室内参观</button>
@@ -177,7 +178,7 @@
       <div class="map-modal-body">
         <div class="big-map-box">
           <canvas id="bigmap-canvas" aria-label="校园地图，可拖动和点击传送"></canvas>
-          <div class="map-tools"><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-out" aria-label="缩小">−</button><button id="zoom-home" aria-label="全校视图">全览</button></div>
+          <button id="map-walk" aria-pressed="false">步行导航</button><div class="map-tools"><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-out" aria-label="缩小">−</button><button id="zoom-home" aria-label="全校视图">全览</button></div>
           <div class="north" aria-hidden="true">N</div>
           <div class="big-map-tip">点选地点传送 · 拖动浏览</div>
         </div>
@@ -248,7 +249,7 @@
         </div>
         <div class="help-box">
           <strong>操作说明</strong><br/>
-          • 手机：左下角虚拟摇杆移动，右半屏滑动转向；点击左上角小地图可展开全校地图并任意传送。<br/>
+          • 手机：左下角虚拟摇杆移动，右半屏滑动转向；点击左上角小地图可展开地图，选“步行导航”后点地标可沿蓝线前往正门。<br/>
           • 电脑：移动鼠标随方向转视角，单击锁定 360° 视角（Esc 释放），WASD 行走，Shift 奔跑，Space 跳跃，<strong>V 切换第三/第一人称</strong>，M 地图，P 拍照。<br/>
           • 走到图书馆、教学楼、食堂、体育馆、宿舍楼门口时，可点击提示卡片进入室内参观。
         </div>
