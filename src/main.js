@@ -733,6 +733,7 @@ async function boot() {
     }
     audio.update(dt, {
       roomId: interiors.activeId,yaw:player.yaw,
+      people:interiors.interiorNpcs,door:interiors.exitDoor,
       playerPos: player.pos,
       walkPhase: player.walkPhase,
       moving: moved,

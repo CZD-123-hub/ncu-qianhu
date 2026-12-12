@@ -279,15 +279,31 @@ export class CampusAudio {
     }
   }
 
-  _roomSound(id,pos,yaw){
+  _roomSound(id,pos,yaw,reader){
     const library=id==='library'||id==='library5';
     const dishes=id==='canteen';
     const ctx=this.ctx,t=ctx.currentTime;
-    const dx=(Math.random()-.5)*12-pos.x,dz=(dishes?-3:0)-pos.z;
+    const source=reader?.root.position;
+    const typing=reader?.studyKind==='laptop';
+    const dx=(source?.x??(Math.random()-.5)*12)-pos.x,dz=(source?.z??(dishes?-3:0))-pos.z;
     const dist=Math.hypot(dx,dz);
     const pan=ctx.createStereoPanner();
     pan.pan.value=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,dist);
     pan.connect(this.master);
+    if(typing){
+      let start=t;
+      for(let i=0;i<4;i++){
+        const click=ctx.createBufferSource(),band=ctx.createBiquadFilter(),key=ctx.createGain();
+        click.buffer=this.noiseBuf;
+        band.type='bandpass';band.frequency.value=1400+Math.random()*800;
+        key.gain.setValueAtTime(.026/(1+dist*.22),start);
+        key.gain.exponentialRampToValueAtTime(.0001,start+.045);
+        click.connect(band).connect(key).connect(pan);
+        click.start(start,Math.random(),.05);
+        start+=.085+Math.random()*.12;
+      }
+      return;
+    }
     const gain=ctx.createGain();
     const length=library?.33:dishes?.22:.12;
     gain.gain.setValueAtTime(.0001,t);
@@ -309,23 +325,28 @@ export class CampusAudio {
     }
   }
 
-  update(dt, { roomId,yaw=0,playerPos, walkPhase, moving, sprinting = false, surface = 'stone', grounded, weather, nightFactor, isInterior, fountainPos }) {
+  update(dt, { roomId,people,door,yaw=0,playerPos, walkPhase, moving, sprinting = false, surface = 'stone', grounded, weather, nightFactor, isInterior, fountainPos }) {
     if (!this.ctx || !this.enabled) return;
     const now = this.ctx.currentTime;
 
     if(isInterior&&['library','library5','canteen','classroom'].includes(roomId)){
       this.roomTimer=(this.roomTimer??1.5)-dt;
       if(this.roomTimer<=0){
-        this._roomSound(roomId,playerPos,yaw);
+        if(roomId.startsWith('library')){
+          const readers=people.map(n=>n.inst).filter(n=>n.studyKit?.visible&&n.root.visible&&
+            (n.studyKind==='book'||n.studyKind==='laptop'));
+          if(readers.length)this._roomSound(roomId,playerPos,yaw,readers[Math.floor(Math.random()*readers.length)]);
+        }else this._roomSound(roomId,playerPos,yaw);
         this.roomTimer=roomId==='canteen'?1+Math.random()*2:4+Math.random()*8;
       }
     }
     // Gentle wind ambience (softer indoors)
-    const targetWind = isInterior ? 0.03 : (weather === 'rain' ? 0.16 : 0.11);
+    const opening=isInterior&&door?.leaves?door.open*Math.max(0,1-Math.hypot(playerPos.x-door.x,playerPos.z-door.z)/5):0;
+    const targetWind = isInterior ? 0.03+.075*opening : (weather === 'rain' ? 0.16 : 0.11);
     this.windGain.gain.setTargetAtTime(targetWind, now, 0.35);
 
     // Rain patter
-    const targetRain = weather === 'rain' ? (isInterior ? 0.045 : 0.2) : 0.0;
+    const targetRain = weather === 'rain' ? (isInterior ? 0.045+.13*opening : 0.2) : 0.0;
     this.rainGain.gain.setTargetAtTime(targetRain, now, 0.35);
 
     // Spatial fountain rush near Zhengqi Plaza
