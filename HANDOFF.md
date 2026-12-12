@@ -1,4 +1,11 @@
-# 最新交接 · v44 正校门航拍还原初版
+# 最新交接 · v44 正式发布
+
+- **时间与环境**：2026-12-12 15:11 北京时间，电脑 Codex。v44 从 `codex/v44-gate-rebuild@fb77943` 合入 `main@9f1671b`。`codex/v44-release-notes` 仅补发布记录。
+- **目标与结果**：发布正校门航拍还原初版。用户已授权后续开发完成且验收通过后自动推送与正式发布，已同步 AGENTS.md、CLAUDE.md 和 README.md。更新 HANDOFF.md、CHANGELOG.md、TASKS.md 和 ROADMAP.md 记录验收及版本状态。
+- **测试与部署**：生产构建退出码 0。七项校门、四次步道通行复测通过。桌面和手机模拟验收见下文。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48941264060)，Cloudflare Pages 短标识 `8afa433c`。正式站首页与 `index-eq_APTDX.js` 均返回 HTTP 200。[截图回归成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/48941264139)，远端 `ci-shots@7c5e94c` 对应本次发布。
+- **接手与风险**：GitHub 已同步开发分支与正式代码。后续从最新 main 新建分支，勿回到旧航拍分支。待复核红廊尺度、矩形水池和手机真机性能。纯记录提交跳过重复部署。
+
+# 历史交接 · v44 正校门航拍还原初版
 
 - **时间与环境**：2026-12-12 14:15（北京时间），电脑 Codex。分支 `codex/v44-gate-rebuild`，基于本地 `codex/v44-drone-study@04d418e`，业务基线 v43.1。
 - **目标与完成**：结合 ref/sat-z18.jpg、ref/wiki_0.jpg 与航拍 00:06–00:18、00:24、05:13–05:18 重构红廊、白翼和弧形树池。女神像移至门前半环绿岛，校内中心广场保留水池，改用红色花形雕塑。
