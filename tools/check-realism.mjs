@@ -61,3 +61,9 @@ for (const [id,u,v] of [['peace_plaza',1133,862],['library',979,863],['causeway'
   const error=id==='causeway' ? Math.hypot(dx,Math.max(0,Math.abs(dy)-p.rz*0.48)) : Math.hypot(dx,dy);
   assert.ok(error<5, id+' outside reference footprint');
 }
+
+import { breeze } from '../src/survey.js';
+for(let t=0;t<60;t+=0.25) {
+  assert.ok(breeze('fog',t)>0 && breeze('fog',t)<breeze('clear',t));
+  assert.ok(breeze('rain',t)>breeze('clear',t) && breeze('rain',t)<2);
+}

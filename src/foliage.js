@@ -1,3 +1,4 @@
+import { breeze } from './survey.js';
 import { onWalk } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -516,6 +517,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   const group = new THREE.Group();
   group.name = 'realistic-trees';
   const foliageUniforms = {
+    uGust: {value:0.73},
     uTime: { value: 0 },
     uSunDir: { value: new THREE.Vector3(0.55, 0.68, 0.48).normalize() },
     uSunColor: { value: new THREE.Color('#fff4e0') },
@@ -752,6 +754,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     });
     mat.customProgramCacheKey = () => `foliageWind_${species}_v24`;
     mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uGust=foliageUniforms.uGust;
       shader.uniforms.uTime = foliageUniforms.uTime;
       shader.uniforms.uSunDir = foliageUniforms.uSunDir;
       shader.uniforms.uSunColor = foliageUniforms.uSunColor;
@@ -760,11 +763,11 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
 
       const swayExpr = isWillow
         ? `float drape = 1.0 - smoothstep(1.5, 5.6, position.y);
-           float sway = (0.04 + drape * 0.22);
+           float sway = (0.04 + drape * 0.22)*uGust;
            float phase = instanceMatrix[3][0] * 0.15 + instanceMatrix[3][2] * 0.13;
            transformed.x += sin(uTime * 1.65 + phase + position.y * 0.7) * sway;
            transformed.z += cos(uTime * 1.25 + phase * 1.2 + position.x * 0.4) * sway * 0.75;`
-        : `float sway = max(0.0, position.y - 2.0) * 0.048;
+        : `float sway = max(0.0, position.y - 2.0) * 0.048*uGust;
            float phase = instanceMatrix[3][0] * 0.13 + instanceMatrix[3][2] * 0.11;
            transformed.x += sin(uTime * 1.45 + phase + position.y * 0.5) * sway;
            transformed.z += cos(uTime * 1.15 + phase * 1.3) * sway * 0.7;`;
@@ -774,6 +777,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           '#include <common>',
           `#include <common>
           uniform float uTime;
+          uniform float uGust;
           varying vec3 vLeafWorldPos;
           varying float vLeafHeight;
           varying vec3 vSphereViewNrm;`,
@@ -927,6 +931,17 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     }
   };
 
+  // Parallel planting strips visible east of the circular forecourt on sat-z16.
+  // Individual positions and species are illustrative. Leave crosswalks clear.
+  for (const z of [-242,-276]) {
+    for(let i=0; i<11; i++) {
+      const x=24+11*i;
+      if((x<65 && z<-260) || nearRoad(x,z) || nearObstacle(x,z)) continue;
+      const y=terrain.getHeight(x,z);
+      if(y<1.2 || onWalk(x,z,4)) continue;
+      (z<-260?ginkgos:camphors).push({x,y,z,scale:.77+.11*Math.sin(i*3.7),rot:i*2.4,noPit:true});
+    }
+  }
   // The plaza ring intersects both approaches. Filter after sampling to keep
   // the seeded layout stable and exclude trunks, pits and ground shadows together.
   const inWalk = ({x,z}) => onWalk(x,z,1.2);
@@ -1142,6 +1157,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     setSeason,
     update(elapsed, envRef) {
       foliageUniforms.uTime.value = elapsed;
+      foliageUniforms.uGust.value=breeze(envRef?.weather,elapsed);
       if (envRef) {
         foliageUniforms.uSunDir.value.copy(envRef.sunDir);
         foliageUniforms.uSunColor.value.copy(envRef.sunColor);

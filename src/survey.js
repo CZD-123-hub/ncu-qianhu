@@ -73,3 +73,9 @@ export function shoreField(polys) {
   }
   return {values,size};
 }
+
+// Shared artistic weather response, not a live wind measurement.
+export function breeze(weather,t) {
+  const strength=({rain:1.55,overcast:1.05,after_rain:0.85,fog:0.38})[weather] ?? 0.73;
+  return strength*(1+0.16*Math.sin(t*0.54)+0.095*Math.sin(t*1.35));
+}

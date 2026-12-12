@@ -1,4 +1,4 @@
-import { shoreField } from './survey.js';
+import { shoreField, breeze } from './survey.js';
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 
@@ -226,6 +226,7 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
     uBgIntensity: { value: 0.95 },
     uHdriRotY: { value: 0.0 },
     uShore: { value: shore },
+    uGust: { value: 0.73 },
     uShoreWidth: { value: size*2 },
     uRainStrength: { value: 0 },
   };
@@ -257,6 +258,7 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
       uniform float uHdriRotY;
       uniform sampler2D uShore;
       uniform float uShoreWidth;
+      uniform float uGust;
       uniform float uRainStrength;
       varying vec3 vWorldPos;
 
@@ -289,6 +291,9 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         vec2 p = vWorldPos.xz;
         float dist = length(cameraPosition - vWorldPos);
         float detailDamp = mix(1.0, 0.28, smoothstep(35.0, 320.0, dist));
+        float shoreProximity=texture2D(uShore,p/uShoreWidth+0.5).r;
+        float depthNoise=smoothstep(0.0,0.95,shoreProximity);
+        detailDamp *= (0.5+0.68*uGust)*(1.0-0.42*depthNoise);
         float e = 0.16;
         float h0 = waveHeight(p, uTime);
         float hx = waveHeight(p + vec2(e, 0.0), uTime);
@@ -297,10 +302,12 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
 
         if (uRainStrength > 0.0) {
           vec2 tile = p * 1.7;
-          vec2 delta = fract(tile) - 0.5;
+          vec2 cell=floor(tile);
+          vec2 jitter=fract(sin(vec2(dot(cell,vec2(1.43,83.11)),dot(cell,vec2(29.13,5.18))))*8271.6);
+          vec2 delta=fract(tile)-0.5-(jitter-0.5)*0.40;
           float cycle = fract(uTime * 1.6 + fract(sin(dot(floor(tile),vec2(46.7,87.1)))*2178.3));
-          float ring = length(delta) - cycle * 0.45;
-          N.xz += delta * exp(-ring*ring*650.0) * (1.0-cycle) * detailDamp * 0.26;
+          float ring = length(delta) - cycle * 0.28;
+          N.xz += delta * exp(-ring*ring*650.0) * (1.0-cycle) * detailDamp * 0.44;
           N = normalize(N);
         }
         vec3 V = normalize(cameraPosition - vWorldPos);
@@ -314,13 +321,17 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         float treeBand = 1.0 - smoothstep(0.0, 0.11, max(R.y, 0.0));
         skyRefl = mix(skyRefl, vec3(0.09, 0.18, 0.15) * uBgIntensity, treeBand * 0.42);
 
-        float depthNoise = smoothstep(0.0,0.95,texture2D(uShore, p/uShoreWidth + 0.5).r);
+
         vec3 waterBody = mix(uDeepColor, uShallowColor, depthNoise * 0.94) * (0.92 + h0 * 0.1) * max(0.28, uBgIntensity);
         // Subtle animated sunlit shallow-water caustic shimmer dancing beneath the surface (v22 #3!)
         float caust = pow(max(0.0, sin(p.x * 1.9 + uTime * 1.4) * cos(p.y * 2.1 - uTime * 1.2) + 0.35 * sin((p.x + p.y) * 3.2 + uTime * 2.1)), 3.0);
         waterBody += vec3(0.06, 0.14, 0.13) * caust * detailDamp * depthNoise * max(0.0, uSunDir.y) * uBgIntensity;
 
+        // Broken pale ripples, confined to shallow edges rather than open water.
+        float crest=smoothstep(0.86,1.0,sin(shoreProximity*32.0+uTime*1.9+h0*3.0));
+        float edge=smoothstep(0.62,0.92,shoreProximity)*smoothstep(-0.2,0.45,h0);
         vec3 col = mix(waterBody, skyRefl, fresnel);
+        col=mix(col,uSkyHorizon,clamp(crest*edge*detailDamp*0.22*uBgIntensity,0.0,0.26));
 
         vec3 H = normalize(normalize(uSunDir) + V);
         float specSharp = pow(max(dot(N, H), 0.0), 420.0);
@@ -368,6 +379,7 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
       uniforms.uTime.value += dt;
       if (env) {
         uniforms.uSunDir.value.copy(env.sunDir);
+        uniforms.uGust.value=breeze(env.weather,uniforms.uTime.value);
         uniforms.uRainStrength.value = env.weather === 'rain' ? 1 : 0;
         uniforms.uSunColor.value.copy(env.sunColor).multiplyScalar((1 - env.nightFactor * 0.94) *
           (env.weather === 'clear' || env.weather === 'after_rain' ? 1 : 0.15));
