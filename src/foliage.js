@@ -1,6 +1,6 @@
 import { breeze } from './survey.js';
 import { gateWorld as gateLocal } from './entranceProfile.js';
-import { axisBedTrees, onWalk, northVerge } from './campusAxis.js';
+import { axisBedTrees, onWalk, northVerge, medianTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getSoftContactAoTexture } from './photoRealShader.js';
@@ -940,7 +940,11 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   // 隆基路北侧的林缘，留出两个步行路口和墙前视线。
   for(const [i,{x,z}] of northVerge.entries()){
     const y=terrain.getWalkHeight(x,z);
-    if(y>.72)camphors.push({x,z,y,scale:.84+.13*Math.sin(i*1.6),rot:i*1.33,noPit:true});
+    if(y>.72)camphors.push({x,z,y,axis:true,scale:.93+.13*Math.sin(i*1.6),rot:i*1.33,noPit:true});
+  }
+  for(const [i,{x,z}] of medianTrees.entries()){
+    const y=terrain.getWalkHeight(x,z);
+    if(y>.72)camphors.push({x,z,y,axis:true,scale:.72+.12*Math.cos(i*2.4),rot:i*2.39,noPit:true});
   }
   for(let x=-186;x<140;x+=8) {
     const z=-331+Math.sin(x*0.31)*2.5;
@@ -1101,7 +1105,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   }
 
   // Soft ground-contact dappled canopy AO shadow discs under curated foreground trees (1 Draw Call!)
-  const aoTrees = [...camphors.slice(0, 140), ...willows.slice(0, 30)];
+  const aoTrees = [...camphors.filter((t,i)=>i<140||t.axis), ...willows.slice(0, 30)];
   if (aoTrees.length) {
     const aoGeo = new THREE.PlaneGeometry(1, 1);
     aoGeo.rotateX(-Math.PI / 2);

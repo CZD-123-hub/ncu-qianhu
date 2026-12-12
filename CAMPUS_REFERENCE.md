@@ -14,6 +14,15 @@
 
 后续照片按拍摄年代、方向、来源及可确认的对象归档。优先补 [学校实景地图入口](https://iec.ncu.edu.cn/xysh/dcxy.htm)、[校门至外经桥摄影](https://news.ncu.edu.cn/mtnd/784d2f3a7f7f44fca55db090f0dd7b11.htm) 和 [校内花木资料](https://news.ncu.edu.cn/dmnd/5efb19b2ddc343f7ae0d55c9d2c4ffaf.htm) 的行人机位。旧版全景与较新航拍不同的区域应分开标注。
 
+## v71 复核基线
+
+运行 `node tools/review-views.mjs 旧图目录 新图目录`，本地打开 .ci-shots/review.html。20 个固定机位列出位置与角度，8 个关联本机逐秒帧。照片核对建筑外形，航拍核对布局，尚未配准的画面不能用于量取距离。实测 A、多角度互证 B、单视角估计 C、缺图 D，逐项分级。
+
+- 校门花带、岗亭与道路相对关系 C（018），分间及具体尺寸 D。
+- 红道与车道分离 B（286、292、296），树距与路宽 C，过街口净宽 D。
+- 宿舍庭院 C（132），体育场看台 B（096、100），楼内布局 D。
+- 新截图旁的 stats.json 记录采样帧总绘制量以及窗景和门景调用数。静止缓存帧可能为零，不能据此估算真机帧率。
+
 ## 测试入口
 
 - 主门、红道和白帆体育场用 `?cam=main_gate`、`?cam=red_path`、`?cam=stadium` 检查。室内可用 `?interior=library`、`?interior=classroom`、`?interior=canteen`、`?interior=dorm`、`?interior=gym` 直接进入。

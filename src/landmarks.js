@@ -1,7 +1,7 @@
 import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
-import { northRoad, walks, beds, court, axisBedTrees, northVerge } from './campusAxis.js';
+import { roadCentre, walks, beds, court, axisBedTrees, northVerge, medianTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -1026,8 +1026,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     floor(41,-267,184,65,0.155,ppMat);
     for(const w of walks) {
       if (w.kind==='crossing') {
-        const [a,b]=w.id==='library_link'?northRoad.slice(0,2):northRoad.slice(2);
-        const centre=a[1]+(b[1]-a[1])*(w.x-a[0])/(b[0]-a[0]);
+        const centre=roadCentre(w.x);
         // 路口只在沥青上绘制标线，两侧石板止于车道边。
         for (const [start,end] of [[w.z1,centre-4.4],[centre+4.4,w.z2]]) {
           floor(w.x,(start+end)/2,w.width,end-start,w.level,promenade);
@@ -1082,7 +1081,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       topiary.castShadow=topiary.receiveShadow=true;
       g.add(topiary);
     }
-    for(const {x,z} of northVerge){
+    for(const {x,z} of [...northVerge,...medianTrees]){
       const y=terrain.getWalkHeight(x,z);
       if(y>.72)physics.addBox(x,y+1.6,z,.18,1.6,.18,0,'exterior');
     }
@@ -3745,6 +3744,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
     }
 
+    // 宿舍楼窗扇后的遮光帘和空调支架为示意，沿用同一组材质参与静态合批。
+    const curtains=['#c2b8a6','#83979c','#a7aaa2'].map(color=>
+      new THREE.MeshStandardMaterial({color,roughness:1}));
     // White aluminum enclosures, narrower landing lights and exposed AC brackets.
     for (const side of [-1, 1]) {
       const face = new THREE.Group();
@@ -3761,12 +3763,22 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           if (isLanding) continue;
           addBuildingBox(face, dormWall, bx, y - 0.89, 0.19, 3.09, 0.16, 0.46);
           if(!isLow){
+            const seed=Math.abs(Math.round(bx*10)*13+floor*17+side*7);
+            if(seed%5<3){
+              const offset=seed%2?1:-1;
+              const width=.28+.08*(seed%4);
+              addBuildingBox(face,curtains[seed%3],bx+offset*(1.36-width/2),y,.081,width,1.46,.018);
+            }
             const line=bx+1.56;
             addBuildingBox(face,acCase,line,y-.025,.25,.069,3.06,.065);
             for(const dy of [-1.08,.6])
               addBuildingBox(face,portalFrameMat,line,y+dy,.2,.105,.045,.19);
           }
           const acX = bx + (floor % 2 === 0 ? 0.95 : -0.95);
+          if(!isLow)for(const dx of [-.23,.23]){
+            addBuildingBox(face,portalFrameMat,acX+dx,y-1.48,.24,.04,.044,.46);
+            addBuildingBox(face,portalFrameMat,acX+dx,y-1.32,.06,.04,.34,.05);
+          }
           addBuildingBox(face, acCase, acX, y - 1.25, 0.22, 0.63, 0.41, 0.43);
           addBuildingBox(face, portalFrameMat, acX - 0.12, y - 1.25, 0.448, 0.29, 0.28, 0.04);
         }

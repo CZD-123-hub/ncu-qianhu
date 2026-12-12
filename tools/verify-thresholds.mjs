@@ -14,6 +14,15 @@ try {
  await page.waitForTimeout(2200);
  const values=await page.evaluate(()=>{
    const {passages:a,interiors:r,player:p}=__gta;
+   const physics=r.physics, boxes=physics.interiorBoxes, decks=physics.interiorDecks;
+   for(const portal of a.portals)for(let repeat=0;repeat<2;repeat++){
+     const room=r.previewRoom(portal.id);
+     if(!room.door||!r.root.children.length)throw Error('门厅为空 '+portal.id);
+     r.hidePreview();
+     if(r.activeId||r.root.visible||r.root.children.length||physics.isInterior||
+        physics.interiorBoxes!==boxes||physics.interiorDecks!==decks||r.physics!==physics)
+       throw Error('门厅预览改变物理状态 '+portal.id);
+   }
    const walk=(d,angle,run)=>{
      const start=r.activeId,s=Math.sin(d.yaw),c=Math.cos(d.yaw);
      p.teleport(d.x+s*2.15-c*angle*1.6,d.z+c*2.15+s*angle*1.6,d.yaw-angle);

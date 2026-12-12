@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { preview } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -75,6 +75,7 @@ const SHOTS = [
   { file:'study_phone',interior:'library',eye:[-1.43,-3.54,1.9,-.49] },
   { file:'study_book',interior:'library',eye:[-5.41,-6.76,-1.24,-.49] },
   { file:'study_upper',interior:'library',annex:'library5',eye:[5.25,-5.76,1.9,-.51] },
+  { file:'lift_indicator',interior:'library',eye:[-11,8.85,Math.PI,.2] },
   { file:'walking_stairs',interior:'library',annex:'stairs',eye:[-3.75,4.8,0,.18] },
   { file:'dorm_room',interior:'dorm',annex:'sampleDorm',eye:[0,4,0,-.13] },
   { file:'laundry',interior:'dorm',annex:'laundry',eye:[0,4.6,0,-.15] },
@@ -94,11 +95,7 @@ async function waitForServer(url, timeoutMs = 20000) {
   throw new Error(`Preview server failed to respond at ${url}`);
 }
 
-const server = spawn('node', ['./node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--host', '127.0.0.1'], {
-  stdio: 'ignore',
-  shell: process.platform === 'win32',
-});
-
+const server=await preview({preview:{host:'127.0.0.1',port:PORT,strictPort:true}});
 try {
   const baseUrl = `http://127.0.0.1:${PORT}`;
   await waitForServer(baseUrl);
@@ -180,6 +177,7 @@ try {
     const buf = Buffer.from(b64, 'base64');
     fs.writeFileSync(path.join(OUT_DIR, `${shot.file}.jpg`), buf);
     const stats = await page.evaluate(() => (window.__perfStats ? window.__perfStats() : {}));
+    fs.writeFileSync(path.join(OUT_DIR, shot.file+'.stats.json'),JSON.stringify(stats,null,2));
     console.log(`Captured ${shot.file}.jpg (${(buf.length / 1024).toFixed(1)} KB) | calls=${stats.calls} tris=${stats.triangles}`);
   }
 
@@ -194,5 +192,5 @@ try {
   }
   console.log(`CI QA PASS: ${views.length} views captured, 0 console errors, 0 failed network requests, all dist files < 25 MB.`);
 } finally {
-  server.kill();
+  await server.close();
 }

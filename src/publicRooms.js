@@ -43,7 +43,17 @@ export function addLift(room,upper){
   }
   label(room,'向前走 · 进入楼梯间',11,1.7,10.78,Math.PI,1.94);
   for(const leaf of leaves)leaf.userData.roomBox=false;
-  room.link={id:upper?'library':'library5',leaves,open:0,elapsed:0,armed:true};
+  const floors=[];
+  for(let i=0;i<5;i++){
+    const lamp=box(.092,.054,.024,-11.32+i*.16,2.26,10.83,new THREE.MeshStandardMaterial({color:'#374045',emissive:'#ffbf58',emissiveIntensity:0}));
+    lamp.userData.roomBox=false;
+    floors.push(lamp);
+  }
+  room.link={floors,id:upper?'library':'library5',leaves,open:0,elapsed:0,armed:true,
+    showFloor(index=upper?4:0){
+      floors.forEach((lamp,i)=>lamp.material.emissiveIntensity=i===index?2.4:0);
+    }
+  };
   if(upper)room.exitDoor={x:-11,z:8.35,yaw:Math.PI,open:0};
 }
 
@@ -129,6 +139,19 @@ export function buildAnnex(room,id){
         box(w,.20,2.4,x,y-.1,z,granite);
         room.physics.addInteriorDeck(x,z,w/2+.001,1.201,y);
       }
+      const facing=Math.sign(z);
+      box(w-.06,.86,.055,x,y+.45,facing*5.55,fabric);
+      box(w-.06,.055,.08,x,y+.91,facing*5.54,wood);
+      box(w-.06,.11,.08,x,y+.065,facing*5.54,metal);
+      if(i>0&&i<4){
+        for(const side of [-1,1]){
+          const centre=x+side*1.69;
+          box(.98,1.74,.055,centre,y+1.87,facing*5.53,metal);
+          for(const offset of [-.217,.217])
+            box(.4,1.61,.028,centre+offset,y+1.87,facing*5.48,light);
+          box(1.1,.065,.22,centre,y+.99,facing*5.45,oak);
+        }
+      }
       label(room,['1F 大厅','2F 转角 →','3F 转角 ←','4F 转角 →','5F 阅览室'][i],x,y+1.6,Math.sign(z)*5.53,z>0?Math.PI:0,2.1);
       box(w-.32,.09,.15,x,y+2.35,Math.sign(z)*5.49,light);
     }
@@ -161,12 +184,12 @@ export function buildAnnex(room,id){
         box(.49,.08,.48,sx,.412,sz,fabric);
         box(.49,.52,.065,sx,.68,sz+side*.22,wood);
         for(const leg of [-1,1])box(.048,.42,.4,sx+leg*.18,.21,sz,metal);
-        room.seats.push({x:sx,z:sz,y:0,yaw:side===1?0:Math.PI,study:true,top:.79,indoor:true,name:'自习座位'});
+        room.seats.push({x:sx,z:sz,y:0,yaw:side===1?0:Math.PI,study:true,top:.79,deskEdge:.44,indoor:true,name:'自习座位'});
       }
     }
     for(const [x,z] of [[4.02,-5.01],[7.98,2.99],[1.98,6.99]]){
       const reader=room._spawnInteriorNpc({x,z,state:'Sit',variant:x>6?'female':'male'});
-      studyDesk(reader,{study:true,top:.79},x>6?'book':x>3?'laptop':'phone');
+      studyDesk(reader,room.seats.find(s=>Math.abs(s.x-x)<.01&&Math.abs(s.z-z)<.01),x>6?'book':x>3?'laptop':'phone');
     }
     label(room,'5F  学科文献阅览室',-4,2.6,10.9,Math.PI,4);
     room._addPottedPlant(-12,-9,1.2);

@@ -29,18 +29,21 @@ export function commute(characters,physics,portals,low){
       const {inst}=a,pos=inst.root.position;
       const dest=timetable((h+a.offset)%24);
       if(a.dest!==dest){
-        a.dest=dest;a.step=3.5;a.failed=false;
+        a.dest=dest;a.step=3.5;a.failed=false;a.avoid=null;a.wait=0;
         a.path=null;a.task=null;
       }
+      if(a.failed&&(a.retry-=dt)<=0){
+        a.failed=false;a.step=3.5;a.avoid=null;
+      }
       if(!a.path&&!a.failed&&Math.hypot(pos.x-stops.get(dest)[0],pos.z-stops.get(dest)[1])>.12){
-        a.task??=search(physics,stops.get(dest),pos,a.step);
+        a.task??=search(physics,stops.get(dest),pos,a.step,a.avoid);
         while(performance.now()<until){
           const result=a.task.next();
           if(!result.done)continue;
           a.task=null;
           if(result.value){a.path=result.value;a.index=1;}
           else if(a.step>2)a.step=1.5;
-          else a.failed=true;
+          else {a.failed=true;a.retry=4+a.offset;}
           break;
         }
       }
@@ -50,7 +53,13 @@ export function commute(characters,physics,portals,low){
         const [x,z]=a.path[a.index];
         const dx=x-pos.x,dz=z-pos.z,dist=Math.hypot(dx,dz);
         const blocked=q=>Math.hypot(pos.x-q.x,pos.z-q.z)<.89&&dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
-        const wait=blocked(player)||characters.pedestrians.some(p=>p.inst.root.visible&&blocked(p.inst.root.position));
+        const wait=blocked(player)?player:characters.pedestrians.find(p=>p.inst.root.visible&&blocked(p.inst.root.position))?.inst.root.position;
+        a.wait=wait?(a.wait||0)+dt:0;
+        if(a.wait>2.2){
+          a.avoid={x:wait.x,z:wait.z};
+          a.path=null;a.wait=0;a.step=1.5;
+          continue;
+        }
         if(!wait&&dist>.001){
           speed=rain?1.67:1.42;
           const t=Math.min(1,speed*dt/dist);
@@ -93,20 +102,33 @@ export function mealLine(room){
     room.root.add(tray);
     inst.queued=true;
     const seat=room.seats.find(s=>Math.abs(s.x+3.42)<.02&&Math.abs(s.z-(5.58-4*i))<.02);
-    const aisle=seat.z+.68;
+    const aisle=seat.z+1.01;
     const route=[[-6.17,-6.35],[-5.02,-6.35],[-5.02,aisle],[seat.x,aisle],
       [seat.x,seat.z],[seat.x,aisle],[-5.02,aisle],[-5.02,6.52],[-6.17,6.52]];
     line.push({inst,tray,seat,route,next:0,hold:0});
   }
   room.interiorAnimators.push(dt=>{
     for(const a of line){
-      const {inst,tray,route,seat}=a,p=inst.root.position;
+      const {inst,tray,route}=a,p=inst.root.position;
+      const free=s=>!s.reserved&&(!room.playerPos||Math.hypot(room.playerPos.x-s.x,room.playerPos.z-s.z)>.76)
+        && !room.interiorNpcs.some(n=>n.inst!==inst&&Math.hypot(n.inst.root.position.x-s.x,n.inst.root.position.z-s.z)<.55);
+      // 同桌相邻位置可从同一条通道到达。到达通道前检查玩家和其他用餐者。
+      if(a.next===2&&a.hold===0){
+        if(!free(a.seat)){
+          const other=room.seats.find(s=>s.z===a.seat.z&&s.x< -2&&s.x> -3.5&&free(s));
+          if(other){
+            a.seat=other;
+            for(const i of [3,4,5])route[i][0]=other.x;
+          }
+        }
+      }
+      const seat=a.seat;
       const [x,z]=route[a.next];
       const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
       const ahead=q=>q&&Math.hypot(q.x-p.x,q.z-p.z)<.96&&dx*(q.x-p.x)+dz*(q.z-p.z)>.001;
       const blocked=ahead(room.playerPos)||room.interiorNpcs.some(n=>n.inst!==inst&&ahead(n.inst.root.position));
       if(a.next===2 && d<.045 && a.hold===0){
-        if(seat.reserved||room.playerPos&&Math.hypot(room.playerPos.x-seat.x,room.playerPos.z-seat.z)<.76){
+        if(!free(seat)){
           inst.setState('Idle',.2);
           continue;
         }

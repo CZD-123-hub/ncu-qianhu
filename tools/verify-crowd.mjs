@@ -45,9 +45,15 @@ try {
      let seated=false,freed=false,walked=0;
      const queued=r.interiorNpcs.filter(n=>n.inst.queued);
      if(id==='canteen'&&queued.length!==3)throw Error('食堂队列异常');
+     const preferred=id==='canteen'&&r.seats.find(s=>Math.abs(s.x+3.42)<.02&&Math.abs(s.z-5.58)<.02);
+     if(preferred)preferred.reserved=true;
      const moved=new Set();
      const last=person.root.position.clone();
      for(let t=0;t<2200;t++){
+       if(preferred&&t===900){
+         if(!queued[0].inst.meals||!preferred.reserved)throw Error('备用座位未生效');
+         preferred.reserved=false;
+       }
        r.update(.05,t*.05);
        for(const n of queued)if(n.inst.root.position.z>4)moved.add(n);
        if(r.seats.some(s=>s.reserved))seated=true;

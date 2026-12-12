@@ -33,13 +33,9 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
         const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
         const avatar=player.avatar?.root,shown=avatar?.visible;
         try{
-          if(!id){
-            interiors.enter(outer.id);
-            // 预览只推进可见门厅的活动。窗景缓存可能仍属于上一个房间。
-            interiors.update(.04,now*.001);
-            for(const p of interiors.panes)p.mesh.material.map=interiors.textures.windowView;
-          }
-          const dest=id?outer:interiors.exitDoor;
+          const room=id?null:interiors.previewRoom(outer.id);
+          if(room)for(const p of room.panes)p.mesh.material.map=interiors.textures.windowView;
+          const dest=id?outer:room.door;
           const s=Math.sin(dest.yaw),c=Math.cos(dest.yaw);
           view.position.set(dest.x-s*depth-c*u,(id?outer.y:0)+eye,dest.z-c*depth+s*u);
           view.lookAt(view.position.x+s,view.position.y,view.position.z+c);
@@ -62,7 +58,7 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
           renderer.shadowMap.needsUpdate=shadow;
           exteriorRoot.visible=!id;
           if(id)interiors.root.visible=true;
-          else interiors.exit();
+          else interiors.hidePreview();
           if(avatar)avatar.visible=shown;
         }
       }

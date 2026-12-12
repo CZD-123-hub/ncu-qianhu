@@ -40,19 +40,22 @@ function surface(kit,type,width,depth,x,y,z){
 }
 export function studyDesk(inst,seat,kind){
   if(!inst||!seat?.study)return;
+  // 道具的近边至少留出 25mm，换层复用模型时也重新定位。
+  const depth=kind==='book'?.23:kind==='phone'?.158:.219;
+  const reach=Math.max(kind==='phone'?.576:.52,(seat.deskEdge??.34)+depth/2+.025);
   inst.kits??={};
   inst.studyKit?.removeFromParent();
   if(inst.kits[kind]){
     Object.assign(inst,inst.kits[kind]);
     inst.root.add(inst.studyKit);
-    inst.studyKit.position.y=seat.top;
+    inst.studyKit.position.set(0,seat.top,-reach);
     inst.studyKit.visible=true;
     return;
   }
   inst.page=null;
   const kit=inst.studyKit=new THREE.Group();
   inst.root.add(kit);
-  kit.position.set(0,seat.top,kind==='phone'?-.576:-.52);
+  kit.position.set(0,seat.top,-reach);
   inst.studyKind=kind;
   inst.propMode='sit_study';
   const box=(...a)=>part(kit,...a);

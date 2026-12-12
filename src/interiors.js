@@ -644,7 +644,33 @@ export class InteriorManager {
     this.root.add(g);
   }
 
-  enter(id) {
+  // 仅在室外调用。首次构造在临时碰撞容器中进行，缓存命中只挂载画面。
+  previewRoom(id) {
+    if(this.activeId)throw Error('室内不能重复预览');
+    if(!this.rooms.has(id)){
+      const physics=this.physics;
+      this.physics=Object.assign(Object.create(physics),{interiorGrid:new Map()});
+      try {
+        this._mount(id);
+        this.update(0,0);
+      } finally {
+        this._clear();
+        this.activeId=null;
+        this.physics=physics;
+      }
+    }
+    const room=this.rooms.get(id);
+    this.root.add(...room.nodes);
+    this.root.visible=true;
+    return room;
+  }
+
+  hidePreview() {
+    this.root.visible=false;
+    this.root.clear();
+  }
+
+  _mount(id) {
     this._clear();
     this.activeId = id;
     // 复用已访问的五个室内分区，重新挂载相同的碰撞和活动对象。
@@ -675,7 +701,14 @@ export class InteriorManager {
         animators:this.interiorAnimators,seats:this.seats,door:this.exitDoor,
         boxes:this.physics.interiorBoxes,decks:this.physics.interiorDecks});
     }
-    if(this.link)Object.assign(this.link,{armed:true,elapsed:0,open:0});
+  }
+
+  enter(id) {
+    this._mount(id);
+    if(this.link){
+      Object.assign(this.link,{armed:true,elapsed:0,open:0});
+      this.link.showFloor();
+    }
     this.exitDoor.open=0;
     this.root.visible = true;
     this.physics.setMode(true, 0);

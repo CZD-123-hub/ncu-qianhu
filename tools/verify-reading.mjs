@@ -35,6 +35,8 @@ try {
    });
    const image=await page.evaluate(id=>{
      const {interiors:r,player:p}=__gta;
+     const lamps=r.link.floors.map(m=>m.material.emissiveIntensity);
+     if(lamps.filter(n=>n>0).length!==1||!lamps[id==='library'?0:4])throw Error('楼层指示灯异常');
      const people=r.interiorNpcs.map(n=>n.inst).filter(n=>n.studyKind&&!n.visitor);
      if(new Set(people.map(n=>n.studyKind)).size!==3)throw Error('缺少三种活动 '+id);
      for(let i=0;i<45;i++){
@@ -42,6 +44,9 @@ try {
        for(const n of people){
          n.root.updateMatrixWorld(true);
          const base=n.prop;
+         const edge=id==='library'?.34:.44;
+         const margin=-n.studyKit.position.z-base.scale.z/2-edge;
+         if(margin<.0249)throw Error('道具靠近桌沿 '+margin);
          const bottom=base.matrixWorld.elements[13]-base.scale.y/2;
          if(Math.abs(bottom-(id==='library'?.78:.79))>.0001)throw Error('桌面接触异常 '+bottom);
        }

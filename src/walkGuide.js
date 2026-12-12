@@ -1,14 +1,19 @@
-import {onWalk} from './campusAxis.js';
+import {onWalk,legalCrossing,roadCentre} from './campusAxis.js';
 
 // 只为选中的目的地搜索，分帧进行，取消后立即丢弃旧搜索。
-export function* search(physics,goal,player,step){
+export function* search(physics,goal,player,step,avoid=null){
   const start=[player.x,player.z];
   const height=(x,z)=>physics.terrain.getWalkHeight(x,z);
   function clear(a,b){
+    if(!legalCrossing(a,b))return false;
     const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.42);
     let last=height(...a);
     for(let j=1;j<=n;j++){
       const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n;
+      if(avoid){
+        const d=Math.hypot(x-avoid.x,z-avoid.z);
+        if(d<.95&&d<Math.hypot(a[0]-avoid.x,a[1]-avoid.z))return false;
+      }
       const h=height(x,z);
       if(h<.12||Math.abs(h-last)>.30)return false;
       const [u,v]=physics._resolveHardBoxes(x,h+.86,z);
@@ -58,8 +63,9 @@ export function* search(physics,goal,player,step){
       const x=start[0]+i*step,z=start[1]+j*step;
       if(Math.abs(x)>1350||Math.abs(z)>1550)continue;
       const next=[x,z];
-      const paved=physics.terrain.street.height(x,z,-Infinity)>-Infinity||onWalk(x,z);
-      const g=cost+(paved?0:step*.58);
+      const axis=x>=-117&&x<=165&&Math.abs(z-roadCentre(x))<13;
+      const penalty=onWalk(x,z)?0:axis?1.8:physics.terrain.street.height(x,z,-Infinity)>-Infinity?0:.58;
+      const g=cost+step*penalty;
       if((best.get(key)??Infinity)<=g||!clear(node.pos,next))continue;
       best.set(key,g);
       push({i,j,key,pos:next,cost:g,score:g+1.66*Math.hypot(x-goal[0],z-goal[1]),parent:node});
