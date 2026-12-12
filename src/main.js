@@ -1,3 +1,4 @@
+import { createPassages } from './passages.js';
 import { buildShoreDetails } from './shoreDetails.js';
 import { walks, alignAxisRoads } from './campusAxis.js';
 import * as THREE from 'three';
@@ -479,11 +480,14 @@ async function boot() {
     renderFrame,
     modelManager,
     onEnterInterior: async (interiorId) => {
+      if (interiors.activeId || player.ridingShuttle || player.shuttleTransfer) return;
       const meta = INTERIORS_META[interiorId];
       if (!meta) return;
       savedExteriorPose = { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
       await propLib.preloadInterior();
+      if (interiors.activeId) return;
       fadeTransition(() => {
+        if (interiors.activeId) return;
         exteriorRoot.visible = false;
         interiors.enter(interiorId);
         physics.syncWorld();
@@ -623,7 +627,23 @@ async function boot() {
     renderFrame();
     return canvas.toDataURL('image/jpeg', q);
   };
-  window.__gta = { player, characters, ui, env, physics, perfMonitor, campusLife };
+  interiors.playerPos=player.pos;
+  player.indoorPeople = () => interiors.interiorNpcs;
+  ui.roomPlan = ctx => interiors.map.draw(ctx,player,interiors.interiorNpcs,interiors.seats);
+  ui.indoorSeat = pos => interiors.nearestSeat(pos);
+  const passages=createPassages({player,interiors,doors:landmarkGroup.autoDoors,propLib,
+    switchZone(id,returnPose){
+      audio.playDoor();
+      if(id) {
+        savedExteriorPose=returnPose;
+        interiors.enter(id);
+      } else interiors.exit();
+      exteriorRoot.visible=!id;
+      physics.syncWorld();
+      ui.setInteriorState(id);
+      renderer.shadowMap.needsUpdate=true;
+    },canvas});
+  window.__gta = { passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
   window.__boardShuttle = () => {
     const s = campusLife.shuttles?.[0];
     return s ? player.boardShuttle(s) : false;
@@ -648,6 +668,7 @@ async function boot() {
     const rawDt = clock.getDelta();
     const dt = Math.min(rawDt, 0.05);
     elapsed += dt;
+    passages.update(dt);
     const inInterior = Boolean(interiors.activeId);
     if (!inInterior) campusLife.update(dt, elapsed, player.pos);
     player.update(dt);

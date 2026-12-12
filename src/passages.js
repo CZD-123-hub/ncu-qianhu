@@ -1,0 +1,78 @@
+import { Vector3, MathUtils } from 'three';
+
+// 两侧法向均指向可行走区域。通过时保持相对朝向、横向偏移与步速。
+export function createPassages({player,interiors,doors,propLib,switchZone,canvas}) {
+  const portals=doors.map(d=>{
+    const p=d.portal.getWorldPosition(new Vector3());
+    const n=d.portal.getWorldDirection(new Vector3());
+    return {x:p.x,z:p.z,y:p.y+.16,yaw:Math.atan2(n.x,n.z),id:d.id,door:d};
+  });
+  let loading=false,ready=false;
+  function preload(){
+    if(loading || ready) return;
+    loading=true;
+    return propLib.preloadInterior().then(()=>{ready=true;},()=>{loading=false;});
+  }
+  function cross(from,to,offset,id){
+    const {velX,velZ,avatarYaw,targetYaw,yaw,pitch}=player;
+    const landing=(door,lateral,dist)=>({
+      x:door.x+Math.sin(door.yaw)*dist+Math.cos(door.yaw)*lateral,
+      z:door.z+Math.cos(door.yaw)*dist-Math.sin(door.yaw)*lateral,
+      yaw:door.yaw+Math.PI
+    });
+    switchZone(id,landing(from,offset,1.4));
+    const dest=id?interiors.exitDoor:to;
+    const delta=dest.yaw+Math.PI-from.yaw;
+    const c=Math.cos(delta), s=Math.sin(delta);
+    const pos=landing(dest,-offset,1.22);
+    player.teleport(pos.x,pos.z,yaw+delta,undefined,pitch);
+    player.avatarYaw=avatarYaw+delta;
+    player.targetYaw=targetYaw+delta;
+    player.velX=velX*c+velZ*s;
+    player.velZ=velZ*c-velX*s;
+    player.camDistSmooth=.82;
+    player.doorApproach=0;
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      canvas.animate([{filter:'blur(4px) brightness(1.15)'},{filter:'none'}],{duration:280,easing:'ease-out'});
+  }
+  function update(dt){
+    player.doorApproach=0;
+    if(player.autoTour || player.photoMode || player.sittingBench || player.driving ||
+       player.ridingShuttle || player.shuttleTransfer) return;
+    const inside=interiors.activeId;
+    const door=inside?interiors.exitDoor:null;
+    for(const outside of portals){
+      if(inside && outside.id!==inside) continue;
+      const from=door || outside;
+      const dx=player.pos.x-from.x,dz=player.pos.z-from.z;
+      const c=Math.cos(from.yaw),s=Math.sin(from.yaw);
+      const depth=dx*s+dz*c, offset=dx*c-dz*s;
+      if(door){
+        door.open=MathUtils.damp(door.open,Math.hypot(dx,dz)<3?1:0,9,dt);
+        door.leaves[0].position.x=-door.open;
+        door.leaves[1].position.x=door.open;
+      } else {
+        const d=outside.door;
+        const distance=Math.hypot(dx,dz);
+        d.open=MathUtils.damp(d.open,distance<4.6 && depth>-.35?1:0,7,dt);
+        const shift=d.baseX+d.slideMax*d.open;
+        d.leafL.position.x=-shift;
+        d.leafR.position.x=shift;
+        d.ledMat.color.setHex(d.open>.25?0x22c55e:0xef4444);
+        if(distance>14) continue;
+        preload();
+        if(!ready || Math.abs(player.pos.y-from.y)>.69) continue;
+      }
+      if(depth>0 && depth<3.4 && Math.abs(offset)<1.3) {
+        const facing=Math.max(0,Math.cos(player.yaw-from.yaw));
+        player.doorApproach=facing*(1-MathUtils.smoothstep(depth,.85,3.4))*(1-MathUtils.smoothstep(Math.abs(offset),.62,1.3));
+      }
+      if(!player.grounded || depth<-.12 || depth>.88 || Math.abs(offset)>.69 ||
+         (door||outside.door).open<.58 || player.velX*s+player.velZ*c>-.16) continue;
+      if(inside) cross(door,outside,offset,null);
+      else cross(outside,null,offset,outside.id);
+      break;
+    }
+  }
+  return {portals,update,preload};
+}

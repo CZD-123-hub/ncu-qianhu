@@ -251,7 +251,7 @@ export class UIManager {
       }
     };
     const toggleBenchSit = () => {
-      if (this.isInterior || this.player.photoMode || this.player.ridingShuttle) return;
+      if (this.player.photoMode || this.player.ridingShuttle) return;
       if (this.player.sittingBench) {
         this.player.standUp();
       } else if (this._nearBench) {
@@ -490,10 +490,10 @@ export class UIManager {
       else if (e.code === 'KeyF' && !this.player.photoMode && !this.isInterior) {
         toggleShuttle();
       }
-      else if (e.code === 'KeyR' && !this.player.photoMode && !this.isInterior) {
+      else if (e.code === 'KeyR' && !this.player.photoMode) {
         toggleBenchSit();
       }
-      else if (e.code === 'KeyV' && !this.player.photoMode && !this.isInterior) {
+      else if (e.code === 'KeyV' && !this.player.photoMode) {
         this.player.toggleMode();
         syncViewBtn();
       }
@@ -805,6 +805,8 @@ export class UIManager {
   setInteriorState(interiorId) {
     if (interiorId && this.player.autoTour) this.stopAutoTour();
     this.isInterior = Boolean(interiorId);
+    this._lastDoorVis = false;
+    this._nearBench = null;
     const banner = document.getElementById('interior-banner');
     const guide = document.getElementById('guide-card');
     const radar = document.querySelector('.radar-dock');
@@ -816,9 +818,13 @@ export class UIManager {
       document.getElementById('door-prompt')?.classList.add('hidden');
       document.getElementById('shuttle-prompt')?.classList.add('hidden');
       document.getElementById('sit-prompt')?.classList.add('hidden');
-      radar?.classList.add('hidden');
+      radar?.classList.remove('hidden');
+      const label=document.getElementById('zone-label');
+      if(label) label.textContent='绿线 · 步行出口';
+      this._mmTimer=1;
       compass?.classList.add('hidden');
     } else {
+      this._lastZoneText = null;
       banner.classList.add('hidden');
       radar?.classList.remove('hidden');
       compass?.classList.remove('hidden');
@@ -1017,6 +1023,11 @@ export class UIManager {
     this._mmTimer += dt;
     const { mm, mmCtx, doorBtn, carBtn, mobileCarBtn, speedoHud, speedoVal, speedoGear, speedoName, speedoRpm, zoneBanner, zoneBannerSub, zoneBannerTitle, cardEl, zoneLbl, fpsEl, posEl } = this._dom;
     const driving = Boolean(this.vehicles?.isDriving);
+    if (mmCtx && this.isInterior && this._mmTimer>=.12) {
+      this.roomPlan?.(mmCtx);
+      this._mmTimer=0;
+      this._mmLastX=Infinity;
+    }
     if (mm && mmCtx && !this.isInterior && this._mmTimer >= 0.066) {
       const moved =
         Math.abs(this.player.pos.x - this._mmLastX) > 0.3 ||
@@ -1110,6 +1121,13 @@ export class UIManager {
       this._lastCarVis = false;
     }
 
+    if (this.isInterior && this._dom.sitBtn) {
+      const sitting = this.player.sittingBench;
+      this._nearBench = sitting ? null : this.indoorSeat?.(this.player.pos);
+      const btn = this._dom.sitBtn;
+      btn.classList.toggle('hidden', this.player.photoMode || !(sitting || this._nearBench));
+      btn.textContent = sitting ? '按 R 起身' : '按 R 就座 · ' + (this._nearBench?.name || '');
+    }
     // Proximity landmark detection, auto-stamp passport, campus shuttle/bench prompts & top navigation compass!
     if (!this.isInterior && !this.player.photoMode) {
       let nearest = null;
@@ -1207,7 +1225,7 @@ export class UIManager {
           doorBtn.classList.toggle('hidden', !showDoor);
         }
         if (showDoor) {
-          const txt = `🚪 进入${nearest.name.split('（')[0]}室内`;
+          const txt = `走近正门自动进入 · E 快捷进入`;
           if (txt !== this._lastDoorText) {
             this._lastDoorText = txt;
             doorBtn.textContent = txt;

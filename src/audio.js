@@ -68,6 +68,22 @@ export class CampusAudio {
     this.noiseBuf = buf;
   }
 
+  playDoor() {
+    if(!this.enabled || !this.noiseBuf) return;
+    const ctx=this.ctx, t=ctx.currentTime;
+    const motor=ctx.createBufferSource(), band=ctx.createBiquadFilter(), gain=ctx.createGain();
+    motor.buffer=this.noiseBuf;
+    band.type='bandpass';
+    band.frequency.setValueAtTime(420,t);
+    band.frequency.exponentialRampToValueAtTime(960,t+.24);
+    band.frequency.exponentialRampToValueAtTime(320,t+.54);
+    gain.gain.setValueAtTime(.001,t);
+    gain.gain.linearRampToValueAtTime(.075,t+.12);
+    gain.gain.exponentialRampToValueAtTime(.001,t+.54);
+    motor.connect(band).connect(gain).connect(this.master);
+    motor.start(t,0,.55);
+  }
+
   playJumpPush() {
     if (!this.ctx || !this.enabled || !this.noiseBuf) return;
     const now = this.ctx.currentTime;

@@ -59,7 +59,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     });
   }
   const autoDoors = [];
-  const _doorWorldTmp = new THREE.Vector3();
+
   const byId = Object.fromEntries(landmarks.map((l) => [l.id, l]));
   const surfaces = textures.campusSurfaces ?? {};
   const v31 = textures.v31 ?? {};
@@ -278,7 +278,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const leafL = makeLeaf(-1);
     const leafR = makeLeaf(1);
     autoDoors.push({
-      anchor: sensorLed,
+      id: variant === 'teaching' ? 'classroom' : variant, portal:g, anchor: sensorLed,
       leafL,
       leafR,
       baseX: leafW * 0.5 + 0.02,
@@ -764,6 +764,18 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addLocalBoxCollider(lm, gy, facing, sx, 0.65, -R - 41, 3.8, 1.3, 39);
       for (let sz = -R - 23; sz >= -R - 59; sz -= 4.2) {
         addLushShrubCluster(g, sx, 0.88, sz, 1, 0, sz);
+      }
+    }
+
+    // 00:18 入口两侧棕榈树池边缘的低矮花带，沿现有路缘内侧分段种植。
+    for(const side of [-1,1]){
+      const flowerGeo=new THREE.IcosahedronGeometry(.14,0);
+      for(let i=0;i<90;i++){
+        const bloom=new THREE.Mesh(flowerGeo,i%9===0?goldBloomMat:crimsonBloomMat);
+        bloom.position.set(side*(12.46+.07*Math.cos(i*3)),1.06+.04*Math.sin(i),-R-22.4-i*.416);
+        bloom.scale.set(1.35,.7,1.85);
+        bloom.rotation.y=i*.22;
+        g.add(bloom);
       }
     }
 
@@ -3800,6 +3812,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
   return {
     root,
+    autoDoors,
     async prepareInserts(pos) {
       for (const fn of inserts) fn(pos);
       await Promise.all([...insertLoads]);
@@ -3808,19 +3821,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     update(t, playerPos = null) {
       for (const fn of animators) fn(t);
       if(playerPos) for(const fn of inserts) fn(playerPos);
-      if (playerPos && autoDoors.length) {
-        for (let i = 0; i < autoDoors.length; i++) {
-          const d = autoDoors[i];
-          d.anchor.getWorldPosition(_doorWorldTmp);
-          const dist = Math.hypot(playerPos.x - _doorWorldTmp.x, playerPos.z - _doorWorldTmp.z);
-          const targetOpen = dist < 6.8 ? 1.0 : 0.0;
-          d.open += (targetOpen - d.open) * 0.14;
-          const off = d.baseX + d.open * d.slideMax;
-          d.leafL.position.x = -off;
-          d.leafR.position.x = off;
-          d.ledMat.color.setHex(d.open > 0.25 ? 0x22c55e : 0xef4444);
-        }
-      }
+
     },
   };
 }

@@ -668,12 +668,16 @@ export class CharacterSystem {
     // Pass 1: advance path coordinates & compute visibility
     const visiblePeds = [];
     for (const p of this.pedestrians) {
-      if (p.priority > density[p.zone]) {
+      // 近处保持人物连续，离开视野范围后再根据课表调整密度。
+      const nearby=p.headingReady && Math.hypot(p.wx-playerPos.x,p.wz-playerPos.z)<38;
+      if (p.priority > density[p.zone] && !nearby) {
         p.headingReady=false;
         p.inst.root.visible = false;
         continue;
       }
-      p.dist = (p.dist + p.speed * paceMult * cdt) % p.total;
+      p.pace=THREE.MathUtils.damp(p.pace??1,p.nextPace??1,6,cdt);
+      p.nextPace=1;
+      p.dist = (p.dist + p.speed * paceMult * p.pace * cdt) % p.total;
       let rem = p.dist;
       let seg = 0;
       while (seg < p.lens.length - 1 && rem > p.lens[seg]) {
@@ -706,6 +710,19 @@ export class CharacterSystem {
     for (let i = 0; i < visiblePeds.length; i++) {
       const p = visiblePeds[i];
       let pushX = 0, pushZ = 0;
+      // 提前判断前方行人，跟随时减速，迎面时各自靠右。
+      const norm=Math.hypot(p._dx,p._dz)||1;
+      const ux=p._dx/norm,uz=p._dz/norm;
+      function anticipate(x,z){
+        const dx=x-p.wx,dz=z-p.wz;
+        const ahead=dx*ux+dz*uz,lateral=dx*uz-dz*ux;
+        if(ahead<=0 || ahead>2 || Math.abs(lateral)>.76) return;
+        const weight=(1-Math.abs(lateral)/.76)*(1-ahead/2);
+        p.nextPace=Math.min(p.nextPace,Math.max(.12,1-weight*1.65));
+        pushX-=uz*weight*1.28;
+        pushZ+=ux*weight*1.28;
+      }
+      anticipate(playerPos.x,playerPos.z);
       // Avoid player smoothly
       const pdx = p.wx - playerPos.x, pdz = p.wz - playerPos.z;
       const pd2 = pdx * pdx + pdz * pdz;
@@ -719,6 +736,7 @@ export class CharacterSystem {
       for (let j = 0; j < visiblePeds.length; j++) {
         if (i === j) continue;
         const q = visiblePeds[j];
+        anticipate(q.wx,q.wz);
         const ndx = p.wx - q.wx, ndz = p.wz - q.wz;
         const nd2 = ndx * ndx + ndz * ndz;
         if (nd2 > 1e-4 && nd2 < 1.15 * 1.15) {
