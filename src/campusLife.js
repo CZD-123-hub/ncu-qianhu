@@ -1,16 +1,18 @@
+import { makeParkedBicycleParts } from './campusTransport.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { vehiclePose } from './motion.js';
 import { buildSeats } from './seating.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeSignTexture } from './textures.js';
+import { getSoftContactAoTexture } from './photoRealShader.js';
 import { batchStaticContainer } from './perfOptimizer.js';
 
 /**
  * Photorealistic campus life & atmosphere (v21):
  * - 5 detailed white NCU Campus Shuttles ("校园小白车") cruising real OSM Wusi Ave & Yinke Rd
  * - Modern steel-and-glass shuttle stop shelters with illuminated route maps & wayfinding totems
- * - Instanced rows of Chinese campus shared bikes (美团黄/哈啰蓝/青桔青) & student e-scooters (~6 DCs total!)
+ * - Instanced rows of campus shared bikes and student e-scooters
  * - Wind-rippling crimson campus banners, West Campus CaiNiao Parcel Station (菜鸟驿站) & 4-color sorted trash kiosks
  * - Graceful white swans gliding on Runxi Lake + circling white egrets overhead
  * - Stone-curbed landscaped campus flowerbeds with organic layered botanical foliage
@@ -653,7 +655,7 @@ function _buildFlowerbeds(root, terrain, textures, propLib) {
 /**
  * Phase 5 (v21): High-density Instanced Chinese University Shared Bikes (美团黄/哈啰蓝/青桔青)
  * & Student E-Scooters parked neatly outside Library, Wisdom Eye, Canteen, Dorms & Gym!
- * Uses 3 merged material parts per vehicle type -> ONLY 6 Draw Calls campus-wide!
+ * Bicycles share the moving model and are instanced per row. Scooters use three merged parts.
  */
 function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
   const isLow = quality?.id === 'low';
@@ -674,53 +676,6 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
     g.translate((x1 + x2) * 0.5, (y1 + y2) * 0.5, (z1 + z2) * 0.5);
     arr.push(g.toNonIndexed());
   };
-
-  // --- 1. Shared Campus Bicycle merged 3-material template (Dark Rubber/Saddle, Chrome, Painted Frame+Basket) ---
-  const bDark = [];
-  const bChrome = [];
-  const bPaint = [];
-  for (const wz of [-0.52, 0.52]) {
-    const tire = new THREE.TorusGeometry(0.30, 0.036, 7, 16);
-    tire.rotateY(Math.PI / 2);
-    tire.translate(0, 0.33, wz);
-    bDark.push(tire.toNonIndexed());
-    const rim = new THREE.TorusGeometry(0.25, 0.015, 5, 14);
-    rim.rotateY(Math.PI / 2);
-    rim.translate(0, 0.33, wz);
-    bChrome.push(rim.toNonIndexed());
-    const hub = new THREE.CylinderGeometry(0.032, 0.032, 0.10, 6);
-    hub.rotateZ(Math.PI / 2);
-    hub.translate(0, 0.33, wz);
-    bChrome.push(hub.toNonIndexed());
-  }
-  // Diamond bike frame + fork + rear stays + front basket (painted per-instance in Meituan/Hello/Qingju colors!)
-  addTube(bPaint, 0, 0.33, -0.52, 0, 0.80, -0.18, 0.022); // rear seat stay
-  addTube(bPaint, 0, 0.33, -0.52, 0, 0.34, -0.04, 0.020); // chain stay
-  addTube(bPaint, 0, 0.34, -0.04, 0, 0.84, -0.18, 0.025); // seat tube
-  addTube(bPaint, 0, 0.34, -0.04, 0, 0.78, 0.42, 0.026);  // down tube
-  addTube(bPaint, 0, 0.78, -0.16, 0, 0.80, 0.42, 0.022);  // top tube
-  addTube(bPaint, 0, 0.33, 0.52, 0, 0.88, 0.41, 0.024);   // front fork
-  const basket = new THREE.BoxGeometry(0.32, 0.22, 0.26);
-  basket.translate(0, 0.86, 0.56);
-  bPaint.push(basket.toNonIndexed());
-  // Handlebar, stem, seatpost & kickstand (chrome)
-  addTube(bChrome, 0, 0.86, 0.41, 0, 1.02, 0.38, 0.018);
-  addTube(bChrome, -0.28, 1.02, 0.36, 0.28, 1.02, 0.36, 0.016);
-  addTube(bChrome, 0, 0.33, -0.08, -0.18, 0.02, -0.14, 0.012);
-  // Saddle & grips (dark)
-  const saddle = new THREE.BoxGeometry(0.15, 0.06, 0.26);
-  saddle.translate(0, 0.90, -0.20);
-  bDark.push(saddle.toNonIndexed());
-  for (const gx of [-0.26, 0.26]) {
-    const grip = new THREE.CylinderGeometry(0.022, 0.022, 0.11, 6);
-    grip.rotateZ(Math.PI / 2);
-    grip.translate(gx, 1.02, 0.36);
-    bDark.push(grip.toNonIndexed());
-  }
-
-  const bikeDarkGeo = mergeGeometries(bDark, false);
-  const bikeChromeGeo = mergeGeometries(bChrome, false);
-  const bikePaintGeo = mergeGeometries(bPaint, false);
 
   // --- 2. Student Campus E-Scooter merged 3-material template (Dark Tires/Seat, Chrome, Painted Fairing/Box) ---
   const sDark = [];
@@ -779,7 +734,7 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
   const bikePalette = ['#eab308', '#eab308', '#2563eb', '#2563eb', '#14b8a6', '#14b8a6', '#475569', '#b91c1c'];
   const scootPalette = ['#e5e7eb', '#263850', '#4f7368', '#a83630', '#dcd3c0', '#3b4252'];
 
-  const bikeItems = [];
+  const bikeRows = [];
   const scootItems = [];
 
   const addRow = (targetArr, cx, cz, dirX, dirZ, count, spacing, faceYaw, isScooter = false) => {
@@ -789,6 +744,8 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
     // Single clean row box collider so protagonist never clips through parked bikes/scooters!
     const rowAng = Math.atan2(dirX, dirZ);
     physics?.addBox(cx, midY + 0.55, cz, 0.95, 0.55, len * 0.5, rowAng, 'exterior');
+    const items = isScooter ? targetArr : [];
+    if (!isScooter) targetArr.push({x: cx, z: cz, items});
     for (let i = 0; i < actualCount; i++) {
       const off = (i - (actualCount - 1) * 0.5) * spacing;
       const x = cx + dirX * off + (rnd() - 0.5) * 0.08;
@@ -796,31 +753,31 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
       const y = terrain.getWalkHeight(x, z);
       const jitterYaw = faceYaw + (rnd() - 0.5) * 0.22;
       const leanZ = (rnd() - 0.5) * 0.14 + (isScooter ? 0.05 : 0.08);
-      targetArr.push({ x, y, z, yaw: jitterYaw, leanZ, cIdx: Math.floor(rnd() * (isScooter ? scootPalette.length : bikePalette.length)) });
+      items.push({ x, y, z, yaw: jitterYaw, leanZ, cIdx: Math.floor(rnd() * (isScooter ? scootPalette.length : bikePalette.length)) });
     }
   };
 
   // 1. Qianhu Library painted bicycle bays (world coords aligned with Phase 3 U-racks at local lx=±21, lz=28..41!)
-  addRow(bikeItems, -98.5, -285.0, 1, 0, 14, 0.88, 0, false);
-  addRow(bikeItems, -98.5, -243.0, 1, 0, 14, 0.88, Math.PI, false);
+  addRow(bikeRows, -98.5, -285.0, 1, 0, 14, 0.88, 0, false);
+  addRow(bikeRows, -98.5, -243.0, 1, 0, 14, 0.88, Math.PI, false);
   // 2. Wisdom Eye (Main Teaching Building) south flanking bays (clear of reflecting pools & entry path!)
-  addRow(bikeItems, 270.0, -962.5, 1, 0, 13, 0.88, Math.PI, false);
+  addRow(bikeRows, 270.0, -962.5, 1, 0, 13, 0.88, Math.PI, false);
   addRow(scootItems, 330.0, -962.5, 1, 0, 8, 1.15, Math.PI, true);
   // 3. Student Canteen dining plaza north & south flanks
-  addRow(bikeItems, -448.0, -269.0, 1, 0, 12, 0.88, 0, false);
+  addRow(bikeRows, -448.0, -269.0, 1, 0, 12, 0.88, 0, false);
   addRow(scootItems, -448.0, -231.0, 1, 0, 9, 1.15, Math.PI, true);
   // 4. Xiuxian Dormitory courtyard flanks (iconic packed student e-scooter & shared-bike rows!)
-  addRow(bikeItems, -542.5, -153.5, 1, 0, 13, 0.88, 0, false);
+  addRow(bikeRows, -542.5, -153.5, 1, 0, 13, 0.88, 0, false);
   addRow(scootItems, -505.5, -153.5, 1, 0, 10, 1.12, 0, true);
   addRow(scootItems, -542.5, -141.5, 1, 0, 8, 1.15, Math.PI, true);
   // 5. Comprehensive Gym front apron wings
-  addRow(bikeItems, 971.5, -496.0, 1, 0, 12, 0.88, Math.PI, false);
+  addRow(bikeRows, 971.5, -496.0, 1, 0, 12, 0.88, Math.PI, false);
   addRow(scootItems, 1024.0, -496.0, 1, 0, 7, 1.15, Math.PI, true);
   // 6. Peace Plaza perimeter & Zhengqi Plaza approach bike stands
-  addRow(bikeItems, 162.0, -222.5, 1, 0, 10, 0.88, Math.PI, false);
-  addRow(bikeItems, 444.0, -476.0, 1, 0, 10, 0.88, Math.PI, false);
+  addRow(bikeRows, 162.0, -222.5, 1, 0, 10, 0.88, Math.PI, false);
+  addRow(bikeRows, 444.0, -476.0, 1, 0, 10, 0.88, Math.PI, false);
 
-  const emitGroup = (items, dGeo, cGeo, pGeo, palette, cullDist) => {
+  const emitGroup = (items, dGeo, cGeo, pGeo, palette) => {
     if (!items.length) return;
     const dInst = new THREE.InstancedMesh(dGeo, darkMat, items.length);
     const cInst = new THREE.InstancedMesh(cGeo, chromeMat, items.length);
@@ -848,14 +805,42 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
     dInst.computeBoundingBox(); dInst.computeBoundingSphere();
     cInst.computeBoundingBox(); cInst.computeBoundingSphere();
     pInst.computeBoundingBox(); pInst.computeBoundingSphere();
-    if (cullDist) {
-      // Only 3 DCs total across entire campus — frustum culling handles per-mesh visibility cleanly
-    }
     root.add(dInst, cInst, pInst);
   };
 
-  emitGroup(bikeItems, bikeDarkGeo, bikeChromeGeo, bikePaintGeo, bikePalette, 0);
-  emitGroup(scootItems, scootDarkGeo, scootChromeGeo, scootPaintGeo, scootPalette, 0);
+  const bicycleParts = makeParkedBicycleParts();
+  const shadow = {
+    geometry: new THREE.PlaneGeometry(.68, 1.77).rotateX(-Math.PI / 2),
+    material: new THREE.MeshBasicMaterial({
+      map: getSoftContactAoTexture(), transparent: true, opacity: .54,
+      depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+    }),
+  };
+  bicycleParts.push(shadow);
+  for (const {x, z, items} of bikeRows) {
+    const row = new THREE.Group();
+    row.name = 'bicycle-parking';
+    row.userData.noBatch = true;
+    row.userData.cullCenter = [x, z];
+    row.userData.cullDist = isLow ? 90 : 130;
+    for (const part of bicycleParts) {
+      const {geometry, material, tinted} = part;
+      const ground = part === shadow;
+      const batch = new THREE.InstancedMesh(geometry, material, items.length);
+      items.forEach((item, index) => {
+        dummy.position.set(item.x, item.y + (ground ? .024 : 0), item.z);
+        dummy.rotation.set(0, item.yaw + Math.PI, ground ? 0 : item.leanZ);
+        dummy.updateMatrix();
+        batch.setMatrixAt(index, dummy.matrix);
+        if (tinted) batch.setColorAt(index, tint.set(bikePalette[item.cIdx]));
+      });
+      batch.computeBoundingSphere();
+      batch.castShadow = !isLow && tinted;
+      row.add(batch);
+    }
+    root.add(row);
+  }
+  emitGroup(scootItems, scootDarkGeo, scootChromeGeo, scootPaintGeo, scootPalette);
 }
 
 /**
