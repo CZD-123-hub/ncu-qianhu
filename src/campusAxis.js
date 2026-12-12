@@ -79,7 +79,13 @@ export function mapArrival(x,z,landmarks,yaw) {
 }
 
 // 04:46–04:52 红道湖侧的连续树列。间距按画面估算，路口不栽树。
-export const northVerge = Array.from({length:31},(_,i)=>{
+export const northVerge = Array.from({length:37},(_,i)=>{
   const x=-95+7.4*i;
   return {x,z:-327.35+.019*Math.max(0,x+58)+.42*Math.sin(i*1.7)};
-}).filter(({x,z})=>!onWalk(x,z,1.8));
+}).filter(({x,z})=>!onWalk(x,z,1.8)&&Math.abs(x-150)>6);
+
+// 分隔带仅宽约 1.6 米。树心距路缘约 0.8 米，路口留视距。
+export const medianTrees=Array.from({length:25},(_,i)=>{
+  const x=-92+i*10.4;
+  return {x,z:roadCentre(x)-5.2};
+}).filter(({x,z})=>Math.abs(x-150)>9&&Math.abs(x-139)>5&&!onWalk(x,z,.48));

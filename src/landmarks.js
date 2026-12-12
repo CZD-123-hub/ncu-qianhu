@@ -1,7 +1,7 @@
 import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
-import { roadCentre, walks, beds, court, axisBedTrees, northVerge } from './campusAxis.js';
+import { roadCentre, walks, beds, court, axisBedTrees, northVerge, medianTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -1081,7 +1081,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       topiary.castShadow=topiary.receiveShadow=true;
       g.add(topiary);
     }
-    for(const {x,z} of northVerge){
+    for(const {x,z} of [...northVerge,...medianTrees]){
       const y=terrain.getWalkHeight(x,z);
       if(y>.72)physics.addBox(x,y+1.6,z,.18,1.6,.18,0,'exterior');
     }

@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { preview } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -94,11 +94,7 @@ async function waitForServer(url, timeoutMs = 20000) {
   throw new Error(`Preview server failed to respond at ${url}`);
 }
 
-const server = spawn('node', ['./node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--host', '127.0.0.1'], {
-  stdio: 'ignore',
-  shell: process.platform === 'win32',
-});
-
+const server=await preview({preview:{host:'127.0.0.1',port:PORT,strictPort:true}});
 try {
   const baseUrl = `http://127.0.0.1:${PORT}`;
   await waitForServer(baseUrl);
@@ -195,5 +191,5 @@ try {
   }
   console.log(`CI QA PASS: ${views.length} views captured, 0 console errors, 0 failed network requests, all dist files < 25 MB.`);
 } finally {
-  server.kill();
+  await server.close();
 }
