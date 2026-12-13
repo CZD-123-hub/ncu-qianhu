@@ -1,3 +1,13 @@
+# v100 发布核验 · 2026-12-13 13:41 北京时间
+
+电脑 Codex，codex/v100-release-notes，基线 main@1c7d102。本轮核实部署及正式回归，仅更新 HANDOFF、TASKS、CHANGELOG，跳过重复部署。实现、文件和技术决策见下一条。
+
+[正式站](https://ncu-qianhu.pages.dev/?v=100-1c7d102) · [部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49071746930) · [回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49071746749) · [截图](https://github.com/CZD-123-hub/ncu-qianhu/tree/8b52dc7/shots/main-1c7d102)
+
+- GitHub 已用 git ls-remote 核对 codex/v91-v100-campus@596ba77 和 main@1c7d102。构建退出 0，Cloudflare Pages 部署 9ada06bf。正式首页及 index-B7uuCczR.js 均返回 HTTP 200，脚本 SHA-256 与本地一致。正式站桌面、模拟手机各 15 条导航和提前到店、返宿舍、两层阅览测试通过。
+- GitHub Actions 两项成功。fetch 后核对 ci-shots@8b52dc7，67 张截图及对应统计齐全，无控制台错误和失败请求，中文字体匹配。按同一中档机位比对，绘制调用超过 350 的从 28 个降至 21 个，超过百万三角面的从 14 个降至 1 个。
+- 未完成实机帧率和场地尺寸核查，部分复杂视角仍超预算，完整用餐只接入首位通勤生。下一轮从最新 main 建分支，优先按 KNOWN_ISSUES 复查，无需再次合并功能分支。本次文档随主线同步，远端引用待推送后核验。
+
 # v91–v100 集成验收 · 2026-12-13 13:26 北京时间
 
 电脑 Codex，开发分支 codex/v91-v100-campus，基线 origin/main@542667b（v90）。本轮目标为按十阶段计划改善校园还原、步行、人物行为和渲染性能，验收后发布。已核实未合并的旧 v17 与本轮无关，ci-shots 是回归产物分支。

@@ -1,5 +1,9 @@
 # 更新记录
 
+## v100 已上线 · 2026-12-13
+
+[正式站](https://ncu-qianhu.pages.dev/?v=100-1c7d102) · [部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49071746930) · [回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49071746749) · [截图](https://github.com/CZD-123-hub/ncu-qianhu/tree/8b52dc7/shots/main-1c7d102)。发布提交 1c7d102，部署 9ada06bf，入口 index-B7uuCczR.js。67 个机位回归通过。图书馆正面在中档机位从 122 万三角面降至约 90 万。
+
 ## v91–v100 开发记录 · 2026-12-13
 
 - v91 连通修贤园、方荫路、食堂和综合体育馆至白帆体育场之间的步道。导航增加过街提示。

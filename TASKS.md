@@ -1,5 +1,10 @@
 # 任务清单
 
+## v100 发布验收 · 2026-12-13
+
+- [x] 发布 1c7d102，部署 9ada06bf，核实入口脚本与两种视口的线上功能。67 个中档机位回归通过。
+- [ ] 继续处理 21 个超过 350 次绘制调用的机位，补真机数据。
+
 ## v91–v100
 
 - [x] 方荫路与体育区双向导航沿路面采样，过街、台阶、绕球场和桥面碰撞检查。运行 tools/verify-guidance.mjs、verify-route.mjs、verify-axis.mjs、verify-athletics.mjs。
