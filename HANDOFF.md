@@ -1,3 +1,11 @@
+# v106 已上线 · 2026-12-13 20:38 北京时间
+
+电脑 Codex，codex/v106-release-notes，基线 main@26d7041。核验正式站并更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。实现文件及决策见下一条。
+
+- ls-remote、fetch 已核实 codex/v106-road-approaches@e235266 和 main@26d7041，文件树一致。构建退出 0。工作流 49109443297 成功，Cloudflare Pages 部署 fd501b43，正式首页与 index-BExOSPPL.js 均为 HTTP 200，脚本 SHA-256 与本地一致。线上桌面和模拟手机各 15 条导航通过。
+- 工作流 49109443311 通过。ci-shots@5f351a1 的 shots/main-26d7041 含 80 张截图及对应记录，控制台错误和请求失败均为零，构建单文件均小于 25 MB。
+- 下一轮从最新 main 开独立分支推进 v107 人物步态与动作。现场尺寸和手机实机性能仍待确认。
+
 # v106 隆基路和润溪湖桥头 · 2026-12-13 20:26 北京时间
 
 电脑 Codex，codex/v106-road-approaches，基线 main@87c2474。目标为改善图书馆、校训墙过街和拱桥衔接。
