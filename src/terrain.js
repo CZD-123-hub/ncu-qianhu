@@ -308,6 +308,7 @@ export class CampusTerrain {
     });
 
     mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uSoilWet=GROUND_ENV_UNIFORMS.uWetness;
       shader.uniforms.uOrthoMap = { value: orthoTex };
       shader.uniforms.uBankMap = { value: bank.map };
       shader.uniforms.uBounds = { value: new THREE.Vector4(x0, z0, width, depth) };
@@ -333,6 +334,7 @@ export class CampusTerrain {
         .replace(
           '#include <common>',
           `#include <common>
+          uniform float uSoilWet;
           uniform sampler2D uOrthoMap;
           uniform sampler2D uBankMap;
           uniform vec4 uBounds;
@@ -361,6 +363,13 @@ export class CampusTerrain {
           float dampMargin = 1.0 - smoothstep(1.1, 2.45, vGroundWorld.y);
           photoGrass = mix(photoGrass, vec3(0.21, 0.20, 0.14) * (0.75 + turfLuma * 0.5), dampMargin * 0.34 * organicPatch);
 
+          // 复用同一张草地贴图的两个尺度，近岸低洼处露出零散的湿土。
+          float groundCover=dot(grassFar,vec3(.25,.65,.1))+.12*organicPatch;
+          float soil=dampMargin*(1.-smoothstep(.10,.31,groundCover))*
+            (1.-smoothstep(18.,65.,distance(cameraPosition,vGroundWorld)));
+          vec3 earth=vec3(.21,.139,.079)*(.65+turfLuma);
+          photoGrass=mix(photoGrass,earth,.73*soil);
+          photoGrass*=1.-uSoilWet*(.105+.25*soil+.074*dampMargin);
           // Sample satellite orthophoto ONLY for subtle macro regional color variation (never blurry closeup pixels!)
           vec2 orthoUv = vec2(
             clamp((vGroundWorld.x - uBounds.x) / uBounds.z, 0.001, 0.999),

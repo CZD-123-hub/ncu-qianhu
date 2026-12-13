@@ -58,6 +58,7 @@ export function updateGroundEnvUniforms({ wetness, cloudTime, cloudStrength } = 
 export function applyGroundMacroShader(mat, {
   asphalt = false,
   roadPaint = false,
+  finish = 'default',
   track = false,
   cutStone = false,
   pavingCells = 0,
@@ -72,7 +73,7 @@ export function applyGroundMacroShader(mat, {
   coolTint = [0.85, 0.87, 0.91],
 } = {}) {
   const prevCompile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => `groundNV_${roadPaint}_${pavingCells}_${asphalt}_${track}_${cutStone}_${street}_${puddleScale}_${warmTint}_${coolTint}_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
+  mat.customProgramCacheKey = () => `groundNV_${finish}_${roadPaint}_${pavingCells}_${asphalt}_${track}_${cutStone}_${street}_${puddleScale}_${warmTint}_${coolTint}_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
   // 路面和水均为非金属，湿润反射由粗糙度与法线控制。
   mat.metalness=0;
   mat.envMapIntensity=Math.min(mat.envMapIntensity??1,1.35);
@@ -109,10 +110,37 @@ export function applyGroundMacroShader(mat, {
         float prDamp = smoothstep(0.45, 0.62, prPuddleN) * ${puddleStrength.toFixed(3)} * prWet;
         float prPuddle = smoothstep(0.58, 0.72, prPuddleN) * ${puddleStrength.toFixed(3)} * smoothstep(0.32, 0.82, prWet);
         float prWearRough = 0.0;
-        ${track ? `
+        ${finish==='deck' ? `
+        // 木板沿纹理纵向吸水，十条板缝直接取自底图。
+        float plank=vMapUv.y*10.;
+        float clarity=1.-smoothstep(.12,.65,fwidth(plank));
+        float plankTone=_prHash(vec2(floor(plank),1.))-.5;
+        float rim=1.-smoothstep(.01,.10,abs(fract(plank+.5)-.5));
+        float fibre=_prNoise(vPrWPos.xz*vec2(1.7,54.))-.5;
+        float prSlabVar=1.+clarity*(.19*plankTone+.11*fibre);
+        float prJointAO=1.-rim*clarity*(.06+.19*prWet);
+        prDamp=max(prDamp,prWet*(.44+.18*prN3+.21*rim*clarity));
+        prWearRough=clarity*(.12*plankTone+.12*fibre);
+        ` : finish==='pavers' ? `
+        // 错缝砖按六列十二行分色。原图已含灰缝，不再叠加网格。
+        vec2 brickUV=vMapUv*vec2(6.,12.);
+        float tileFade=1.-smoothstep(.07,.4,length(fwidth(brickUV)));
+        brickUV.x+=.5*mod(floor(brickUV.y),2.);
+        float tone=(_prHash(floor(brickUV))-.5)*tileFade;
+        float prSlabVar=1.+tone*.22;
+        float prJointAO=1.;
+        prWearRough=.14*tone;
+        prDamp=max(prDamp,prWet*(.25+.12*tone));
+        ` : track ? `
         float prFine = (1.0 - smoothstep(0.19,0.7,max(fwidth(vPrWPos.x),fwidth(vPrWPos.z))*61.0));
         float prSlabVar = 0.97+0.18*(_prNoise(vPrWPos.xz * 61.0)-0.5)*prFine;
-        float prJointAO = 1.0;` : asphalt ? `
+        float prJointAO = 1.0;
+        ${finish==='rubber' ? `
+        float rubber=smoothstep(.07,.24,diffuseColor.r-diffuseColor.g);
+        float scuff=rubber*smoothstep(.34,.74,prN3);
+        prSlabVar*=1.-.09*scuff;
+        prWearRough=rubber*(.12-.09*scuff+.45*(prSlabVar-.97)*prFine);
+        prDamp=max(prDamp,.36*prWet*rubber);` : ''}` : asphalt ? `
         // Asphalt has aggregate and broad patches, no square granite joints.
         float prAggregate = _prNoise(vPrWPos.xz * 37.0) - 0.5;
         float prNear = 1.0-smoothstep(.25,1.35,37.0*max(fwidth(vPrWPos.x),fwidth(vPrWPos.z)));

@@ -1,3 +1,11 @@
+# v102 校园材质第二轮 · 2026-12-13 15:26 北京时间
+
+ChatGPT Work，codex/v102-campus-materials，基线 main@40ec1c9。目标是改善近景比例与雨后质感。src/surfaceFinish.js、main.js、aoBaker.js 在遮蔽细分后、合批前按模型尺寸铺贴并保留材质处理。landmarks.js、photoRealShader.js 调整宿舍墙面、看台错缝铺砖、跑道磨损、金属和湖边木材。foliage.js、terrain.js 补树皮、叶片与草土干湿变化。复用贴图和天气参数，尺寸为估计值，未改碰撞。同步更新任务、问题和更新记录。
+
+npm run build 退出 0，入口 index-BIf2bkPD.js。tools/verify-surface-uv.mjs 验证墙缝及六面纹理，光照、过街和田径检查通过。tools/verify-gate-light.mjs 增加校园八机位，Chromium 模拟手机低档与桌面中档共 16 组通过，无浏览器报错。低档绘制次数和三角形数与首轮同机位一致。中档林荫道 346 次绘制，真机帧率待确认。
+
+git fetch 与 ls-remote 确认 main@40ec1c9，本次交接随开发分支提交，远端提交号待推后核对。未发布，正式站沿用首轮 a592c8f，入口 index-BuSResWm.js，部署 109ac385。请从本分支接手，先核对金属和草土近景、夜间移动与真机性能，再继续 v103 正门连续步行。
+
 # v102 已上线 · 2026-12-13 15:14 北京时间
 
 ChatGPT Work，codex/v102-release-notes，基线 main@a592c8f。按要求先发布 v101 光照和 v102 材质首轮。Git fetch 核对 v101@d62d629、v102@f0d9389 与主线合并提交 a592c8f。本次只更新 HANDOFF、TASKS、CHANGELOG，文档提交待远端核对。

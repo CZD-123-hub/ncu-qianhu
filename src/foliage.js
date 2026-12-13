@@ -4,7 +4,7 @@ import {avenueTrees,dormTrees,onConnector} from './districtPaths.js';
 import { shoreGrove, axisBedTrees, onWalk, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { getSoftContactAoTexture } from './photoRealShader.js';
+import { getSoftContactAoTexture, GROUND_ENV_UNIFORMS } from './photoRealShader.js';
 
 /**
  * Photorealistic Camphor (香樟) & Weeping Willow (垂柳) tree system:
@@ -705,27 +705,34 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   });
   barkMat.customProgramCacheKey = () => 'ncuTreeBarkWhitewashV33';
   barkMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uBarkWet=GROUND_ENV_UNIFORMS.uWetness;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vBarkLocalY;\nvarying vec3 vBarkWPos;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBarkLocalY = position.y;')
+      .replace('#include <common>', '#include <common>\nuniform float uBarkWet;\nvarying float vBarkLocalY;\nvarying vec3 vBarkWPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBarkLocalY = position.y * length(instanceMatrix[1].xyz) - .25;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvBarkWPos = worldPosition.xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vBarkLocalY;\nvarying vec3 vBarkWPos;')
+      .replace('#include <common>', '#include <common>\nuniform float uBarkWet;\nvarying float vBarkLocalY;\nvarying vec3 vBarkWPos;')
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
         float barkLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
         float cutJit = sin(vBarkWPos.x * 1.7 + vBarkWPos.z * 1.3) * 0.025;
-        float topCut = 1.28 + cutJit;
+        float fissure=1.-smoothstep(.015,.09,barkLuma);
+        float topCut = 1.04 + cutJit-.04*fissure;
+        float dampBark=uBarkWet*(.36+.25*fissure+.30*(1.-smoothstep(.0,.76,vBarkLocalY)));
         float limeMask = (1.0 - smoothstep(topCut - 0.035, topCut + 0.015, vBarkLocalY)) * step(0.05, vBarkLocalY);
         // Deep bark crevices hold slightly darker chalk shadow while raised ridges gleam matte lime-white
         float creviceKeep = smoothstep(0.06, 0.24, barkLuma);
         float soilSplash = smoothstep(0.20, 0.50, vBarkLocalY);
         vec3 limeCol = mix(vec3(0.68, 0.65, 0.60), vec3(0.91, 0.90, 0.87), soilSplash) * (0.78 + 0.24 * creviceKeep);
-        diffuseColor.rgb = mix(diffuseColor.rgb, limeCol, limeMask * 0.90);
+        diffuseColor.rgb = mix(diffuseColor.rgb, limeCol, limeMask * (.88-.24*fissure));
         // Crisp 3cm traditional Chinese campus red insect-guard collar band crowning the whitewash!
         float redCollar = smoothstep(topCut - 0.048, topCut - 0.034, vBarkLocalY) * (1.0 - smoothstep(topCut - 0.014, topCut + 0.004, vBarkLocalY));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.68, 0.17, 0.15), redCollar * 0.82);`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.68, 0.17, 0.15), redCollar * 0.82);
+        diffuseColor.rgb *= 1.-.34*dampBark;`,
+      ).replace('#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        roughnessFactor=mix(roughnessFactor,.45,dampBark*.72);`,
       );
   };
 
@@ -745,6 +752,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     });
     mat.customProgramCacheKey = () => `foliageWind_${species}_v24`;
     mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uLeafWet=GROUND_ENV_UNIFORMS.uWetness;
       shader.uniforms.uGust=foliageUniforms.uGust;
       shader.uniforms.uTime = foliageUniforms.uTime;
       shader.uniforms.uSunDir = foliageUniforms.uSunDir;
@@ -815,6 +823,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           `#include <common>
           uniform vec3 uSunDir;
           uniform vec3 uSunColor;
+          uniform float uLeafWet;
           uniform float uAutumnMix;
           uniform float uSpringMix;
           varying vec3 vLeafWorldPos;
@@ -834,7 +843,12 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           } else if (uSpringMix > 0.01) {
             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, 1.24, 0.82) + vec3(0.03, 0.07, 0.01), uSpringMix * 0.68);
           }
-          diffuseColor.rgb *= crownDepthAO;`,
+          float leafWet=uLeafWet*mix(.32,.88,smoothstep(2.,6.,vLeafHeight));
+          diffuseColor.rgb *= crownDepthAO*(1.-.12*leafWet);`,
+        )
+        .replace('#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+          roughnessFactor=mix(roughnessFactor,.48,leafWet);`,
         )
         .replace(
           '#include <lights_fragment_end>',

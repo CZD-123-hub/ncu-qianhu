@@ -13,7 +13,8 @@ try {
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,
     args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
   for(const quality of (process.env.TIERS||'low,high').split(',')){
-    const surfaces=process.env.SURFACES==="1";
+    const campus=process.env.SURFACES==='campus';
+    const surfaces=campus||process.env.SURFACES==='1';
     const mobile=quality==='low';
     const page=await browser.newPage({isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1.25,
       viewport:mobile?{width:390,height:844}:{width:832,height:468}});
@@ -27,7 +28,16 @@ try {
     await page.evaluate(()=>__setPaused(true));
     console.log('场景就绪',quality);
     let dryRoad;
-    const views=surfaces ? [
+    const views=campus ? [
+      ['dorm',{x:-522,z:-158.5,yaw:.25,pitch:-.12},14,'clear'],
+      ['stand',{x:957,z:-827,yaw:-1.5,pitch:-.22},15,'clear'],
+      ['track',{x:1080,z:-831,yaw:1.1,pitch:-.52},14,'clear'],
+      ['deck',{x:378,z:-1217,yaw:-.83,pitch:-.62},15,'clear'],
+      ['deckWet',{x:378,z:-1217,yaw:-.83,pitch:-.62},15,'after_rain'],
+      ['rail',{x:379,z:-1221.6,yaw:.56,pitch:-.32},14,'clear'],
+      ['trees','red_path',14,'clear'],
+      ['green','dorm_link',16,'after_rain'],
+    ] : surfaces ? [
       ['base',{x:204,z:-97.8,yaw:0,pitch:-.29},10.2,'clear'],
       ['plaza',{x:189,z:-81,yaw:-.28,pitch:-.52},14,'clear'],
       ['dry',{x:208,z:-159,yaw:0,pitch:-.28},15,'clear'],
