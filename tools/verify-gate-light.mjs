@@ -24,11 +24,17 @@ try {
     page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
     console.log('加载画质',quality);
     await page.goto('http://127.0.0.1:4304/?cam=gate_detail&quality='+quality);
-    await page.waitForFunction(()=>window.__gta&&!document.getElementById('loading-screen'),null,{timeout:180000});
+    await page.waitForFunction(()=>window.__gta&&!document.getElementById('loading-screen'),null,{timeout:300000});
     await page.evaluate(()=>__setPaused(true));
     console.log('场景就绪',quality);
     let dryRoad;
-    const views=process.env.SURFACES==='world' ? [
+    const views=process.env.SURFACES==='lake' ? [
+      ['lake','library_lakeside',15,'clear'],['lights','library_lakeside',21,'clear'],
+      ['dusk','library_lakeside',18,'after_rain'],['slope','library_slope',14,'clear'],
+      ['flowers',{x:-54,z:-170,yaw:-2.55,pitch:-.45},14,'clear'],
+      ['entry','library_door',10,'clear'],['bank','runxi_bridge',11,'clear'],
+      ['winter','library_slope',14,'clear']
+    ] : process.env.SURFACES==='world' ? [
       ['gate','gate_front',14,'clear'],['lake','library_lakeside',15,'clear'],
       ['dusk','library_lakeside',18,'after_rain'],['night','library_front',21,'clear'],
       ['bank','runxi_bridge',11,'clear'],['block','dorm_link',15,'clear'],
@@ -59,6 +65,7 @@ try {
     for(const [name,cam,h,weather] of views){
       if(process.env.VIEW&&name!==process.env.VIEW)continue;
       await page.evaluate(async({name,cam,h,weather})=>{
+        if(name==='winter')__setSeason('winter');
         if(name==='noAO')document.getElementById('btn-toggle-ao').click();
         if(!__setCam(cam))throw new Error('无效机位 '+name);
         __setTime(h);__setWeather(weather);

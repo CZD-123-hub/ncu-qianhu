@@ -277,6 +277,7 @@ async function boot() {
 
   setProgress(68, '生成全校 3D 建筑群、柏油大道与写实香樟林…');
   const worldBuilt = buildCampusWorld({ world, terrain, textures, env, physics, quality, landmarks, propLib });
+  water.uniforms.uCanopy.value=worldBuilt.canopy;
   exteriorRoot.add(worldBuilt.root);
 
   const grassField = terrain.buildGrassField(world, quality.grassCount);

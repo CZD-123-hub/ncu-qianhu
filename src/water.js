@@ -1,3 +1,4 @@
+import {lakeFace,lakeWindows} from './lakeFacade.js';
 import { shoreField, breeze } from './survey.js';
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
@@ -230,6 +231,8 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
     uGust: { value: 0.73 },
     uLibraryBase:{value:libraryBase ?? new THREE.Vector3(0,-1000,0)},
     uLakeNight:{value:0},
+    uLakeLights:{value:lakeWindows().emissiveMap},
+    uCanopy:{value:null},
     uShoreWidth: { value: size*2 },
     uRainStrength: { value: 0 },
   };
@@ -263,6 +266,8 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
       uniform float uShoreWidth;
       uniform vec3 uLibraryBase;
       uniform float uLakeNight;
+      uniform sampler2D uLakeLights;
+      uniform sampler2D uCanopy;
 
       // 用图书馆塔身和裙房的世界包围盒求倒影，不为湖面重绘场景。
       vec3 libraryReflection(vec3 sky,vec3 origin,vec3 ray){
@@ -288,6 +293,25 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
         vec3 stone=vec3(.62,.60,.54)*max(.035,uBgIntensity);
         vec3 glass=vec3(.055,.11,.16)*uBgIntensity+vec3(1.,.57,.19)*lit*uLakeNight;
         vec3 wall=mix(stone,glass,pane);
+        if(tower && hit.z>17.99){
+          vec2 faceUV=(hit.xy-vec2(${lakeFace.left},${lakeFace.bottom}))/vec2(${lakeFace.width},${lakeFace.height});
+          bool inFrame=all(greaterThan(faceUV,vec2(0.)))&&all(lessThan(faceUV,vec2(1.)));
+          wall=inFrame ? vec3(.039,.088,.145)*uBgIntensity
+             +textureLod(uLakeLights,faceUV,1.8).rgb*1.85*uLakeNight : stone;
+        }
+        // 在反射线与岸边林带相交时，以树影取代低层灯光。仅建筑命中时采样。
+        float cover=0.;
+        for(int i=1;i<=16;i++){
+          float stepT=t-float(i)*8.;
+          if(stepT<=0. || cover>.99)break;
+          vec3 q=origin+ray*stepT+uLibraryBase;
+          if(q.y>31.)continue;
+          vec2 treeUV=(q.xz+vec2(320.,448.))/512.;
+          if(any(lessThan(treeUV,vec2(0.)))||any(greaterThan(treeUV,vec2(1.))))continue;
+          float top=textureLod(uCanopy,treeUV,0.).r*31.875;
+          cover=max(cover,smoothstep(0.,2.5,top-q.y)*smoothstep(2.,5.,top));
+        }
+        wall=mix(wall,vec3(.026,.058,.033)*uBgIntensity,.91*cover);
         return mix(sky,wall,.84*(1.-smoothstep(215.,365.,t)));
       }
       uniform float uGust;

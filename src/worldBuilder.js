@@ -44,6 +44,7 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
 
   return {
     root,
+    canopy:trees.canopy,
     leafTexture: trees.leafTexture,
     setSeason(season) {
       trees.setSeason?.(season);

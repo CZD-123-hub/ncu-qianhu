@@ -1,3 +1,4 @@
+import {lakeFace} from './lakeFacade.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -18,7 +19,7 @@ export const readingWindows=Array.from({length:42},(_,i)=>({
   x:2.05+i%6*1.54,y:19.2+Math.floor(i/6)*4.55
 }));
 
-export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow){
+export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,curtain=glass){
   const box=(mat,x,y,z,w,h,d,shadow=false)=>addBox(group,mat,x,y,z,w,h,d,shadow);
   // 右侧竖窗贯穿楼层，玻璃在白墙外侧、棱边内侧。顶部机房凸出女儿墙。
   for(const x of [10.99,13.65]){
@@ -37,7 +38,13 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow){
     box(metal,15.97+side*.6,61.4,16.1,.055,4.98,.08);
   }
   // 湖侧白色端框内为整面竖向深色幕墙，浅色收边保留在转角处。
-  box(glass,-18.64,41.64,-2,.16,54.95,28.5);
+  const {left,width,bottom,height,columns,rows}=lakeFace;
+  box(curtain,-18.64,bottom+height/2,left+width/2,.16,height,width);
+  // 横向层间带、窗梃与白框错开深度，避免移动时共面闪烁。
+  for(let i=1;i<rows;i++)
+    box(metal,-18.78,bottom+i*height/rows,-2,.21,.17,width);
+  for(let i=1;i<columns;i++)if(i%3)
+    box(metal,-18.75,41.64,left+i*width/columns,.12,height,.076);
   for(let i=0;i<=5;i++){
     box(steel,-18.77,41.64,-16.25+i*5.7,.13,54.95,.16);
   }

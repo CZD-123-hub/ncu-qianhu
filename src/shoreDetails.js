@@ -159,7 +159,8 @@ export function buildShoreDetails(water, terrain, quality, stone) {
       if(currentSeason===season)return;
       currentSeason=season;
       const tint=new THREE.Color(tintSeason[season]??0xffffff);
-      for(const {leaves,points} of patches){
+      for(const {leaves,points,flowers} of patches){
+        if(flowers)leaves.count=season==='winter'?0:points.length;
         points.forEach((p,i)=>{
           color.set(p.color);
           if(season==='winter')color.lerp(tint,.46);

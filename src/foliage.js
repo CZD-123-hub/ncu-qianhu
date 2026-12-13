@@ -2,6 +2,7 @@ import { breeze } from './survey.js';
 import { gateWorld as gateLocal } from './entranceProfile.js';
 import {avenueTrees,dormTrees,onConnector} from './districtPaths.js';
 import { shoreGrove, axisBedTrees, onWalk, northVerge, plazaTrees } from './campusAxis.js';
+import {canopyField} from './lakeFacade.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getSoftContactAoTexture, GROUND_ENV_UNIFORMS } from './photoRealShader.js';
@@ -1241,6 +1242,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
 
   return {
     group,
+    canopy:canopyField([camphors,willows,ginkgos,metasequoias]),
     leafTexture: camphorLeafTex,
     setSeason,
     update(elapsed, envRef) {
