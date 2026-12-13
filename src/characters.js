@@ -1,3 +1,6 @@
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { fitFeet } from './footing.js';
 import { walkingPaths } from './walkingPaths.js';
 import { runningLine } from './athletics.js';
 import { addCanvasSatchel, addCycleHelmet, addEyewear, appearanceProfile, faceController } from './characterAppearance.js';
@@ -30,6 +33,9 @@ function getFabricNormalTex() {
   const tex = new THREE.DataTexture(data, S, S);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(14, 14);
+  tex.generateMipmaps=true;
+  tex.minFilter=THREE.LinearMipmapLinearFilter;
+  tex.magFilter=THREE.LinearFilter;
   tex.needsUpdate = true;
   _fabricNormalTex = tex;
   return tex;
@@ -57,34 +63,28 @@ export class CharacterSystem {
    */
   _createBackpackMesh(colorHex = '#2c3e50') {
     if (!this._packGeo) {
-      // Positioned cleanly in mid-back below shoulders (sleek student daypack profile!)
-      const main = new THREE.BoxGeometry(0.24, 0.31, 0.11);
-      main.translate(0, -0.09, -0.155);
-      const pocket = new THREE.BoxGeometry(0.18, 0.14, 0.045);
-      pocket.translate(0, -0.155, -0.22);
-      const strapL = new THREE.BoxGeometry(0.038, 0.28, 0.10);
-      strapL.translate(0.095, -0.05, -0.055);
-      const strapR = new THREE.BoxGeometry(0.038, 0.28, 0.10);
-      strapR.translate(-0.095, -0.05, -0.055);
-      const parts = [main, pocket, strapL, strapR].map((g) => g.toNonIndexed());
-      // Merge manually into single BufferGeometry without extra imports
-      let totalVerts = 0;
-      for (const p of parts) totalVerts += p.attributes.position.count;
-      const posArr = new Float32Array(totalVerts * 3);
-      const nrmArr = new Float32Array(totalVerts * 3);
-      let off = 0;
-      for (const p of parts) {
-        posArr.set(p.attributes.position.array, off);
-        nrmArr.set(p.attributes.normal.array, off);
-        off += p.attributes.position.count * 3;
+      // 圆角包身、前袋、织带和拉链合为一份几何，保留布料法线所需的 UV。
+      const parts=[];
+      const part=(w,h,d,x,y,z,r,tint)=>{
+        const g=new RoundedBoxGeometry(w,h,d,1,r);
+        g.translate(x,y,z);
+        const colors=new Float32Array(g.attributes.position.count*3).fill(tint);
+        g.setAttribute('color',new THREE.BufferAttribute(colors,3));
+        parts.push(g);
+      };
+      part(.255,.335,.135,0,-.09,-.157,.047,1);
+      part(.21,.146,.055,0,-.154,-.22,.025,.82);
+      part(.18,.008,.009,0,-.11,-.247,.003,.29);
+      part(.012,.033,.009,.071,-.123,-.253,.003,2.3);
+      for(const side of [-1,1]){
+        part(.041,.287,.105,side*.094,-.053,-.058,.019,.64);
+        part(.014,.04,.018,side*.038,.084,-.152,.006,.5);
       }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-      geo.setAttribute('normal', new THREE.BufferAttribute(nrmArr, 3));
-      this._packGeo = geo;
+      part(.09,.014,.018,0,.101,-.152,.006,.5);
+      this._packGeo=mergeGeometries(parts);
     }
     const mat = new THREE.MeshStandardMaterial({
-      color: colorHex,
+      color: colorHex, vertexColors:true,
       normalMap: getFabricNormalTex(),
       normalScale: new THREE.Vector2(0.4, 0.4),
       roughness: 0.90,
@@ -187,6 +187,7 @@ export class CharacterSystem {
     const topCol = topTint ? new THREE.Color(topTint) : null;
     const botCol = bottomTint ? new THREE.Color(bottomTint) : null;
     const bones = {};
+    let shoes;
     const profile = appearanceProfile(appearance);
     model.traverse((obj) => {
       if (obj.isBone) {
@@ -257,6 +258,7 @@ export class CharacterSystem {
             );
           };
         } else if (/Footwear/i.test(mn)) {
+          if(obj.isSkinnedMesh)shoes=obj;
           if (profile) m.color.multiply(new THREE.Color(profile.shoes));
           m.roughness = 0.84;
           m.metalness = 0.0;
@@ -366,7 +368,7 @@ export class CharacterSystem {
 
     const {setState,advance}=motionController(mixer,actions,model,bones,variant,scale);
     setState('Idle',0);
-    return {root, model, mixer, actions, footShadow, bones, umbrella, prop, propMode, setState, advance,
+    return {root, model, mixer, actions, shoes, footShadow, bones, umbrella, prop, propMode, setState, advance,
       studyKit:propMode==='sit_study'?prop?.parent:null,
       express: faceController(model, bones, profile, appearance), gesturePhase: (appearance ?? 0) * 1.619,
       glance: profile?.glance ?? .14, pace: profile?.pace ?? 1};
@@ -478,7 +480,7 @@ export class CharacterSystem {
       });
       if (!inst) return;
       const speed = r.speed * inst.pace;
-      inst.setState(behavior === 'jog' ? 'Run' : 'Walk', 0, speed / ((behavior === 'jog' ? 4.2 : 1.55) * r.scale));
+      inst.setState(behavior === 'jog' ? 'Run' : 'Walk', 0, speed / ((behavior === 'jog' ? 3.55 : 1.55) * r.scale));
       inst.advance(idx * 0.41);
 
       const pts = !this.paths||behavior==='jog'?r.pts:this.paths.circuit(r.pts);
@@ -553,7 +555,7 @@ export class CharacterSystem {
         inst.footShadow.scale.set(.83,1,.56);
       }
       this.pedGroup.add(inst.root);
-      this.staticNpcs.push({ inst, x: s.x, z: s.z, mode:s.mode });
+      this.staticNpcs.push({ inst, x: s.x, z: s.z, mode:s.mode, groundY });
     }
 
     // Spawn 10 dynamic campus avenue e-scooter & shared-bike students right along key visible campus boulevards (v35!)
@@ -813,7 +815,7 @@ export class CharacterSystem {
 
       const resting=p.pace<.13;
       if(resting!==p.resting){
-        p.inst.setState(resting?'Idle':p.behavior==='jog'?'Run':'Walk',.22,resting?1:p.speed/(p.behavior==='jog'?4.2:1.55));
+        p.inst.setState(resting?'Idle':p.behavior==='jog'?'Run':'Walk',.22,resting?1:p.speed/((p.behavior==='jog'?3.55:1.55)*p.inst.model.scale.x));
         p.resting=resting;
       }
       p._accum=(p._accum||0)+cdt*(resting?1:paceMult*p.stride);
@@ -821,6 +823,7 @@ export class CharacterSystem {
         p.inst.advance(p._accum);
         p._accum=0;
         activityPose(p.inst,p.behavior,turn+p.lookAhead*.83);
+        if(p._d2<24*24||p.inst.feet)fitFeet(p.inst,p.groundY,cdt,1-THREE.MathUtils.smoothstep(p._d2,14**2,24**2));
       }
     }
 
@@ -834,6 +837,7 @@ export class CharacterSystem {
         if(d2<32*32||s.acc>(d2<65*65?.1:.2)){
           s.inst.advance(s.acc);
           activityPose(s.inst,s.inst.propMode||s.mode);
+          if(s.mode==='Idle'&&(d2<24**2||s.inst.feet))fitFeet(s.inst,s.groundY,s.acc,1-THREE.MathUtils.smoothstep(d2,14**2,24**2));
           s.acc=0;
         }
       }

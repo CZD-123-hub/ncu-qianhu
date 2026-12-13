@@ -1,0 +1,141 @@
+import * as THREE from 'three';
+
+const {clamp,smoothstep}=THREE.MathUtils;
+const vec=()=>new THREE.Vector3();
+const q=new THREE.Quaternion(), up=new THREE.Vector3(0,1,0);
+const dir=vec(), axis=vec(), pole=vec(), bend=vec(), delta=vec();
+const probes=new WeakMap();
+
+// 两款 GLB 的几何经过量化，按各自包围盒分区，只缓存顶点编号，不缓存变形结果。
+function soleIndices(geometry){
+  if(probes.has(geometry))return probes.get(geometry);
+  geometry.computeBoundingBox();
+  const {min,max}=geometry.boundingBox, a=geometry.attributes.position;
+  const bins=[[],[]];
+  for(let i=0;i<a.count;i++){
+    const row=bins[a.getX(i)>0?0:1];
+    const j=Math.min(5,Math.floor(6*(a.getZ(i)-min.z)/(max.z-min.z)));
+    if(row[j]==null||a.getY(i)<a.getY(row[j]))row[j]=i;
+  }
+  // 蹬地时鞋尖接近竖直，静止时最低的顶点无法代表此时的接触点。
+  for(const [side,row] of bins.entries()){
+    let front=row.at(-1),back=row[0];
+    for(let i=0;i<a.count;i++){
+      if((a.getX(i)>0?0:1)!==side)continue;
+      if(a.getZ(i)>a.getZ(front))front=i;
+      if(a.getZ(i)<a.getZ(back))back=i;
+    }
+    row.unshift(back);
+    row.push(front);
+  }
+  probes.set(geometry,bins);
+  return bins;
+}
+
+function makeFeet({bones,shoes}){
+  return soleIndices(shoes.geometry).map((indices,i)=>{
+    const side=i?'r':'l';
+    return {hip:bones[side+'UpLeg'],knee:bones[side+'Leg'],ankle:bones[side+'Foot'],
+      samples:indices.map(index=>({index,p:vec()})),target:vec(),rotation:new THREE.Quaternion(),
+      tilt:new THREE.Quaternion(),origin:vec(),joint:vec()};
+  });
+}
+
+// 保持原动作的膝盖方向，以当前骨长求解膝关节。世界坐标中的鞋朝向独立于屈膝。
+function align(bone,child,to){
+  bone.parent.getWorldQuaternion(q).invert();
+  dir.copy(to).applyQuaternion(q).normalize();
+  axis.copy(child.position).normalize().applyQuaternion(bone.quaternion);
+  bone.quaternion.premultiply(q.setFromUnitVectors(axis,dir));
+}
+function solve(f,model){
+  const {hip,knee,ankle,origin,joint,target,a,b}=f;
+  hip.getWorldPosition(origin);
+  knee.getWorldPosition(joint);
+  delta.subVectors(target,origin);
+  const d=clamp(delta.length(),Math.abs(a-b)+.001,a+b-.0001);
+  delta.normalize();
+  const along=(a*a-b*b+d*d)/(2*d);
+  pole.subVectors(joint,origin);
+  pole.addScaledVector(delta,-pole.dot(delta));
+  axis.set(0,0,1).transformDirection(model.matrixWorld);
+  axis.addScaledVector(delta,-axis.dot(delta));
+  if(pole.lengthSq()<.0004||pole.dot(axis)<0)pole.copy(axis);
+  bend.copy(delta).multiplyScalar(along).addScaledVector(pole.normalize(),Math.sqrt(Math.max(0,a*a-along*along)));
+  align(hip,knee,bend);
+  align(knee,ankle,delta.multiplyScalar(d).sub(bend));
+  ankle.parent.getWorldQuaternion(q);
+  ankle.quaternion.copy(q.invert()).multiply(f.rotation);
+}
+
+// 在混合动作和上身姿势之后执行。只调整渲染骨架，不改变碰撞、导航或镜头。
+export function fitFeet(inst,height,dt,weight=1){
+  const {root,model,shoes,footShadow}=inst;
+  if(!shoes||!inst.bones.lFoot||!inst.bones.rFoot)return;
+  if(footShadow){
+    footShadow.quaternion.identity();
+    if(weight<=0&&footShadow.position.y>0)footShadow.position.y=.025;
+  }
+  if(weight<=0){inst.drop=0;return}
+  const feet=inst.feet??=makeFeet(inst);
+  root.updateMatrixWorld(true);
+  let lower=0;
+  for(const f of feet){
+    const {samples,hip,knee,ankle,origin,joint,target,tilt,rotation}=f;
+    hip.getWorldPosition(origin);
+    knee.getWorldPosition(joint);
+    ankle.getWorldPosition(target);
+    f.a=origin.distanceTo(joint);
+    f.b=joint.distanceTo(target);
+    let sole=Infinity;
+    for(const s of samples){
+      shoes.getVertexPosition(s.index,s.p).applyMatrix4(shoes.matrixWorld);
+      sole=Math.min(sole,s.p.y-root.position.y);
+    }
+    const heel=samples[1].p, toe=samples.at(-2).p;
+    const contact=1-smoothstep(sole,.025,.115);
+    const h0=height(heel.x,heel.z),h1=height(toe.x,toe.z);
+    const mid=height(target.x,target.z);
+    const flat=Math.abs(h0-h1)<.001&&Math.abs(h0-mid)<.001;
+    dir.subVectors(toe,heel);dir.y=0;
+    const length=dir.length();
+    const slope=length>.12&&Math.abs(h1-h0)<.095 ? clamp((h1-h0)/length,-.32,.32) : 0;
+    axis.copy(up).addScaledVector(dir.normalize(),-slope*contact*weight).normalize();
+    tilt.setFromUnitVectors(up,axis);
+    ankle.getWorldQuaternion(rotation).premultiply(tilt);
+    let lift=-Infinity;
+    for(const s of samples){
+      delta.subVectors(s.p,target).applyQuaternion(tilt).add(target);
+      const ground=flat ? mid : height(delta.x,delta.z);
+      if(Math.abs(ground-root.position.y)<.32)lift=Math.max(lift,ground+.003-delta.y);
+    }
+    // 摆腿期只防穿地，不把腾空的鞋拉回地面。
+    const correction=Number.isFinite(lift)?clamp(lift,-.19*contact,.22):0;
+    target.y+=correction*weight;
+    const span=(target.x-origin.x)**2+(target.z-origin.z)**2;
+    const vertical=Math.sqrt(Math.max(0,(f.a+f.b-.001)**2-span));
+    lower=Math.max(lower,(origin.y-target.y-vertical)*contact);
+  }
+  lower=Math.min(.14,lower);
+  inst.drop=Math.max(lower,THREE.MathUtils.damp(inst.drop??0,lower,14,dt));
+  model.position.y-=inst.drop*weight;
+  for(const f of feet){
+    if(weight<1){
+      const {hip,knee,ankle}=f;
+      const saved=f.saved??=[hip.quaternion.clone(),knee.quaternion.clone(),ankle.quaternion.clone()];
+      saved[0].copy(hip.quaternion);saved[1].copy(knee.quaternion);saved[2].copy(ankle.quaternion);
+      solve(f,model);
+      hip.quaternion.slerp(saved[0],1-weight);
+      knee.quaternion.slerp(saved[1],1-weight);
+      ankle.quaternion.slerp(saved[2],1-weight);
+    }else solve(f,model);
+  }
+  if(footShadow){
+    const {x,z}=root.position;
+    const dx=height(x+.2,z)-height(x-.2,z), dz=height(x,z+.2)-height(x,z-.2);
+    axis.set(clamp(-dx,-.13,.13),.4,clamp(-dz,-.13,.13)).normalize();
+    root.getWorldQuaternion(q);
+    footShadow.quaternion.setFromUnitVectors(up,axis.applyQuaternion(q.invert())).slerp(q.identity(),1-weight);
+    footShadow.position.y=.018+clamp(height(x,z)-root.position.y,-.12,.12);
+  }
+}
