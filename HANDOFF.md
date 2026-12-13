@@ -1,3 +1,11 @@
+# v106 隆基路和润溪湖桥头 · 2026-12-13 20:26 北京时间
+
+电脑 Codex，codex/v106-road-approaches，基线 main@87c2474。目标为改善图书馆、校训墙过街和拱桥衔接。
+
+- src/roadApproaches.js、landmarks.js 和 terrain.js 统一桥面和行走曲线，桥东端接平木台，调整石材比例。隆基路两侧增加贴路路缘石与过街缓坡，排水箅避开斑马线。textures.js 更新支路边沟。tools/verify-approaches.mjs、ci-screenshots.mjs 补充自动采样和三个固定机位。六份记录同步技术依据与风险。
+- npm run build 退出 0，入口 index-BExOSPPL.js。桥面 3300 点、过街开口、路缘接缝、岸线、材质、光照、体育区、图书馆验证通过。首轮发现校训墙开口边缘残余凸起，扩宽后复测通过。地图、分享、正门通行测试通过。最终构建 Chrome 桌面和模拟手机各 6 个机位、6 段连续步行及 15 条导航通过，截图无控制台错误和请求失败。
+- fetch 核实 origin/main@87c2474。开发分支、主线及正式部署待推送核验。下一轮 v107 复查人物步态。路缘、排水和铺地尺寸均为估计，待现场及真机核对，西桥头仍为观景端。
+
 # v105 已上线 · 2026-12-13 20:06 北京时间
 
 电脑 Codex，codex/v105-release-notes，基线 main@7b8bbf9。本轮核验正式发布，仅修改 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推送后核对 main。技术决策及实现文件见下一条。

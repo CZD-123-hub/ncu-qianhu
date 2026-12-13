@@ -4,6 +4,7 @@ import {gymExit,dormLink,dormTrees} from './districtPaths.js';
 import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
+import { axisKerbs, runxiHeight } from './roadApproaches.js';
 import { redEdge, shoreGrove, roadCentre, walks, beds, court, axisBedTrees, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { libraryEntrance, readingSlabs, readingWindows, buildLibraryEnvelope } from './libraryFacade.js';
@@ -1043,7 +1044,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const plantingBeds = [], lawns = [];
     const drain = new THREE.MeshStandardMaterial({color:'#34383a',roughness:.79,metalness:.29});
     const drainBar = new THREE.MeshStandardMaterial({color:'#73777a',roughness:.72,metalness:.35});
-    for (const [x,z] of [[-103,-310.13],[150,-306.2],[131,-305.83],[8,-319.25]]) {
+    const kerbStone=applyGroundMacroShader(
+      makeStoneMat(textures.pbr.granite_paving,1,1,'#c5c2b8',.83,.72),
+      {cutStone:true,roughMin:.48,roughMax:.88,puddleStrength:.18});
+    axisKerbs(g,lm,gy,terrain,kerbStone);
+    for (const [x,side] of [[-109,1],[-97,-1],[156,1],[144,-1],[131,1],[8,-1]]) {
+      const z=roadCentre(x)+side*3.94;
       const y = terrain.getWalkHeight(x,z) - gy + .014;
       addBuildingBox(g,drain,x-lm.x,y,z-lm.z,.64,.016,.34);
       for (let slot = -3; slot <= 3; slot++)
@@ -1062,8 +1068,26 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       if (w.kind==='crossing') {
         const centre=roadCentre(w.x);
         // 路口只在沥青上绘制标线，两侧石板止于车道边。
-        for (const [start,end] of [[redEdge(w.x)-.12,centre-4.4],[centre+4.4,w.z2]]) {
-          floor(w.x,(start+end)/2,w.width,end-start,start<centre?.168:w.level,promenade);
+        for(const side of [-1,1]){
+          const end=side<0 ? redEdge(w.x)-.12 : w.z2;
+          const level=side<0 ? .168 : w.level;
+          const join=centre+side*5.36;
+          floor(w.x,(join+end)/2,w.width,Math.abs(join-end),level,promenade);
+          // 最后一排石板随道路斜交角收口，按两角实际沥青高度降坡。
+          const ramp=addBuildingBox(g,kerbStone,0,0,0,1,1,1);
+          const {position,uv,normal}=ramp.geometry.attributes;
+          const corners=[];
+          for(let i=0;i<position.count;i++){
+            const x=w.x+position.getX(i)*w.width;
+            const atRoad=position.getZ(i)*side<0;
+            const z=atRoad ? roadCentre(x)+side*4.39 : join;
+            const h=atRoad ? terrain.street.height(x,z-side*.06,gy+.14)+.006 : gy+level;
+            position.setXYZ(i,x-lm.x,h-gy-(position.getY(i)<0 ? .26 : 0),z-lm.z);
+            uv.setXY(i,x/3,z/3);
+            if(normal.getY(i)>0)corners.push(x,h,z);
+          }
+          ramp.geometry.computeVertexNormals();
+          terrain.street.add(corners,[0,2,1,2,3,1]);
         }
         for(let i=-4;i<=4;i++) {
           const y=terrain.street.height(w.x,centre+i,gy+.14)-gy;
@@ -2732,9 +2756,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         g.add(post);
       }
     }
-    terrain.addFlatDeck(lm.x, lm.z, 12.5, 6.5, gy + 0.48);
-    // Exact parabolic arch surface matching the extruded stone arch bridge (y = 0.20 + 2.15 * 4t(1-t)) + marble balustrade colliders!
-    terrain.addBridgeDeck(lm.x - 45, lm.z, lm.x - 12, lm.z, 2.2, gy + 0.20, 2.15);
+    terrain.addFlatDeck(lm.x, lm.z, 12, 6, gy + 0.48);
+    // 桥身、护栏和落脚面共用一条纵向曲线。
+    terrain.addBridgeDeck(lm.x - 45, lm.z, lm.x - 12, lm.z, 2.2, gy, 0, t => runxiHeight(33*t-16.5));
     for (const sz of [-2.08, 2.08]) {
       physics.addBox(lm.x - 28.5, gy + 2.2, lm.z + sz, 16.5, 2.2, 0.22, 0, 'exterior');
     }
@@ -2894,11 +2918,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const bShape = new THREE.Shape();
     bShape.moveTo(-16.5, -2.5);
     bShape.lineTo(-16.5, 0.2);
-    for (let i = -16; i <= 16; i += 2) {
-      const t = i / 16.5;
-      bShape.lineTo(i, 0.2 + (1 - t * t) * 2.15);
-    }
-    bShape.lineTo(16.5, 0.2);
+    for (let x = -16; x <= 16.5; x += .5) bShape.lineTo(x, runxiHeight(x));
     bShape.lineTo(16.5, -2.5);
     bShape.lineTo(12.2, -2.5);
     for (let i = 12; i >= -12; i -= 1.5) {
@@ -2908,6 +2928,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     bShape.closePath();
     const archGeo = new THREE.ExtrudeGeometry(bShape, { depth: 4.5, bevelEnabled: false });
     archGeo.translate(0, 0, -2.25);
+    // 拉伸几何默认 UV 以米为单位，修正铺地过密的重复纹理。
+    const {position:pos,normal:n,uv}=archGeo.attributes;
+    for(let i=0;i<pos.count;i++){
+      if(n.getY(i)>.9)uv.setXY(i,pos.getX(i)/36,pos.getZ(i)/12);
+    }
     const archMesh = new THREE.Mesh(archGeo, bridgeStoneMat);
     archMesh.castShadow = true; archMesh.receiveShadow = true;
     bridge.add(archMesh);
@@ -2932,8 +2957,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const botPts = [];
       for (let i = -8; i <= 8; i++) {
         const x = i * 2.0;
-        const t = x / 16.5;
-        const y = 0.2 + (1 - t * t) * 2.15;
+        const y = runxiHeight(x);
         railPts.push(new THREE.Vector3(x, y + 1.02, sz));
         botPts.push(new THREE.Vector3(x, y + 0.16, sz));
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.08, 0.24), whiteStone);
@@ -2945,8 +2969,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         // Carved stone balustrade panel spanning cleanly between consecutive posts!
         if (i < 8) {
           const nx = (i + 1) * 2.0;
-          const nt = nx / 16.5;
-          const ny = 0.2 + (1 - nt * nt) * 2.15;
+          const ny = runxiHeight(nx);
           const mx = (x + nx) * 0.5, my = (y + ny) * 0.5;
           const slopeAng = Math.atan2(ny - y, nx - x);
           const panel = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.62, 0.11), marbleBalMat);
@@ -2974,14 +2997,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     addBuildingBox(g,marbleBalMat,-47.62,.72,0,.15,.86,4.16);
     addBuildingBox(g,whiteStone,-47.62,1.2,0,.26,.13,4.34);
     physics.addBox(lm.x-47.62,gy+.75,lm.z,.18,.62,2.25,0,'exterior');
-    // 桥面按抛物线分段，压边石与两侧栏杆之间留出排水缝。
-    for(const side of [-1,1])for(let i=0;i<32;i++){
-      const x=(i-15.5)*33/32, slope=-4.3*x/(16.5**2);
-      const y=.2+2.15*(1-(x/16.5)**2);
-      const edge=addBuildingBox(bridge,darkGranite,x,y-.009,side*1.69,Math.hypot(1,slope)*33/32-.014,.042,.21);
-      edge.rotation.z=Math.atan(slope);
+    // 压边石沿桥面切线布置，铺地分缝由材质生成。
+    for(let i=0;i<33;i++){
+      const x=i-16, a=runxiHeight(x-.5), b=runxiHeight(x+.5);
+      for(const side of [-1,1]){
+        const edge=addBuildingBox(bridge,darkGranite,x,(a+b)/2-.009,side*1.69,Math.hypot(1,b-a)-.014,.042,.21);
+        edge.rotation.z=Math.atan(b-a);
+      }
     }
-    addBuildingBox(g,railTimber,-12.25,.33,0,.5,.30,3.68);
+    addBuildingBox(g,railTimber,-11.94,.478,0,.12,.018,3.68);
 
     // v33: Cut-granite masonry shoreline retaining wall + stone coping parapet flanking Runxi Lake promenade (matching NCU 360° Runxi Lake!)
     {

@@ -991,12 +991,26 @@ export async function createTextureLibrary(renderer, quality = null) {
     ctx.drawImage(asphaltImg, 0, 0, w, h);
     ctx.fillStyle = 'rgba(255,255,255,0.06)';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#cbc7bf';
-    ctx.fillRect(0, 0, 42, h);
-    ctx.fillRect(w - 42, 0, 42, h);
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.fillRect(42, 0, 5, h);
-    ctx.fillRect(w - 47, 0, 5, h);
+    // 保留骨料纹理，按十米一循环铺出分块边沟和靠路缘的积灰。
+    for (let side=0;side<2;side++){
+      ctx.save();
+      if(side){ctx.translate(w,0);ctx.scale(-1,1)}
+      for(let i=0;i<10;i++){
+        const y=i*h/10;
+        ctx.fillStyle='rgba(194,189,174,'+(.4+.09*Math.sin(i*17))+')';
+        ctx.fillRect(0,y,29,h/10);
+        ctx.fillStyle='rgba(42,39,34,.48)';
+        ctx.fillRect(0,y,29,1.2);
+      }
+      const shade=ctx.createLinearGradient(0,0,47,0);
+      shade.addColorStop(0,'rgba(41,37,30,.58)');
+      shade.addColorStop(.42,'rgba(67,57,45,.12)');
+      shade.addColorStop(.62,'rgba(61,54,41,.29)');
+      shade.addColorStop(1,'rgba(63,56,42,0)');
+      ctx.fillStyle=shade;
+      ctx.fillRect(0,0,47,h);
+      ctx.restore();
+    }
     ctx.fillStyle = 'rgba(244,247,250,0.58)';
     for (let y = 24; y < h; y += 128) ctx.fillRect(w / 2 - 4, y, 8, 52);
   }, true, maxAniso);
