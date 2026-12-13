@@ -1,3 +1,11 @@
+# v104 已上线 · 2026-12-13 19:12 北京时间
+
+电脑 Codex，codex/v104-release-notes，基线 main@c895e1e。本轮核验上线，仅更新 HANDOFF、TASKS、CHANGELOG。文档提交跳过重复部署，合并推送后核对主线提交号。技术决策与文件见下一条。
+
+- 已用 ls-remote 和 fetch 确认 codex/v104-library-facade@e893912 与 main@c895e1e，文件树一致。构建退出 0。工作流 49101113545 成功，Cloudflare Pages 部署 bae161f8，正式站首页与 index-DF_e-Lnn.js 均 HTTP 200，入口 SHA-256 与本地一致。线上桌面、模拟手机各 15 条导航通过。
+- 工作流 49101113537 成功，ci-shots@bbda907 的 shots/main-c895e1e 有 69 对图片及数据，无控制台错误或请求失败，单文件均小于 25 MB。旧版 Actions 仍有 Node 20 弃用提示。
+- 下一轮先查最新 main 和未合并分支。v105 优先核实湖侧拍摄位置与岸线，勿直接照斜视图改水域。保留真机性能与其他核心建筑复核。
+
 # v104 图书馆立面与入口 · 2026-12-13 18:57 北京时间
 
 电脑 Codex，codex/v104-library-facade，基线 main@9666d48。按路线图从核心建筑图书馆开始，目标为校正塔身、阅览翼与进馆观感。
