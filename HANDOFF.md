@@ -1,3 +1,11 @@
+# v109 已上线 · 2026-12-13 22:35 北京时间
+
+电脑 Codex，codex/v109-release-notes，基线 main@5545113。核验发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。技术决策与文件见下一条。
+
+- ls-remote 与 fetch 已核实 codex/v109-interiors@8e85ae4 与 main@5545113，文件树一致。构建退出 0。工作流 49120793521 成功，Cloudflare Pages 部署 546752a6，正式首页和 index-BFJbN0wi.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+- 线上桌面与模拟手机换座、阅读手势高度、晴雨昼夜和各 15 条导航通过。截图工作流 49120793557 成功，ci-shots@1e6ac36 的 shots/main-5545113 有 89 张截图及对应记录，控制台错误和请求失败均为零，单文件小于 25 MB。
+- 下轮从最新 main 新开 v110 分支，复查全校连续漫游和真机性能。窗位与指尖接触仍需对照，Actions 的 Node 20 弃用警告待处理。
+
 # v109 室内采光与阅读 · 2026-12-13 22:20 北京时间
 
 电脑 Codex，codex/v109-interiors，基线 origin/main@a1adadd。目标为连贯的室内光照、窗景和桌面动作。
