@@ -1,0 +1,59 @@
+import {MathUtils} from 'three';
+
+// 模拟课表，单位为分钟。到教学楼与正式上课分开，课间不指挥整批人换楼。
+const lessons=[480,535,600,655,840,895,960,1015,1140,1195];
+export function inLesson(hour){
+  const minute=Math.floor(hour*60+1e-7);
+  return lessons.some(start=>minute>=start&&minute<start+45);
+}
+export function mealRush(hour){
+  return hour>=6.5&&hour<7.6||hour>=11.6&&hour<12.65||hour>=17.5&&hour<18.6;
+}
+
+// 同侧两张椅子共享一条横向过道。先找同桌，整桌被占时再选邻桌。
+export function dinerSeat(seats,preferred,free){
+  const candidates=seats.filter(s=>s.x> -3.5&&s.x< -2&&s.yaw===0);
+  candidates.sort((a,b)=>Math.abs(a.z-preferred.z)-Math.abs(b.z-preferred.z)||
+    Math.abs(a.x-preferred.x)-Math.abs(b.x-preferred.x));
+  return candidates.find(free);
+}
+
+// 领路人沿验证过的折线行走。同行者在开阔处并排，拥挤时收进身后。
+export function followFriend(p,player,others,paths,dt,rain){
+  const lead=p.leader;
+  const yaw=lead.inst.root.rotation.y;
+  const ux=-Math.sin(yaw),uz=-Math.cos(yaw);
+  const span=rain?1.52:1.04;
+  const x=lead.wx-uz*span,z=lead.wz+ux*span;
+  const near=(u,v,r)=>Math.hypot(x-u,z-v)<r;
+  const narrow=(paths&&!paths.safe(x,z))||near(player.x,player.z,1.42)||
+    others.some(q=>q!==lead&&q!==p&&near(q.wx,q.wz,1.14));
+  p.singleFile=narrow ? .92:Math.max(0,(p.singleFile||0)-dt);
+  p.angle=MathUtils.damp(p.angle??0,p.singleFile?Math.PI/2:0,5,dt);
+  const side=span*Math.cos(p.angle),back=.12+span*Math.sin(p.angle);
+  let u=lead.wx-uz*side-ux*back,v=lead.wz+ux*side-uz*back;
+  if(!p.headingReady)return [u,v];
+  const dx=u-p.wx,dz=v-p.wz;
+  const step=Math.min(1,dt*1.97/Math.max(.001,Math.hypot(dx,dz)));
+  u=p.wx+dx*step;v=p.wz+dz*step;
+  // 迎面遇人时只阻止继续接近，保留后退空间。
+  const blocked=(x,z)=>Math.hypot(x-u,z-v)<.77&&Math.hypot(x-u,z-v)<Math.hypot(x-p.wx,z-p.wz);
+  const obstructed=()=>blocked(player.x,player.z)||others.some(q=>q!==p&&q!==lead&&blocked(q.wx,q.wz))||
+    (paths&&!paths.safe(u,v));
+  if(obstructed()){
+    p.singleFile=.92;
+    lead.nextPace=0;
+    return [p.wx,p.wz];
+  }
+  const gap=Math.hypot(u-lead.wx,v-lead.wz);
+  if(gap>span+.38)lead.nextPace=Math.min(lead.nextPace,.38);
+  if(gap<.76&&gap>.001){
+    u=lead.wx+(u-lead.wx)*.76/gap;
+    v=lead.wz+(v-lead.wz)*.76/gap;
+    if(obstructed()||Math.hypot(u-p.wx,v-p.wz)>dt*2.6){
+      lead.nextPace=0;
+      return [p.wx,p.wz];
+    }
+  }
+  return [u,v];
+}

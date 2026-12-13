@@ -1,3 +1,4 @@
+import { inLesson } from './campusRhythm.js';
 import {mealLine,followDiner} from './routines.js';
 import {studyDesk} from './study.js';
 import { addLift, buildAnnex, annexes } from './publicRooms.js';
@@ -771,7 +772,7 @@ export class InteriorManager {
     const actor=this._spawnInteriorNpc({x:route[0][0],z:route[0][1],variant:'female',topTint:'#89a4ac',bottomTint:'#334155'});
     if(!actor) return;
     const pace=id==='gym'?2.85:1.28;
-    let next=1, wait=0, speed=0, seated=0;
+    let next=1, wait=0, speed=0, seated=0,attending=false;
     actor.visitor=true;
     if(targetSeat?.study){
       studyDesk(actor,targetSeat,'phone');
@@ -782,7 +783,12 @@ export class InteriorManager {
       const pos=actor.root.position;
       const [x,z,pause,yaw,seat]=route[next];
       if(seat && wait>0){
-        wait-=dt;
+        if(attending&&pause-wait>1&&!inLesson(this.hour??10.2)){
+          attending=false;
+          // 先坐稳再起身，避免切换时间使骨架瞬移。
+          wait=Math.min(wait,1.6);
+        }
+        wait=attending?Math.max(1.6,wait-dt):wait-dt;
         const hold=Math.min(pause-wait,wait);
         seated=THREE.MathUtils.smoothstep(hold,.2,.86);
         pos.x=THREE.MathUtils.lerp(x,seat.x,seated);
@@ -815,7 +821,10 @@ export class InteriorManager {
       if(wait>0 || d<.055){
         if(wait<=0){
           wait=pause;
-          if(seat)seat.reserved=true;
+          if(seat){
+            seat.reserved=true;
+            attending=id==='classroom'&&inLesson(this.hour??10.2);
+          }
         }
         wait-=dt;
         if(wait<=0) next=(next+1)%route.length;
@@ -1099,19 +1108,20 @@ export class InteriorManager {
 
     if(teacher)this.interiorAnimators.push((dt,time)=>{
       const hour=this.hour??10;
-      const lecture=hour>=8&&hour<12||hour>=14&&hour<17.6||hour>=19&&hour<21;
+      const lecture=inLesson(hour);
       const phase=time%24;
-      const dest=lecture?2.5+1.5*Math.sin(time*.28):1.75;
+      const dest=lecture?(phase<8?1.8:phase<17?3.7:2.6):1.8;
       const pos=teacher.root.position;
       const old=pos.x;
-      pos.x=THREE.MathUtils.damp(pos.x,Math.max(1.76,dest),3,dt);
-      const yaw=lecture&&phase>16?0:Math.PI;
+      pos.x=THREE.MathUtils.damp(pos.x,Math.max(1.76,dest),.82,dt);
+      const moving=dt>0&&Math.abs(pos.x-old)>.14*dt;
+      const yaw=moving ? -Math.sign(pos.x-old)*Math.PI/2 : lecture&&phase>16?0:Math.PI;
       const delta=yaw-teacher.root.rotation.y;
       teacher.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-4*dt));
-      const moving=Math.abs(pos.x-old)>.25*dt;
-      teacher.setState(moving?'Walk':'Idle',.25,moving ? .43 : 1);
+
+      teacher.setState(moving?'Walk':'Idle',.25,moving ? Math.min(1,Math.abs(pos.x-old)/(dt*1.5)) : 1);
       const b=teacher.bones;
-      if(lecture&&b.rArm&&b.rForeArm){
+      if(lecture&&!moving&&b.rArm&&b.rForeArm){
         const gesture=THREE.MathUtils.smoothstep(Math.sin(time*1.54),-.75,.83);
         b.rArm.rotation.x-=.43*gesture;
         b.rForeArm.rotation.x-=.34*gesture;
@@ -1159,8 +1169,19 @@ export class InteriorManager {
       { x: -0.3, z: 0.9 + 0.58, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b' },
       { x: 5.4, z: 3.05 + 0.58, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155' },
     ];
-    for (const st of classSeats) {
-      this._spawnInteriorNpc({ x: st.x, z: st.z, yaw: 0, variant: st.variant, topTint: st.topTint, bottomTint: st.bottomTint, state: 'Sit', lookDown: false });
+    for (const [i,st] of classSeats.entries()) {
+      const student=this._spawnInteriorNpc({ x: st.x, z: st.z, yaw: 0, variant: st.variant, topTint: st.topTint, bottomTint: st.bottomTint, state: 'Sit', lookDown: false });
+      if(!student?.bones.head)continue;
+      let attention=0,tilt=0;
+      this.interiorAnimators.push((dt,time)=>{
+        const phase=time+i*3.71,lecture=inLesson(this.hour??10.2);
+        const takingNotes=lecture&&Math.sin(.49*phase)>.58;
+        const focus=lecture?Math.atan2(st.x-(teacher?.root.position.x??2),st.z+6.15):.47*Math.sin(phase*.58);
+        attention=THREE.MathUtils.damp(attention,takingNotes?0:THREE.MathUtils.clamp(focus,-.55,.55),5,dt);
+        tilt=THREE.MathUtils.damp(tilt,takingNotes ? .25:lecture?-.065:.06,4,dt);
+        student.bones.head.rotation.y+=attention;
+        student.bones.head.rotation.x+=tilt;
+      });
     }
 
     // Sunny east windows showing campus treetops & blue sky + soft slanting sunbeams & sunlit floor patches

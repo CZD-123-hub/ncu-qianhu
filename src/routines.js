@@ -1,3 +1,4 @@
+import { mealRush, dinerSeat } from './campusRhythm.js';
 import { fitFeet } from './footing.js';
 import * as THREE from 'three';
 import {makeSignTexture} from './textures.js';
@@ -7,7 +8,7 @@ import {activityPose,carryPose,steer} from './motion.js';
 // 模拟课表仅决定目的地。改变时间不会把可见人物直接移到另一栋楼。
 export function timetable(h){
   if(h<6.5||h>=22)return 'dorm';
-  if(h<7.6||h>=11.6&&h<12.65||h>=17.5&&h<18.6)return 'canteen';
+  if(mealRush(h))return 'canteen';
   if(h<10||h>=14&&h<16)return 'classroom';
   if(h>=12.65&&h<14)return 'dorm';
   if(h>=16&&h<17.5)return 'gym';
@@ -356,35 +357,35 @@ export function mealLine(room){
     const aisle=seat.z+1.01;
     const route=[[-6.17,-6.35],[-5.02,-6.35],[-5.02,aisle],[seat.x,aisle],
       [seat.x,seat.z],[seat.x,aisle],[-5.02,aisle],[-5.02,6.52],[-6.17,6.52]];
-    line.push({inst,tray,seat,route,next:0,hold:0});
+    line.push({inst,tray,seat,preferred:seat,route,next:0,hold:0});
   }
   room.interiorAnimators.push(dt=>{
     for(const a of line){
       const {inst,tray,route}=a,p=inst.root.position;
       const free=s=>!s.reserved&&(!room.playerPos||Math.hypot(room.playerPos.x-s.x,room.playerPos.z-s.z)>.76)
         && !room.interiorNpcs.some(n=>n.inst!==inst&&Math.hypot(n.inst.root.position.x-s.x,n.inst.root.position.z-s.z)<.55);
-      // 同桌相邻位置可从同一条通道到达。到达通道前检查玩家和其他用餐者。
-      if(a.next===2&&a.hold===0&&!a.ownsSeat){
-        if(!free(a.seat)){
-          const other=room.seats.find(s=>s.z===a.seat.z&&s.x< -2&&s.x> -3.5&&free(s));
-          if(other){
-            a.seat=other;
-            for(const i of [3,4,5])route[i][0]=other.x;
-          }
-        }
-      }
-      const seat=a.seat;
+      // 在窗口确认可用座位再取餐，满座时保持队列，不端着餐盘堵在桌边。
       const [x,z]=route[a.next];
       const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
       const ahead=q=>q&&Math.hypot(q.x-p.x,q.z-p.z)<.96&&dx*(q.x-p.x)+dz*(q.z-p.z)>.001;
       const blocked=ahead(room.playerPos)||room.interiorNpcs.some(n=>n.inst!==inst&&ahead(n.inst.root.position));
-      if(a.next===2 && d<.045 && a.hold===0){
-        if(!free(seat)){
+      if(a.next===0&&d<.045&&!a.ownsSeat){
+        const target=dinerSeat(room.seats,a.preferred,free);
+        inst.waitingForSeat=!target;
+        if(!target){
+          steer(inst.root,0,dt);
           inst.setState('Idle',.2);
           continue;
         }
-        seat.reserved=true;a.ownsSeat=true;
+        a.service=mealRush(room.hour??10.2)?3.3:4.1;
+        a.seat=target;
+        target.reserved=true;
+        a.ownsSeat=true;
+        for(const i of [2,3,5,6])route[i][1]=target.z+1.01;
+        for(const i of [3,4,5])route[i][0]=target.x;
+        route[4][1]=target.z;
       }
+      const seat=a.seat;
       const sitting=a.next===4&&d<.045;
       if(sitting){
         a.hold+=dt;
@@ -402,10 +403,11 @@ export function mealLine(room){
       if(d<.045){
         if(a.next===0||a.next===7)steer(inst.root,a.next===0?0:Math.PI,dt);
         a.hold+=dt;
-        if(a.next===0&&a.hold>2.8)tray.visible=true;
+        const service=a.service;
+        if(a.next===0&&a.hold>service-.85)tray.visible=true;
         if(a.next===5&&a.ownsSeat){seat.reserved=false;a.ownsSeat=false;}
-        if(a.next===7&&a.hold>.78)tray.visible=false;
-        if(a.hold>(a.next===0?3.8:a.next===7?1.3:.12)){
+        if(a.next===7&&a.hold>1.13)tray.visible=false;
+        if(a.hold>(a.next===0?service:a.next===7?1.3:.12)){
           a.next=(a.next+1)%route.length;a.hold=0;
         }
       }else if(!blocked){
@@ -417,7 +419,11 @@ export function mealLine(room){
       inst.setState(walk?'Walk':'Idle',.18,walk?.75:1);
       if(tray.visible){
         const yaw=inst.root.rotation.y;
-        tray.position.set(p.x-.39*Math.sin(yaw),1.02,p.z-.39*Math.cos(yaw));
+        // 转向取餐台和回收台后再伸手。回收台最上层托盘顶面约 1.103 米。
+        const pickup=a.next===0 ? 1-THREE.MathUtils.smoothstep(a.hold,a.service-.85,a.service-.12) : 0;
+        const deposit=a.next===7 ? THREE.MathUtils.smoothstep(a.hold,.38,1.12) : 0;
+        const reach=.39+.27*pickup+.37*deposit;
+        tray.position.set(p.x-reach*Math.sin(yaw),1.02+.05*pickup+.096*deposit+.065*Math.sin(Math.PI*deposit),p.z-reach*Math.cos(yaw));
         tray.rotation.y=yaw;
         carryPose(inst,tray.position,'tray',false,0);
       }

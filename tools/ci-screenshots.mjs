@@ -33,6 +33,7 @@ const SHOTS = [
   { file: 'gate_wings', cam: 'gate_wings' },
   { file: 'motto_front', cam: 'motto_front' },
   { file: 'gate_front', cam: 'gate_front' },
+  { file:'gate_companions', cam:'gate_front', pair:true },
   { file: 'bench_study', cam: 'bench_study' },
   { file: 'shuttle_ride', shuttle: true },
   { file: 'gate_entry', cam: 'gate_entry' },
@@ -110,6 +111,8 @@ const SHOTS = [
   { file:'dorm_room',interior:'dorm',annex:'sampleDorm',eye:[0,4,0,-.13] },
   { file:'laundry',interior:'dorm',annex:'laundry',eye:[0,4.6,0,-.15] },
   { file:'computer_lab',interior:'classroom',annex:'lab',eye:[0,4.8,0,-.12] },
+  { file:'lecture_listen',interior:'classroom',eye:[-5.9,3, -.78,-.11],time:8.25,seconds:6 },
+  { file:'lunch_pickup',interior:'canteen',eye:[-8.6,-4.65,-.98,-.2],time:11.9,seconds:2.15 },
   { file:'canteen_line',interior:'canteen',eye:[-6.15,.2,0,-.15] },
 ];
 
@@ -178,12 +181,13 @@ try {
     if (shot.time !== undefined) await page.evaluate((h) => window.__setTime?.(h), shot.time);
     if (shot.interior) {
       await page.evaluate((id) => window.__enterInterior?.(id), shot.interior);
-      if(shot.eye)await page.evaluate(({annex,eye})=>{
+      if(shot.eye)await page.evaluate(({annex,eye,time,seconds=0})=>{
         const {player,physics,interiors}=window.__gta;
         if(annex){interiors.enter(annex);physics.syncWorld();}
         if(player.mode!=='first')player.toggleMode();
         player.teleport(eye[0],eye[1],eye[2],undefined,eye[3]);
-        for(let i=0;i<20;i++)interiors.update(.04,i*.04);
+        interiors.hour=time??window.__gta.env.timeHours;
+        for(let i=0;i<20+Math.round(seconds/.04);i++)interiors.update(.04,i*.04);
       },shot);
       await page.waitForTimeout(300);
     } else if (shot.shuttle) {
@@ -204,6 +208,16 @@ try {
         const point=(x,y,z)=>actor.root.localToWorld(actor.root.position.clone().set(x,y,z)).toArray();
         return [...point(1.35,1.4,-.95),...point(0,1.02,-.32)];
       },kind);
+    }
+    if(shot.pair){
+      shot.aerial=await page.evaluate(mobile=>{
+        const {characters:c,player}=__gta;
+        for(let i=0;i<60;i++)c.update(.04,player.pos,false,10.2,'clear');
+        const b=c.pedestrians.find(p=>p.leader),a=b?.leader;
+        if(!a?.inst.root.visible||!b.inst.root.visible)throw Error('正门缺少同行者');
+        const x=(a.wx+b.wx)/2,y=a.inst.root.position.y,z=(a.wz+b.wz)/2;
+        return [x+1.28,y+1.42,z-(mobile?4.6:3.1),x,y+.94,z];
+      },mobile);
     }
     if(shot.gait){
       shot.aerial=await page.evaluate(({close,mobile})=>{
