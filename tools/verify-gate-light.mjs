@@ -28,7 +28,12 @@ try {
     await page.evaluate(()=>__setPaused(true));
     console.log('场景就绪',quality);
     let dryRoad;
-    const views=campus ? [
+    const views=process.env.SURFACES==='world' ? [
+      ['gate','gate_front',14,'clear'],['lake','library_lakeside',15,'clear'],
+      ['dusk','library_lakeside',18,'after_rain'],['night','library_front',21,'clear'],
+      ['bank','runxi_bridge',11,'clear'],['block','dorm_link',15,'clear'],
+      ['rain','gate_guard',10,'rain'],['lights','library_lakeside',21,'clear']
+    ] : campus ? [
       ['dorm',{x:-522,z:-158.5,yaw:.25,pitch:-.12},14,'clear'],
       ['stand',{x:957,z:-827,yaw:-1.5,pitch:-.22},15,'clear'],
       ['track',{x:1080,z:-831,yaw:1.1,pitch:-.52},14,'clear'],
@@ -55,7 +60,8 @@ try {
       if(process.env.VIEW&&name!==process.env.VIEW)continue;
       await page.evaluate(async({name,cam,h,weather})=>{
         if(name==='noAO')document.getElementById('btn-toggle-ao').click();
-        __setCam(cam);__setTime(h);__setWeather(weather);
+        if(!__setCam(cam))throw new Error('无效机位 '+name);
+        __setTime(h);__setWeather(weather);
         const {env}=__gta;
         await env._ensureHdri(env.activeHdriKey);
         await window.__prepareDetail();

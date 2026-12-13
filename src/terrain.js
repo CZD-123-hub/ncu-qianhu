@@ -386,6 +386,12 @@ export class CampusTerrain {
           // In far distance (>180m), gently harmonize with satellite macro colors
           float farMix = smoothstep(180.0, 480.0, gDist);
           blended = mix(blended, orthoCol * vec3(0.88, 1.02, 0.86), farMix * 0.42);
+          // 顺等高线混合深浅草丛，草株也用同一片区的长势。
+          vec2 field=vGroundWorld.xz;
+          float meadowPatch=sin(field.x*.29+1.8*sin(field.y*.14))*cos(field.y*.37+field.x*.09);
+          float lush=smoothstep(-.75,.78,meadowPatch+.35*(organicPatch-.5)+.2*dampMargin);
+          vec3 meadow=mix(vec3(1.04,.96,.72),vec3(.48,.77,.57),lush);
+          blended*=mix(meadow,vec3(1.),farMix);
           blended *= uSeasonTint;
 
           // 地面微观纹理随距离淡出。低处露出湿土，坡顶保留草皮和枯草斑。
@@ -650,11 +656,15 @@ export class CampusTerrain {
           const p = chunk[i];
           dummy.position.set(p.x, p.y - 0.02, p.z);
           dummy.rotation.set(0, p.rot, 0);
-          dummy.scale.set(p.s * scaleBoost, p.s * (0.85 + rand() * 0.4), p.s * scaleBoost);
+          const patch=Math.sin(p.x*.29+1.8*Math.sin(p.z*.14))*Math.cos(p.z*.37+p.x*.09);
+          const spread=p.s*scaleBoost*(1.36+.32*patch);
+          dummy.scale.set(spread,p.s*(.95+rand()*.4+.45*patch),spread);
           dummy.updateMatrix();
           inst.setMatrixAt(i, dummy.matrix);
           const v = 0.85 + rand() * 0.3;
           col.setRGB(v * (0.94 + rand() * 0.12), v, v * (0.88 + rand() * 0.12));
+          col.r*=.86-.22*patch;
+          col.g*=.94-.1*patch;
           inst.setColorAt(i, col);
         }
         inst.instanceMatrix.needsUpdate = true;

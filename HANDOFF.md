@@ -1,3 +1,12 @@
+# v111～v113 联合升级首轮 · 2026-12-14 00:04 北京时间
+
+ChatGPT Work，codex/v111-113-world，基线 main@cb4f66b。按整体提升画面和分阶段验收的目标，先做能跨区域复用的室外改进。更新路线、任务、已知问题和更新记录。
+
+- src/environment.js 分层绘制远山和树带，改善晴天、晚霞和夜间人物照明。宽屏发现云穹被远裁面切成圆环，改为固定最远深度并先于天际线绘制，复查湖岸和正门通过。
+- src/worldBuilder.js 将部分长楼的竖向遮阳翼并入原有外檐批次，位于首层以上。src/terrain.js、foliage.js 统一草色与草丛长势，调整树冠比例和远树受光。src/main.js、water.js 用图书馆坐标及塔楼、裙房简化体计算倒影，不增加镜像场景绘制，未模拟沿岸遮挡。
+- npm run build 退出 0，入口 index-GTGkbmfA.js。光照、距离切换、墙缝、过街、田径、室内采光、图书馆外立面与岸线共八组通过。SURFACES=world TIERS=low,medium node tools/verify-gate-light.mjs 新增八组场景且检查无效机位。Chromium 模拟手机、桌面共 16 组通过。正门中档 453 次绘制、868309 三角面，低档 226 次、459808 面，仍超手机目标。
+- git fetch 与 ls-remote 核实 main@cb4f66b，开发分支提交号待推后核对。正式站仍为 v110（8f3d09f，部署 3311cf12），未触发预览。下一轮接此分支复查长楼遮阳翼及湖面夜景遮挡，补核心建筑实景建模、移动近景、真机性能及阶段整体验收，勿把首轮当成三代全部完成。
+
 # v110 已上线 · 2026-12-13 23:15 北京时间
 
 电脑 Codex，codex/v110-release-notes，基线 main@8f3d09f。核验发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md。文档提交跳过重复部署，推后核对 main。技术决策与文件见下一条。

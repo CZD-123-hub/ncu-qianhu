@@ -204,7 +204,7 @@ export function updateWaterReflectors(dt, env) {
  * - Multi-octave wind-driven capillary ripples with distance anti-aliasing
  * - Deep emerald-jade Jiangnan water transmission + Fresnel grazing shore shadow + crisp sun glints
  */
-export function buildCampusWater(waterPolys, waterY = 0.0) {
+export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
   const { values, size } = shoreField(waterPolys || []);
   const shore = new THREE.DataTexture(values, size, size, THREE.RedFormat);
   shore.magFilter = shore.minFilter = THREE.LinearFilter;
@@ -228,6 +228,8 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
     uHdriRotY: { value: 0.0 },
     uShore: { value: shore },
     uGust: { value: 0.73 },
+    uLibraryBase:{value:libraryBase ?? new THREE.Vector3(0,-1000,0)},
+    uLakeNight:{value:0},
     uShoreWidth: { value: size*2 },
     uRainStrength: { value: 0 },
   };
@@ -259,6 +261,35 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
       uniform float uHdriRotY;
       uniform sampler2D uShore;
       uniform float uShoreWidth;
+      uniform vec3 uLibraryBase;
+      uniform float uLakeNight;
+
+      // 用图书馆塔身和裙房的世界包围盒求倒影，不为湖面重绘场景。
+      vec3 libraryReflection(vec3 sky,vec3 origin,vec3 ray){
+        if(dot(origin.xz,origin.xz)>160000. || ray.y<=0.)return sky;
+        vec3 inv=sign(ray+vec3(1e-8))/max(abs(ray),vec3(.00001));
+        vec3 a=(-vec3(18.8,0.,19.)-origin)*inv;
+        vec3 b=(vec3(14.8,73.,18.)-origin)*inv;
+        vec3 lo=min(a,b),hi=max(a,b);
+        float t=max(lo.x,max(lo.z,lo.y));
+        bool tower=t>0. && t<min(hi.x,min(hi.y,hi.z));
+        vec3 c=(vec3(-20.,0.,-28.)-origin)*inv;
+        vec3 d=(vec3(16.,14.,56.)-origin)*inv;
+        vec3 baseLo=min(c,d),baseHi=max(c,d);
+        float tb=max(baseLo.x,max(baseLo.z,baseLo.y));
+        if(tb>0. && tb<min(baseHi.x,min(baseHi.y,baseHi.z)) && (!tower || tb<t)){
+          t=tb; tower=false;
+        }else if(!tower)return sky;
+        vec3 hit=origin+ray*t;
+        vec2 grid=vec2((hit.x+hit.z)*.31,hit.y/(tower?3.4:4.2));
+        vec2 uv=fract(grid);
+        float pane=step(.12,uv.x)*step(.22,uv.y);
+        float lit=step(.48,fract(sin(dot(floor(grid),vec2(23.31,81.17)))*1375.));
+        vec3 stone=vec3(.62,.60,.54)*max(.035,uBgIntensity);
+        vec3 glass=vec3(.055,.11,.16)*uBgIntensity+vec3(1.,.57,.19)*lit*uLakeNight;
+        vec3 wall=mix(stone,glass,pane);
+        return mix(sky,wall,.84*(1.-smoothstep(215.,365.,t)));
+      }
       uniform float uGust;
       uniform float uRainStrength;
       varying vec3 vWorldPos;
@@ -333,6 +364,9 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         skyRefl = mix(skyRefl, vec3(0.09, 0.18, 0.15) * uBgIntensity, treeBand * 0.42);
 
 
+        // 波纹扰动镜面方向，远处限制振幅，保留建筑轮廓。
+        vec3 mirrorRay=reflect(-V,normalize(mix(vec3(0.,1.,0.),N,.42)));
+        skyRefl=libraryReflection(skyRefl,vWorldPos-uLibraryBase,mirrorRay);
         float shallowMargin = smoothstep(0.48, 0.99, shoreProximity);
         float bed = sin(p.x*.69 + h0*1.5) * cos(p.y*.82 - h0*.7);
         vec3 bankTint = mix(uShallowColor, vec3(.20,.245,.162), shallowMargin*.68);
@@ -401,6 +435,7 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
       uniforms.uTime.value += dt;
       if (env) {
         uniforms.uSunDir.value.copy(env.sunDir);
+        uniforms.uLakeNight.value=env.nightFactor;
         uniforms.uGust.value=breeze(env.weather,uniforms.uTime.value);
         uniforms.uRainStrength.value = env.weather === 'rain' ? 1 : 0;
         uniforms.uSunColor.value.copy(env.sunColor).multiplyScalar((1 - env.nightFactor * 0.94) *

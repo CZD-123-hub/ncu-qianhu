@@ -927,12 +927,18 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         const p = chunk[i];
         dummy.position.set(p.x, p.y - 0.25, p.z);
         dummy.rotation.set(0, p.rot, 0);
-        dummy.scale.set(p.scale, p.scale * (0.92 + rand() * 0.2), p.scale);
+        // 林带内成组变化，树冠和树干沿用同一个变换，保持远近轮廓一致。
+        const grove=Math.sin(p.x*.083+p.z*.044)*Math.cos(p.z*.13);
+        const width=1+.14*grove;
+        dummy.scale.set(p.scale*width,p.scale*(.88+rand()*.28-.09*grove),p.scale*(1-.09*grove));
         dummy.updateMatrix();
         trunks.setMatrixAt(i, dummy.matrix);
         crowns.setMatrixAt(i, dummy.matrix);
         const v = 0.92 + rand() * 0.22;
         tint.setRGB(v * (0.94 + rand() * 0.12), v * (0.98 + rand() * 0.08), v * (0.9 + rand() * 0.1));
+        tint.r*=1+.23*grove;
+        tint.g*=.97+.12*grove;
+        tint.b*=.95-.18*grove;
         crowns.setColorAt(i, tint);
       }
       trunks.instanceMatrix.needsUpdate = true;
@@ -1080,12 +1086,17 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
           metalness: 0.0,
           envMapIntensity: 0.16,
         });
-        m.customProgramCacheKey = () => `impostorSmoothNormalV33_${keySuffix}`;
+        m.customProgramCacheKey = () => `impostorCanopyV113_${keySuffix}`;
         m.onBeforeCompile = (shader) => {
           shader.fragmentShader = shader.fragmentShader.replace(
             '#include <normal_fragment_maps>',
             `#include <normal_fragment_maps>
-             normal = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );`,
+             // 视图空间弧形树冠，上部接光、下部背阴，避免整张树片泛白。
+             vec2 crownUv=(vMapUv-vec2(.5,.59))*vec2(1.8,2.);
+             float crownLight=smoothstep(.14,.9,vMapUv.y);
+             vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
+             normal=normalize(up*(.54+.29*crownLight)+vec3(.38*crownUv.x,.13*crownUv.y,.68));
+             diffuseColor.rgb*=mix(vec3(.53,.62,.49),vec3(.95,1.,.81),crownLight);`,
           );
         };
         return m;
