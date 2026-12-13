@@ -1,0 +1,77 @@
+import {chromium} from 'playwright';
+import {preview} from 'vite';
+import {mkdirSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+// 可选延时录像。只在起点定位，按行进距离抽帧，门槛附近加密。
+const record=!!process.env.QA_FFMPEG;
+if(record)mkdirSync('.ci-shots/journeys',{recursive:true});
+const server=await preview({preview:{host:'127.0.0.1',port:4288,strictPort:true}});
+let browser;
+try{
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+  for(const mobile of [false,true]){
+    const page=await browser.newPage({isMobile:mobile,hasTouch:mobile,viewport:record?
+      (mobile?{width:360,height:640}:{width:640,height:360}):mobile?{width:390,height:844}:{width:1280,height:720}});
+    const errors=[];
+    page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+    await page.goto('http://127.0.0.1:4288/?quality=low&cam=main_gate');
+    await page.waitForFunction(()=>!!window.__gta&&!document.getElementById('loading-screen'),undefined,{timeout:180000});
+
+    await page.evaluate(async()=>{__setPaused(true);await __gta.passages.preload()});
+    // 每条路线只在起点定位一次，之后逐帧使用前进输入和转向，不改写物理位置。
+    for(const route of [[191,-64,'library'],[185,-318,'library'],[-524,-128,'canteen'],
+      [-435,-254,'dorm'],[1007,-460,'stadium'],[339,-1218,'runxi_lake']]){
+      const {images,...report}=await page.evaluate(({route:[x,z,id],record})=>{
+        const images=[];
+        let nextFrame=0;
+        const {player:p,passages,ui,interiors:r}=__gta;
+        __setCam('gate_front');
+        p.teleport(x,z,0);
+        const lm=ui.landmarks.findIndex(l=>l.interiorId===id||l.id===id);
+        document.getElementById('map-walk').click();
+        document.querySelectorAll('#landmark-list button')[lm].click();
+        for(let i=0;i<3000&&!ui.guide.points.length;i++)ui.guide.update();
+        const line=ui.guide.points.slice();
+        ui.guide.cancel();
+        if(line.length<2)throw Error('未生成路线 '+id);
+        const gate=passages.portals.find(d=>d.id===id);
+        if(gate)line.push([gate.x,gate.z]);
+        let metres=0,frames=0,peak=0;
+        p.keys.add('KeyW');
+        for(let i=1;i<line.length&&!r.activeId;i++){
+          const [a,b]=line[i];
+          for(let n=0;n<1500&&!r.activeId;n++){
+            const u=p.pos.x,v=p.pos.z,dx=a-u,dz=b-v;
+            if(Math.hypot(dx,dz)<.36)break;
+            if(n===1499)throw Error('步行卡住 '+[id,i,u,v,a,b]);
+            const delta=Math.atan2(-dx,-dz)-p.yaw;
+            p.targetYaw=p.yaw+Math.atan2(Math.sin(delta),Math.cos(delta));
+            passages.update(.04);p.update(.04);frames++;
+            if(record&&(metres>=nextFrame||r.activeId)){
+              images.push(__captureJpeg(.84).split(',')[1]);
+              nextFrame=metres+(gate&&Math.hypot(gate.x-p.pos.x,gate.z-p.pos.z)<7?.65:id==='runxi_lake'?3:14);
+            }
+            if(r.activeId)break;
+            const step=Math.hypot(p.pos.x-u,p.pos.z-v);
+            peak=Math.max(peak,step);metres+=step;
+          }
+        }
+        p.keys.clear();
+        if(peak>.25||!Number.isFinite(metres)||gate&&r.activeId!==id)
+          throw Error('行程异常 '+[id,peak,metres,r.activeId,p.pos.x,p.pos.z]);
+        if(record)images.push(__captureJpeg(.84).split(',')[1]);
+        return {id,frames,metres:metres.toFixed(1),entered:r.activeId,images};
+      },{route,record});
+      console.log(mobile,report,images.length);
+      if(record){
+        const file='.ci-shots/journeys/'+(mobile?'phone':'desktop')+'-'+route[0]+'-'+route[2]+'.webm';
+        const result=spawnSync(process.env.QA_FFMPEG,['-loglevel','error','-y','-f','image2pipe','-r','4',
+          '-vcodec','mjpeg','-i','pipe:0','-c:v','libvpx','-b:v','1200k','-pix_fmt','yuv420p',file],
+          {input:Buffer.concat(images.map(frame=>Buffer.from(frame,'base64')))});
+        if(result.status!==0)throw result.error||Error(String(result.stderr));
+      }
+    }
+    if(errors.length)throw Error(errors.join(' / '));
+    await page.close();
+  }
+}finally{await browser?.close();server.httpServer.close()}

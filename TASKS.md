@@ -1,5 +1,14 @@
 # 任务清单
 
+## v91–v100
+
+- [x] 方荫路与体育区双向导航沿路面采样，过街、台阶、绕球场和桥面碰撞检查。运行 tools/verify-guidance.mjs、verify-route.mjs、verify-axis.mjs、verify-athletics.mjs。
+- [x] 八处实景证据与推定范围记入 [实景记录](CAMPUS_REFERENCE.md)。查看 fangyin、dorm_link、stadium、court_south、runxi_bridge。
+- [x] 五栋主楼门槛、冲刺与斜向过门，三处室内细节和两层阅览姿势。运行 verify-passages.mjs、verify-thresholds.mjs、verify-reading.mjs。
+- [x] 玩家先到食堂，学生入楼、取餐、回收、返宿舍及按课表离开。运行 verify-arrivals.mjs 和 verify-crowd.mjs。
+- [x] 远景树木、两轮车和人物绘制优化。verify-continuity.mjs 从起点逐帧步行，配置 QA_FFMPEG 后生成六条双端延时录像。
+- [ ] 真机帧时与发热、其余学生完整生活动作、湖岸与路口实测。
+
 ## v83–v90 首轮
 
 - [x] 61ef351 已上线，核验部署 e1884e32、正式站包哈希、双端导航及 67 个回归机位。

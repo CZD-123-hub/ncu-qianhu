@@ -32,6 +32,7 @@ export class InteriorManager {
   }
 
   _clear() {
+    this.journeys?.leaveRoom();
     this.releaseDiner?.();this.releaseDiner=null;
     while (this.root.children.length) this.root.remove(this.root.children[0]);
     this.interiorNpcs = [];
@@ -45,6 +46,9 @@ export class InteriorManager {
 
   update(dt, elapsed = 0) {
     if (!this.activeId) return;
+    if(dt>0)this.journeys?.syncRoom(this,dt);
+    if(dt>0&&this.activeId==='canteen'&&!this.releaseDiner&&this.commuter?.meal)
+      this.releaseDiner=followDiner(this);
     const cdt = Math.min(dt, 0.05);
     for (let i = 0; i < this.interiorNpcs.length; i++) {
       const n = this.interiorNpcs[i];
@@ -883,6 +887,15 @@ export class InteriorManager {
 
     // Side reception desk (central aisle wide open!) + monitor + librarian + potted ficus trees
     this._box(4.6, 1.05, 1.35, 6.2, 0.525, 6.4, walnut, true);
+    // 咨询台的还书堆、条码扫描底座与键盘均从台面标高起算。
+    for(let i=0;i<4;i++){
+      this._box(.34,.036,.24,7.62+i*.008,1.068+i*.036,6.24,i%2?walnut:laptopMat);
+      this._box(.325,.026,.24,7.62+i*.008,1.068+i*.036,6.245,wallMat);
+    }
+    this._box(.41,.018,.154,5.8,1.059,6.72,laptopMat);
+    this._box(.14,.046,.17,6.48,1.073,6.55,laptopMat);
+    this._box(.039,.16,.039,6.48,1.176,6.55,laptopMat);
+    this._box(.124,.064,.13,6.48,1.288,6.53,laptopMat);
     this._box(0.62, 0.42, 0.06, 5.8, 1.28, 6.35, laptopMat, false);
     this._box(0.56, 0.34, 0.02, 5.8, 1.28, 6.39, screenMat, false);
     this._spawnInteriorNpc({ x: 6.2, z: 7.45, yaw: 0.25, variant: 'female', topTint: '#e2e8f0', bottomTint: '#1e293b', state: 'Idle' });
@@ -1239,7 +1252,17 @@ export class InteriorManager {
       steamInst.instanceMatrix.needsUpdate = true;
     });
 
-    // Backlit price menu panels (Authentic NCU campus pricing!)
+    // 每个档口独立的托盘叠和台式刷卡器。菜单和价格为模拟内容。
+    for(let i=-2;i<=2;i++){
+      const x=4.55*i;
+      for(let j=0;j<5;j++)
+        this._box(.43,.023,.29,x+.94,1.0615+.024*j,-7.43,j%2?steel:tableTop);
+      this._box(.22,.026,.22,x-.84,1.063,-7.36,steel);
+      this._box(.04,.24,.04,x-.84,1.196,-7.36,steel);
+      this._box(.23,.17,.075,x-.84,1.34,-7.36,steel);
+      this._box(.184,.108,.012,x-.84,1.35,-7.316,wallMat);
+    }
+    // 档口菜单灯箱
     const menus = ['瓦罐汤 ¥6 · 南昌拌粉 ¥5', '自选快餐 · 两荤一素 ¥12', '手工水饺 · 风味面食 ¥9', '铁板鸡排饭 · 麻辣烫 ¥14', '鲜果茶饮 · 糕点 ¥6'];
     menus.forEach((m, idx) => {
       const mx = -9.2 + idx * 4.6;
@@ -1481,6 +1504,15 @@ export class InteriorManager {
     // Duty office framed window + sleek 0.72m reception counter + LIVE Dorm Auntie standing cleanly BEHIND counter (zero clipping!)
     this._box(4.2, 1.02, 0.72, -7.2, 0.51, -2.32, wood, true);
     this._box(4.36, 0.08, 0.86, -7.2, 1.04, -2.30, new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.35 }), false);
+    // 值班窗口的登记簿、笔、钥匙格。
+    this._box(.48,.018,.31,-7.2,1.089,-2.12,darkMetal);
+    for(const side of [-1,1])this._box(.218,.014,.289,-7.2+side*.113,1.105,-2.12,wallMat);
+    this._box(.016,.016,.172,-7.02,1.12,-2.12,darkMetal);
+    this._box(1.36,.91,.075,-8.35,1.89,-4.74,wood);
+    for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
+      this._box(.18,.085,.016,-8.35+i*.24,1.99+j*.273,-4.69,wallMat);
+      this._box(.038,.098,.042,-8.35+i*.24,1.89+j*.273,-4.67,steel);
+    }
     // Side partition walls enclosing duty office cleanly
     this._box(0.18, 3.85, 2.8, -9.3, 1.925, -3.5, wallMat, true);
     this._box(0.18, 3.85, 2.8, -5.1, 1.925, -3.5, wallMat, true);

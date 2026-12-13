@@ -110,6 +110,8 @@ export function nextInstruction(line,pos=line[0]){
     const dx=x-a[0],dz=z-a[1],u=b[0]-x,v=b[1]-z;
     distance+=i===1?Math.hypot(x-pos[0],z-pos[1]):Math.hypot(dx,dz);
     if(distance>35)break;
+    if(Math.abs(x+486)<2.3&&Math.abs(z+206.55)<6&&Math.abs(v)>Math.abs(u)&&(z+206.55)*v<=0)
+      return distance<5?'沿斑马线穿过方荫路':Math.round(distance)+' m 后过方荫路';
     const crossing=Math.abs(z-roadCentre(x))<9&&
       (Math.abs(x+103)<3||Math.abs(x-150)<2.5)&&Math.abs(v)>Math.abs(u);
     if(crossing&&(z-roadCentre(x))*v<0){

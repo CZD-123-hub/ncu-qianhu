@@ -66,14 +66,14 @@ function aim(bone,child,direction){
 const shoe=new THREE.Quaternion();
 const shoulder=new THREE.Vector3(),elbow=new THREE.Vector3(),goal=new THREE.Vector3();
 const reach=new THREE.Vector3(),pole=new THREE.Vector3();
-function poseLimb(upper,lower,end,root,side,x,y,z,leg=false){
+function poseLimb(upper,lower,end,root,side,x,y,z,leg=false,bend=0){
   if(!upper||!lower||!end)return;
   upper.getWorldPosition(shoulder);
   goal.set(x,y,z).applyMatrix4(root.matrixWorld);
   reach.subVectors(goal,shoulder);
   const a=lower.position.length()*root.scale.x,b=end.position.length()*root.scale.x;
   if(a<.001||b<.001)return;
-  const d=THREE.MathUtils.clamp(reach.length(),Math.abs(a-b)+.001,a+b-.001);
+  const d=THREE.MathUtils.clamp(reach.length(),Math.abs(a-b)+.001,(a+b)*Math.cos(bend*.5)-.001);
   reach.normalize();
   const along=(a*a-b*b+d*d)/(2*d);
   pole.set(side*.28,leg?.4:-1,leg?1:-.38).transformDirection(root.matrixWorld);
@@ -97,7 +97,11 @@ export function activityPose(inst,mode,turn=0){
     if(reading&&inst.studyKind){
       const pause=THREE.MathUtils.smoothstep(Math.cos(t*.65),.68,1);
       b.head.rotation.x-=pause*.17;
-      if(b.spine2)b.spine2.rotation.x+=.055*(1-pause);
+      // 上身随桌沿距离前倾，留出屈肘余量，抬头时仍保持手腕稳定。
+      const lean=.113+Math.max(0,-inst.studyKit.position.z-.52)*1.24-.032*pause;
+      if(b.spine)b.spine.rotation.x+=lean*.62;
+      if(b.spine1)b.spine1.rotation.x+=lean*.38;
+      b.head.rotation.x-=lean*.48;
     }
     if(!prop)return;
     prop.getWorldPosition(goal);
@@ -107,11 +111,11 @@ export function activityPose(inst,mode,turn=0){
     const reachPage=side=>side>0&&book?Math.sin(flip*Math.PI):0;
     for(const side of [-1,1]){
       if(mode==='phone_walk'&&side===-1)continue;
-      const span=reading?(phone?(side>0?.032:.19):book?.109:.105):mode==='parcel_walk'?.17:.05;
+      const span=reading?(phone?(side>0?.058:.19):book?.109:.105):mode==='parcel_walk'?.17:.05;
       poseLimb(side>0?b.rArm:b.lArm,side>0?b.rForeArm:b.lForeArm,side>0?b.rHand:b.lHand,
         model,side,x-side*span+(side>0?flip*.15*(1-flip)*4:0),
-        y+(reading?.05+.009*(1-pause)*Math.sin(8*t+side)+.145*reachPage(side):-.03),
-        z-(reading?(phone?(side>0?.126+.038*(1-pause)*Math.sin(3*t):.171):.082):.045));
+        y+(reading?(book?.045:phone?.023:.029)+.006*(1-pause)*Math.sin((phone?3:8)*t+side)+.145*reachPage(side):-.03),
+        z-(reading?(phone?(side>0?.126+.038*(1-pause)*Math.sin(3*t):.171):book?.104:.129):.045),false,reading?.42:0);
       const hand=side>0?b.rHand:b.lHand;
       const middle=side>0?b.rFinger:b.lFinger;
       if(hand&&middle){

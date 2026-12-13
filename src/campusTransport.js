@@ -268,3 +268,23 @@ export function makeParkedBicycleParts() {
     return {geometry, material, tinted: material === paint};
   });
 }
+
+// 远景保留两个轮圈、车架、车把与鞍座。轮轴和近景共用尺寸。
+const distantGeometry=new Map();
+export function distantCycle(scooter=false){
+  if(distantGeometry.has(scooter))return distantGeometry.get(scooter);
+  const parts=[];
+  const r=scooter?.24:.275;
+  for(const z of [-.57,.54])
+    parts.push(new THREE.TorusGeometry(r-.036,.036,4,12).rotateY(Math.PI/2).translate(0,r,z));
+  const bar=(w,h,d,y,z,angle=0)=>parts.push(new THREE.BoxGeometry(w,h,d).rotateX(angle).translate(0,y,z));
+  bar(scooter?.29:.065,scooter?.16:.064,1.05,.32,0);
+  bar(.06,.83,.064,.64,-.49,.23);
+  bar(.56,.05,.05,1.036,-.4);
+  bar(scooter?.31:.054,.55,scooter?.46:.055,.55,.19,-.15);
+  bar(scooter?.36:.2,.086,.34,.805,.155);
+  if(!scooter)bar(.046,.056,.76,.56,-.11,.46);
+  const geo=mergeGeometries(parts);
+  distantGeometry.set(scooter,geo);
+  return geo;
+}

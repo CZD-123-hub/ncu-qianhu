@@ -1,5 +1,5 @@
 import { buildAxisGarden } from './axisGarden.js';
-import { makeParkedBicycleParts } from './campusTransport.js';
+import { distantCycle, makeParkedBicycleParts } from './campusTransport.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { vehiclePose } from './motion.js';
 import { buildSeats } from './seating.js';
@@ -838,6 +838,8 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
     row.userData.noBatch = true;
     row.userData.cullCenter = [x, z];
     row.userData.cullDist = isLow ? 90 : 130;
+    const far=new THREE.InstancedMesh(distantCycle(),new THREE.MeshStandardMaterial({roughness:.62}),items.length);
+    row.add(far);
     for (const part of bicycleParts) {
       const {geometry, material, tinted} = part;
       const ground = part === shadow;
@@ -847,12 +849,20 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
         dummy.rotation.set(0, item.yaw + Math.PI, ground ? 0 : item.leanZ);
         dummy.updateMatrix();
         batch.setMatrixAt(index, dummy.matrix);
-        if (tinted) batch.setColorAt(index, tint.set(bikePalette[item.cIdx]));
+        if(tinted){
+          batch.setColorAt(index,tint.set(bikePalette[item.cIdx]));
+          far.setMatrixAt(index,dummy.matrix);
+          far.setColorAt(index,tint.multiplyScalar(.59));
+        }
       });
       batch.computeBoundingSphere();
       batch.castShadow = !isLow && tinted;
       row.add(batch);
     }
+    row.updateDistanceDetail=(u,v)=>{
+      const simplified=Math.hypot(u-x,v-z)>(isLow?17:24);
+      for(const mesh of row.children)mesh.visible=mesh===far?simplified:!simplified;
+    };
     root.add(row);
   }
   emitGroup(scootItems, scootDarkGeo, scootChromeGeo, scootPaintGeo, scootPalette);
@@ -947,6 +957,26 @@ function _buildCampusLifeStructures(root, terrain, textures, env, physics) {
     const counter = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.14, 0.72), steelMat);
     counter.position.set(0.6, 1.53, 2.15);
     g.add(apronPad, plinth, body, fascia, header, winGlass, counter);
+
+    // 方荫路步道看见的驿站背面。侧窗、压条和门楣依附主体，不占通道。
+    const rear=header.clone();
+    rear.rotation.y=Math.PI;rear.position.z=-2.37;
+    g.add(rear);
+    const trimPanel=(w,h,d,x,y,z,material)=>{
+      const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+      part.position.set(x,y,z);part.receiveShadow=true;g.add(part);
+    };
+    for(const x of [-3.12,0,3.12]){
+      trimPanel(2.65,1.04,.06,x,2.68,-2.32,steelMat);
+      trimPanel(2.5,.89,.04,x,2.68,-2.36,glassMat);
+      for(const offset of [-.42,.42])trimPanel(.05,.94,.07,x+offset,2.68,-2.37,steelMat);
+      trimPanel(2.77,.07,.23,x,2.14,-2.39,whiteMat);
+    }
+    for(const side of [-1,1]){
+      trimPanel(.06,1.29,2.68,side*4.81,2.45,-.23,steelMat);
+      trimPanel(.045,1.13,2.53,side*4.85,2.45,-.23,glassMat);
+      trimPanel(.085,1.18,.075,side*4.86,2.45,-.23,steelMat);
+    }
 
     // Open 3-tier yellow steel parcel pickup shelf rack cleanly positioned beside (not intersecting!) the pickup counter!
     const rackX = -3.75, rackZ = 2.22;

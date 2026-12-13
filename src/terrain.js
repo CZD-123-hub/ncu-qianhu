@@ -1,3 +1,4 @@
+import { onConnector } from './districtPaths.js';
 import { walks } from './campusAxis.js';
 import { StreetHeights } from './survey.js';
 import * as THREE from 'three';
@@ -516,6 +517,9 @@ export class CampusTerrain {
       { x: 998, z: -510, rx: 56, rz: 76 },
       { x: -471, z: -250, rx: 43, rz: 37 },
       { x: -524, z: -150, rx: 44, rz: 38 },
+      { x: -486, z: -194, rx: 2.85, rz: 6.5 },
+      { x: -474.2, z: -194, rx: 6.6, rz: 8.35 },
+      { x: 1043, z: -647, rx: 3.7, rz: 55 },
     ];
 
     const blocked = (x, z) => {
@@ -557,7 +561,7 @@ export class CampusTerrain {
         const x = fz.x + (rand() - 0.5) * 2 * fz.rx;
         const z = fz.z + (rand() - 0.5) * 2 * fz.rz;
         const y = this.getHeight(x, z);
-        if (y < 0.72 || blocked(x, z)) continue;
+        if (y < 0.72 || onConnector(x,z) || blocked(x, z)) continue;
         // Skip very steep masonry embankments
         const sy = Math.abs(this.getHeight(x + 1.5, z) - this.getHeight(x - 1.5, z)) +
                    Math.abs(this.getHeight(x, z + 1.5) - this.getHeight(x, z - 1.5));

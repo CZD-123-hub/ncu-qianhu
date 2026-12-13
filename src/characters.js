@@ -2,7 +2,7 @@ import { walkingPaths } from './walkingPaths.js';
 import { runningLine } from './athletics.js';
 import { addCanvasSatchel, addCycleHelmet, addEyewear, appearanceProfile, faceController } from './characterAppearance.js';
 import { motionController, steer, activityPose, vehiclePose } from './motion.js';
-import { makeCampusTwoWheeler } from './campusTransport.js';
+import { distantCycle, makeCampusTwoWheeler } from './campusTransport.js';
 import { benches, readers, seatPose } from './seating.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -216,7 +216,13 @@ export class CharacterSystem {
         else if (bn === 'RightForeArm') bones.rForeArm = obj;
       }
       if (!obj.isMesh) return;
-      obj.frustumCulled = false;
+      // 以整个人的活动范围作保守包围球，避免每次动画后遍历蒙皮顶点。
+      obj.frustumCulled = true;
+      if(obj.isSkinnedMesh){
+        obj.updateWorldMatrix(true,false);
+        obj.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.94,0),1.56)
+          .applyMatrix4(obj.matrixWorld.clone().invert());
+      }
       obj.castShadow = castShadow;
       obj.receiveShadow = true;
       if (obj.material) {
@@ -588,7 +594,9 @@ export class CharacterSystem {
       inst.root.position.set(0, veh.saddleY - .482, .154);
       const riderRoot = new THREE.Group();
       riderRoot.userData.noBatch = true;
-      riderRoot.add(veh.group, inst.root);
+      const proxy=new THREE.Mesh(distantCycle(r.scooter),veh.paint);
+      proxy.visible=false;
+      riderRoot.add(veh.group, inst.root,proxy);
 
       const t0 = (idx * 0.29) % 1.0;
       const wx = r.ax + (r.bx - r.ax) * t0;
@@ -598,7 +606,7 @@ export class CharacterSystem {
       this.pedGroup.add(riderRoot);
 
       this.cyclists.push({
-        root: riderRoot, vehicle: veh, scooter: r.scooter, phase: t0 * Math.PI * 2,
+        root: riderRoot, proxy,vehicle: veh, scooter: r.scooter, phase: t0 * Math.PI * 2,
         inst,
         ax: r.ax,
         az: r.az,
@@ -833,6 +841,8 @@ export class CharacterSystem {
       c.root.visible = vis;
       if (!vis) continue;
 
+      c.proxy.visible=d2>42*42;
+      c.vehicle.group.visible=!c.proxy.visible;
       const dxSeg = (c.bx - c.ax) / c.dist;
       const dzSeg = (c.bz - c.az) / c.dist;
       const fwdX = c.started ? -Math.sin(c.root.rotation.y) : dxSeg * c.dir;

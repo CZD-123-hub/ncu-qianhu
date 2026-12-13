@@ -75,6 +75,17 @@ export function buildShoreDetails(water, terrain, quality) {
         if(y<-.29||y>2.6||terrain.getWalkHeight(a,b)>y+.07)continue;
         const key=Math.floor(a/52)+','+Math.floor(b/52);
         if(!clusters.has(key))clusters.set(key,[]);
+        // 桥两端避让道路，绿岸植物以小簇分布，稀疏段保留透水视线。
+        if(!low&&y<1.05&&Math.sin(a*.19+b*.13)>.24){
+          for(let j=1;j<=3;j++){
+            const u=a+nz*(j-2)*.49+nx*sign*(.38+.18*Math.sin(a+j));
+            const v=b-nx*(j-2)*.49+nz*sign*(.38+.18*Math.sin(a+j));
+            const ground=terrain.getHeight(u,v);
+            if(ground<-.18||ground>1.6||terrain.getWalkHeight(u,v)>ground+.02||
+               Number.isFinite(terrain.street.height(u,v,-Infinity)))continue;
+            clusters.get(key).push({x:u,z:v,y:ground,s:.42+.17*Math.cos(b+j),rot:a+j*2.4,color:colors[(i+j)%4]});
+          }
+        }
         clusters.get(key).push({x:a,z:b,y,s:.56+random()*.72,rot:random()*6.28,color:colors[i%colors.length]});
       }
     }
