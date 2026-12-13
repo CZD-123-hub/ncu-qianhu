@@ -113,9 +113,11 @@ export class DistanceCuller {
 
   collectFromScene(root) {
     this.entries = [];
+    this.detailUpdates=[];
     root.updateMatrixWorld(true);
     const tmp = new THREE.Vector3();
     root.traverse((obj) => {
+      if(obj.updateDistanceDetail)this.detailUpdates.push(obj.updateDistanceDetail);
       const maxDist = obj.userData?.cullDist;
       if (!maxDist || maxDist <= 0) return;
       let cx = 0, cz = 0;
@@ -140,6 +142,7 @@ export class DistanceCuller {
     this.lastX = playerPos.x;
     this.lastZ = playerPos.z;
     const px = playerPos.x, pz = playerPos.z;
+    for(const update of this.detailUpdates)update(px,pz);
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
       // World-space instanced cells can span hundreds of metres. Distance

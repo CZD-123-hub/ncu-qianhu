@@ -57,6 +57,18 @@ try{
           }
           if(x===185)libraryPath=line.slice();
         }
+        // 校园通勤路全程检查实体铺装，不能只看终点能否到达。
+        if(via&&['dorm','canteen','gym','stadium'].includes(id)){
+          const t=physics.terrain;
+          for(let i=1;i<line.length;i++){
+            const [a,b]=line[i-1],[u,v]=line[i],n=Math.ceil(Math.hypot(u-a,v-b)/.05);
+            for(let j=0;j<=n;j++){
+              const px=a+(u-a)*j/n,pz=b+(v-b)*j/n;
+              if(!Number.isFinite(t.street.height(px,pz,-Infinity))&&t.getWalkHeight(px,pz)<=t.getHeight(px,pz)+.001)
+                throw Error('导航离开铺装 '+[id,px,pz]);
+            }
+          }
+        }
         let miss=0;
         if(line.length){
           physics.teleport(x,null,z);

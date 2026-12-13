@@ -122,8 +122,8 @@ export class PhysicsWorld {
   /**
    * Smooth exact Circle-vs-OBB 2D capsule separation queried via 16m spatial hash grid (ZERO wall clipping or corner snag!).
    */
-  _resolveHardBoxes(px, py, pz) {
-    const grid = this.isInterior ? this.interiorGrid : this.exteriorGrid;
+  _resolveHardBoxes(px, py, pz, interior=this.isInterior) {
+    const grid = interior ? this.interiorGrid : this.exteriorGrid;
     const rad = 0.38;
     const footY = py - 0.86;
     const headY = py + 0.82;

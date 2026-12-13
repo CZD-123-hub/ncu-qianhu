@@ -179,6 +179,16 @@ try {
       if (shot.time !== undefined || shot.weather) await page.waitForTimeout(450);
     }
     if (!shot.interior) await page.evaluate(() => window.__prepareDetail());
+    // 竖屏从读者局部坐标取侧前方，确保手和学习用品都在画面里。
+    if(mobile&&shot.file.startsWith('study_')){
+      const kind={study_keys:'laptop',study_phone:'phone',study_book:'book',study_upper:'laptop'}[shot.file];
+      shot.aerial=await page.evaluate(kind=>{
+        const actor=__gta.interiors.interiorNpcs.find(n=>n.inst.studyKind===kind&&!n.inst.visitor)?.inst;
+        if(!actor)throw Error('缺少目标读者 '+kind);
+        const point=(x,y,z)=>actor.root.localToWorld(actor.root.position.clone().set(x,y,z)).toArray();
+        return [...point(1.35,1.4,-.95),...point(0,1.02,-.32)];
+      },kind);
+    }
     const dataUrl = await page.evaluate(eye => window.__captureJpeg(.84,eye),shot.aerial);
     if (!shot.interior) {
       const alignment=await page.evaluate(()=>{

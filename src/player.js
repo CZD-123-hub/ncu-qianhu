@@ -1063,7 +1063,9 @@ export class PlayerController {
       const dirY = -Math.sin(camPitch);
       const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
 
-      const desiredDist = THREE.MathUtils.lerp(sprinting&&moving?3.85:3.45,
+      // 冲刺松键与过门可能发生在同一帧，分别缓冲速度和室内构图。
+      this.runPullback=THREE.MathUtils.damp(this.runPullback??0,sprinting&&moving?.4:0,5.5,clampedDt);
+      const desiredDist = THREE.MathUtils.lerp(3.45+this.runPullback,
         portrait?3.04:2.62,this.indoorBlend);
       const safeC = this.physics.raycastCamera(shoulderX, shoulderY, shoulderZ, dirX, dirY, dirZ, desiredDist);
       const safeL = this.physics.raycastCamera(shoulderX - rightX * 0.24, shoulderY, shoulderZ - rightZ * 0.24, dirX, dirY, dirZ, desiredDist);

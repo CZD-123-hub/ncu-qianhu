@@ -1166,7 +1166,7 @@ export function makeSignTexture(text, {
       ctx.shadowOffsetY = 3;
     }
     ctx.fillStyle = fg;
-    ctx.font = `700 ${fontSize}px "STKaiti", "KaiTi", "Songti SC", "PingFang SC", "Microsoft YaHei", serif`;
+    ctx.font = `700 ${fontSize}px "STKaiti", "KaiTi", "Songti SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", serif`;
     if (vertical) {
       const glyphs = Array.from(text);
       const spacing = Math.min(fontSize * 1.35, h / (glyphs.length + 1));

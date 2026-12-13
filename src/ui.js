@@ -270,9 +270,19 @@ export class UIManager {
       this.env.setTime(h);
       timeSlider.value = h;
       const hh = String(Math.floor(h)).padStart(2, '0');
-      const mm = String(Math.round((h % 1) * 60) % 60).padStart(2, '0');
+      const mm = String(Math.floor((h % 1) * 60+.00001) % 60).padStart(2, '0');
       timeReadout.textContent = `${hh}:${mm}`;
       document.querySelectorAll('[data-time]').forEach((c) => c.classList.toggle('active', Math.abs(+c.dataset.time - h) < 0.3));
+    };
+    const flow=document.getElementById('clock-flow');
+    let seconds=0;
+    this.advanceClock=dt=>{
+      if(!flow.checked||this.player.autoTour||this.player.photoMode)return;
+      seconds+=dt;
+      if(seconds>=1){
+        setTimeUI((this.env.timeHours+seconds/360)%24);
+        seconds=0;
+      }
     };
     timeSlider.oninput = () => setTimeUI(parseFloat(timeSlider.value));
     document.querySelectorAll('[data-time]').forEach((btn) => {

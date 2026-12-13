@@ -1,6 +1,6 @@
 import { breeze } from './survey.js';
 import { gateWorld as gateLocal } from './entranceProfile.js';
-import {avenueTrees} from './districtPaths.js';
+import {avenueTrees,dormTrees,onConnector} from './districtPaths.js';
 import { shoreGrove, axisBedTrees, onWalk, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -856,6 +856,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   const ginkgoLeafTex = textures?.foliagePbr?.ginkgoDiff || makeLeafClusterTexture('ginkgo');
   const speciesMaterials = {};
   let impostorMatRef = null;
+  const treeChunks=[];
   const addSpecies = (list, species) => {
     if (!list.length) return;
     const isWillow = species === 'willow';
@@ -921,6 +922,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       trunks.userData.cullBounds = trunks.boundingBox;
       crowns.userData.cullBounds = crowns.boundingBox;
       group.add(trunks, crowns);
+      if(!high)treeChunks.push({trunks,crowns,species});
     }
   };
 
@@ -928,7 +930,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   // The plaza ring intersects both approaches. Filter after sampling to keep
   // the seeded layout stable and exclude trunks, pits and ground shadows together.
   // 正门硬质广场内只保留 landmarks.js 按航拍布置的树池。
-  const inWalk = ({x,z}) => (x>982&&x<1108&&z> -686&&z< -606) || onWalk(x,z,1.2) || Math.hypot(x-191,z+20)<92;
+  const inWalk = ({x,z}) => (x>982&&x<1108&&z> -686&&z< -606) || onConnector(x,z) || onWalk(x,z,1.2) || Math.hypot(x-191,z+20)<92;
   for (const trees of [camphors, willows, ginkgos, metasequoias]) {
     for (let i=trees.length-1; i>=0; --i) {
       const {x,z}=trees[i];
@@ -939,6 +941,10 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   // 两片篮球场中间的树荫步道，避开两端的东西向通道。
   for(const {x,z,scale,rot} of avenueTrees){
     camphors.push({x,z,y:terrain.getHeight(x,z),scale,rot,noPit:true});
+  }
+  for(const [i,[dx,dz]] of dormTrees.entries()){
+    const x=-524+dx,z=-170+dz;
+    camphors.push({x,z,y:terrain.getHeight(x,z)+.6,scale:.81+.08*Math.sin(i),rot:i*1.45,noPit:true});
   }
   // 隆基路北侧的林缘，留出两个步行路口和墙前视线。
   for(const [i,{x,z}] of northVerge.entries()){
@@ -1032,6 +1038,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       const impMetaMat = impMetaTex !== impCamphorTex ? makeImpMat(impMetaTex, 'meta') : impMat;
       impostorMatRef = [impMat, impMetaMat];
 
+      // 原有区块跨度超过三百米。按单株距离切换近树与远景交叉片，保持同一根部和色调。
+      if(treeChunks.length) group.updateDistanceDetail=treeDetail(group,treeChunks,impGeo,impMat,impMetaMat,isLow);
       const impCellSize = 950;
       const impCells = new Map();
       for (const p of impList) {
@@ -1173,5 +1181,56 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         foliageUniforms.uSunColor.value.copy(envRef.sunColor);
       }
     },
+  };
+}
+
+// 保留不可变的实例数据，只有玩家走出采样区才重排。裁剪包围盒仍覆盖原始整块。
+function treeDetail(group,chunks,geo,broad,conifer,low){
+  const near=low?105:168,far=low?390:640;
+  const layers=new Map();
+  for(const item of chunks){
+    const {crowns,trunks,species}=item;
+    item.matrices=crowns.instanceMatrix.array.slice();
+    item.colors=crowns.instanceColor.array.slice();
+    item.material=species==='metasequoia'?conifer:broad;
+    layers.set(item.material,(layers.get(item.material)||0)+crowns.count);
+    trunks.userData.cullDist=crowns.userData.cullDist=near+16;
+  }
+  for(const [material,size] of layers){
+    const mesh=new THREE.InstancedMesh(geo,material,size);
+    mesh.frustumCulled=false;
+    mesh.count=0;
+    group.add(mesh);
+    layers.set(material,mesh);
+  }
+  let lastX=Infinity,lastZ=Infinity;
+  return (x,z)=>{
+    if((lastX-x)**2+(lastZ-z)**2<36)return;
+    lastX=x;lastZ=z;
+    for(const mesh of layers.values())mesh.count=0;
+    for(const {matrices,colors,material,crowns,trunks} of chunks){
+      const cards=layers.get(material);
+      let count=0;
+      for(let j=0;j<matrices.length;j+=16){
+        const d=(matrices[j+12]-x)**2+(matrices[j+14]-z)**2;
+        if(d>far*far)continue;
+        if(d>near*near){
+          cards.instanceMatrix.array.set(matrices.subarray(j,j+16),16*cards.count++);
+          continue;
+        }
+        for(const mesh of [trunks,crowns])mesh.instanceMatrix.array.set(matrices.subarray(j,j+16),16*count);
+        const c=j/16*3;
+        crowns.instanceColor.array.set(colors.subarray(c,c+3),3*count++);
+      }
+      trunks.count=crowns.count=count;
+      if(count){
+        trunks.instanceMatrix.needsUpdate=crowns.instanceMatrix.needsUpdate=true;
+        crowns.instanceColor.needsUpdate=true;
+      }
+    }
+    for(const mesh of layers.values()){
+      mesh.visible=mesh.count>0;
+      mesh.instanceMatrix.needsUpdate=true;
+    }
   };
 }

@@ -1,4 +1,5 @@
-import {gymExit,dormLink} from './districtPaths.js';
+import { paveConnections } from './pavement.js';
+import {gymExit,dormLink,dormTrees} from './districtPaths.js';
 import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
@@ -785,6 +786,18 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
     }
 
+    // 00:18 色带深浅不均，向棕榈根部内收，避免花朵沿路缘排成单线。
+    for(const side of [-1,1]){
+      const buds=new THREE.IcosahedronGeometry(.12,0);
+      for(let i=0;i<106;i++){
+        const t=i/105;
+        const cluster=new THREE.Mesh(buds,Math.sin(t*24+side)>.24?goldBloomMat:crimsonBloomMat);
+        cluster.position.set(side*(12.15+.11*Math.sin(i*.43)),1.08+.065*Math.sin(i*1.6),-R-22.5-t*37.1);
+        cluster.scale.set(1.64,.66+Math.sin(i)*.16,1.85);
+        cluster.rotation.y=i*1.17;
+        g.add(cluster);
+      }
+    }
     // Lush Canary Island Date Palms framing BOTH inner edges of the portal + landscaped stone-curbed greenery beds!
     const palmBark = new THREE.MeshStandardMaterial({
       map: textures.barkPbr.map, normalMap: textures.barkPbr.normalMap, color: '#947d62', roughness: 0.9,
@@ -1553,6 +1566,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const y=terrain.getWalkHeight(lm.x+x,lm.z+z)-gy;
       const trim=addBuildingBox(g,paleGranite,x,y+.006,z,.17,.012,2.15);
       trim.rotation.y=angle;
+    }
+    // 04:56 草坪内缘是浅色环形分带，沿现有花坛外轮廓铺设。
+    for(let i=-12;i<=12;i++){
+      const a=i*.108,x=9.64*Math.sin(a),z=parterreZ+6.18*Math.cos(a);
+      const y=terrain.getWalkHeight(lm.x+x,lm.z+z)-gy;
+      const edge=addBuildingBox(g,paleGranite,x,y+.008,z,.108*Math.hypot(9.64*Math.cos(a),6.18*Math.sin(a))+.01,.014,.095);
+      edge.rotation.y=Math.atan2(6.18*Math.sin(a),9.64*Math.cos(a));
     }
     // Solid collider covering the raised elliptical parterre so player walks cleanly around the stone curb
     for (const [pxCol, pzCol, hwCol, hdCol] of [
@@ -2939,6 +2959,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         retCap.position.set(1.5, 0.22, wallZ);
         retCap.receiveShadow = true;
         g.add(retWall, retCap);
+        addLocalBoxCollider(lm,gy,0,1.5,.12,wallZ,22.4,.36,.72);
+        // 石缝沿分块压顶延续到驳岸立面，水线以下压暗。
+        for(let i=-5;i<=5;i++){
+          addBuildingBox(g,darkGranite,1.5+i*2,.302,wallZ,.026,.009,.72);
+          addBuildingBox(g,darkGranite,1.5+i*2,-.7,wallZ+sideZ*.277,.028,1.67,.015);
+        }
+        if(gy<1.64)addBuildingBox(g,darkGranite,1.5,.05-gy,wallZ+sideZ*.279,22,.19,.018);
       }
     }
 
@@ -3241,7 +3268,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       new THREE.BoxGeometry(0.42, 0.08, 0.43).translate(0, 0.12, 0),
       new THREE.BoxGeometry(0.09, 0.32, 0.43).translate(-0.17, 0.27, 0),
     ]);
-    const seats = new THREE.InstancedMesh(seatGeometry, seatMat, 1450);
+    const seats = new THREE.InstancedMesh(seatGeometry, seatMat, 2600);
     const seatDummy = new THREE.Object3D();
     let seatCount = 0;
     const addSeatRow = (x, y, westStand) => {
@@ -3295,6 +3322,31 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       stFallback.add(step);
     }
     physics.addBox(lm.x + 64, gy + 3, lm.z, 6, 3, 49, 0, 'exterior');
+    // 航拍 01:40，靠体育馆的弯道有分色看台。分段留出正对连廊的入口。
+    const sector=Math.PI/24;
+    for(let i=-11;i<=10;i++){
+      const angle=(i+.5)*sector;
+      if(i===0||i===1||i===-6||i===7)continue;
+      const section=new THREE.Group();
+      section.position.z=straight/2;
+      section.rotation.y=angle;
+      stFallback.add(section);
+      for(let j=0;j<5;j++){
+        const r=53+j*1.38,h=1.15+j*.92;
+        const width=2*r*Math.tan(sector/2);
+        addBuildingBox(section,standConcreteMat,0,h*.5-.24,r,width,h+.48,1.4);
+        const count=isLow?5:8;
+        for(let s=0;s<count;s++){
+          const x=((s+.5)/count-.5)*(width-.44);
+          seatDummy.position.set(x*Math.cos(angle)+r*Math.sin(angle),h,straight/2+r*Math.cos(angle)-x*Math.sin(angle));
+          seatDummy.rotation.y=angle+Math.PI/2;
+          seatDummy.updateMatrix();
+          seats.setMatrixAt(seatCount,seatDummy.matrix);
+          seats.setColorAt(seatCount++,i<-7?seatRed:i>=6?seatSand:seatBlue);
+        }
+      }
+      addLocalBoxCollider(lm,gy,0,55.76*Math.sin(angle),2.6,straight/2+55.76*Math.cos(angle),7.38,5.2,6.92,angle);
+    }
     seats.count = seatCount;
     stFallback.add(seats);
 
@@ -3384,6 +3436,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.add(gymPlaza);
     terrain.addFlatDeck(lm.x, lm.z + 34, 56, 76, gy + 0.34);
     // 广场东缘分两级落地，保留向北绕开体育馆的通道。
+    paveConnections(g,lm,gy,terrain,gymPlazaMat,darkGranite,false);
     const exitZ=gymExit[1]-lm.z;
     addBuildingBox(g,paleGranite,57,-.04,exitZ,2,.42,7);
     terrain.addFlatDeck(gymExit[0],gymExit[1],1,3.5,gy+.17);
@@ -3397,10 +3450,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     // 与八块球场共用找平层，步道两端按底图估计。
     const pathY=terrain.getHeight(1043,-647)+.064;
-    addBuildingBox(g,gymPlazaMat,1043-lm.x,pathY-gy-.085,-647-lm.z,4.4,.17,108);
-    terrain.addFlatDeck(1043,-647,2.2,54,pathY);
+    addBuildingBox(g,gymPlazaMat,1043-lm.x,pathY-gy-.085,-647-lm.z,6.8,.17,108);
+    terrain.addFlatDeck(1043,-647,3.4,54,pathY);
     for(const side of [-1,1])
-      addBuildingBox(g,darkGranite,1043-lm.x+side*2.08,pathY-gy,-647-lm.z,.16,.014,108);
+      addBuildingBox(g,darkGranite,1043-lm.x+side*3.28,pathY-gy,-647-lm.z,.16,.014,108);
     const gymFallback = new THREE.Group();
     g.add(gymFallback);
     const gymGlass = makeRealFacadeMat('glass_curtain', 5.2, 1.6, '#d6e6f2');
@@ -3617,6 +3670,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     windowGlass.envMapIntensity = 1.65;
     const roofMat = new THREE.MeshStandardMaterial({ color: '#837f76', roughness: 0.94 });
     const entryRed = new THREE.MeshStandardMaterial({ color: '#a64e40', roughness: 0.78 });
+    // 餐厅侧翼采用暖色竖向分隔和浅色窗间带，保护主入口净空。
+    for(const side of [-1,1]){
+      for(const z of [-23,-15,-7,1,9,17,25])
+        addBuildingBox(canFallback,entryRed,side*24.09,7.34,z,.29,7.52,.42);
+      addBuildingBox(canFallback,canWall,side*24.13,7.39,1,.38,.29,49);
+    }
     const mainWidth = 48;
     const mainDepth = 54;
     const frontZ = mainDepth / 2;
@@ -3734,6 +3793,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.add(dormCourt);
     terrain.addFlatDeck(lm.x, lm.z + 20, 44, 38, gy + 0.22);
     // 宿舍东侧通往食堂，石材收边在原道路前止步。
+    paveConnections(g,lm,gy,terrain,dormCourtMat,darkGranite,true);
     const linkX=dormLink[0]-lm.x;
     addBuildingBox(g,dormCourtMat,linkX,-.14,-24,5,.5,12);
     terrain.addFlatDeck(dormLink[0],dormLink[1]-6,2.5,6,gy+.11);
@@ -3757,17 +3817,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       plant.rotation.y=x*2.7;
       plant.castShadow=!isLow;plant.receiveShadow=true;g.add(plant);
     };
-    for(const [x,z] of [[34,-11],[34,-2],[34,8],[-26,15],[-19,15],[26,9]]){
+    for(const [x,z] of dormTrees){
       addBuildingBox(g,darkGranite,x,.4,z,2.25,.36,4.5,true);
       addBuildingBox(g,paleGranite,x,.58,z,2.36,.09,4.62);
       addLocalBoxCollider(lm,gy,0,x,.65,z,2.36,.9,4.62);
-      addBuildingBox(g,darkGranite,x,1.92,z,.22,2.7,.22,true);
       addLocalBoxCollider(lm,gy,0,x,2,z,.26,3.6,.26);
       for(let k=-2;k<=2;k++)shrub(x+.25*Math.sin(k+x),.75,z+.77*k,.76,.38,.68);
-      const height=3.7+.38*Math.sin(z);
-      shrub(x,height,z,1.84,1.78,1.92);
-      shrub(x-.86,height-.42,z+.47,1.48,1.26,1.23);
-      shrub(x+.89,height-.62,z-.39,1.26,1.18,1.64);
     }
     const dormFallback = new THREE.Group();
     g.add(dormFallback);
@@ -3898,6 +3953,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           const glass = (floor + Math.round(bx)) % 3 === 0 ? windowTint : windowGlass;
           addFramedWindow(face, windowFrame, glass, bx, y, isLanding ? 1.15 : 2.86, isLanding ? 0.81 : 1.66, isLanding ? 2 : 4);
           if (isLanding) continue;
+          // 02:12 窗上部通长气窗及浅色窗眉。颜色与立面共用材质。
+          addBuildingBox(face,windowFrame,bx,y+.47,.132,2.86,.049,.047);
+          addBuildingBox(face,dormWall,bx,y+.91,.122,3.08,.095,.39);
           addBuildingBox(face, dormWall, bx, y - 0.89, 0.19, 3.09, 0.16, 0.46);
           if(!isLow){
             const seed=Math.abs(Math.round(bx*10)*13+floor*17+side*7);

@@ -1,3 +1,14 @@
+# v91–v100 集成验收 · 2026-12-13 13:26 北京时间
+
+电脑 Codex，开发分支 codex/v91-v100-campus，基线 origin/main@542667b（v90）。本轮目标为按十阶段计划改善校园还原、步行、人物行为和渲染性能，验收后发布。已核实未合并的旧 v17 与本轮无关，ci-shots 是回归产物分支。
+
+- v91–v94。src 下 districtPaths、pavement、walkGuide、terrain、foliage、landmarks、shoreDetails、campusLife 补两条通勤线的实体路面和树池，过街点保留模拟坐标。石材转角用同一三角网绘制与采样。按航拍补白帆南弯看台、立面、正门和水岸。依据及估算见 CAMPUS_REFERENCE。textures 和 screenshots.yml 为中文标识补字体。
+- v95–v98。player、passages、doorViews、interiors、motion、routines、physics、main、ui、index.html 处理过门、室内物件、阅览姿势、按课表出入与可选十倍时钟。室外寻路显式用室外碰撞网，避免切换玩家物理状态。门内外共用通勤模型和进餐进度。
+- v99–v100。perfOptimizer、foliage、campusTransport、characters、campusLife 分距离处理树木、两轮车和蒙皮模型。tools 下 verify-guidance 新增通勤铺装断言，verify-arrivals 和 verify-continuity 新增到店、返程、关节和连续步行检查。ci-screenshots 按人物位置构图手机阅览特写。TASKS、KNOWN_ISSUES、ROADMAP、CHANGELOG 同步验收与后续工作。
+- 构建 npm run build 退出 0，入口 index-B7uuCczR.js。静态检查覆盖 12 个锚点、123 条路、32 个水域。隆基路、8 条跑道、主轴碰撞、五栋主楼进出、门槛、用餐、阅览和导航通过。电脑及触屏模拟各 15 条导航、100 次进出、6 条完整路线。QA_FFMPEG 指向本机编码器可重录 .ci-shots/journeys 下的 12 段延时录像，使用逐帧输入和距离抽帧，不是原速录像。并行测试曾抢占端口，已拆分并复测。
+- 剩余实机性能、实测尺寸与其他学生的完整室内活动。部分机位绘制仍超过目标。先核对远端和正式状态再接手，下一轮优先补实地资料及高负载机位，勿提交本地截帧和录像。
+- GitHub 最近一次 fetch 核实 main@542667b，功能分支和 main 推送核验待执行。正式站上次确认为 v90，v100 部署 ID 和正式入口待确认。
+
 # v90 首轮发布核验 · 2026-12-13 11:39 北京时间
 
 电脑 Codex，codex/v90-release-notes，基线 main@61ef351。目标为确认正式发布，仅补记 HANDOFF、CHANGELOG、TASKS，文档提交跳过重复部署。代码和测试变更详见下一条。

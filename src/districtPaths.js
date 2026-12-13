@@ -4,10 +4,11 @@ export const avenueTrees=Array.from({length:22},(_,index)=>{
   return {x:1043+dir*(5.3+.32*Math.sin(i)),z:-602-i*8.7+dir*.65,
     scale:.82+.09*Math.cos(i*dir+dir),rot:i*1.41+dir};
 });
+export const dormTrees=[[34,-11],[34,-2],[34,8],[-26,15],[-19,15],[26,9]];
 export const gymExit = [1055, -480];
 export const dormLink = [-486, -188];
-const dining = [[-518,-154],[-486,-154],dormLink,[-486,-211],[-455,-221],[-455,-253.8]];
-const sports = [[1036,-480],gymExit,[1070,-480],[1084,-510],[1084,-593],[1043,-593],[1043,-700],[1044,-733]];
+const dining = [[-518,-154],[-486,-154],dormLink,[-486,-216],[-455,-221],[-455,-253.8]];
+export const sports = [[1036,-480],gymExit,[1070,-480],[1084,-510],[1084,-593],[1043,-593],[1043,-700],[1044,-733]];
 export function districtWaypoints([x,z],[u,v]){
   const near=(a,b)=>Math.hypot(a-u,b-v)<2;
   if(x>=-550&&x<=-520&&z>=-162&&z<=-124&&near(-459.6,-253.8))return dining;
@@ -20,4 +21,19 @@ export function districtWaypoints([x,z],[u,v]){
   if(near(1044,-762)&&x>=1029&&x<=1090&&z>=-700&&z< -509)
     return sports.slice(z> -593?4:5).filter(([,v])=>v<=z);
   return [];
+}
+
+export const connectors=[
+  [[1056,-480],...sports.slice(2,6)],
+  [[1043,-701],sports[7],[1044,-742]],
+  [[-486,-200],[-486,-216]]
+];
+
+export function onConnector(x,z,clearance=3.25){
+  if(x<1039&&x> -480 || z> -192 || z< -741)return false;
+  return connectors.some(line=>line.slice(1).some(([u,v],i)=>{
+    const [a,b]=line[i],dx=u-a,dz=v-b;
+    const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
+    return (x-a-t*dx)**2+(z-b-t*dz)**2<clearance**2;
+  }));
 }

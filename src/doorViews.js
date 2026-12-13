@@ -29,12 +29,15 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       const eye=camera.position.y-base;
       const tag=(id?'out':'in')+outer.id;
       const now=performance.now();
-      if(key!==tag||now-time>650||(now-time>(low?115:55)&&prev.distanceToSquared(camera.position)>.0025)){
+      const diner=!id&&outer.id==='canteen'&&interiors.commuter?.meal;
+      if(key!==tag||now-time>(outer.passing||diner?.remaining>105?85:380)||(now-time>(low?115:55)&&prev.distanceToSquared(camera.position)>.0025)){
         const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
         const avatar=player.avatar?.root,shown=avatar?.visible;
+        let restore;
         try{
           const room=id?null:interiors.previewRoom(outer.id);
           if(room)for(const p of room.panes)p.mesh.material.map=interiors.textures.windowView;
+          if(diner)restore=interiors.journeys.previewDiner(interiors.root);
           const dest=id?outer:room.door;
           const s=Math.sin(dest.yaw),c=Math.cos(dest.yaw);
           view.position.set(dest.x-s*depth-c*u,(id?outer.y:0)+eye,dest.z-c*depth+s*u);
@@ -54,6 +57,7 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
           renderer.render(scene,view);
           key=tag;prev.copy(camera.position);time=now;
         }finally{
+          restore?.();
           renderer.setRenderTarget(previous);
           renderer.shadowMap.needsUpdate=shadow;
           exteriorRoot.visible=!id;
