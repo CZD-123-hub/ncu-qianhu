@@ -224,6 +224,8 @@ export const INTERIORS_META = {
  * Used by mobile/desktop visual regression tests and GitHub Actions CI screenshots.
  */
 export const CAM_PRESETS = {
+  library_lakeside:{id:'library_lakeside',label:'隔水望图书馆',x:-14,z:-35,yaw:.49,pitch:.095},
+  library_slope:{id:'library_slope',label:'图书馆南岸草坡',x:-54,z:-170,yaw:-2.55,pitch:-.17},
   gate_arc: {id:'gate_arc',label:'红廊与棕榈树池',x:153,z:-42,yaw:0.98,pitch:0.12,minAspect:1.12},
   gate_island: {id:'gate_island',label:'世界和平女神像',x:191,z:-60,yaw:Math.PI,pitch:0.16,minAspect:0.85},
   gate_wings: {id:'gate_wings',label:'正校门红白交界',x:191,z:-47,yaw:0.42,pitch:0.095,minAspect:1.25},

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
+import { plantBanks } from './bankPlanting.js';
 import { breeze } from './survey.js';
 
 // Work from the existing water boundaries and DEM. The shoreline itself stays fixed.
-export function buildShoreDetails(water, terrain, quality) {
+export function buildShoreDetails(water, terrain, quality, stone) {
   const root = new THREE.Group();
   root.name = 'shore-details';
   const low = quality.id === 'low';
-  const hubs = [[192,-120,125],[481,-570,150],[388,-1218,160],[-660,980,145]];
+  const hubs = [[-24,-66,43],[-27,-159,78],[192,-120,125],[481,-570,150],[388,-1218,160],[-660,980,145]];
   const stem = new THREE.BufferGeometry();
   const positions = [];
   for (let i=0;i<7;i++) {
@@ -41,7 +42,7 @@ export function buildShoreDetails(water, terrain, quality) {
   const leafMat = new THREE.MeshStandardMaterial({
     color:'#ffffff',vertexColors:true,roughness:.94,side:THREE.DoubleSide,
   });
-  const rockMat = new THREE.MeshStandardMaterial({color:'#c7b9a1',roughness:.93});
+  const rockMat = new THREE.MeshStandardMaterial({map:stone?.map??null,normalMap:stone?.normalMap??null,normalScale:new THREE.Vector2(.38,.38),color:'#c7b9a1',roughness:.93});
   const wave = {value: 0}, gust = {value: .73};
   leafMat.onBeforeCompile = shader => {
     shader.uniforms.uReedTime = wave;
@@ -53,6 +54,9 @@ export function buildShoreDetails(water, terrain, quality) {
         transformed.x += sin(uReedTime*1.65+reedPhase)*position.y*position.y*.18*uReedWind;
         transformed.z += cos(uReedTime*1.1+reedPhase)*position.y*.044*uReedWind;`);
   };
+  // 依照图书馆实拍中细窄的浅色石岸，按已有水域折线铺设低矮护坡碎石。
+  // 石面半埋进坡脚，不向水面扩张步行区域。
+  const toes=[];
   const clusters=new Map();
   const colors=['#56663d','#657749','#788154','#898152'];
   let state=49;
@@ -64,6 +68,16 @@ export function buildShoreDetails(water, terrain, quality) {
       const length=Math.hypot(x2-x,z2-z);
       if(length < .1) continue;
       const nx=(z-z2)/length,nz=(x2-x)/length;
+      const spacing=low?1.15:.78;
+      const steps=Math.ceil(length/spacing);
+      for(let j=0;j<steps;j++){
+        const u=(j+.5)/steps;
+        const a=x+(x2-x)*u,b=z+(z2-z)*u;
+        if(a< -81||a> -4||b< -166||b> -140)continue;
+        const h=terrain.getHeight(a,b);
+        if(h<-.05||h>.32||terrain.getWalkHeight(a,b)>h+.01)continue;
+        toes.push({x:a,z:b,y:h-.025,width:length/steps,rot:Math.atan2(z-z2,x2-x)});
+      }
       for (let d=1;d<length;d+=low?4.1:2.8) {
         const t=d/length, x0=THREE.MathUtils.lerp(x,x2,t), z0=THREE.MathUtils.lerp(z,z2,t);
         if (!hubs.some(([a,b,r])=>(x0-a)**2+(z0-b)**2<r*r) || random()<.21) continue;
@@ -72,7 +86,8 @@ export function buildShoreDetails(water, terrain, quality) {
         const sign=terrain.getHeight(x0+nx*1.7,z0+nz*1.7)>terrain.getHeight(x0-nx*1.7,z0-nz*1.7)?1:-1;
         const setback=sign*(.67+random()*1.23);
         const a=x0+nx*setback,b=z0+nz*setback,y=terrain.getHeight(a,b);
-        if(y<-.29||y>2.6||terrain.getWalkHeight(a,b)>y+.07)continue;
+        if(y<-.29||y>2.6||terrain.getWalkHeight(a,b)>y+.07||
+          Number.isFinite(terrain.street.height(a,b,-Infinity)))continue;
         const key=Math.floor(a/52)+','+Math.floor(b/52);
         if(!clusters.has(key))clusters.set(key,[]);
         // 桥两端避让道路，绿岸植物以小簇分布，稀疏段保留透水视线。
@@ -110,16 +125,32 @@ export function buildShoreDetails(water, terrain, quality) {
       leaves.setMatrixAt(i,dummy.matrix);leaves.setColorAt(i,color.set(tint));
     });
     rockPoints.forEach(({x,y,z,s,rot},i)=>{
-      dummy.position.set(x+.22,Math.max(-.18,y)-.04,z-.13);
+      dummy.position.set(x+.22,terrain.getHeight(x+.22,z-.13)-.06,z-.13);
       dummy.rotation.set(.28,rot,.18);dummy.scale.set(s*1.35,s*.72,s);dummy.updateMatrix();
       rocks.setMatrixAt(i,dummy.matrix);
       rocks.setColorAt(i,color.setScalar((.68+.25*s)*(.6+.4*THREE.MathUtils.smoothstep(y,0,.55))));
     });
     patches.push({leaves,points});
-    rocks.receiveShadow=true;
+    leaves.receiveShadow=rocks.receiveShadow=true;
     group.add(leaves,rocks);
     root.add(group);
   }
+  if(toes.length){
+    const toe=new THREE.InstancedMesh(rockGeo,rockMat,toes.length);
+    toes.forEach(({x,z,y,width,rot},i)=>{
+      dummy.position.set(x,y,z);
+      dummy.rotation.set(.14*Math.cos(x),rot,.08*Math.sin(z),'YXZ');
+      dummy.scale.set(width*2.25,.49+.12*Math.cos(i*8),1.35+.29*Math.sin(x));
+      dummy.updateMatrix();
+      toe.setMatrixAt(i,dummy.matrix);
+      toe.setColorAt(i,color.setScalar(.78+.17*Math.sin(i*1.95)));
+    });
+    toe.receiveShadow=true;
+    toe.userData.cullDist=210;
+    toe.computeBoundingSphere();
+    root.add(toe);
+  }
+  plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,patches);
   return {root,update(time,weather){wave.value=time;gust.value=breeze(weather,time);
     const wet=weather==='rain'||weather==='after_rain';
     rockMat.color.set(wet?'#887d6d':'#c7b9a1');

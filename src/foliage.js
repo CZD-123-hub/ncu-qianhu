@@ -163,34 +163,36 @@ function makeLeafClusterTexture(species = 'camphor') {
       }
     }
   } else if (isWillow) {
-    // Graceful weeping willow Curtain: 11 slender cascading vertical vine strands with hundreds of razor-sharp narrow leaflets!
+    // 柳叶沿弯曲枝条错位着生，末梢变细，避免成对叶片重复成人字纹。
     for (let s = 0; s < 11; s++) {
       const sx = 64 + (s / 10) * 384 + (rnd() - 0.5) * 22;
       const topY = 24 + Math.abs(s - 5) * 14 + rnd() * 20;
-      const botY = 470 - Math.abs(s - 5) * 18 - rnd() * 35;
-      const sway = (rnd() - 0.5) * 34;
+      const botY = 484 - Math.abs(s - 5) * 9 - rnd() * 103;
+      const sway = (rnd() - 0.5) * 62;
+      const bow=(rnd()-.5)*54;
 
       // Slender olive-brown drooping twig stem
       ctx.strokeStyle = 'rgba(84, 78, 46, 0.78)';
       ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(sx, topY);
-      ctx.quadraticCurveTo(sx + sway * 0.5, (topY + botY) * 0.5, sx + sway, botY);
+      ctx.quadraticCurveTo(sx+bow,(topY+botY)*.5,sx+sway,botY);
       ctx.stroke();
 
-      const steps = 28;
+      const steps = 42;
       for (let i = 0; i < steps; i++) {
-        const t = i / (steps - 1);
-        const bx = sx + sway * t * t;
+        const t = (i+rnd()*.85)/steps;
+        const bx = sx + 2*bow*t*(1-t)+sway*t*t;
         const by = topY + (botY - topY) * t;
-        for (const side of [-1, 1]) {
-          const ang = Math.PI * 0.5 + side * (0.34 + rnd() * 0.36);
-          const len = 26 + rnd() * 18;
-          const wid = 3.2 + rnd() * 2.0;
+        {
+          const side=i%2?1:-1;
+          const ang=Math.PI*.5+side*(.12+rnd()*.95)+.13*Math.sin(s);
+          const len=(21+rnd()*23)*(1-.23*t);
+          const wid=3.2+rnd()*3.7;
           const hue = 80 + rnd() * 22;
           const sat = 40 + rnd() * 18;
           const light = 17 + (1 - t) * 10 + (rnd() * 14);
-          drawPointedLeaf(bx + side * (5 + rnd() * 6), by + (rnd() - 0.5) * 6, ang, len, wid, hue, sat, light);
+          drawPointedLeaf(bx+Math.cos(ang)*len*.46,by+Math.sin(ang)*len*.46,ang,len,wid,hue,sat,light);
         }
       }
     }
@@ -443,7 +445,7 @@ function buildTreeTemplates(species = 'camphor') {
     for (let i = 0; i < 14; i++) {
       const a = (i / 14) * Math.PI * 2 + (i % 2) * 0.14;
       const ringR = i % 2 === 0 ? 2.55 : 1.75;
-      const drapeH = i % 2 === 0 ? 4.8 : 4.2;
+      const drapeH = 4.5+.63*Math.sin(i*3.72);
       const drapeW = i % 2 === 0 ? 3.2 : 2.9;
       const card = new THREE.PlaneGeometry(drapeW, drapeH, 1, 2);
       card.rotateX(-0.14); // Gently flared outward skirt
@@ -538,7 +540,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   const boxes = [];
   for (const b of [...(world.buildings || []), ...(world.fields || [])]) {
     if (b.cx != null && b.cz != null) {
-      boxes.push([b.cx, b.cz, Math.max(b.w || 20, b.d || 20) * 0.55 + 4.0]);
+      boxes.push([b.cx, b.cz, Math.max(b.w || 20, b.d || 20) * 0.55 + 4.0,b]);
     }
   }
 
@@ -552,10 +554,15 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     }
     return false;
   };
-  const nearObstacle = (x, z) => {
+  const nearObstacle = (x, z, checkPlaza=false) => {
     for (const e of exclusions) if (Math.hypot(x - e.x, z - e.z) < e.r + 4) return true;
     for (let i = 0; i < boxes.length; i++) {
-      const [bx, bz, r] = boxes[i];
+      const [bx, bz, r, footprint] = boxes[i];
+      // 世纪广场为狭长矩形，外接圆会把百米外的水岸一起排除。
+      if(checkPlaza&&footprint.kind==='plaza'&&!footprint.rot){
+        if(Math.abs(x-bx)<footprint.w/2+4&&Math.abs(z-bz)<footprint.d/2+4)return true;
+        continue;
+      }
       if ((x - bx) ** 2 + (z - bz) ** 2 < r * r) return true;
     }
     return false;
@@ -994,6 +1001,17 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     if(y<.8||nearRoad(x,z)||nearObstacle(x,z)||inWalk({x,z}))continue;
     camphors.push({x,y,z,scale:1.24+.27*Math.sin(i*8)+.25*Math.floor(i/12),rot:i*3.75,noPit:true,axis:true});
   }
+  // 图书馆南侧水岸，小组垂柳与后排香樟交错，留出塔楼下方视线。
+  for(const [x,z,scale,isWillow] of [
+    [-80,-158,.86,true],[-69,-164,.83,true],[-58,-167,1.04,true],[-48,-165,.78,true],
+    [-26,-154,.92,true],[-14,-150,.86,true],[-6,-170,1.09,true],
+    [-88,-185,1.18,false],[-76,-180,.87,false],[-67,-191,1.06,false],
+    [-32,-176,.87,false],[-21,-185,1.1,false],[-9,-199,.97,false],
+  ]){
+    const y=terrain.getHeight(x,z);
+    if(y<.72||nearRoad(x,z)||nearObstacle(x,z,true)||inWalk({x,z}))continue;
+    (isWillow?willows:camphors).push({x,y,z,scale,rot:x*.45,noPit:true,axis:true});
+  }
   addSpecies(camphors, 'camphor');
   addSpecies(willows, 'willow');
   addSpecies(ginkgos, 'ginkgo');
@@ -1155,7 +1173,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   }
 
   // Soft ground-contact dappled canopy AO shadow discs under curated foreground trees (1 Draw Call!)
-  const aoTrees = [...camphors.filter((t,i)=>i<140||t.axis), ...willows.slice(0, 30)];
+  const aoTrees = [...camphors.filter((t,i)=>i<140||t.axis), ...willows.filter((t,i)=>i<30||t.axis)];
   if (aoTrees.length) {
     const aoGeo = new THREE.PlaneGeometry(1, 1);
     aoGeo.rotateX(-Math.PI / 2);
@@ -1173,7 +1191,10 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       const t = aoTrees[i];
       const dia = 5.4 * t.scale;
       dAo.position.set(t.x, t.y + 0.06, t.z);
-      dAo.rotation.set(0, 0, 0);
+      // 沿岸的根部阴影顺着坡面展开，不让水平贴片插入斜坡。
+      const dx=terrain.getHeight(t.x+1,t.z)-terrain.getHeight(t.x-1,t.z);
+      const dz=terrain.getHeight(t.x,t.z+1)-terrain.getHeight(t.x,t.z-1);
+      dAo.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-dx,2,-dz).normalize());
       dAo.scale.set(dia, 1, dia);
       dAo.updateMatrix();
       aoInst.setMatrixAt(i, dAo.matrix);

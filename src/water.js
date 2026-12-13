@@ -301,6 +301,14 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         float hz = waveHeight(p + vec2(0.0, e), uTime);
         vec3 N = normalize(vec3((h0 - hx) * 0.19 * detailDamp, 1.0, (h0 - hz) * 0.19 * detailDamp));
 
+        // 随风错相的短波，远处逐渐滤掉细纹，避免水平条带。
+        vec2 driftUv=vec2(dot(p,vec2(.85,.52)),dot(p,vec2(-.52,.85)));
+        driftUv+=.31*vec2(sin(p.x*1.7+p.y*.61+uTime*.48),cos(p.y*1.4-p.x*.57+uTime*.61));
+        vec2 capillary=vec2(sin(driftUv.x*7.2+driftUv.y*2.3+uTime*2.4+h0*6.),
+          cos(driftUv.y*12.7+sin(driftUv.x*3.1+uTime)*1.6-uTime*3.6));
+        capillary+=.47*vec2(cos(p.y*18.7+driftUv.x*8.3-uTime*2.7),sin(p.x*19.3-driftUv.y*5.1+uTime*3.));
+        N.xz+=capillary*(.022+.018*uGust)*detailDamp*(1.-smoothstep(18.,105.,dist));
+        N=normalize(N);
         if (uRainStrength > 0.0) {
           vec2 tile = p * 1.7;
           vec2 cell=floor(tile);
@@ -318,6 +326,8 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         float fresnel = clamp(0.05 + 0.82 * pow(1.0 - cosTheta, 4.0), 0.05, 0.86);
 
         vec3 skyRefl = sampleSkyRefl(R);
+        float daylight=smoothstep(-.04,.32,uSunDir.y);
+        skyRefl=mix(skyRefl,uSkyHorizon*.72,daylight*(.18+.11*detailDamp));
         // Subtle green lakeside tree-canopy reflection band right near grazing horizon
         float treeBand = 1.0 - smoothstep(0.0, 0.11, max(R.y, 0.0));
         skyRefl = mix(skyRefl, vec3(0.09, 0.18, 0.15) * uBgIntensity, treeBand * 0.42);
@@ -330,7 +340,7 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
           * (.92 + h0*.10 + shallowMargin*bed*.12) * max(.28,uBgIntensity);
         // Subtle animated sunlit shallow-water caustic shimmer dancing beneath the surface (v22 #3!)
         float caust = pow(max(0.0, sin(p.x * 1.9 + uTime * 1.4) * cos(p.y * 2.1 - uTime * 1.2) + 0.35 * sin((p.x + p.y) * 3.2 + uTime * 2.1)), 3.0);
-        waterBody += vec3(0.06, 0.14, 0.13) * caust * detailDamp * depthNoise * max(0.0, uSunDir.y) * uBgIntensity;
+        waterBody += vec3(0.025, 0.048, 0.042) * caust * detailDamp * depthNoise * max(0.0, uSunDir.y) * uBgIntensity;
 
         // Broken pale ripples, confined to shallow edges rather than open water.
         float drift=sin(dot(p,vec2(.32,.13))+uTime*.64);
@@ -354,6 +364,8 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         col = mix(col, uFogColor, clamp(fogF, 0.0, 1.0));
 
         gl_FragColor = vec4(col, 0.96);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   });
