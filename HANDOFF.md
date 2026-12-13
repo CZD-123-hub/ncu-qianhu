@@ -1,3 +1,11 @@
+# v108 人物日程与互动 · 2026-12-13 21:29 北京时间
+
+电脑 Codex，codex/v108-campus-routines，基线 main@b6f9280。目标为改善上下课、排队就餐和同行避让。
+
+- src/campusRhythm.js 集中模拟课段、用餐时间、同伴队形与座位选择。characters.js 接入正门同伴，低画质多保留一名行人。interiors.js、main.js 让教师、学生与课堂访客使用模拟时段。routines.js 在窗口预留可用座位，满座时在队首等候，调整托盘交接。tools/verify-routines.mjs、verify-crowd.mjs、ci-screenshots.mjs 覆盖行为和视觉，五份管理文档同步范围和限制。
+- npm run build 退出 0，入口 index-EFEUCuGy.js。Chrome 桌面、模拟手机各 7 个机位、6 段步行及 15 条导航通过。90 秒正门同行约 130 米，间距约 0.76 至 1.35 米，遮挡后恢复并排。左侧六席全满、仅释放邻桌一席及恢复供餐测试通过，三人各完成两次用餐。课堂保座与下课释放、五室活动、人群路线、桥面及步态检查通过。
+- fetch 核实 origin/main@b6f9280，开发分支及主线推送和正式部署待核验。模拟时段并非实测课表，待核实多组会车和真机帧率。下轮 v109 从最新主线复查室内光照与道具接触。
+
 # v107 已上线 · 2026-12-13 21:11 北京时间
 
 电脑 Codex，codex/v107-release-notes，基线 main@19e8a1b。核验正式发布并更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。技术决策与业务文件见下一条。

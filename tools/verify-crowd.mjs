@@ -55,6 +55,8 @@ try {
          if(!queued[0].inst.meals||!preferred.reserved)throw Error('备用座位未生效');
          preferred.reserved=false;
        }
+       if(id==='classroom')r.hour=t<1650?8.3:8.8;
+       if(id==='classroom'&&t===1649&&!r.seats.some(s=>s.reserved))throw Error('上课中提前离座');
        r.update(.05,t*.05);
        for(const n of queued)if(n.inst.root.position.z>4)moved.add(n);
        if(r.seats.some(s=>s.reserved))seated=true;

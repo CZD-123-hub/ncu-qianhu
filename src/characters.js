@@ -1,3 +1,4 @@
+import { followFriend, mealRush } from './campusRhythm.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fitFeet } from './footing.js';
@@ -458,10 +459,14 @@ export class CharacterSystem {
     const activeRoutes = quality?.id === 'low'
       ? routes.filter((r,i) => i%2===0 && (r.priority??.5)<.78).slice(0,this.maxActiveNpcs) : routes;
     // 低档复用门外广场次要行人的预算，保持全校其余路线次序与外观。
-    if(quality?.id==='low')activeRoutes[1]=routes.at(-2);
+    if(quality?.id==='low'){
+      activeRoutes[1]=routes.at(-2);
+      activeRoutes.splice(1,0,routes[1]);
+      this.maxActiveNpcs=activeRoutes.length;
+    }
     activeRoutes.forEach(r => {
       const idx = routes.indexOf(r);
-      const behavior = r.behavior || (idx % 6 === 1 ? 'phone_walk' : 'walk');
+      const behavior = idx===1 ? 'walk' : r.behavior || (idx % 6 === 1 ? 'phone_walk' : 'walk');
       const hasPack = behavior !== 'jog' && idx % 3 !== 2;
       const satchel = !hasPack && behavior === 'walk' && idx % 2 === 0;
       const hasCap = behavior === 'jog' || idx % 4 === 0;
@@ -479,11 +484,12 @@ export class CharacterSystem {
         propMode: behavior === 'phone_walk' || behavior === 'parcel_walk' ? behavior : null,
       });
       if (!inst) return;
-      const speed = r.speed * inst.pace;
+      const leader=idx===1 ? this.pedestrians.find(p=>p.pairLead) : null;
+      const speed = leader?.speed ?? r.speed * inst.pace;
       inst.setState(behavior === 'jog' ? 'Run' : 'Walk', 0, speed / ((behavior === 'jog' ? 3.55 : 1.55) * r.scale));
       inst.advance(idx * 0.41);
 
-      const pts = !this.paths||behavior==='jog'?r.pts:this.paths.circuit(r.pts);
+      const pts = leader?.pts ?? (!this.paths||behavior==='jog'?r.pts:this.paths.circuit(r.pts));
       if(pts.length<2)return;
       const lens = [];
       let total = 0;
@@ -500,9 +506,9 @@ export class CharacterSystem {
         pts,
         lens,
         total,
-        dist: (idx * 0.29 * total) % total,
+        pairLead:idx===0,leader,dist:leader?.dist ?? (idx * 0.29 * total) % total,
         speed,
-        priority: r.priority ?? 0.5,
+        priority: leader?.priority ?? r.priority ?? 0.5,
         zone: behavior === 'jog' ? 'track' : pts[0][0] < -410 ? 'residence'
           : pts[0][1] < -1150 ? 'lake' : pts[0][1] < -910 ? 'class'
           : pts[0][0] < 0 ? 'library' : 'plaza',
@@ -675,7 +681,7 @@ export class CharacterSystem {
       (timeHours >= 13.7 && timeHours <= 14.3) ||
       (timeHours >= 17.4 && timeHours <= 18.6);
     const isLateNight = timeHours >= 22.3 || timeHours < 6.4;
-    const meals = (timeHours >= 11.4 && timeHours <= 13) || (timeHours >= 17 && timeHours <= 19);
+    const meals = mealRush(timeHours);
     const study = timeHours >= 18.5 && timeHours <= 21.8;
     const exercise = (timeHours >= 6 && timeHours < 8) || (timeHours >= 16.5 && timeHours < 21);
     const density = {
@@ -705,6 +711,7 @@ export class CharacterSystem {
       p.pace=THREE.MathUtils.damp(p.pace??1,p.nextPace??1,6,cdt);
       p.nextPace=1;
       p.dist = (p.dist + p.speed * paceMult * p.pace * cdt) % p.total;
+      if(p.leader)p.dist=p.leader.dist;
       if(p.dist<(p.previousDist||0) && p.behavior!=='jog' && !isRaining){
         p.pause=p.behavior==='phone_walk'?4.5:p.behavior==='parcel_walk'?2.4:1.3;
       }
@@ -774,6 +781,7 @@ export class CharacterSystem {
       for (let j = 0; j < visiblePeds.length; j++) {
         if (i === j) continue;
         const q = visiblePeds[j];
+        if(q.leader===p||p.leader===q)continue;
         if(Math.abs(p.wx-q.wx)>2.2||Math.abs(p.wz-q.wz)>2.2)continue;
         anticipate(q.wx,q.wz);
         const ndx = p.wx - q.wx, ndz = p.wz - q.wz;
@@ -794,6 +802,7 @@ export class CharacterSystem {
       }
 
       let wx=p._baseX+p.avoidX,wz=p._baseZ+p.avoidZ;
+      if(p.leader)[wx,wz]=followFriend(p,playerPos,visiblePeds,this.paths,cdt,isRaining);
       if(this.paths&&!this.paths.safe(wx,wz)){
         p.avoidX=p.avoidZ=0;
         const edge=this.paths.slide(p._baseX,p._baseZ);
@@ -813,7 +822,7 @@ export class CharacterSystem {
       p.inst.root.rotation.z=THREE.MathUtils.damp(p.inst.root.rotation.z,THREE.MathUtils.clamp(turn*.045,-.08,.08),7,cdt);
       if (p.inst.umbrella) p.inst.umbrella.visible = isRaining;
 
-      const resting=p.pace<.13;
+      const resting=p.leader ? dx*dx+dz*dz<(.12*cdt)**2 : p.pace<.13;
       if(resting!==p.resting){
         p.inst.setState(resting?'Idle':p.behavior==='jog'?'Run':'Walk',.22,resting?1:p.speed/((p.behavior==='jog'?3.55:1.55)*p.inst.model.scale.x));
         p.resting=resting;
@@ -822,7 +831,11 @@ export class CharacterSystem {
       if(p._d2<38*38||p._accum>=(p._d2<65*65?.066:.12)){
         p.inst.advance(p._accum);
         p._accum=0;
-        activityPose(p.inst,p.behavior,turn+p.lookAhead*.83);
+        // 同行者错开视线，转弯和避让时优先看路。
+        const mate=p.leader||p.pairLead&&visiblePeds.find(q=>q.leader===p);
+        const speaking=mate&&!p.singleFile&&!mate.singleFile&&Math.abs(turn)<.32&&Math.hypot(wx-mate.wx,wz-mate.wz)<1.6;
+        const glance=speaking?Math.max(0,Math.sin(p.inst.mixer.time*1.45+(p.leader?2:0)))**4:0;
+        activityPose(p.inst,p.behavior,turn+p.lookAhead*.83+glance*(p.leader ? .62:-.62));
         if(p._d2<24*24||p.inst.feet)fitFeet(p.inst,p.groundY,cdt,1-THREE.MathUtils.smoothstep(p._d2,14**2,24**2));
       }
     }

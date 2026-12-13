@@ -645,6 +645,7 @@ async function boot() {
       updateWaterReflectors(0.016, env);
       characters.update(0.016, player.pos, false, env.timeHours, env.weather);
     } else {
+      interiors.hour=env.timeHours;
       interiors.update(0.016, 1.2);
     }
     // 复核航拍只改变本次截帧的镜头，不移动玩家或改变后续视角。
