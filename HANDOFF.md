@@ -1,3 +1,11 @@
+# v108 已上线 · 2026-12-13 21:45 北京时间
+
+电脑 Codex，codex/v108-release-notes，基线 main@6525fb3。核验发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。技术决策与文件见下一条。
+
+- ls-remote 和 fetch 核实 codex/v108-campus-routines@09544c1 与 main@6525fb3，文件树一致。构建退出 0。工作流 49115770908 成功，Cloudflare Pages 部署 33d28f40。首页与 index-EFEUCuGy.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+- 首次正式站导航等待页面加载超过 30 秒，测试等待上限调至 180 秒重试后桌面与模拟手机的同行、满座恢复、课间离座和各 15 条导航通过。工作流 49115770984 成功，ci-shots@aa5cd29 的 shots/main-6525fb3 含 85 张截图和对应记录，控制台错误和请求失败均为零，构建单文件均小于 25 MB。
+- 下轮从最新 main 开独立分支推进 v109 室内体验。课表为模拟值，多组会车、实机负载及首次加载耗时待测。
+
 # v108 人物日程与互动 · 2026-12-13 21:29 北京时间
 
 电脑 Codex，codex/v108-campus-routines，基线 main@b6f9280。目标为改善上下课、排队就餐和同行避让。
