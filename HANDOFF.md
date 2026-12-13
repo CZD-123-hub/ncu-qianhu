@@ -1,3 +1,12 @@
+# v109 室内采光与阅读 · 2026-12-13 22:20 北京时间
+
+电脑 Codex，codex/v109-interiors，基线 origin/main@a1adadd。目标为连贯的室内光照、窗景和桌面动作。
+
+- src/roomLight.js、main.js、doorViews.js、interiors.js 统一门洞和室内日照、阴雨补光，绘制后恢复室外光源。windowViews.js 按视野选窗和刷新，西窗取景面移出相邻教学楼，避免中画质看到楼板。
+- deskFinish.js、publicRooms.js 及室内模块共享木纹。study.js、player.js、motion.js 修正换座后桌沿偏移，补充屏幕、书页、接触阴影和翻页回手。
+- tools/ci-screenshots.mjs 增加四个窗景机位，新增 verify-room-light、verify-study-contact 回归。npm run build 退出 0，入口 index-BFJbN0wi.js。采光、步态、材质、阅读、桌面接触、五栋进出和导航通过。桌面中画质和模拟手机低画质各 11 个机位无报错或请求失败。
+- fetch 已核实 origin/main@a1adadd。开发分支推送、主线发布和部署 ID 待核验。后续 v110 复查连续漫游与真机负载。窗位为估算，手部只测指根，接手时保留不同画质回归。
+
 # v108 已上线 · 2026-12-13 21:45 北京时间
 
 电脑 Codex，codex/v108-release-notes，基线 main@6525fb3。核验发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。技术决策与文件见下一条。

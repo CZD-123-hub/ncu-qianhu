@@ -1,3 +1,4 @@
+import {deskFinish} from './deskFinish.js';
 import { inLesson } from './campusRhythm.js';
 import {mealLine,followDiner} from './routines.js';
 import {studyDesk} from './study.js';
@@ -332,6 +333,8 @@ export class InteriorManager {
     p.rotation.x = -Math.PI / 2;
     p.rotation.z = rotY;
     p.position.set(x, 0.015, z);
+    const side=this.panes.at(-1)?.side;
+    p.userData={daylight:'patch',side,center:side?z:x};
     this.root.add(p);
   }
 
@@ -519,6 +522,7 @@ export class InteriorManager {
     beam.position.set(x, y, z);
     beam.rotation.y = rotY;
     beam.rotation.x = 0.48;
+    beam.userData.daylight='shaft';
     this.root.add(beam);
   }
 
@@ -860,8 +864,8 @@ export class InteriorManager {
       ? new THREE.MeshStandardMaterial({ map: acWoodPbr.map, normalMap: acWoodPbr.normalMap, roughness: 0.56 })
       : new THREE.MeshStandardMaterial({ map: this.textures.woodDeck.map, color: '#6b4226', roughness: 0.5 });
     const ceilMat = new THREE.MeshStandardMaterial({ color: '#eceef1', roughness: 0.88 });
-    const walnut = new THREE.MeshStandardMaterial({ map: this.textures.woodDeck.map, normalMap: this.textures.woodDeck.normalMap, color: '#6b4226', roughness: 0.5 });
-    const oak = new THREE.MeshStandardMaterial({ map: this.textures.woodDeck.map, normalMap: this.textures.woodDeck.normalMap, color: '#d8b282', roughness: 0.44 });
+    const walnut = deskFinish('#805536');
+    const oak = deskFinish('#d9b589');
     const brass = new THREE.MeshStandardMaterial({ color: '#d4a64a', metalness: 0.72, roughness: 0.26 });
     const lampShade = new THREE.MeshStandardMaterial({ color: '#166534', emissive: '#22c55e', emissiveIntensity: 0.65, roughness: 0.3 });
     const chairMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.65 });
@@ -1047,7 +1051,7 @@ export class InteriorManager {
       ? new THREE.MeshStandardMaterial({ map: acSlat.map, normalMap: acSlat.normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.58 })
       : new THREE.MeshStandardMaterial({ map: this.textures.woodDeck.map, normalMap: this.textures.woodDeck.normalMap, color: '#b58452', roughness: 0.62 });
     const ceilMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.9 });
-    const deskMat = new THREE.MeshStandardMaterial({ map: this.textures.woodDeck.map, color: '#d4a674', roughness: 0.52 });
+    const deskMat = deskFinish('#d4a674');
     const darkMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.68 });
     const winGlass = new THREE.MeshStandardMaterial({ color: '#dbeafe', emissive: '#93c5fd', emissiveIntensity: 0.45, roughness: 0.08 });
 

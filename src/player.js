@@ -348,8 +348,8 @@ export class PlayerController {
     this.avatar.root.visible = show||!!deskFirst;
     this.avatar.model.visible=!deskFirst;
     if(this.sittingBench?.top && this.sittingBench.study){
-      if(!this.avatar.studyKind)studyDesk(this.avatar,this.sittingBench,'laptop');
-      this.avatar.studyKit.position.y=this.sittingBench.top;
+      const seat=this.sittingBench;
+      if(this.avatar.deskSeat!==seat)studyDesk(this.avatar,seat,this.avatar.studyKind||'laptop');
     }
     if(this.avatar.studyKit)this.avatar.studyKit.visible=Boolean(this.sittingBench?.study&&!this.sitStart);
     if (this.autoTour) {

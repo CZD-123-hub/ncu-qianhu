@@ -1,3 +1,4 @@
+import {deskFinish} from './deskFinish.js';
 import {studyDesk} from './study.js';
 import * as THREE from 'three';
 import {makeSignTexture} from './textures.js';
@@ -60,9 +61,8 @@ export function addLift(room,upper){
 export function buildAnnex(room,id){
   const box=room._box.bind(room);
   const wood=material('#a1724e'), metal=material('#374d54',.24), fabric=material('#658e92');
-  const wall=material('#efeadf'), oak=material('#dbb27d');
+  const wall=material('#efeadf'), oak=deskFinish('#d9b589');
   wood.map=room.textures.woodDeck.map;
-  oak.map=room.textures.woodDeck.map;
   const paper=material('#faf0d7'),forest=material('#375e46'),rust=material('#b86341');
   const light=new THREE.MeshStandardMaterial({color:'#fff4d7',emissive:'#ffdda1',emissiveIntensity:.52});
   const floor=new THREE.MeshStandardMaterial({map:room.textures.woodDeck.map.clone(),roughness:.65});

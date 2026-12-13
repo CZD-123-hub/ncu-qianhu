@@ -1,7 +1,8 @@
+import {renderRoom} from './roomLight.js';
 import * as THREE from 'three';
 
 // 门洞是观察另一侧场景的离轴视窗。只有接近门且面向门时才更新。
-export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler}){
+export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env}){
   const low=quality.id==='low';
   const target=new THREE.WebGLRenderTarget(low?256:512,low?320:640);
   const view=new THREE.PerspectiveCamera(),prev=new THREE.Vector3();
@@ -54,7 +55,8 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
           if(id)culler.update(1,view.position,true);
           renderer.shadowMap.needsUpdate=false;
           renderer.setRenderTarget(target);
-          renderer.render(scene,view);
+          if(id)renderer.render(scene,view);
+          else renderRoom(renderer,scene,view,interiors,outer.id,env);
           key=tag;prev.copy(camera.position);time=now;
         }finally{
           restore?.();
