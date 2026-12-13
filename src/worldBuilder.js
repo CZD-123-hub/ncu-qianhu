@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildRealisticTrees } from './foliage.js';
 import { makeSignTexture } from './textures.js';
 import { applyGroundMacroShader, applyArchitectureWeatheringShader, applyArchitecturalGIShader, getSoftContactAoTexture } from './photoRealShader.js';
+import { readingWingBatch } from './libraryFacade.js';
 import { resolveBuildingSpec, createBeveledBoxGeometry, createFacadeDetailBuilder } from './facadeGen.js';
 
 /**
@@ -483,6 +484,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
   const stoneWallBuckets = {};
   const roofBuckets = {};
   const trimBuckets = {};
+  const readingWings=readingWingBatch();
   const solarGeos = [];
   const plinthBuckets = {};
   const contactShadows = [];
@@ -558,6 +560,13 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     } else if (w > 2 && d > 2) {
       const rotY = -(rot * Math.PI) / 180;
       const ck = bCell(cx, cz);
+      // 只替换单独描绘的图书馆附翼，保留八角厅和主馆的既有建模。
+      if(b.src==='traced'&&b.kind==='library'&&/^library (podium |east octagon annex|south )/.test(b.note||'')){
+        readingWings.add({cx,cz,w,d,baseY,H,rotY});
+        physics.addBox(cx,baseY+H/2,cz,w/2,H/2,d/2,rotY,'exterior');
+        if(!isLow)contactShadows.push({cx,cy:baseY+.532,cz,w:w+1.5,d:d+1.5,rotY});
+        continue;
+      }
       const trimCell = (trimBuckets[ck] ||= []);
       const useProcStone = facadeGen.isNearFocus(cx, cz) && w >= 8 && d >= 6 && floors >= 2 && quality?.id !== 'low';
 
@@ -867,6 +876,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     }),
     { baseY: 2.35, aoHeight: 2.4, aoDarken: 0.22, underDarken: 0.42, fresnelBoost: 0.05 },
   );
+  readingWings.finish(root,trimMat,textures,env);
   for (const [ck, geos] of Object.entries(trimBuckets)) {
     if (isLow || !geos.length) continue;
     const geo = mergeGeometries(geos, false);

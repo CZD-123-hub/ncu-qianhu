@@ -6,6 +6,7 @@ import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { redEdge, shoreGrove, roadCentre, walks, beds, court, axisBedTrees, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
+import { libraryEntrance, readingSlabs, readingWindows, buildLibraryEnvelope } from './libraryFacade.js';
 import { palmFactory, plantBeds } from './gateGarden.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -1801,37 +1802,44 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }),
       { baseY: 2.35, aoHeight: 3.2, aoDarken: 0.24, underDarken: 0.42, fresnelBoost: 0.07 },
     );
-    // Crisp procedural warm-lit 21F Library study-room emissive map for unmistakable night landmark glow (v28.1!)
-    const libNightC = document.createElement('canvas');
-    libNightC.width = 256; libNightC.height = 512;
-    const lnCtx = libNightC.getContext('2d');
-    lnCtx.fillStyle = '#000000';
-    lnCtx.fillRect(0, 0, 256, 512);
-    let lSeed = 212109;
-    const lRnd = () => { lSeed = (lSeed * 1664525 + 1013904223) >>> 0; return lSeed / 4294967296; };
-    for (let fl = 0; fl < 20; fl++) {
-      const y = 8 + fl * 25;
-      for (let col = 0; col < 8; col++) {
-        const r = lRnd();
-        if (r < 0.26) continue;
-        lnCtx.fillStyle = r > 0.72 ? '#cbe6ff' : '#ffd285';
-        lnCtx.fillRect(6 + col * 31, y, 24, 14);
+    // 按实际窗格分配夜间亮灯，避免每扇小窗重复整栋楼的夜景。
+    function readingLights(columns,rows,seed){
+      const canvas=document.createElement('canvas');
+      canvas.width=columns*32;
+      canvas.height=rows*32;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#000';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const r=seed/4294967296;
+        if(r<.33)continue;
+        const x=col*32,y=row*32;
+        const light=ctx.createLinearGradient(0,y,0,y+32);
+        light.addColorStop(0,r>.75?'#c2d8e8':'#ffdca8');
+        light.addColorStop(1,r>.75?'#4d637a':'#73513a');
+        ctx.fillStyle=light;
+        ctx.fillRect(x+2,y+5,28,22);
+        ctx.fillStyle='rgba(11,19,27,.58)';
+        ctx.fillRect(x+15,y+5,1,22);
+        ctx.fillRect(x+2,y+10,28,1);
       }
+      const tex=new THREE.CanvasTexture(canvas);
+      tex.colorSpace=THREE.SRGBColorSpace;
+      return tex;
     }
-    const libNightTex = new THREE.CanvasTexture(libNightC);
-    libNightTex.colorSpace = THREE.SRGBColorSpace;
-    const towerGlass = makeRealFacadeMat('glass_curtain', 1.8, 5.2, '#d8ebff');
+    const towerGlass = makeRealFacadeMat('glass_curtain', 1, 2.5, '#829eb9');
     towerGlass.roughness = 0.14;
-    towerGlass.metalness = 0.82;
-    towerGlass.envMapIntensity = 2.45;
+    towerGlass.metalness = 0.61;
+    towerGlass.envMapIntensity = 1.48;
     towerGlass.emissive.set('#ffd282');
-    towerGlass.emissiveMap = libNightTex;
+    towerGlass.emissiveMap = readingLights(6,20,212109);
     env.registerBuildingMaterial(towerGlass);
     const podiumGlass = makeRealFacadeMat('glass_curtain', 4.6, 0.72, '#d6e9fc');
     podiumGlass.roughness = 0.16;
     podiumGlass.metalness = 0.78;
     podiumGlass.emissive.set('#ffd282');
-    podiumGlass.emissiveMap = libNightTex;
+    podiumGlass.emissiveMap = readingLights(24,3,13511);
     env.registerBuildingMaterial(podiumGlass);
     podiumGlass.envMapIntensity = 2.25;
 
@@ -1845,14 +1853,20 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     libFallback.add(podiumCore, podiumRoof, podiumBasePlinth);
     // Bold pure-white cantilevered horizontal floor ribbons & crisp minimalist white bay piers (matching ref/ncu_library.jpg!)
     for (let fl = 1; fl <= 2; fl++) {
-      const slab = new THREE.Mesh(createBeveledBoxGeometry(84.8, 1.05, 36.2, 0.06, { uTile: 12.0, vTile: 4.0 }), pureWhiteLib);
-      slab.position.set(-14, fl * 4.4, -2); slab.castShadow = true; slab.receiveShadow = true;
-      libFallback.add(slab);
+      for(const {x,y,z,w,d} of readingSlabs(fl)){
+        const slab=new THREE.Mesh(createBeveledBoxGeometry(w,1.05,d,.06,{uTile:15,vTile:10}),pureWhiteLib);
+        slab.position.set(x,y,z);
+        slab.castShadow=slab.receiveShadow=true;
+        libFallback.add(slab);
+      }
     }
     for (let bx = -54; bx <= 26; bx += 10) {
       const wPierF = new THREE.Mesh(createBeveledBoxGeometry(1.45, 13.4, 1.4, 0.07, { uTile: 4.0, vTile: 6.0 }), pureWhiteLib);
       wPierF.position.set(bx, 6.8, 15.2); wPierF.castShadow = true; wPierF.receiveShadow = true;
       const wPierB = wPierF.clone(); wPierB.position.z = -19.2;
+      if(Math.abs(bx)<7){
+        wPierF.position.x=Math.sign(bx)*7.11;
+      }
       libFallback.add(wPierF, wPierB);
     }
     // Exact world-aligned colliders for Library podium (rotated 90°!), 4 portico columns and side hedges!
@@ -1873,28 +1887,32 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       [16, 52.4, 8.5, 26.2], [16, 8.8, 8.5, 67.6],
       [4.1, 10.8, 2.55, 57.8], [5.7, 10.8, 13.65, 57.8],
     ]) {
-      const panel = new THREE.Mesh(createBeveledBoxGeometry(width, height, 32, 0.06, { uTile: 6, vTile: 6 }), pureWhiteLib);
+      const panel = new THREE.Mesh(createBeveledBoxGeometry(width, height, 32, 0.06, { uTile: 15, vTile: 15 }), pureWhiteLib);
       panel.position.set(x, y, -2);
       panel.castShadow = panel.receiveShadow = true;
       libFallback.add(panel);
     }
     // Vertical recessed window slot + iconic 6x7 deeply recessed square punched window grid & sky-cutout diagonal gallery stair (matching NCU 360° Library!)
-    const vertSlot = new THREE.Mesh(new THREE.BoxGeometry(1.35, 34, 31.2), towerGlass);
-    vertSlot.position.set(1.15, 33, -2);
+    const ribbonGlass=new THREE.MeshStandardMaterial({
+      color:'#213c53',metalness:.49,roughness:.22,envMapIntensity:1.32,
+    });
+    const vertSlot = new THREE.Mesh(new THREE.BoxGeometry(2.34,56.45,.46),ribbonGlass);
+    vertSlot.receiveShadow=true;
+    vertSlot.position.set(12.32,42.21,14.61);
     {
       const punchFrameGeos = [];
       const punchGlassGeos = [];
-      for (let row = 0; row < 7; row++) {
-        const wy = 19.2 + row * 4.55;
-        for (let col = 0; col < 6; col++) {
-          const wx = 3.25 + col * 1.65;
-          const fg = new THREE.BoxGeometry(1.18, 1.85, 0.36).toNonIndexed();
-          fg.translate(wx, wy, 14.06);
-          punchFrameGeos.push(fg);
-          const gg = new THREE.BoxGeometry(0.96, 1.62, 0.16).toNonIndexed();
-          gg.translate(wx, wy, 14.19);
-          punchGlassGeos.push(gg);
+      for(const [index,{x,y}] of readingWindows.entries()){
+        const frame=new THREE.BoxGeometry(1.08,1.85,.29).toNonIndexed();
+        frame.translate(x,y,14.03);
+        punchFrameGeos.push(frame);
+        const pane=new THREE.BoxGeometry(.91,1.62,.12).toNonIndexed();
+        const uv=pane.attributes.uv;
+        for(let k=0;k<uv.count;k++){
+          uv.setXY(k,(index%6+uv.getX(k))/6,(Math.floor(index/6)+uv.getY(k))/20);
         }
+        pane.translate(x,y,14.195);
+        punchGlassGeos.push(pane);
       }
       libFallback.add(
         new THREE.Mesh(mergeGeometries(punchFrameGeos, false), portalFrameMat),
@@ -1911,12 +1929,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       detail(lm,libFallback,'library-gallery',pureWhiteLib,portalFrameMat,skyStair,skyRail);
     }
     // Deep reveals and rain ledges, one batched material for both sides.
-    for (let row = 0; row < 7; row++) {
-      for (let col = 0; col < 6; col++) {
-        const x = 3.25 + col * 1.65, y = 19.2 + row * 4.55;
-        addBuildingBox(libFallback, pureWhiteLib, x, y - 0.97, 14.25, 1.38, 0.13, 0.58, true);
-        addBuildingBox(libFallback, pureWhiteLib, x, y + 0.95, 14.23, 1.38, 0.10, 0.54, true);
-      }
+    for(const {x,y} of readingWindows){
+      addBuildingBox(libFallback,pureWhiteLib,x,y-.97,14.25,1.22,.13,.58,true);
+      addBuildingBox(libFallback,pureWhiteLib,x,y+.95,14.23,1.22,.1,.54,true);
     }
     const towerFrameTop = new THREE.Mesh(new THREE.BoxGeometry(37.0, 2.6, 33.6), pureWhiteLib);
     towerFrameTop.position.set(0.5, 71.8, -2); towerFrameTop.castShadow = true;
@@ -1984,6 +1999,19 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       wash.userData.cullCenter = [lm.x, lm.z];
       libFallback.add(wash);
     }
+    // 只照亮实体台阶和铺地，渐变止于踏步边，避免发光面悬空。
+    for(const x of [-4.2,4.2]){
+      for(let st=0;st<=4;st++){
+        const light=new THREE.Mesh(new THREE.PlaneGeometry(8,1.07),uplightMat);
+        light.rotation.x=-Math.PI/2;
+        light.position.set(x,.369+st*.28,23.89-st*1.1);
+        libFallback.add(light);
+      }
+      const apronLight=new THREE.Mesh(new THREE.PlaneGeometry(14,11),uplightMat);
+      apronLight.rotation.x=-Math.PI/2;
+      apronLight.position.set(x,.259,26);
+      libFallback.add(apronLight);
+    }
     const towerWash = new THREE.Mesh(new THREE.PlaneGeometry(20, 48), uplightMat);
     towerWash.position.set(10.5, 44, 14.6);
     towerWash.userData.noBatch = true;
@@ -2013,10 +2041,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const vTex = new THREE.CanvasTexture(vCanvas);
     vTex.colorSpace = THREE.SRGBColorSpace;
     const vPlaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.0, 16.2),
+      new THREE.PlaneGeometry(3.12, 16.2),
       new THREE.MeshStandardMaterial({ map: vTex, transparent: true, alphaTest: 0.08, metalness: 0.72, roughness: 0.28 }),
     );
-    vPlaque.position.set(14.5, 45.2, 14.25);
+    vPlaque.position.set(15.17, 46.1, 14.34);
     libFallback.add(vPlaque);
 
     for (let st = 0; st < 5; st++) {
@@ -2046,13 +2074,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const canopySoffit = new THREE.Mesh(new THREE.BoxGeometry(24.4, 0.14, 8.2), new THREE.MeshStandardMaterial({ color: '#2b313a', roughness: 0.9 }));
     canopySoffit.position.set(0, 9.88, 19.5);
     // Cantilevered dark-metal & tinted-glass trapezoidal entrance rain canopy + white sloped stair cheek walls (matching NCU 360° Library!)
-    const trapFascia = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.34, 3.2), portalFrameMat);
-    trapFascia.position.set(0, 6.45, 22.8); trapFascia.castShadow = true;
     const trapGlass = new THREE.Mesh(
-      new THREE.BoxGeometry(17.0, 0.08, 3.0),
+      new THREE.BoxGeometry(17.34, 0.08, 7.05),
       new THREE.MeshStandardMaterial({ color: '#47687d', transparent: true, opacity: 0.62, roughness: 0.08, metalness: 0.35 }),
     );
-    trapGlass.position.set(0, 6.64, 22.85);
+    trapGlass.position.set(0,6.59,20.76);
     for (const sx of [-13.45, 13.45]) {
       const cheek = new THREE.Mesh(createBeveledBoxGeometry(0.85, 1.95, 9.8, 0.05, { uTile: 2.0, vTile: 3.0 }), pureWhiteLib);
       cheek.position.set(sx, 1.15, 19.4);
@@ -2060,7 +2086,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       cheek.castShadow = true; cheek.receiveShadow = true;
       libFallback.add(cheek);
     }
-    libFallback.add(canopy, canopySoffit, trapFascia, trapGlass);
+    libFallback.add(canopy,canopySoffit,trapGlass);
+    buildLibraryEnvelope(libFallback,addBuildingBox,pureWhiteLib,libMullionMat,ribbonGlass,brushedSteel,entryGlow);
     // Warm recessed portico ceiling downlights illuminating the monumental colonnade!
     const portDownMat = new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffcf7d', emissiveIntensity: 0.45, roughness: 0.2 });
     env.registerLampMaterial(portDownMat);
@@ -2120,10 +2147,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         transparent: true,
       }),
     );
-    sign.position.set(0, 15.6, 15.4);
+    // 题字落在门廊实墙，不再悬在屋顶上方。
+    sign.scale.set(.69,.46,1);
+    addBuildingBox(libFallback,portalFrameMat,0,10.6,23.921,8.3,1.21,.056);
+    sign.position.set(0,10.6,23.97);
     libFallback.add(sign);
     // Grand 4-bay 3D illuminated parallax Library vestibule (shows warm ceiling LEDs, reception desk, turnstiles & bookshelves!)
-    addEntryPortal(libFallback, 0, 1.5, 15.2, 0, { variant: 'library', width: 11.4, height: 4.1, bays: 4 });
+    addEntryPortal(libFallback,0,libraryEntrance.y,libraryEntrance.z,0,{
+      variant:'library',width:libraryEntrance.width,height:libraryEntrance.height,bays:4
+    });
     addLocalDeck(lm, gy, Math.PI / 2, 0, 15.65, 12.6, 2.2, 1.66);
 
     // Brushed stainless-steel stair handrails flanking the wide unobstructed central walkway on all 5 granite steps!

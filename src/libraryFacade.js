@@ -1,0 +1,138 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+// 局部 +Z 为入口方向。门厅上方的板带必须退到门框之后，不能横穿玻璃。
+export const libraryEntrance={width:11.4,height:4.1,z:15.2,y:1.5};
+export function readingSlabs(level){
+  const edge=libraryEntrance.width/2+.65;
+  const parts=level===1
+    ? [[-56.4,-edge,16.1],[-edge,edge,13.75],[edge,28.4,16.1]]
+    : [[-56.4,28.4,16.1]];
+  return parts.map(([left,right,front])=>({
+    x:(left+right)/2,y:level*4.4,z:(front-20.1)/2,w:right-left,d:front+20.1
+  }));
+}
+
+// 以实拍的六列窄窗和高处挑窗为依据，数值为现有塔身坐标系内的比例估算。
+export const readingWindows=Array.from({length:42},(_,i)=>({
+  x:2.05+i%6*1.54,y:19.2+Math.floor(i/6)*4.55
+}));
+
+export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow){
+  const box=(mat,x,y,z,w,h,d,shadow=false)=>addBox(group,mat,x,y,z,w,h,d,shadow);
+  // 右侧竖窗贯穿楼层，玻璃在白墙外侧、棱边内侧。顶部机房凸出女儿墙。
+  for(const x of [10.99,13.65]){
+    box(stone,x,43.3,14.61,.42,58.4,1.38,true);
+    box(metal,x,43.3,15.32,.13,58.4,.065);
+  }
+  box(stone,12.32,74.38,13.82,3.19,4.36,3.78,true);
+  for(let i=5;i<=20;i++)box(metal,12.32,i*3.4,14.91,2.29,.095,.1);
+  box(metal,12.32,42.15,14.92,.085,55.8,.11);
+  // 顶层突出方窗，向内退置深色玻璃，四面白色挑边形成真实遮挡。
+  box(stone,15.97,61.4,14.95,4.25,5.66,2.05,true);
+  box(glass,15.97,61.4,16.01,3.64,4.97,.13);
+  for(const side of [-1,1]){
+    box(stone,15.97+side*1.98,61.4,16.35,.3,5.65,1.06,true);
+    box(stone,15.97,61.4+side*2.66,16.35,3.66,.33,1.06,true);
+    box(metal,15.97+side*.6,61.4,16.1,.055,4.98,.08);
+  }
+  // 湖侧白色端框内为整面竖向深色幕墙，浅色收边保留在转角处。
+  box(glass,-18.64,41.64,-2,.16,54.95,28.5);
+  for(let i=0;i<=5;i++){
+    box(steel,-18.77,41.64,-16.25+i*5.7,.13,54.95,.16);
+  }
+  for(const z of [-17.16,13.16])box(stone,-18.67,41.64,z,.4,55.1,1.55,true);
+  // 塔顶透空层及正面玻璃竖梃。背后的实际楼板仍可见。
+  for(let i=0;i<6;i++){
+    const x=-15.5+i*3.2;
+    box(stone,x,69.51,12.85,.3,2.02,2.04,true);
+    box(steel,x,41.4,13.36,.09,54.2,.14);
+  }
+  for(const {x,y} of readingWindows){
+    for(const side of [-1,1])box(stone,x+side*.54,y,14.29,.11,1.82,.44,true);
+    box(metal,x,y+.43,14.3,1,.061,.09);
+  }
+  // 阅览翼的连续廊道。装饰均收在原裙房体积内，正门留空。
+  for(let bay=0;bay<8;bay++){
+    const x=-49+bay*10;
+    if(Math.abs(x)<10)continue;
+    for(let floor=0;floor<3;floor++){
+      const y=[2.39,6.6,10.97][floor];
+      for(const offset of [-2.85,0,2.85])box(metal,x+offset,y,13.97,.105,3.24,.27);
+      box(metal,x,y+.67,13.94,8.65,.086,.28);
+      if(!floor)continue;
+      box(steel,x,y-.5,15.34,8.63,.077,.095,true);
+      for(let i=-3;i<=3;i++)box(metal,x+1.13*i,y-1.06,15.34,.043,1.1,.05);
+    }
+  }
+  // 雨棚落在柱网和入口上方，玻璃板之间露出钢肋，面向广场的前缘设滴水线。
+  for(const z of [17.24,24.29])box(metal,0,6.44,z,17.6,.29,.18,true);
+  for(let i=-4;i<=4;i++)box(metal,i*2.16,6.44,20.76,.106,.24,7.05,true);
+  box(steel,0,6.34,24.4,17.6,.055,.047);
+  box(glow,0,6.29,24.18,16.92,.042,.078);
+  for(const side of [-1,1]){
+    box(steel,side*5.95,3.88,15.6,.17,4.46,.17);
+    box(glow,side*5.95,3.88,15.7,.056,3.88,.035);
+    // 门侧固定玻璃的防撞带，保留中间两扇自动门的滑移范围。
+    for(const y of [2.69,2.76])box(steel,side*4.27,y,15.22,2.72,.025,.024);
+  }
+}
+
+// 地图中独立描出的阅览翼与主塔共用建筑语言。保留每栋原轮廓，玻璃退到柱廊内部。
+// 白框不能进入只在中高档显示的通用装饰批次，否则竖屏远望时会只剩玻璃盒。
+export function readingWingBatch(){
+  const stone=[],panes=[];
+  function add({cx,cz,w,d,baseY,H,rotY}){
+    const put=(list,x,y,z,width,height,depth)=>{
+      const geo=new THREE.BoxGeometry(width,height,depth);
+      const pos=geo.attributes.position,uv=geo.attributes.uv;
+      for(let i=0;i<pos.count;i++){
+        const u=i<8?depth:width;
+        const v=i>=8&&i<16?depth:height;
+        uv.setXY(i,uv.getX(i)*u/(list===panes?13:8),uv.getY(i)*v/(list===panes?H*4/3:8));
+      }
+      geo.translate(x,y,z);
+      geo.rotateY(rotY);
+      geo.translate(cx,baseY,cz);
+      list.push(geo.toNonIndexed());
+    };
+    const level=H/3;
+    put(panes,0,H/2,0,w-2.4,H-.18,d-2.4);
+    put(stone,0,.54,0,w,1.08,d);
+    for(let j=1;j<=3;j++)
+      put(stone,0,j*level-.23,0,w+.16,j===3?1.06:.62,d+.16);
+    for(const side of [-1,1]){
+      const bays=Math.ceil(d/7.6);
+      for(let i=0;i<=bays;i++){
+        const z=(d-.86)*(i/bays-.5);
+        put(stone,side*(w-.9)/2,H/2,z,.9,H,.82);
+      }
+      const count=Math.ceil(w/8.4);
+      for(let i=1;i<count;i++)
+        put(stone,(w-.9)*(i/count-.5),H/2,side*(d-.86)/2,.9,H,.86);
+      for(let j=1;j<3;j++){
+        put(stone,side*(w-.74)/2,level*j+.97,0,.14,.19,d-.8);
+        put(stone,0,level*j+.97,side*(d-.74)/2,w-.84,.19,.14);
+      }
+    }
+  }
+  function finish(root,stoneMaterial,textures,env){
+    if(!stone.length)return;
+    const pbr=textures.facadePbr.glass_curtain||textures.facades.gym;
+    const glass=new THREE.MeshStandardMaterial({
+      map:pbr.map,roughness:.26,metalness:.4,color:'#91a7b4',
+      emissiveMap:pbr.emissiveMap,emissive:pbr.emissiveMap?'#ffda9f':'#000000',emissiveIntensity:0
+    });
+    env.registerBuildingMaterial(glass);
+    for(const [pieces,material] of [[stone,stoneMaterial],[panes,glass]]){
+      const geo=mergeGeometries(pieces,false);
+      geo.computeBoundingBox();
+      const mesh=new THREE.Mesh(geo,material);
+      mesh.castShadow=mesh.receiveShadow=true;
+      mesh.userData.cullBounds=geo.boundingBox;
+      mesh.userData.cullDist=560;
+      root.add(mesh);
+    }
+  }
+  return {add,finish};
+}

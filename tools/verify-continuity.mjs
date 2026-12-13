@@ -4,6 +4,7 @@ import {mkdirSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 // 可选延时录像。只在起点定位，按行进距离抽帧，门槛附近加密。
 const record=!!process.env.QA_FFMPEG;
+const libraryOnly=process.env.QA_LIBRARY==='1';
 if(record)mkdirSync('.ci-shots/journeys',{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port:4288,strictPort:true}});
 let browser;
@@ -19,9 +20,10 @@ try{
 
     await page.evaluate(async()=>{__setPaused(true);await __gta.passages.preload()});
     // 每条路线只在起点定位一次，之后逐帧使用前进输入和转向，不改写物理位置。
-    for(const route of [[191,-64,'library'],[185,-318,'library'],[-524,-128,'canteen'],
-      [-435,-254,'dorm'],[1007,-460,'stadium'],[339,-1218,'runxi_lake']]){
-      const {images,...report}=await page.evaluate(({route:[x,z,id],record})=>{
+    const routes=libraryOnly ? [[-31,-264,'library']] : [[191,-64,'library'],[185,-318,'library'],[-524,-128,'canteen'],
+      [-435,-254,'dorm'],[1007,-460,'stadium'],[339,-1218,'runxi_lake']];
+    for(const route of routes){
+      const {images,...report}=await page.evaluate(({route:[x,z,id],record,libraryOnly})=>{
         const images=[];
         let nextFrame=0;
         const {player:p,passages,ui,interiors:r}=__gta;
@@ -49,7 +51,8 @@ try{
             passages.update(.04);p.update(.04);frames++;
             if(record&&(metres>=nextFrame||r.activeId)){
               images.push(__captureJpeg(.84).split(',')[1]);
-              nextFrame=metres+(gate&&Math.hypot(gate.x-p.pos.x,gate.z-p.pos.z)<7?.65:id==='runxi_lake'?3:14);
+              const nearDoor=gate&&Math.hypot(gate.x-p.pos.x,gate.z-p.pos.z)<7;
+              nextFrame=metres+(nearDoor ? .65 : (libraryOnly||id==='runxi_lake' ? 3 : 14));
             }
             if(r.activeId)break;
             const step=Math.hypot(p.pos.x-u,p.pos.z-v);
@@ -61,7 +64,7 @@ try{
           throw Error('行程异常 '+[id,peak,metres,r.activeId,p.pos.x,p.pos.z]);
         if(record)images.push(__captureJpeg(.84).split(',')[1]);
         return {id,frames,metres:metres.toFixed(1),entered:r.activeId,images};
-      },{route,record});
+      },{route,record,libraryOnly});
       console.log(mobile,report,images.length);
       if(record){
         const file='.ci-shots/journeys/'+(mobile?'phone':'desktop')+'-'+route[0]+'-'+route[2]+'.webm';

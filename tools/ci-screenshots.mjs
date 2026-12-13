@@ -52,6 +52,9 @@ const SHOTS = [
   { file: 'motto_wall', cam: 'motto_wall' },
   { file: 'library_front', cam: 'library_front' },
   { file: 'library_door', cam: 'library_door' },
+  // 对照 ncu_library.jpg 的斜向构图，并从门前抬头检查楼板与门楣净空。
+  { file: 'library_oblique', cam:'library_front', aerial:[-38,9,-148,-132,29,-252] },
+  { file: 'library_header', cam:'library_door', aerial:[-113.8,5.4,-263.1,-118,6.62,-264] },
   { file: 'zhengqi', cam: 'zhengqi' },
   { file: 'wisdom_eye', cam: 'wisdom_eye' },
   { file: 'runxi_bridge', cam: 'runxi_bridge' },
