@@ -1,3 +1,12 @@
+# v103 已上线 · 2026-12-13 18:29 北京时间
+
+电脑 Codex，codex/v103-release-notes，基线 main@4598c84。目标为核验正式发布并交接。仅更新 HANDOFF、TASKS、CHANGELOG，使用跳过 CI 的文档提交避免重复部署。代码及技术决策见下一条。
+
+- 已用 ls-remote 和 fetch 核实 codex/v103-gate-realism@8994e8c 与 main@4598c84，文件树一致。发布记录随主线同步，文档提交号待推后核对。
+- 完整构建退出 0，部署工作流 49097722414 成功，Cloudflare Pages 部署 bfdfc411。正式首页与 index-BpJhNTEE.js 均为 HTTP 200，入口 SHA-256 与本地一致。正式站桌面及模拟手机各 15 条导航通过。
+- 截图工作流 49097722408 成功，ci-shots@00aaf36 的 shots/main-4598c84 有 67 组图及数据，无控制台错误或请求失败，单文件均小于 25 MB。
+- 下一轮从最新 main 开独立分支，按 v104 复核核心建筑。先看 KNOWN_ISSUES，远景楼体、近景植被与真机性能仍需复核。工作流有 Node 20 动作版本弃用提示，本次成功。
+
 # v103 正门步行样板 · 2026-12-13 18:20 北京时间
 
 电脑 Codex，codex/v103-gate-realism，已将本地 main 从 v100 快进至 v102 第二轮 f290002。目标是按实拍改善广场穿门至岗亭的连续观感。
