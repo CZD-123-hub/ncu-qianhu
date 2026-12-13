@@ -57,6 +57,8 @@ const SHOTS = [
   { file: 'library_slope', cam:'library_slope' },
   { file: 'library_waterfront', cam:'library_front', aerial:[-20,2.4,-104,-127,23,-247] },
   { file: 'library_bank', cam:'library_front', aerial:[-42,2.25,-148,-60,1.05,-161] },
+  { file:'bridge_stride', cam:'runxi_bridge', gait:true },
+  { file:'bridge_shoes', cam:'runxi_bridge', gait:true },
   { file:'runxi_join', cam:'runxi_bridge', aerial:[375,3.48,-1217.1,371,2.14,-1218] },
   { file:'axis_kerb', cam:'library_crossing', aerial:[-111,3.65,-312,-103,2.45,-310.5] },
   { file:'wall_approach', cam:'motto_wall', aerial:[154,4.1,-316,149,2.5,-307] },
@@ -202,6 +204,24 @@ try {
         const point=(x,y,z)=>actor.root.localToWorld(actor.root.position.clone().set(x,y,z)).toArray();
         return [...point(1.35,1.4,-.95),...point(0,1.02,-.32)];
       },kind);
+    }
+    if(shot.gait){
+      shot.aerial=await page.evaluate(({close,mobile})=>{
+        const {characters,player}=__gta;
+        for(let i=0;i<12;i++)characters.update(1/60,player.pos,false,10,'clear');
+        const actor=characters.pedestrians.filter(p=>p.inst.root.visible&&Math.abs(p.wz+1218)<1.6&&p.wx>340&&p.wx<373)
+          .sort((a,b)=>Math.abs(a.wx-350)-Math.abs(b.wx-350))[0];
+        if(!actor?.inst.feet)throw Error('润溪湖缺少近景步行者');
+        const {x,y,z}=actor.inst.root.position;
+        const side=z>-1218?-1:1;
+        if(close){
+          const {lFoot,rFoot}=actor.inst.bones;
+          const point=()=>actor.inst.root.position.clone();
+          const mid=lFoot.getWorldPosition(point()).lerp(rFoot.getWorldPosition(point()),.5);
+          return [mid.x-(mobile ? 1.08 : .61),mid.y+.27,mid.z+side*(mobile ? 1.83 : 1.03),mid.x,mid.y,mid.z];
+        }
+        return [x-1.88,y+1.27,z+side*2.22,x,y+.89,z];
+      },{close:shot.file==='bridge_shoes',mobile});
     }
     const dataUrl = await page.evaluate(eye => window.__captureJpeg(.84,eye),shot.aerial);
     if (!shot.interior) {

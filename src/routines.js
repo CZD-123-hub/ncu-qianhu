@@ -1,3 +1,4 @@
+import { fitFeet } from './footing.js';
 import * as THREE from 'three';
 import {makeSignTexture} from './textures.js';
 import {search} from './walkGuide.js';
@@ -13,6 +14,7 @@ export function timetable(h){
   return 'library';
 }
 export function commute(characters,physics,portals,low){
+  const ground=(x,z)=>physics.terrain.getWalkHeight(x,z);
   const exterior={
     terrain:physics.terrain,
     _resolveHardBoxes:(x,y,z)=>physics._resolveHardBoxes(x,y,z,false)
@@ -150,6 +152,7 @@ export function commute(characters,physics,portals,low){
         if(inst.umbrella)inst.umbrella.visible=rain;
         inst.setState(speed?'Walk':'Idle',.23,speed?speed/1.55:1);
         inst.advance(dt);activityPose(inst,speed?'walk':'Idle');
+        if(d<24||inst.feet)fitFeet(inst,ground,dt,1-THREE.MathUtils.smoothstep(d,14,24));
       }
     }
   }

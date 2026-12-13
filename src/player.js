@@ -1,3 +1,4 @@
+import { fitFeet } from './footing.js';
 import {studyDesk} from './study.js';
 import { activityPose, shuttleStepPose, vehiclePose } from './motion.js';
 import * as THREE from 'three';
@@ -51,15 +52,13 @@ export class PlayerController {
     this.sprinting = false;
     this.avatarBank = 0;
     this.avatarLean = 0;
-    this.ikPelvisOffset = 0;
-    this.ikLiftL = 0;
-    this.ikLiftR = 0;
+    this.sampleGround=(x,z)=>physics.isInterior ? physics.getInteriorFloorY(x,z) : physics.terrain.getWalkHeight(x,z);
     this.idleTurning = false;
     this.lookHeadYaw = 0;
     this._tmpVecA = new THREE.Vector3();
     this._tmpVecB = new THREE.Vector3();
     this._tmpQuat = new THREE.Quaternion();
-    this._axisX = new THREE.Vector3(1, 0, 0);
+
     this._axisY = new THREE.Vector3(0, 1, 0);
     this.onJump = null;
     this.onLand = null;
@@ -634,67 +633,8 @@ export class PlayerController {
       }
     }
 
-    // 2. Analytical 2-Bone Stair & Slope Foot IK (only when grounded & on stairs/ramps/bridges!)
-    const terrain = this.physics.terrain;
-    if (!terrain || !bones.lFoot || !bones.rFoot || !bones.lUpLeg || !bones.lLeg || !bones.rUpLeg || !bones.rLeg) return;
-
-    let targetDrop = 0;
-    let targetLiftL = 0;
-    let targetLiftR = 0;
-
-    if (this.grounded && !this.driving && horizSpeed < 3.4) {
-      this.avatar.root.updateMatrixWorld(true);
-      bones.lFoot.getWorldPosition(this._tmpVecA);
-      bones.rFoot.getWorldPosition(this._tmpVecB);
-      const hL = this.physics.isInterior ? this.physics.getInteriorFloorY(this._tmpVecA.x,this._tmpVecA.z) : terrain.getWalkHeight(this._tmpVecA.x,this._tmpVecA.z);
-      const hR = this.physics.isInterior ? this.physics.getInteriorFloorY(this._tmpVecB.x,this._tmpVecB.z) : terrain.getWalkHeight(this._tmpVecB.x,this._tmpVecB.z);
-      const diff = THREE.MathUtils.clamp(hL - hR, -0.34, 0.34);
-      const absDiff = Math.abs(diff);
-
-      // Engage smoothly past 3.5cm elevation delta (stairs, arched bridge, sloped curbs)
-      if (absDiff > 0.035) {
-        const speedFade = THREE.MathUtils.clamp(1.0 - (horizSpeed - 1.2) / 2.2, 0.35, 1.0);
-        const eff = (absDiff - 0.035) * speedFade;
-        // Drop pelvis half-way toward lower step so trailing foot reaches without stretching, bend upper knee!
-        targetDrop = Math.min(0.16, eff * 0.48);
-        if (diff > 0) {
-          targetLiftL = Math.min(0.32, eff + targetDrop * 0.5);
-        } else {
-          targetLiftR = Math.min(0.32, eff + targetDrop * 0.5);
-        }
-      }
-    }
-
-    const ikRate = 1 - Math.exp(-15 * dt);
-    this.ikPelvisOffset += (targetDrop - this.ikPelvisOffset) * ikRate;
-    this.ikLiftL += (targetLiftL - this.ikLiftL) * ikRate;
-    this.ikLiftR += (targetLiftR - this.ikLiftR) * ikRate;
-
-    if (this.ikPelvisOffset > 0.002) {
-      bones.hips.position.y -= this.ikPelvisOffset;
-    }
-
-    // Cosine-law 2-bone analytical flexion: +theta around UpLeg +X raises thigh forward; -phi around Leg +X bends knee back!
-    const L1 = 0.458;
-    const L2 = 0.444;
-    const applyLegIK = (upLeg, leg, foot, lift) => {
-      if (lift < 0.004) return;
-      const maxLen = L1 + L2 - 0.008;
-      const targetLen = THREE.MathUtils.clamp(maxLen - lift, 0.46, maxLen);
-      const cosHip = THREE.MathUtils.clamp((L1 * L1 + targetLen * targetLen - L2 * L2) / (2 * L1 * targetLen), -1, 1);
-      const cosKnee = THREE.MathUtils.clamp((L1 * L1 + L2 * L2 - targetLen * targetLen) / (2 * L1 * L2), -1, 1);
-      const hipFlex = Math.acos(cosHip);
-      const kneeBend = Math.PI - Math.acos(cosKnee);
-      this._tmpQuat.setFromAxisAngle(this._axisX, hipFlex);
-      upLeg.quaternion.multiply(this._tmpQuat);
-      this._tmpQuat.setFromAxisAngle(this._axisX, -kneeBend);
-      leg.quaternion.multiply(this._tmpQuat);
-      this._tmpQuat.setFromAxisAngle(this._axisX, (kneeBend - hipFlex) * 0.85);
-      foot.quaternion.multiply(this._tmpQuat);
-    };
-
-    applyLegIK(bones.lUpLeg, bones.lLeg, bones.lFoot, this.ikLiftL);
-    applyLegIK(bones.rUpLeg, bones.rLeg, bones.rFoot, this.ikLiftR);
+    const grounded=this.grounded&&!this.riseFrom&&!this.driving;
+    fitFeet(this.avatar,this.sampleGround,dt,grounded ? 1 : 0);
   }
 
   update(dt) {
@@ -926,6 +866,7 @@ export class PlayerController {
     }
 
     const res = this.physics.movePlayer(moveX, this.velY * clampedDt, moveZ);
+    const measuredSpeed=Math.hypot(res.x-this.pos.x,res.z-this.pos.z)/Math.max(.001,clampedDt);
     // Zero velocity along blocked wall axis so player slides smoothly without fighting/vibrating against walls
     if (clampedDt > 1e-4) {
       const actualVx = (res.x - this.pos.x) / clampedDt;
@@ -950,7 +891,8 @@ export class PlayerController {
     if (this.jumpApexTimer > 0) this.jumpApexTimer = Math.max(0, this.jumpApexTimer - clampedDt);
     this.landDip += (0 - this.landDip) * Math.min(1, clampedDt * 11);
 
-    const horizSpeed = Math.hypot(this.velX, this.velZ);
+    // 贴墙时只按实际位移迈步，忽略推挤造成的额外位移。
+    const horizSpeed = Math.min(measuredSpeed,Math.hypot(this.velX, this.velZ));
     const moving = horizSpeed > 0.25 && this.grounded;
     if (moving) this.walkPhase += clampedDt * (horizSpeed > 3.2 ? horizSpeed * 2.15 : horizSpeed * 3.45);
     this.bobBlend += ((moving ? 1 : 0) - this.bobBlend) * Math.min(1, clampedDt * 9);
@@ -1030,9 +972,9 @@ export class PlayerController {
         this.avatar.setState('Land', 0.06, 1.05);
       } else if (horizSpeed > 3.1) {
         // Exact stride-speed lock so sneakers plant firmly on granite without ice-skating!
-        this.avatar.setState('Run', 0.16, THREE.MathUtils.clamp(horizSpeed / 4.4, 0.78, 1.32));
+        this.avatar.setState('Run', 0.16, THREE.MathUtils.clamp(horizSpeed / (3.55*this.avatar.model.scale.x), 0.72, 1.55));
       } else if (horizSpeed > 0.25) {
-        this.avatar.setState('Walk', 0.16, THREE.MathUtils.clamp(horizSpeed / 1.55, 0.38, 1.7));
+        this.avatar.setState('Walk', 0.16, THREE.MathUtils.clamp(horizSpeed / (1.55*this.avatar.model.scale.x), 0.18, 1.7));
       } else if (this.idleTurning) {
         this.avatar.setState('Walk', 0.18, 0.56);
       } else {
