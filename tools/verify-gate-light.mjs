@@ -1,0 +1,63 @@
+// 先构建，再用 CHROMIUM_BIN 指向本地浏览器。可用 DIST 指向旧构建做同机位对照。
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import sharp from 'sharp';
+import assert from 'node:assert/strict';
+
+const out=process.env.OUT||'.ci-shots/gate-light';
+mkdirSync(out,{recursive:true});
+const server=await preview({build:{outDir:process.env.DIST||'dist'},preview:{host:'127.0.0.1',port:4303,strictPort:true}});
+let browser;
+try {
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,
+    args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+  for(const quality of (process.env.TIERS||'low,high').split(',')){
+    const mobile=quality==='low';
+    const page=await browser.newPage({isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1.25,
+      viewport:mobile?{width:390,height:844}:{width:832,height:468}});
+    const errors=[];
+    page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+    page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,250))});
+    page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
+    console.log('加载画质',quality);
+    await page.goto('http://127.0.0.1:4303/?cam=gate_detail&quality='+quality);
+    await page.waitForFunction(()=>window.__gta&&!document.getElementById('loading-screen'),null,{timeout:180000});
+    await page.evaluate(()=>__setPaused(true));
+    console.log('场景就绪',quality);
+    const views=[
+      ['base',{x:204,z:-97.8,yaw:0,pitch:-.22},10.2,'clear'],
+      ['day','gate_detail',10.2,'clear'],['pier','gate_wings',15,'clear'],
+      ['wet','gate_front',16,'after_rain'],['night','gate_entry',20,'clear'],
+      ...(quality==='high'?[['noAO','gate_detail',10.2,'clear']]:[])
+    ];
+    if(process.env.VIEW)assert.ok(views.some(([key])=>key===process.env.VIEW));
+    for(const [name,cam,h,weather] of views){
+      if(process.env.VIEW&&name!==process.env.VIEW)continue;
+      await page.evaluate(async({name,cam,h,weather})=>{
+        if(name==='noAO')document.getElementById('btn-toggle-ao').click();
+        __setCam(cam);__setTime(h);__setWeather(weather);
+        const {env}=__gta;
+        await env._ensureHdri(env.activeHdriKey);
+        await window.__prepareDetail();
+      },{name,cam,h,weather});
+      const {data,stats,alignment}=await page.evaluate(name=>{
+        const toggle=name==='base'&&__gta.player.mode!=='first';
+        if(toggle)__gta.player.toggleMode();
+        const data=__captureJpeg(.92);
+        if(toggle)__gta.player.toggleMode();
+        const {sun,sunDir}=__gta.env;
+        return {data,stats:__perfStats(),alignment:sun.position.clone().sub(sun.target.position).normalize().dot(sunDir)};
+      },name);
+      const buf=Buffer.from(data.split(',')[1],'base64');
+      writeFileSync(out+'/'+quality+'-'+name+'.jpg',buf);
+      const {channels}=await sharp(buf).stats();
+      const mean=Math.round(channels[1].mean);
+      console.log(quality,name,mean,stats.calls,stats.triangles,stats.ao,errors);
+      assert.ok(alignment>.999&&mean>4&&mean<250&&channels[1].stdev>5);
+      assert.deepEqual(errors,[]);
+      if(name==='noAO')assert.equal(stats.ao,false);
+    }
+    await page.close();
+  }
+} finally { await browser?.close();server.httpServer.close(); }

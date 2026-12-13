@@ -1,3 +1,11 @@
+# v101 正门渲染首轮 · 2026-12-13 14:25 北京时间
+
+ChatGPT Work，codex/v101-gate-lighting，基线 main@729c3cc。按两轮讨论稿的第二版启动正门渲染验证。src/main.js 修复关闭环境光遮蔽时缺失场景通道、调整后处理分辨率与测光。src/lighting.js 和 environment.js 按光源空间对齐远近阴影，统一漫游与截帧曝光，去重天空加载，校正局部反射。landmarks.js 按门柱台基生成接触阴影。ROADMAP、TASKS、KNOWN_ISSUES、CHANGELOG 记录方向与待办。
+
+npm run build 退出 0，index-BiiGVSLu.js。node tools/verify-lighting.mjs 覆盖 480 处投影和天空加载、探针回退，verify-axis 和 verify-athletics 通过。tools/verify-gate-light.mjs 使用本地 Chromium、Playwright 和 SwiftShader。模拟手机低档 5 张、桌面均衡 4 张、高档 5 张（含关闭遮蔽）通过，无控制台错误。对比 v100 的低档和均衡各 4 张，绘制均多 1 次，三角面不变。门翼均衡 496 次，夜间人物偏暗。全校回归、原速录像和真机性能未测。下一轮先复核夜景与门柱近景，再做 v102 石材和路面。
+
+Git fetch 和 ls-remote 已核实 main@729c3cc。开发分支随本次提交同步，提交号待远端核对。v101 尚在样板验证阶段，正式站保留 v100。接手前比较最新 main 与本分支，不覆盖其他端进展。
+
 # v100 发布核验 · 2026-12-13 13:41 北京时间
 
 电脑 Codex，codex/v100-release-notes，基线 main@1c7d102。本轮核实部署及正式回归，仅更新 HANDOFF、TASKS、CHANGELOG，跳过重复部署。实现、文件和技术决策见下一条。

@@ -384,6 +384,30 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       polygonOffset: true,
       polygonOffsetFactor: -3,
     });
+    // 方柱的阴影沿台基边缘衰减，避免圆形贴图的暗部完全藏在柱内。
+    const footingMat=pierAoMat.clone();
+    const pixels=new Uint8Array(128*128*4);
+    for(let j=0;j<128;j++)for(let i=0;i<128;i++){
+      const dx=Math.max(0,Math.abs(i-63.5)-36);
+      const dz=Math.max(0,Math.abs(j-63.5)-36);
+      const distance=Math.hypot(dx,dz);
+      const alpha=(.38*Math.exp(-distance/4)+.18*Math.exp(-distance/15))*
+        (1-THREE.MathUtils.smoothstep(distance,18,27));
+      pixels.set([12,16,23,Math.round(255*alpha)],4*(j*128+i));
+    }
+    const imprint=new THREE.DataTexture(pixels,128,128);
+    imprint.colorSpace=THREE.SRGBColorSpace;
+    imprint.magFilter=THREE.LinearFilter;
+    imprint.minFilter=THREE.LinearMipmapLinearFilter;
+    imprint.generateMipmaps=true;
+    imprint.needsUpdate=true;
+    footingMat.map=imprint;
+    const addFooting=(parent,x,z,w,d,angle=0)=>{
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(w*64/36,d*64/36),footingMat);
+      m.rotation.set(-Math.PI/2,angle,0,'YXZ');
+      m.position.set(x,.166,z);
+      parent.add(m);
+    };
     const addPierContactShadow = (parent, x, z, w, d, rotY = 0) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), pierAoMat);
       m.rotation.x = -Math.PI / 2;
@@ -455,7 +479,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const plinth = new THREE.Mesh(createBeveledBoxGeometry(mainPierW + 0.38, 0.52, mainPierD + 0.38, 0.05, { uTile: 3.0, vTile: 2.0 }), copingMat);
       plinth.position.set(px, 0.40, -R); plinth.castShadow = true; plinth.receiveShadow = true;
       gateModel.add(plinth);
-      addPierContactShadow(gateModel, px, -R, mainPierW + 3.6, mainPierD + 3.4);
+      addFooting(gateModel,px,-R,mainPierW+.38,mainPierD+.38);
 
       // Authentic upper rectangular shadow-reveal grooves matching the minimalist monolith in ref/wiki_0.jpg
       for (const ry of [clearH + 0.05, totalH - 2.15]) {
@@ -579,7 +603,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const {x,z} = gatePoint(a, radius);
       wingBox(mat, x, top/2, z, width, top-0.3, 2.3, -a);
       wingBox(trim, x, 0.40, z, width+0.32, 0.5, 2.62, -a);
-      addPierContactShadow(gateWings, x, z, width+2.8, 4.6, -a);
+      addFooting(gateWings,x,z,width+.32,2.62,-a);
     }
     for (const side of [-1, 1]) {
       for (let i = 0; i < wingBays(side); i++) {
