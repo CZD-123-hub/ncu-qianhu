@@ -286,7 +286,7 @@ async function boot() {
   setWaterReflectorsEnabled(quality.id !== 'low');
   exteriorRoot.add(landmarkGroup.root);
   await modelManager.applyAllEnabled();
-  const shoreDetails = buildShoreDetails(world.water,terrain,quality);
+  const shoreDetails = buildShoreDetails(world.water,terrain,quality,textures.graniteWall);
   exteriorRoot.add(shoreDetails.root);
 
   const campusLife = buildCampusLife({ world, terrain, textures, env, propLib, physics, quality, characters });

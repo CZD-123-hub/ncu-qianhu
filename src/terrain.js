@@ -1,3 +1,4 @@
+import { refineBanks, shoreProfile } from './shoreProfile.js';
 import { onConnector } from './districtPaths.js';
 import { walks } from './campusAxis.js';
 import { StreetHeights } from './survey.js';
@@ -182,6 +183,7 @@ export class CampusTerrain {
       return inside;
     };
 
+    this.bankHeight=shoreProfile(polys);
     this.waterMask = new Uint8Array(nx * nz);
     for (let j = 0; j < nz; j++) {
       const z = z0 + j * step;
@@ -243,6 +245,7 @@ export class CampusTerrain {
 
   getHeight(x, z) {
     let h = this.getRawHeight(x, z);
+    if(this.bankHeight)h=this.bankHeight(x,z,h);
     for (const pad of this.flatPads) {
       const dx = Math.max(0, Math.abs(x - pad.x) - pad.rx);
       const dz = Math.max(0, Math.abs(z - pad.z) - pad.rz);
@@ -385,17 +388,30 @@ export class CampusTerrain {
           blended = mix(blended, orthoCol * vec3(0.88, 1.02, 0.86), farMix * 0.42);
           blended *= uSeasonTint;
 
-          // Continuous real cut-stone masonry embankment along ALL lake shores & slopes (y < 1.55m near water)
+          // 地面微观纹理随距离淡出。低处露出湿土，坡顶保留草皮和枯草斑。
+          float nearGround=1.-smoothstep(12.,72.,gDist);
+          if(nearGround>.001){
+            vec3 fine=texture2D(map,mat2(.63,.78,-.78,.63)*vGroundWorld.xz*.63).rgb;
+            float fleck=dot(fine,vec3(.27,.59,.14));
+            float dryPatch=smoothstep(.17,.42,groundCover+.13*microSpeckle);
+            blended*=mix(vec3(1.),vec3(.77)+fine*.84,nearGround);
+            blended=mix(blended,vec3(.31,.23,.11)*(.62+fleck),nearGround*dryPatch*.21);
+          }
           float slope = 1.0 - clamp(vGroundNorm.y, 0.0, 1.0);
-          float waterEdge = 1.0 - smoothstep(0.65, 1.55, vGroundWorld.y);
+          float waterEdge=1.-smoothstep(.23,.83+.46*organicPatch+.22*microSpeckle,vGroundWorld.y);
           float steepBank = smoothstep(0.08, 0.22, slope);
-          float bankMask = clamp(max(steepBank, waterEdge * 0.96), 0.0, 1.0);
+          float bankMask=max(steepBank*(1.-smoothstep(1.,2.2,vGroundWorld.y)),waterEdge);
+          float strand=1.-smoothstep(.25,1.46,vGroundWorld.y);
+          blended=mix(blended,earth*(.7+.33*microSpeckle),strand*.64);
           if (bankMask > 0.01) {
-            vec2 triUv = vec2((vGroundWorld.x + vGroundWorld.z) * 0.38, vGroundWorld.y * 0.72);
+            vec2 triUv=mix(vGroundWorld.xz*.49,vec2((vGroundWorld.x+vGroundWorld.z)*.38,
+              vGroundWorld.y*.72),steepBank);
             vec3 masonry = texture2D(uBankMap, triUv).rgb * vec3(0.82, 0.81, 0.78);
             float wet = 1.0 - smoothstep(-0.05, 0.52, vGroundWorld.y);
-            masonry *= mix(1.0, 0.52, wet);
-            blended = mix(blended, masonry, bankMask * 0.96);
+            masonry *= mix(1.0,.48,wet)*(.83+.15*microSpeckle-.18*uSoilWet);
+            // 水线处石材与泥沙交错，避免低坡也出现齐整的整面砖墙。
+            float rubble=clamp(.22+.4*organicPatch+.27*steepBank+.14*microSpeckle,0.,1.);
+            blended=mix(blended,masonry,bankMask*rubble);
           }
 
           // Subtle drifting overhead cloud shadows synchronized across lawns, plazas & buildings!
@@ -434,6 +450,7 @@ export class CampusTerrain {
           pos.setY(k, h);
           uv.setXY(k, (x - x0) / tileMeters, (z - z0) / tileMeters);
         }
+        refineBanks(geo,segX,segZ,(x,z)=>this.getHeight(x,z),tileMeters,x0,z0);
         geo.computeVertexNormals();
         geo.computeBoundingBox();
         geo.computeBoundingSphere();

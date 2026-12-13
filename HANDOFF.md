@@ -1,3 +1,11 @@
+# v105 图书馆与润溪湖水岸 · 2026-12-13 19:54 北京时间
+
+电脑 Codex，codex/v105-shore-landscape，基线 main@e69c1ef，目标为优化水岸、草坡、植被和地表细节。
+
+- src/shoreProfile.js、terrain.js 将两处岸坡局部网格加密到约 2 米，采样现有水域边界并与原高程融合，保留桥台及广场。src/bankPlanting.js、shoreDetails.js、foliage.js、main.js 增加低矮石岸、垂柳、草簇、落叶、灌木和贴坡树影。src/water.js 调整反光、短波和颜色输出。src/config.js、tools/ci-screenshots.mjs、tools/verify-shore.mjs 增加观察点及回归。六份项目记录更新依据、风险与验收。
+- npm run build 退出 0，入口 index-Dv-QrbgI.js。岸线、岛洞、地块接缝与面积、过街、光照、材质、田径、图书馆、路线测试通过。Chrome 桌面及模拟手机各 14 个机位、15 条导航、6 段连续步行通过，截图无控制台错误和请求失败。复查已修正岸边折角、树列避让范围、柳叶重复纹理。
+- fetch 核实 origin/main@e69c1ef。开发分支推送及正式部署待核验。接手先核对发布记录。实拍地点、水位和种植位置仍为估计，手机实机性能未测。下一轮 v106 核查桥头与路面衔接。
+
 # v104 已上线 · 2026-12-13 19:12 北京时间
 
 电脑 Codex，codex/v104-release-notes，基线 main@c895e1e。本轮核验上线，仅更新 HANDOFF、TASKS、CHANGELOG。文档提交跳过重复部署，合并推送后核对主线提交号。技术决策与文件见下一条。
