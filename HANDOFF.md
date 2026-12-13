@@ -1,3 +1,11 @@
+# v110 已上线 · 2026-12-13 23:15 北京时间
+
+电脑 Codex，codex/v110-release-notes，基线 main@8f3d09f。核验发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md。文档提交跳过重复部署，推后核对 main。技术决策与文件见下一条。
+
+- ls-remote 和 fetch 核实 codex/v110-continuity@540e580 与 main@8f3d09f，文件树一致。构建退出 0。工作流 49125204378 成功，Cloudflare Pages 部署 3311cf12。正式首页和 index-b_xT1HNn.js 均为 HTTP 200，入口脚本 SHA-256 与本地一致。
+- 正式站桌面及模拟手机各 6 条路线、五栋建筑各 10 轮往返通过。截图工作流 49125204208 成功，ci-shots@8eb416c 的 shots/main-8f3d09f 有 89 张截图与对应记录，控制台错误及请求失败均为零，单文件小于 25 MB。
+- 下轮从最新 main 开独立分支，优先真机长时性能与实拍对照。远近树形切换仍可能可见，手机实机帧率、发热及 Actions 的 Node 20 弃用警告待跟进。
+
 # v110 连续漫游 · 2026-12-13 23:01 北京时间
 
 电脑 Codex，codex/v110-continuity，基线 origin/main@e995eef。目标为连续步行时稳定远近景切换，减少重复绘制，保持进出室内画面连贯。
