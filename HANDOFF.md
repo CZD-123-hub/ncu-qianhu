@@ -1,10 +1,10 @@
-# v113 已上线 · 2026-12-14 01:08 北京时间
+# v113 已上线 · 2026-12-14 01:10 北京时间
 
 ChatGPT Work，codex/v113-release，基线 main@f4c055c。用户要求现在上线，今后双端完成修改并通过验收后直接发布，无需再问或等整阶段结束。已更新 AGENTS.md、DEVELOPMENT.md、ROADMAP.md 的发布规则，TASKS.md、CHANGELOG.md 和本交接记录发布状态。仅文档提交跳过重复部署。
 
-git fetch 已核实两轮 67be8e7、74661c7 合入 f4c055c，合并树与开发版一致。文档提交待推后核实。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49136903375)，Cloudflare Pages 部署 dc28cd55，[正式站](https://ncu-qianhu.pages.dev/) 首页和 index-DT9zXc7O.js 均 HTTP 200，脚本与本地逐字节一致。
+git fetch 已核实两轮 67be8e7、74661c7 合入 f4c055c，合并树与开发版一致。自动发布规范已通过 ls-remote 核实 main@fa6c508，本次回归记录待推后核实。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49136903375)，Cloudflare Pages 部署 dc28cd55，[正式站](https://ncu-qianhu.pages.dev/) 首页和 index-DT9zXc7O.js 均 HTTP 200，脚本与本地逐字节一致。
 
-构建退出 0，八组专项检查通过，复核同构建 16 组画面。桌面及模拟手机分别通过六条步行路线。[全校截图任务](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49136903389) 仍在运行，待核验。接手从最新 main 建分支，继续教学楼和宿舍区，补真机帧率、发热和倒影遮挡复查。
+构建退出 0，八组专项检查通过，复核同构建 16 组画面。桌面及模拟手机分别通过六条步行路线。[全校截图任务](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49136903389) 已通过，核对 [89 张截图与 89 份性能记录](https://github.com/CZD-123-hub/ncu-qianhu/tree/5fe1b52/shots/main-f4c055c)。接手从最新 main 建分支，继续教学楼和宿舍区，补真机帧率、发热和倒影遮挡复查。
 
 # v111～v113 联合升级第二轮 · 2026-12-14 00:42 北京时间
 

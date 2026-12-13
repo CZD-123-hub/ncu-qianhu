@@ -2,7 +2,7 @@
 
 ## v113 联合升级前两轮正式发布 · 2026-12-14
 
-[主线 f4c055c](https://github.com/CZD-123-hub/ncu-qianhu/commit/f4c055c9cb6bc200b0b33fc1cca03b173808820a)，Cloudflare Pages 部署 dc28cd55。固定网址的入口 index-DT9zXc7O.js 与发布构建一致。
+[主线 f4c055c](https://github.com/CZD-123-hub/ncu-qianhu/commit/f4c055c9cb6bc200b0b33fc1cca03b173808820a)，Cloudflare Pages 部署 dc28cd55。固定网址的入口 index-DT9zXc7O.js 与发布构建一致。全校 89 个机位回归通过。
 
 ## v111～v113 联合开发第二轮（已上线）
 
