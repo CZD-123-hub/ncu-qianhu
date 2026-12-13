@@ -1,27 +1,42 @@
 import * as THREE from 'three';
 
 // 外墙中点及外法线按建筑模型估计。大厅取西侧景观，五楼示意区取面向广场的东侧窗景。
-const facades={
-  library:[-172,4,-264,-1,0],
+export const facades={
+  // 西侧相邻教学楼轮廓覆盖 x=-193 至 -161，合并外景取景面，避开楼板和外挑窗框。
+  library:[-194.5,4,-264,-1,0],
   library5:[-112,18,-264,1,0],
   classroom:[300,3,-1038,0,-1],
   dorm:[-524,3,-180,0,-1],
   sampleDorm:[-516,6.2,-180,0,-1],
 };
 export function windowViews({renderer,scene,interiors,exteriorRoot,camera,env,player,culler,quality}){
+  const white=new THREE.Color(0xffffff);
   const low=quality.id==='low';
   const target=new THREE.WebGLRenderTarget(low?768:1536,low?320:640);
   const view=new THREE.PerspectiveCamera();
+  const frustum=new THREE.Frustum(),clip=new THREE.Matrix4(),bounds=new THREE.Box3();
   let key='',last=0;
   const eye=new THREE.Vector3(),prev=new THREE.Vector3();
   function update(){
     const room=interiors.activeId,anchor=facades[room];
     if(!anchor){key='';return;}
-    const panes=interiors.panes;
+    // 把纹理分辨率留给当前视野里的窗格，保留整扇窗避免边缘拉伸。
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    const panes=interiors.panes.filter(p=>{
+      p.mesh.updateWorldMatrix(true,false);
+      if(!p.mesh.geometry.boundingBox)p.mesh.geometry.computeBoundingBox();
+      bounds.copy(p.mesh.geometry.boundingBox).applyMatrix4(p.mesh.matrixWorld).expandByScalar(.12);
+      return frustum.intersectsBox(bounds);
+    });
     if(!panes.length)return;
     const now=performance.now();
-    const stamp=[room,env.weather,Math.round(env.timeHours*12),env.season].join('/');
-    if(key===stamp&&(now-last<(low?420:150)||prev.distanceToSquared(camera.position)<.0225))return;
+    const stamp=[room,panes[0].u,panes.at(-1).u,env.weather,Math.round(env.timeHours*12),env.season].join('/');
+    // 贴窗时对横移更加敏感。静止时低频重绘窗外场景。
+    const near=Math.abs(panes[0].plane-(panes[0].side?camera.position.x:camera.position.z))<3;
+    const interval=near?(low?210:95):(low?420:175);
+    if(key===stamp&&(now-last<interval||
+      (now-last<1800&&prev.distanceToSquared(camera.position)<(near ? .0025:.0225))))return;
     let [x,y,z,nx,nz]=anchor;
     const entrance=interiors.portalFrames?.get(room);
     if(entrance){
@@ -50,9 +65,15 @@ export function windowViews({renderer,scene,interiors,exteriorRoot,camera,env,pl
     const original=renderer.getRenderTarget(),pending=renderer.shadowMap.needsUpdate;
     const avatar=player.avatar?.root,wasVisible=avatar?.visible;
     const sky=env.cityHorizon,wasSky=sky?.visible;
+    const skyline=sky?.position.clone(),tint=env.cityHorizonMat?.color.clone();
+    const outside=exteriorRoot.visible,inside=interiors.root.visible;
     try{
       if(avatar)avatar.visible=false;
-      if(sky)sky.visible=true;
+      if(sky){
+        sky.visible=true;
+        sky.position.set(eye.x,84,eye.z);
+        env.cityHorizonMat.color.copy(env.skyHorizon).lerp(white,.35);
+      }
       interiors.root.visible=false;
       exteriorRoot.visible=true;
       culler.update(1,eye,true);
@@ -62,10 +83,14 @@ export function windowViews({renderer,scene,interiors,exteriorRoot,camera,env,pl
     }finally{
       renderer.setRenderTarget(original);
       renderer.shadowMap.needsUpdate=pending;
-      exteriorRoot.visible=false;
-      interiors.root.visible=true;
+      exteriorRoot.visible=outside;
+      interiors.root.visible=inside;
       if(avatar)avatar.visible=wasVisible;
-      if(sky)sky.visible=wasSky;
+      if(sky){
+        sky.visible=wasSky;
+        sky.position.copy(skyline);
+        env.cityHorizonMat.color.copy(tint);
+      }
     }
     if(stamp!==key){
       for(const p of panes){
@@ -75,8 +100,10 @@ export function windowViews({renderer,scene,interiors,exteriorRoot,camera,env,pl
             (p.y-bottom+(i<2?.5:-.5)*p.h)/(top-bottom));
         }
         uv.needsUpdate=true;
-        p.mesh.material.map=target.texture;
-        p.mesh.material.needsUpdate=true;
+        if(p.mesh.material.map!==target.texture){
+          p.mesh.material.map=target.texture;
+          p.mesh.material.needsUpdate=true;
+        }
       }
     }
     key=stamp;last=now;prev.copy(camera.position);

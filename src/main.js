@@ -1,3 +1,4 @@
+import {renderRoom} from './roomLight.js';
 import {fitSurfaceUV} from './surfaceFinish.js';
 import {targetExposure} from './lighting.js';
 import {commute} from './routines.js';
@@ -461,6 +462,10 @@ async function boot() {
     doorCalls=renderer.info.render.calls-windowCalls;
     // Default Medium & Low tiers run direct hardware-MSAA + baked vertex AO + native AgX (fast on phones & laptops!).
     // High tier (or user-enabled N8AO toggle) engages lazy Half-Res N8AO + Bloom + AgX + SMAA.
+    if(interiors.activeId){
+      renderRoom(renderer,scene,camera,interiors,interiors.activeId,env);
+      return;
+    }
     const useComposer = (quality.id === 'high' || aoEnabled) && !interiors.activeId;
     if (useComposer) {
       if (!composer) {
@@ -693,7 +698,7 @@ async function boot() {
       ui.setInteriorState(id);
       renderer.shadowMap.needsUpdate=true;
     },canvas});
-  doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler});
+  doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env});
   ui.entrances=passages.portals;
   const journeys=commute(characters,physics,passages.portals,quality.id==='low');
   interiors.journeys=journeys;

@@ -13,12 +13,25 @@ const prints=new Map();
 function surface(kit,type,width,depth,x,y,z){
   if(!prints.has(type)){
     const canvas=document.createElement('canvas');
-    const keys=type==='keys',mobile=type==='mobile';
+    const keys=type==='keys',mobile=type==='mobile',screen=type==='screen';
     canvas.width=keys?512:256;canvas.height=keys?192:384;
     const ctx=canvas.getContext('2d');
     ctx.fillStyle=keys?'#697584':mobile?'#e6eef6':'#fff9e8';
     ctx.fillRect(0,0,canvas.width,canvas.height);
-    if(keys){
+    if(screen){
+      canvas.width=512;canvas.height=308;
+      ctx.fillStyle='#cddde1';ctx.fillRect(0,0,512,308);
+      ctx.fillStyle='#23465a';ctx.fillRect(0,0,512,29);
+      ctx.fillStyle='#ffffff';ctx.font='15px sans-serif';ctx.fillText('课程笔记     /     数据分析',19,20);
+      ctx.fillRect(103,40,308,268);
+      ctx.fillStyle='#284256';ctx.font='bold 17px sans-serif';ctx.fillText('样本分布与变化趋势',130,76);
+      for(let i=0;i<11;i++){
+        ctx.fillStyle=i%3===0?'#347b78':'#91b8bc';
+        ctx.fillRect(135+22*i,205,15,-36-i*5-22*Math.sin(i*1.5));
+      }
+      ctx.fillStyle='#788995';
+      for(let i=0;i<5;i++)ctx.fillRect(130,225+i*14,i===4?160:250,4);
+    }else if(keys){
       ctx.fillStyle='#233243';
       for(let j=0;j<6;j++)for(let i=0;i<14;i++)
         ctx.fillRect(6+36*i,3+j*31,32,27);
@@ -36,13 +49,14 @@ function surface(kit,type,width,depth,x,y,z){
     prints.set(type,new THREE.MeshBasicMaterial({map}));
   }
   const face=new THREE.Mesh(new THREE.PlaneGeometry(width,depth),prints.get(type));
-  face.rotation.x=-Math.PI/2;face.position.set(x,y,z);kit.add(face);
+  face.rotation.x=type==='screen'?0:-Math.PI/2;face.position.set(x,y,z);kit.add(face);
 }
 export function studyDesk(inst,seat,kind){
   if(!inst||!seat?.study)return;
   // 道具的近边至少留出 25mm，换层复用模型时也重新定位。
   const depth=kind==='book'?.23:kind==='phone'?.158:.219;
   const reach=Math.max(kind==='phone'?.576:.52,(seat.deskEdge??.34)+depth/2+.025);
+  inst.deskSeat=seat;
   inst.kits??={};
   inst.studyKit?.removeFromParent();
   if(inst.kits[kind]){
@@ -59,6 +73,12 @@ export function studyDesk(inst,seat,kind){
   inst.studyKind=kind;
   inst.propMode='sit_study';
   const box=(...a)=>part(kit,...a);
+  const width=kind==='phone'?.081:kind==='book'?.342:.32;
+  const shade=new THREE.Mesh(new THREE.PlaneGeometry(width+.012,depth+.012),
+    new THREE.MeshBasicMaterial({color:0x372315,transparent:true,opacity:.24,depthWrite:false}));
+  shade.rotation.x=-Math.PI/2;
+  shade.position.set(.002,.0007,.002);
+  kit.add(shade);
   if(kind==='book'){
     inst.prop=box(.342,.012,.23,0,.006,0,0x305568);
     for(const sign of [-1,1]){
@@ -68,6 +88,7 @@ export function studyDesk(inst,seat,kind){
     const hinge=new THREE.Group();
     hinge.position.y=.029;kit.add(hinge);
     part(hinge,.162,.001,.217,.081,0,0,0xfff9ea);
+    surface(hinge,'page',.152,.21,.081,.001,0);
     inst.page=hinge;
   }else if(kind==='phone'){
     inst.prop=box(.081,.009,.158,0,.0045,0,0x192330);
@@ -81,7 +102,7 @@ export function studyDesk(inst,seat,kind){
     kit.add(lid);lid.rotation.x=-.24;
     part(lid,.32,.204,.011,0,.102,0,0x243342);
     part(lid,.302,.182,.002,0,.102,.006,0xa4cce6);
-    part(lid,.18,.163,.001,0,.102,.0075,0xf3f5f2);
+    surface(lid,'screen',.302,.182,0,.102,.0075);
   }
   inst.kits[kind]={studyKit:kit,prop:inst.prop,studyKind:kind,page:inst.page};
 }
