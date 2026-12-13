@@ -1,3 +1,11 @@
+# v102 校园材质第二轮已上线 · 2026-12-13 15:40 北京时间
+
+ChatGPT Work，codex/v102-campus-release-notes，基线 main@e930752。本轮按要求发布 f66a240，已用 git fetch 核对合并提交、双亲和文件树。仅修改 HANDOFF、TASKS、CHANGELOG 记录结果，文档提交随主线同步，提交号待推后核对。
+
+[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49082110141)，Cloudflare Pages 部署 2a2e5c83。[固定入口](https://ncu-qianhu.pages.dev/) 与 index-BIf2bkPD.js 均 HTTP 200，脚本与本地构建逐字节一致。[全校回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49082110209) 通过，核对 ci-shots@63188d6 的 67 张截图及 67 份性能记录。
+
+完整构建退出 0。墙缝、光照、过街与田径检查通过，沿用同构建双端 16 组材质检查。导航首测桌面截图超时，临时将截图等待延至 180 秒并行复测，Chromium 桌面及模拟手机各 15 条通过，已检查地图及球场截图。真机帧率、金属及草土近景和夜间移动仍待复核。下一轮从最新 main 建分支，继续上述检查与 v103 正门步行样板，保持正式网址不变。
+
 # v102 校园材质第二轮 · 2026-12-13 15:26 北京时间
 
 ChatGPT Work，codex/v102-campus-materials，基线 main@40ec1c9。目标是改善近景比例与雨后质感。src/surfaceFinish.js、main.js、aoBaker.js 在遮蔽细分后、合批前按模型尺寸铺贴并保留材质处理。landmarks.js、photoRealShader.js 调整宿舍墙面、看台错缝铺砖、跑道磨损、金属和湖边木材。foliage.js、terrain.js 补树皮、叶片与草土干湿变化。复用贴图和天气参数，尺寸为估计值，未改碰撞。同步更新任务、问题和更新记录。
