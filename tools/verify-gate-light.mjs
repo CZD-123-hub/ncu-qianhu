@@ -7,12 +7,13 @@ import assert from 'node:assert/strict';
 
 const out=process.env.OUT||'.ci-shots/gate-light';
 mkdirSync(out,{recursive:true});
-const server=await preview({build:{outDir:process.env.DIST||'dist'},preview:{host:'127.0.0.1',port:4303,strictPort:true}});
+const server=await preview({build:{outDir:process.env.DIST||'dist'},preview:{host:'127.0.0.1',port:4304,strictPort:true}});
 let browser;
 try {
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,
     args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
   for(const quality of (process.env.TIERS||'low,high').split(',')){
+    const surfaces=process.env.SURFACES==="1";
     const mobile=quality==='low';
     const page=await browser.newPage({isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1.25,
       viewport:mobile?{width:390,height:844}:{width:832,height:468}});
@@ -21,11 +22,19 @@ try {
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,250))});
     page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
     console.log('加载画质',quality);
-    await page.goto('http://127.0.0.1:4303/?cam=gate_detail&quality='+quality);
+    await page.goto('http://127.0.0.1:4304/?cam=gate_detail&quality='+quality);
     await page.waitForFunction(()=>window.__gta&&!document.getElementById('loading-screen'),null,{timeout:180000});
     await page.evaluate(()=>__setPaused(true));
     console.log('场景就绪',quality);
-    const views=[
+    let dryRoad;
+    const views=surfaces ? [
+      ['base',{x:204,z:-97.8,yaw:0,pitch:-.29},10.2,'clear'],
+      ['plaza',{x:189,z:-81,yaw:-.28,pitch:-.52},14,'clear'],
+      ['dry',{x:208,z:-159,yaw:0,pitch:-.28},15,'clear'],
+      ['rain',{x:208,z:-159,yaw:0,pitch:-.28},15,'after_rain'],
+      ['glass',{x:198,z:-169,yaw:-.18,pitch:.04},15,'after_rain'],
+      ['library','library_door',17,'clear'],
+    ] : [
       ['base',{x:204,z:-97.8,yaw:0,pitch:-.22},10.2,'clear'],
       ['day','gate_detail',10.2,'clear'],['pier','gate_wings',15,'clear'],
       ['wet','gate_front',16,'after_rain'],['night','gate_entry',20,'clear'],
@@ -41,19 +50,21 @@ try {
         await env._ensureHdri(env.activeHdriKey);
         await window.__prepareDetail();
       },{name,cam,h,weather});
-      const {data,stats,alignment}=await page.evaluate(name=>{
-        const toggle=name==='base'&&__gta.player.mode!=='first';
+      const {data,stats,alignment}=await page.evaluate(({name,surfaces})=>{
+        const toggle=(name==='base'||surfaces)&&__gta.player.mode!=='first';
         if(toggle)__gta.player.toggleMode();
         const data=__captureJpeg(.92);
         if(toggle)__gta.player.toggleMode();
         const {sun,sunDir}=__gta.env;
         return {data,stats:__perfStats(),alignment:sun.position.clone().sub(sun.target.position).normalize().dot(sunDir)};
-      },name);
+      },{name,surfaces});
       const buf=Buffer.from(data.split(',')[1],'base64');
       writeFileSync(out+'/'+quality+'-'+name+'.jpg',buf);
       const {channels}=await sharp(buf).stats();
       const mean=Math.round(channels[1].mean);
       console.log(quality,name,mean,stats.calls,stats.triangles,stats.ao,errors);
+      if(name==='dry')dryRoad=mean;
+      if(name==='rain'&&dryRoad!==undefined)assert.ok(mean<dryRoad-2,'雨后车道没有明显变暗');
       assert.ok(alignment>.999&&mean>4&&mean<250&&channels[1].stdev>5);
       assert.deepEqual(errors,[]);
       if(name==='noAO')assert.equal(stats.ao,false);

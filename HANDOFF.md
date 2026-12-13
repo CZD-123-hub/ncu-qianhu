@@ -1,3 +1,11 @@
+# v102 材质首轮 · 2026-12-13 14:56 北京时间
+
+ChatGPT Work，codex/v102-surface-detail，基于 codex/v101-gate-lighting@d62d629。目标为正门近景与校内共用材质。src/landmarks.js 复用现有沥青资源，区分标线和车道，保留道路几何与碰撞。src/photoRealShader.js 取消铺地双重接缝，按贴图分块改变石材色泽，调整颗粒、轮迹和干湿粗糙度。src/textures.js 调整岗亭和门厅玻璃边缘及雨痕。tools/verify-gate-light.mjs 增加六个材质检查视角。任务、已知问题与更新记录同步维护。
+
+npm run build 退出 0，入口 index-BuSResWm.js。verify-lighting、verify-axis、verify-athletics 通过。SURFACES=1 TIERS=low,medium 使用 Chromium 软件渲染，模拟手机低档和桌面均衡各 6 张截图通过，未发现脚本或资源错误。对比 v101 低档六张，绘制和三角面数量不变。均衡档车道 394 次绘制，需优化。未验证真机帧率、全校回归和高档效果。
+
+已用 fetch 和 ls-remote 核实 main@729c3cc 与 v101@d62d629。v102 随本次提交同步，提交号待远端核对。正式站保持 v100。接手时从本分支继续，保留 v101，复核砖墙、混凝土、金属、木材和植被，再推进正门连续漫游样板。模拟磨损不代表现场实测。
+
 # v101 正门渲染首轮 · 2026-12-13 14:25 北京时间
 
 ChatGPT Work，codex/v101-gate-lighting，基线 main@729c3cc。按两轮讨论稿的第二版启动正门渲染验证。src/main.js 修复关闭环境光遮蔽时缺失场景通道、调整后处理分辨率与测光。src/lighting.js 和 environment.js 按光源空间对齐远近阴影，统一漫游与截帧曝光，去重天空加载，校正局部反射。landmarks.js 按门柱台基生成接触阴影。ROADMAP、TASKS、KNOWN_ISSUES、CHANGELOG 记录方向与待办。
