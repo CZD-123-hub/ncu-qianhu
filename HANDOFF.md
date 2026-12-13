@@ -1,3 +1,12 @@
+# v104 图书馆立面与入口 · 2026-12-13 18:57 北京时间
+
+电脑 Codex，codex/v104-library-facade，基线 main@9666d48。按路线图从核心建筑图书馆开始，目标为校正塔身、阅览翼与进馆观感。
+
+- src/libraryFacade.js、src/landmarks.js 按 ref/ncu_library.jpg 补竖窗、挑窗、幕墙和阅览廊带，分割穿入门厅的楼板，细化雨棚与夜间灯光。src/worldBuilder.js 对单独描绘的图书馆矩形附翼复用原轮廓和碰撞，白框和玻璃分两批绘制。保留既有进馆锚点。
+- tools/verify-library-facade.mjs 检查入口净空、窗格、附翼范围。tools/ci-screenshots.mjs 增加斜视和门楣机位，tools/verify-continuity.mjs 增加 QA_LIBRARY=1 专项进馆路线。CAMPUS_REFERENCE、CHANGELOG、ROADMAP、TASKS、KNOWN_ISSUES、HANDOFF 补验收与实拍边界。
+- npm run build 退出 0，入口 index-DF_e-Lnn.js。立面、过街、光照、材质、田径、路线及五处建筑双端进出测试通过。桌面及模拟手机各 8 个机位无报错或请求失败。首轮录像脚本遗漏页面参数，修复后两端各步行 86.1 米进馆，35 帧延时录像保存在本地 .ci-shots/journeys，不入库。
+- GitHub 已由 fetch 核实 origin/main@9666d48。开发分支推送、主线发布及正式站部署待核实。接手先检查最新回执。实拍岸线与模拟器前景仍不同，楼体细节为比例估计，真机性能待测。下一轮 v105 先核验拍摄点和水岸。
+
 # v103 已上线 · 2026-12-13 18:29 北京时间
 
 电脑 Codex，codex/v103-release-notes，基线 main@4598c84。目标为核验正式发布并交接。仅更新 HANDOFF、TASKS、CHANGELOG，使用跳过 CI 的文档提交避免重复部署。代码及技术决策见下一条。
