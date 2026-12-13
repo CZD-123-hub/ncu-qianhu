@@ -1,3 +1,4 @@
+import {fitSurfaceUV} from './surfaceFinish.js';
 import {targetExposure} from './lighting.js';
 import {commute} from './routines.js';
 import {doorViews} from './doorViews.js';
@@ -293,6 +294,11 @@ async function boot() {
 
   // Bake zero-runtime-cost geometric architectural vertex AO (corners, plinths, stairs, soffits) BEFORE static batching!
   bakeArchitecturalVertexAO(landmarkGroup.root);
+  // 大墙面在遮蔽烘焙时会重新细分，须等几何定型后、合批前再铺贴。
+  landmarkGroup.root.traverse(mesh=>{
+    const kind=mesh.material?.userData?.metricFinish;
+    if(kind)fitSurfaceUV(mesh,kind);
+  });
 
   // Batch static landmark & campus-life geometry by material (slashes ~650 draw calls -> ~65!)
   batchStaticContainer(landmarkGroup.root);

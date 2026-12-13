@@ -1,3 +1,4 @@
+import {finishSurface} from './surfaceFinish.js';
 import { paveConnections } from './pavement.js';
 import {gymExit,dormLink,dormTrees} from './districtPaths.js';
 import { straight, radius, laneWidth } from './athletics.js';
@@ -193,6 +194,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   const brushedSteel = new THREE.MeshStandardMaterial({
     color: '#d8dfe6', metalness: 0.84, roughness: 0.22, envMapIntensity: 1.7,
   });
+  finishSurface(brushedSteel,'steel');
   const sailMembrane = (() => {
     const src = v31.pvcMembrane ? clonePbrSet(v31.pvcMembrane, 2, 2) : null;
     return new THREE.MeshStandardMaterial({
@@ -2692,9 +2694,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     // v31 Nano Banana weathered timber boardwalk planks with crisp plank seam normals!
     const deckPbr = textures.woodDeck;
-    const deckMat = applyGroundMacroShader(makeStoneMat(deckPbr, 7, 3.5, '#e8d9c4', .82, .95),
-      {track:true,macroScale:.09,colorStrength:.12,puddleStrength:.36,roughMin:.56,roughMax:.89});
-    const railTimber = makeStoneMat(deckPbr, 2, 1, '#a88a6e', 0.78, 0.75);
+    const deckMat = applyGroundMacroShader(makeStoneMat(deckPbr, 1, 1, '#e8d9c4', .82, .95),
+      {finish:"deck",macroScale:.09,colorStrength:.12,puddleStrength:.36,roughMin:.56,roughMax:.89});
+    const railTimber = makeStoneMat(deckPbr, 1, 1, '#a88a6e', 0.78, 0.75);
+    finishSurface(deckMat,'deck');
+    finishSurface(railTimber,'rail');
     const pilingMat = new THREE.MeshStandardMaterial({
       map: textures.barkPbr.map, normalMap: textures.barkPbr.normalMap, color: '#5c4838', roughness: 0.92,
     });
@@ -3244,7 +3248,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const track = new THREE.Mesh(
       surface,
       applyGroundMacroShader(new THREE.MeshStandardMaterial({map:textures.trackOval,roughness:.87}),
-        {track:true,colorStrength:.09,puddleStrength:.15,roughMin:.74,roughMax:.96}),
+        {track:true,finish:"rubber",colorStrength:.09,puddleStrength:.15,roughMin:.74,roughMax:.96}),
     );
     track.position.y = -.575; track.receiveShadow = true;
     stFallback.add(track);
@@ -3317,19 +3321,21 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
     };
     const standConcreteMat = v31.castConcrete
-      ? applyArchitectureWeatheringShader(makeStoneMat(v31.castConcrete, 8, 2, '#eceae4', 0.84, 0.85), { baseY: 2.2, aoHeight: 2.5, aoDarken: 0.22 })
+      ? applyArchitectureWeatheringShader(makeStoneMat(v31.castConcrete, 1, 1, '#eceae4', 0.84, 0.85), { baseY: 2.2, aoHeight: 2.5, aoDarken: 0.22 })
       : paleGranite;
     // Authentic staggered running-bond brick forecourt apron west of Baifan Stadium stands (matching NCU 360° Stadium!)
     if (v31.stadiumBrick) {
       const stBrickMat = applyGroundMacroShader(
-        makeStoneMat(v31.stadiumBrick, 24, 42, '#ded9d0', 0.82, 0.95),
-        { macroScale: 0.055, colorStrength: 0.14, roughMin: 0.48, roughMax: 0.88, puddleStrength: 0.58 },
+        makeStoneMat(v31.stadiumBrick, 1, 1, '#ded9d0', 0.82, 0.95),
+        { finish:"pavers", macroScale: 0.055, colorStrength: 0.14, roughMin: 0.48, roughMax: 0.88, puddleStrength: 0.58 },
       );
+      finishSurface(stBrickMat,'pavers');
       const brickForecourt = new THREE.Mesh(new THREE.BoxGeometry(26, 0.44, 118), stBrickMat);
       brickForecourt.position.set(-86, -0.02, 0); brickForecourt.receiveShadow = true;
       stFallback.add(brickForecourt);
       terrain.addFlatDeck(lm.x - 86, lm.z, 13, 59, gy + 0.20);
     }
+    if(v31.castConcrete)finishSurface(standConcreteMat,'concrete');
     const standBack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 16, 104), standConcreteMat);
     standBack.position.set(-72, 5, 0); standBack.castShadow = true;
     stFallback.add(standBack);
@@ -3859,13 +3865,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const dormFallback = new THREE.Group();
     g.add(dormFallback);
     const dormPlinth = applyArchitectureWeatheringShader(
-      makeStoneMat(v31.terracottaTile || withSurface(textures.archStone, surfaces.dormBrick), 14, 2.4, '#d8beb4', 0.82, 0.92),
+      makeStoneMat(v31.terracottaTile || withSurface(textures.archStone, surfaces.dormBrick), 1, 1, '#d8beb4', 0.82, 0.92),
       { baseY: 2.35, aoHeight: 2.2, aoDarken: 0.22, weatherStrength: 0.11 },
     );
     const dormWall = applyArchitectureWeatheringShader(
-      makeStoneMat(v31.castConcrete || { map: surfaces.whiteRender || textures.whiteGateStone, normalMap: textures.archStone.normalMap, roughnessMap: textures.archStone.roughnessMap }, 10, 4, '#ede6d6', 0.82, 0.72),
+      makeStoneMat(v31.castConcrete || { map: surfaces.whiteRender || textures.whiteGateStone, normalMap: textures.archStone.normalMap, roughnessMap: textures.archStone.roughnessMap }, 1, 1, '#ede6d6', 0.82, 0.72),
       { baseY: 2.35, aoHeight: 3.4, aoDarken: 0.15, weatherStrength: 0.16 },
     );
+    finishSurface(dormPlinth,'brick');
+    finishSurface(dormWall,'concrete');
     const windowFrame = new THREE.MeshStandardMaterial({ color: '#d6d2c7', roughness: 0.67 });
     const windowGlass = makeRealFacadeMat('glass_curtain', 1.0, 0.5, '#c4d4da');
     windowGlass.roughness = 0.26;
