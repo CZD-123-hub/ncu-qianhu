@@ -1,0 +1,113 @@
+import * as THREE from 'three';
+
+// 折叠的羽叶沿着叶轴弯曲。叶根在 UV 底端，叶尖下垂，避免从地面仰视只剩一条线。
+export function palmFactory(bark, frond, low) {
+  const blade = new THREE.PlaneGeometry(1, 1, 2, low?7:10);
+  const p = blade.attributes.position;
+  for (let i=0; i<p.count; i++) {
+    const x = p.getX(i), t = p.getY(i)+.5;
+    p.setXYZ(i, x*2.14, 5.5*t-6.35*t*t-Math.abs(x)*.78*Math.sin(Math.PI*t), 4.35*t);
+  }
+  blade.computeVertexNormals();
+  const trunkGeo = new THREE.CylinderGeometry(.245,.36,6.2,14,12);
+  const uv = trunkGeo.attributes.uv;
+  for(let i=0;i<uv.count;i++) uv.setY(i,uv.getY(i)*3);
+  const collar = new THREE.CylinderGeometry(.31,.24,.29,10);
+  const tiers = low ? [9,9,8,6] : [12,13,11,8];
+  return () => {
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(trunkGeo,bark);
+    trunk.position.y=3.1;
+    trunk.castShadow=trunk.receiveShadow=true;
+    tree.add(trunk);
+    for(let j=0;j<9;j++){
+      const ring=new THREE.Mesh(collar,bark);
+      ring.position.y=4.52+j*.205;
+      ring.rotation.set(.05*Math.cos(j),j,.06*Math.sin(j));
+      ring.scale.setScalar(1+j*.045);
+      tree.add(ring);
+    }
+    tiers.forEach((count,layer)=>{
+      for(let i=0;i<count;i++){
+        const leaf=new THREE.Mesh(blade,frond);
+        const angle=2*Math.PI*i/count+layer*2.4+.085*Math.sin(i*34);
+        leaf.position.y=5.96+.18*layer;
+        leaf.rotation.set(.59-.37*layer+.13*Math.sin(7*i+layer),angle,.2*Math.cos(i*4),'YXZ');
+        leaf.scale.setScalar([.76,1.02,.97,.77][layer]+.08*Math.cos(9*i));
+        leaf.castShadow=leaf.receiveShadow=true;
+        tree.add(leaf);
+      }
+    });
+    return tree;
+  };
+}
+
+// 树池内的小叶丛与杯状花冠分别实例化。固定种子使双端的种植位置可复查。
+export function plantBeds(group, radius, low) {
+  let seed=103;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const leaves=[], petals=[];
+  function plant(x,y,z,bloom){
+    const size=.72+random()*.62;
+    if(low&&!bloom&&random()<.45)return;
+    leaves.push([x,y,z,size,random()*6.28,new THREE.Color().setHSL(.207+random()*.045,.55,.21+random()*.14)]);
+    if(bloom) petals.push([x,y+.136*size,z,size,random()*6.28,new THREE.Color(bloom).multiplyScalar(.72+random()*.46)]);
+  }
+  for(const side of [-1,1]){
+    for(let i=0;i<209;i++)for(let j=0;j<17;j++){
+      const z=-radius-21.93-(i+random())*.182;
+      const x=side*(9.36+(j+random())*.193);
+      const flower=(j<3||j>12)&&random()>.23;
+      plant(x,1.015+random()*.06,z,flower?(Math.sin(z*.87+side)>.45?'#ffc13e':'#e94441'):null);
+      if(j===0||j===16)for(let n=0;n<3;n++)
+        plant(side*(10.98+Math.sign(j-1)*1.66),.54+.16*n+random()*.07,z,null);
+    }
+  }
+  for(let i=0;i<43;i++)for(let j=0;j<21;j++){
+    plant((i+random()-21.5)*.2,.575+random()*.05,-radius-13.3+(j+random())*.2,
+      Math.abs(j-10)<4?'#d92e43':'#ffd552');
+  }
+  for(let i=0;i<184;i++)for(let j=-4;j<=4;j++){
+    const t=(i+random())/184;
+    const x=2.35*Math.sin(t*3*Math.PI)+.154*(j+random()-.5);
+    plant(x,.54+.16*(1-Math.abs(j)/4)+random()*.07,-138.6+t*29.2,
+      Math.abs(j)<3?(random()<.18?'#ffb159':'#df384b'):null);
+  }
+  function scatter(items,flower){
+    const pos=[],indices=[],colors=[];
+    const count=low?3:5;
+    for(let i=0;i<count;i++){
+      const a=i*2*Math.PI/count,c=Math.cos(a),s=Math.sin(a);
+      const r=flower?.064:.154,h=flower?.05:.085+.072*Math.sin(i*8);
+      const w=flower?.042:.039;
+      const k=pos.length/3;
+      const lift=flower?.99:.73+.19*Math.sin(i*31);
+      pos.push(0,0,0,c*r*.58-s*w,h*lift,s*r*.58+c*w,c*r,h,s*r,c*r*.58+s*w,h*lift,s*r*.58-c*w);
+      indices.push(k,k+1,k+2,k,k+2,k+3);
+      for(const f of [.15,.61,1,.56])colors.push(f,f,f);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const mat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.86});
+    const mesh=new THREE.InstancedMesh(geo,mat,items.length);
+    const obj=new THREE.Object3D();
+    items.forEach(([x,y,z,size,angle,color],i)=>{
+      obj.position.set(x,y,z);
+      obj.scale.setScalar(size);
+      obj.rotation.set(.24*Math.sin(angle*7),angle,.24*Math.cos(angle*3),'YXZ');
+      obj.updateMatrix();
+      mesh.setMatrixAt(i,obj.matrix);
+      mesh.setColorAt(i,color);
+    });
+    mesh.receiveShadow=true;
+    mesh.userData.noBatch=true;
+    mesh.userData.cullDist=low?92:115;
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+  }
+  scatter(leaves,false);
+  scatter(petals,true);
+}

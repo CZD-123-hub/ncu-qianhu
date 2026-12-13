@@ -6,6 +6,7 @@ import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { redEdge, shoreGrove, roadCentre, walks, beds, court, axisBedTrees, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
+import { palmFactory, plantBeds } from './gateGarden.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
 import { applyGroundMacroShader, applyArchitectureWeatheringShader, applyArchitecturalGIShader, getSoftContactAoTexture } from './photoRealShader.js';
@@ -304,43 +305,6 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     parent.add(g);
   }
 
-  // Helper: slender realistic Canary Island Date Palm (海枣/棕榈树) with graceful crown & feathery alpha-cutout fronds!
-  function buildPalmTree(barkMat, frondMat) {
-    const p = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 6.2, 10), barkMat);
-    trunk.position.y = 3.1; trunk.castShadow = true; trunk.receiveShadow = true;
-    const crownBulb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), barkMat);
-    crownBulb.position.y = 6.15;
-    p.add(trunk, crownBulb);
-
-    // 26 wide feathery arching palm fronds in 3 volumetric tiers
-    const frondGeo = new THREE.PlaneGeometry(1.85, 5.4, 2, 8);
-    const fp = frondGeo.attributes.position;
-    for (let k = 0; k < fp.count; k++) {
-      const y = fp.getY(k) + 2.7; // 0..5.4
-      const t = y / 5.4;
-      fp.setY(k, y * 0.56 - t * t * 1.98);
-      fp.setZ(k, t * 4.5);
-    }
-    frondGeo.computeVertexNormals();
-    const tiers = [
-      { n: 10, y: 6.05, pitch: 0.42, scale: 1.08 },
-      { n: 9, y: 6.45, pitch: 0.14, scale: 0.98 },
-      { n: 7, y: 6.75, pitch: -0.22, scale: 0.84 },
-    ];
-    tiers.forEach((tr, ti) => {
-      for (let i = 0; i < tr.n; i++) {
-        const a = (i / tr.n) * Math.PI * 2 + ti * 0.42;
-        const f = new THREE.Mesh(frondGeo, frondMat);
-        f.position.y = tr.y;
-        f.rotation.set(tr.pitch,a,0,'YXZ');
-        f.scale.setScalar(tr.scale);
-        f.castShadow = true;
-        p.add(f);
-      }
-    });
-    return p;
-  }
 
   // ---------------------------------------------------------
   // 1. 正校门（严格对照实景照 ref/wiki_0.jpg：纯白方格石材巨柱 + 双层镂空连贯弧梁 + 凹嵌金色“南昌大学” + 单旗杆/棕榈树阵/暖色广场）
@@ -465,7 +429,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     for (const side of [-1, 1]) {
       const px = side * (openHalfW + mainPierW / 2);
-      const pier = new THREE.Mesh(createBeveledBoxGeometry(mainPierW, totalH, mainPierD, 0.09, { uTile: 3.8, vTile: 4.8 }), whitePierMat);
+      // 倒角生成器按米除以 uTile、vTile，抵消材质重复后保留三列十行石板。
+      const pier = new THREE.Mesh(createBeveledBoxGeometry(mainPierW,totalH,mainPierD,.09,{
+        uTile:mainPierW*4*whitePierMat.map.repeat.x/3,
+        vTile:totalH*4*whitePierMat.map.repeat.y/10,
+      }),whitePierMat);
       pier.position.set(px, totalH / 2 + 0.15, -R);
       pier.castShadow = true; pier.receiveShadow = true;
       gateModel.add(pier);
@@ -485,13 +453,19 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
       // Authentic upper rectangular shadow-reveal grooves matching the minimalist monolith in ref/wiki_0.jpg
       for (const ry of [clearH + 0.05, totalH - 2.15]) {
-        const rev = new THREE.Mesh(new THREE.BoxGeometry(mainPierW + 0.05, 0.10, mainPierD + 0.05), revealDarkMat);
+        const rev = new THREE.Mesh(new THREE.BoxGeometry(mainPierW + 0.05, 0.036, mainPierD + 0.05), revealDarkMat);
         rev.position.set(px, ry, -R);
         gateModel.add(rev);
       }
-      const notch = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.55, 0.22), revealDarkMat);
-      notch.position.set(px + side * 0.45, clearH + 2.02, -R + mainPierD / 2 - 0.04);
+      const notch = new THREE.Mesh(new THREE.BoxGeometry(1.24, 3.21, 0.08), revealDarkMat);
+      notch.position.set(px, clearH + 1.77, -R + mainPierD / 2 - .028);
       gateModel.add(notch);
+      // 实拍中凹槽内仍为浅色石板，窄边遮蔽和两侧凸出的石板表现深度。
+      addBuildingBox(gateModel,whiteRecessMat,px,clearH+1.77,-R+mainPierD/2+.018,1.19,3.12,.028);
+      for(const edge of [-1,1]){
+        addBuildingBox(gateModel,whiteBeamMat,px+edge*1.44,clearH+1.77,-R+mainPierD/2+.07,1.62,3.22,.16,true);
+      }
+      addBuildingBox(gateModel,whitePierMat,px,.415,-R,mainPierW+.39,.47,mainPierD+.39,true);
 
       const barrierZ = guardZ - lm.z + 4;
       // Sleek low-profile automatic campus vehicle boom-gate barrier + LPR camera column + yellow-black rubber speed bump
@@ -527,7 +501,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const topBeam = new THREE.Mesh(createBeveledBoxGeometry(topBeamW, 2.2, mainPierD + 0.18, 0.07, { uTile: 8.5, vTile: 4.0 }), whiteBeamMat);
     topBeam.position.set(0, totalH - 0.95, -R);
     topBeam.castShadow = true; topBeam.receiveShadow = true;
-    const topCoping = new THREE.Mesh(createBeveledBoxGeometry(topBeamW + 0.65, 0.36, mainPierD + 0.65, 0.05, { uTile: 8.0, vTile: 2.0 }), copingMat);
+    const topCoping = new THREE.Mesh(createBeveledBoxGeometry(topBeamW + 0.65, 0.36, mainPierD + 0.65, 0.05, { uTile: 26.5, vTile: 1.6 }), whiteBeamMat);
     topCoping.position.set(0, totalH + 0.26, -R);
     topCoping.castShadow = true; topCoping.receiveShadow = true;
     const topSoffit = new THREE.Mesh(new THREE.BoxGeometry(openHalfW * 2 + 0.2, 0.14, mainPierD + 0.12), revealDarkMat);
@@ -570,8 +544,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     gateModel.add(signFront, signBack);
     modelManager?.loader.load('./models/gate-relief.glb', ({ scene }) => {
       const metal = new THREE.MeshStandardMaterial({
-        color: '#965018', metalness: 0.58, roughness: 0.35,
-        emissive: '#562302', emissiveIntensity: 0.24,
+        color: '#b87728', metalness: 0.58, roughness: 0.35,
+        emissive: '#7b410f', emissiveIntensity: 0.32,
       });
       scene.traverse(part => {
         if (!part.isMesh) return;
@@ -742,19 +716,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     // Landscaped white-granite ceremonial floral parterre & real CC0 shrub clusters behind the gate (no flat black box!)
     const hedgeMat = new THREE.MeshStandardMaterial({
-      map: textures.grassPbr.map, normalMap: textures.grassPbr.normalMap, color: '#274a1e', roughness: 0.90,
+      map: textures.grassPbr.map, normalMap: textures.grassPbr.normalMap, color: '#a8c178', roughness: 0.90,
     });
-    const crimsonBloomMat = new THREE.MeshStandardMaterial({
-      map: textures.grassPbr.map, normalMap: textures.grassPbr.normalMap, color: '#b8322c', roughness: 0.86,
-    });
-    const goldBloomMat = new THREE.MeshStandardMaterial({
-      map: textures.grassPbr.map, normalMap: textures.grassPbr.normalMap, color: '#d89f2c', roughness: 0.86,
-    });
+
     const foliageMoundMat = new THREE.MeshStandardMaterial({
-      map: textures.grassPbr.map, normalMap: textures.grassPbr.normalMap, normalScale: new THREE.Vector2(1.4, 1.4), color: '#2b5420', roughness: 0.88,
+      map: textures.grassPbr.map, normalMap: textures.grassPbr.normalMap, normalScale: new THREE.Vector2(1.4, 1.4), color: '#87a456', roughness: 0.88,
     });
     const foliageLightMat = new THREE.MeshStandardMaterial({
-      map: textures.grassPbr.map, normalMap: textures.grassPbr.normalMap, normalScale: new THREE.Vector2(1.4, 1.4), color: '#3b6a27', roughness: 0.86,
+      map: textures.grassPbr.map, normalMap: textures.grassPbr.normalMap, normalScale: new THREE.Vector2(1.4, 1.4), color: '#a6b966', roughness: 0.86,
     });
     const bushGeo = new THREE.IcosahedronGeometry(0.68, 2);
     const addLushShrubCluster = (parent, cx, cy, cz, count = 4, spanX = 2.6, rotY = 0) => {
@@ -776,22 +745,25 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     parterreCurb.position.set(0, 0.32, -R - 11.2); parterreCurb.castShadow = true; parterreCurb.receiveShadow = true;
     const parterreTurf = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.42, 4.4), hedgeMat);
     parterreTurf.position.set(0, 0.38, -R - 11.2); parterreTurf.receiveShadow = true;
-    const floralRed = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.22, 1.45), crimsonBloomMat);
-    floralRed.position.set(0, 0.66, -R - 11.2); floralRed.receiveShadow = true;
-    const floralGoldF = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.18, 0.62), goldBloomMat);
-    floralGoldF.position.set(0, 0.64, -R - 9.8);
-    const floralGoldB = floralGoldF.clone(); floralGoldB.position.z = -R - 12.6;
-    g.add(parterreCurb, parterreTurf, floralRed, floralGoldF, floralGoldB);
+    g.add(parterreCurb,parterreTurf);
+    plantBeds(g,R,isLow);
     addPierContactShadow(g, 0, -R - 11.2, 11.0, 6.4);
     addLocalBoxCollider(lm, gy, facing, 0, 0.55, -R - 11.2, 9.6, 1.1, 5.2);
     for (const [ox, oz] of [[-3.5, -1.0], [3.5, -1.0], [-3.5, 1.0], [3.5, 1.0]]) {
       addLushShrubCluster(g, ox, 0.54, -R - 11.2 + oz, 1, 0, ox);
     }
 
+    const hedgeSurface = hedgeMat.clone();
+    const hedgePbr=clonePbrSet(textures.grassPbr,17,1);
+    hedgeSurface.map=hedgePbr.map;
+    hedgeSurface.normalMap=hedgePbr.normalMap;
     for (const sx of [-11, 11]) {
       const sideCurb = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.38, 39), copingMat);
       sideCurb.position.set(sx, 0.33, -R - 41); sideCurb.castShadow = true; sideCurb.receiveShadow = true;
-      const sideHedge = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.72, 38.6), hedgeMat);
+      const sideHedge = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.72, 38.6), hedgeSurface);
+      // 侧面沿长边平铺，端面保持一块纹理。
+      const hedgeUv=sideHedge.geometry.attributes.uv;
+      for(let i=8;i<hedgeUv.count;i++)hedgeUv.setX(i,hedgeUv.getX(i)/17);
       sideHedge.position.set(sx, 0.68, -R - 41); sideHedge.castShadow = true; sideHedge.receiveShadow = true;
       g.add(sideCurb, sideHedge);
       addLocalBoxCollider(lm, gy, facing, sx, 0.65, -R - 41, 3.8, 1.3, 39);
@@ -800,37 +772,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
     }
 
-    // 00:18 入口两侧棕榈树池边缘的低矮花带，沿现有路缘内侧分段种植。
-    for(const side of [-1,1]){
-      const flowerGeo=new THREE.IcosahedronGeometry(.14,0);
-      for(let i=0;i<90;i++){
-        const bloom=new THREE.Mesh(flowerGeo,i%9===0?goldBloomMat:crimsonBloomMat);
-        bloom.position.set(side*(12.46+.07*Math.cos(i*3)),1.06+.04*Math.sin(i),-R-22.4-i*.416);
-        bloom.scale.set(1.35,.7,1.85);
-        bloom.rotation.y=i*.22;
-        g.add(bloom);
-      }
-    }
 
-    // 00:18 色带深浅不均，向棕榈根部内收，避免花朵沿路缘排成单线。
-    for(const side of [-1,1]){
-      const buds=new THREE.IcosahedronGeometry(.12,0);
-      for(let i=0;i<106;i++){
-        const t=i/105;
-        const cluster=new THREE.Mesh(buds,Math.sin(t*24+side)>.24?goldBloomMat:crimsonBloomMat);
-        cluster.position.set(side*(12.15+.11*Math.sin(i*.43)),1.08+.065*Math.sin(i*1.6),-R-22.5-t*37.1);
-        cluster.scale.set(1.64,.66+Math.sin(i)*.16,1.85);
-        cluster.rotation.y=i*1.17;
-        g.add(cluster);
-      }
-    }
     // Lush Canary Island Date Palms framing BOTH inner edges of the portal + landscaped stone-curbed greenery beds!
     const palmBark = new THREE.MeshStandardMaterial({
-      map: textures.barkPbr.map, normalMap: textures.barkPbr.normalMap, color: '#947d62', roughness: 0.9,
+      map: textures.barkPbr.map, normalMap: textures.barkPbr.normalMap, color: '#e5d8ba', roughness: 0.9,
     });
     const palmFrondMat = new THREE.MeshStandardMaterial({
-      map: textures.palmFrond, alphaTest: 0.32, alphaToCoverage: true, color: '#dce8cf', roughness: 0.76, side: THREE.DoubleSide, envMapIntensity: 0.42,
+      map: textures.palmFrond, alphaTest: 0.21, color: '#ffffff', emissive: '#3d491b', emissiveIntensity: .28, roughness: 0.76, side: THREE.DoubleSide, envMapIntensity: 0.42,
     });
+    const buildPalmTree=palmFactory(palmBark,palmFrondMat,isLow);
     for (const pz of [-R - 24, -R - 35, -R - 46, -R - 57]) {
       for (const px of [-11, 11]) {
         const palm = buildPalmTree(palmBark, palmFrondMat);
@@ -936,7 +886,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       new THREE.MeshStandardMaterial({color:'#e5e3d9',roughness:.83}),
       {asphalt:true,roadPaint:true,roughMin:.62,roughMax:.89,puddleStrength:.46,colorStrength:.22},
     );
-    const windowGlass = new THREE.MeshStandardMaterial({color:'#344f5b',metalness:0.04,roughness:0.14});
+    const windowGlass = new THREE.MeshStandardMaterial({
+      color:'#60899c',metalness:.25,roughness:.17,transparent:true,opacity:.38,depthWrite:false,envMapIntensity:1.6,
+    });
+    const innerWall=new THREE.MeshStandardMaterial({color:'#90978d',roughness:.82});
+    const deskWood=new THREE.MeshStandardMaterial({color:'#806449',roughness:.68});
     const signal = new THREE.MeshBasicMaterial({map:makeSignTexture('南 昌 大 学 欢 迎 您',
       {bg:'#75212a',fg:'#ffdfac',w:1024,h:80,fontSize:50,shadow:false})});
     const boothLabel = new THREE.MeshBasicMaterial({map:makeSignTexture('保 安 岗 亭',
@@ -946,12 +900,33 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(g,mat,x,y,postZ,width,height,depth,true);
       box(darkGranite,0.31,w,0.24,d);
       box(whitePierMat,0.82,w,0.82,d);
-      box(windowGlass,2,w-0.14,1.6,d-0.14);
+      addBuildingBox(g,windowGlass,x,2,postZ,w-.14,1.6,d-.14);
+      box(innerWall,2,w-.23,1.6,.14);
+      for(const edge of [-1,1]){
+        const workZ=postZ+edge*(d/2-.63);
+        addBuildingBox(g,deskWood,x,1.29,workZ,w-.28,.08,.84);
+        const monitorX=x+edge*w*.21;
+        addBuildingBox(g,portalFrameMat,monitorX,1.5,workZ,.079,.35,.085);
+        addBuildingBox(g,portalFrameMat,monitorX,1.74,workZ,.68,.42,.074);
+        addBuildingBox(g,brushedSteel,monitorX,1.34,workZ,.34,.03,.23);
+        for(let j=0;j<5;j++)
+          addBuildingBox(g,j%2?innerWall:portalFrameMat,x-edge*(w*.32-j*.09),1.51,workZ,.078,.36,.26);
+      }
       box(portalFrameMat,2.48,w,0.065,d);
       box(whiteBeamMat,1.21,w+0.13,0.09,d+0.13);
-      const desk=new THREE.Mesh(new THREE.PlaneGeometry(w-0.18,1.16),getLobbyParallaxMat('dorm',2));
-      desk.position.set(x,1.84,postZ+d/2-0.05);
-      g.add(desk);
+      // 岗亭采用有进深的玻璃和百叶，不重复投射宿舍房间全景。
+      for(const edge of [-1,1]){
+        const face=postZ+edge*(d/2-.036);
+        for(let i=0;i<5;i++){
+          const slat=addBuildingBox(g,brushedSteel,x,2.68-i*.074,face,w-.18,.031,.066);
+          slat.rotation.x=edge*.38;
+        }
+        addBuildingBox(g,portalFrameMat,x,2.79,postZ+edge*(d/2+.11),w+.54,.052,.34,true);
+        addBuildingBox(g,brushedSteel,x,3.15,postZ+edge*(d/2+.38),w+.72,.034,.033);
+        for(let i=-1;i<=1;i++){
+          addBuildingBox(g,brushedSteel,x+i*(w-.16)/4,1.87,face,.043,1.22,.07);
+        }
+      }
       // 侧门朝向相邻车道，门扇保持关闭。
       const jamb=x+(w<5?-1:1)*Math.sign(x)*w/2;
       addBuildingBox(g,portalFrameMat,jamb,1.49,postZ,0.10,2.5,1.11);
@@ -979,24 +954,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     wingBox(copingMat,0,0.3,-124,9.6,0.22,32,0);
     wingBox(turf,0,0.44,-124,9.2,0.16,31.6,0);
-    // 00:18 中央草坪上的曲线色带。全部收在原有树池碰撞内。
-    const shrub=new THREE.MeshStandardMaterial({color:'#425f28',roughness:.94});
-    const blossom=new THREE.MeshStandardMaterial({color:'#a24349',roughness:.89});
-    const curves=[[],[]];
-    for(let i=0;i<78;i++){
-      const t=i/77;
-      const x=2.35*Math.sin(t*3*Math.PI),z=-138.6+t*29.2;
-      const bush=new THREE.DodecahedronGeometry(.47,0);
-      bush.scale(1.52,.83,1.2).translate(x,.68,z);
-      curves[0].push(bush);
-      const bud=new THREE.IcosahedronGeometry(.16,0);
-      bud.scale(1.5,.68,1.36).translate(x+.21*Math.cos(i*3),.982,z);
-      curves[1].push(bud);
-    }
-    curves.forEach((pieces,i)=>{
-      const ribbon=new THREE.Mesh(mergeGeometries(pieces),i?blossom:shrub);
-      ribbon.castShadow=true;ribbon.receiveShadow=true;g.add(ribbon);
-    });
+
     for(const side of [-1,1]){
       for(let i=0;i<12;i++){
         addBuildingBox(g,darkGranite,side*4.7,.413,-138.6+i*2.66,.18,.006,.015);
@@ -1016,6 +974,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     wingBox(whiteBeamMat,0,3.92,postZ,26.6,0.52,8.4,0);
     addBuildingBox(g,darkGranite,0,4.22,postZ,26.1,0.1,8);
+    // 雨棚下的线性灯槽与地面柔影，保留原通行净空。
+    for(const side of [-1,1]){
+      addBuildingBox(g,brushedSteel,0,3.625,postZ+side*2.8,25.8,.06,.17);
+      addBuildingBox(g,whiteBeamMat,0,3.59,postZ+side*2.8,25.6,.022,.094);
+    }
+    const shade=new THREE.Mesh(new THREE.PlaneGeometry(36,14),footingMat.clone());
+    shade.material.opacity=.44;
+    shade.rotation.x=-Math.PI/2;
+    shade.position.set(0,.195,postZ);
+    g.add(shade);
     const banner=new THREE.Mesh(new THREE.PlaneGeometry(19,0.91),signal);
     banner.position.set(0,3.8,postZ+4.22);
     g.add(banner);
