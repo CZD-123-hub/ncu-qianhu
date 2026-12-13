@@ -272,9 +272,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const rR = new THREE.BoxGeometry(0.055, leafH, 0.06); rR.translate(leafW * 0.5 - 0.028, 0, 0);
       const rT = new THREE.BoxGeometry(leafW, 0.06, 0.06); rT.translate(0, leafH * 0.5 - 0.03, 0);
       const rB = new THREE.BoxGeometry(leafW, 0.12, 0.06); rB.translate(0, -leafH * 0.5 + 0.06, 0);
-      const frameMesh = new THREE.Mesh(mergeGeometries([rL, rR, rT, rB].map((b) => b.toNonIndexed()), false), portalFrameMat);
+      const frameMesh = new THREE.Mesh(mergeGeometries([rL, rR, rT, rB,
+        new THREE.BoxGeometry(leafW-.1,.046,.036).translate(0,1.12-leafH*.5,0),
+        new THREE.BoxGeometry(leafW-.1,.012,.036).translate(0,1.06-leafH*.5,0)].map((b) => b.toNonIndexed()), false), portalFrameMat);
       const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.86, 8), brushedSteel);
       handle.position.set(-side * (leafW * 0.5 - 0.18), -0.08, 0.055);
+      // 跨门时保留玻璃下沿与防撞带的运动参照，随门扇合并绘制。
       lg.add(pane, frameMesh, handle);
       return lg;
     };
@@ -909,6 +912,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addBuildingBox(g,whiteBeamMat,jamb,1.37,postZ+0.34,0.17,0.51,0.05);
       box(whiteBeamMat,2.98,w+0.74,0.38,d+0.76);
       box(darkGranite,3.2,w+0.56,0.08,d+0.58);
+      // 岗亭背面也有挑檐、窗台与排水管，返程可以辨认。
+      for(const side of [-1,1]){
+        addBuildingBox(g,brushedSteel,x+side*(w*.5-.13),1.64,postZ-d/2-.05,.09,2.55,.09);
+        addBuildingBox(g,darkGranite,x,1.23,postZ+side*d*.5,w+.13,.056,.25);
+      }
+      const rear=new THREE.Mesh(new THREE.PlaneGeometry(2.46,.39),boothLabel);
+      rear.rotation.y=Math.PI;rear.position.set(x,2.97,postZ-d/2-.39);g.add(rear);
       for (const edge of [-1,1]) {
         for (let i=-2;i<=2;i++)
           addBuildingBox(g,whitePierMat,x+i*(w-0.16)/4,2,postZ+edge*(d-0.14)/2,0.16,1.62,0.16);
@@ -3201,6 +3211,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 7.5, 8), goalMat);
       bar.rotation.z = Math.PI / 2; bar.position.set(0, 2.8, gz);
       stFallback.add(postL, postR, bar);
+      for(const gx of [-3.7,3.7]){
+        addLocalBoxCollider(lm,gy,0,gx,1.55,gz,.16,2.5,.16);
+        addBuildingBox(stFallback,goalMat,gx,.39,gz+Math.sign(gz)*.82,.08,.08,1.64);
+      }
+      addLocalBoxCollider(lm,gy,0,0,1.45,gz+Math.sign(gz)*1.45,7.36,2.2,.08);
       const direction = Math.sign(gz);
       const strands = [];
       const floorY = .36, top = 2.69, back = gz + direction * 1.64;
@@ -3380,6 +3395,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addBuildingBox(g,darkGranite,36.6,.34,exitZ+side*3,38.8,.014,.22);
     }
 
+    // 与八块球场共用找平层，步道两端按底图估计。
+    const pathY=terrain.getHeight(1043,-647)+.064;
+    addBuildingBox(g,gymPlazaMat,1043-lm.x,pathY-gy-.085,-647-lm.z,4.4,.17,108);
+    terrain.addFlatDeck(1043,-647,2.2,54,pathY);
+    for(const side of [-1,1])
+      addBuildingBox(g,darkGranite,1043-lm.x+side*2.08,pathY-gy,-647-lm.z,.16,.014,108);
     const gymFallback = new THREE.Group();
     g.add(gymFallback);
     const gymGlass = makeRealFacadeMat('glass_curtain', 5.2, 1.6, '#d6e6f2');
@@ -3661,6 +3682,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     sign.position.set(17.8, 8.2, frontZ + 0.47);
     canFallback.add(sign);
     addBuildingBox(canFallback, entryRed, entryX, 3.97, frontZ - 0.47, 8.56, 0.54, 2.18, true);
+    // 雨棚下方的分格、滴水线与入口外侧踏步警示条。
+    for(let i=-5;i<=5;i++)
+      addBuildingBox(canFallback,windowFrame,entryX+i*.77,3.694,frontZ-.46,.046,.036,2.12);
+    addBuildingBox(canFallback,trim,entryX,3.72,frontZ+.65,8.57,.12,.07);
     const entranceZ = frontZ - 1.0;
     const stepTop = 0.22 + 3 * 0.16;
     for (let st = 0; st < 3; st++) {
@@ -3669,6 +3694,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const far = frontZ + 2.6 - st * 0.54;
       addBuildingBox(canFallback, paleGranite, entryX, top * 0.5, (near + far) / 2, 9.4, top, far - near);
       addLocalDeck(lm, gy, turn, entryX, (near + far) / 2, 9.4, far - near, top);
+      for(const shift of [.06,.12])
+        addBuildingBox(canFallback,darkGranite,entryX,top+.003,far-shift,9.36,.008,.024);
     }
     addEntryPortal(canFallback, entryX, stepTop, entranceZ, 0, { variant: 'canteen', width: 5.9, height: 2.65, bays: 2 });
     addLocalDeck(lm, gy, turn, entryX, entranceZ + 0.45, 7.3, 2.2, stepTop + 0.16);
@@ -3721,6 +3748,27 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(g,brushedSteel,linkX+i*.13,.23,z,.058,.012,.28);
     }
 
+    // 步道外侧的分段树池，留出横向通道。树种和间距为场景估算。
+    const leaves=new THREE.MeshStandardMaterial({color:'#597548',roughness:.95});
+    const crown=new THREE.IcosahedronGeometry(1,isLow?0:1);
+    const shrub=(x,y,z,w,h,d)=>{
+      const plant=new THREE.Mesh(crown,leaves);
+      plant.position.set(x,y,z);plant.scale.set(w,h,d);
+      plant.rotation.y=x*2.7;
+      plant.castShadow=!isLow;plant.receiveShadow=true;g.add(plant);
+    };
+    for(const [x,z] of [[34,-11],[34,-2],[34,8],[-26,15],[-19,15],[26,9]]){
+      addBuildingBox(g,darkGranite,x,.4,z,2.25,.36,4.5,true);
+      addBuildingBox(g,paleGranite,x,.58,z,2.36,.09,4.62);
+      addLocalBoxCollider(lm,gy,0,x,.65,z,2.36,.9,4.62);
+      addBuildingBox(g,darkGranite,x,1.92,z,.22,2.7,.22,true);
+      addLocalBoxCollider(lm,gy,0,x,2,z,.26,3.6,.26);
+      for(let k=-2;k<=2;k++)shrub(x+.25*Math.sin(k+x),.75,z+.77*k,.76,.38,.68);
+      const height=3.7+.38*Math.sin(z);
+      shrub(x,height,z,1.84,1.78,1.92);
+      shrub(x-.86,height-.42,z+.47,1.48,1.26,1.23);
+      shrub(x+.89,height-.62,z-.39,1.26,1.18,1.64);
+    }
     const dormFallback = new THREE.Group();
     g.add(dormFallback);
     const dormPlinth = applyArchitectureWeatheringShader(
@@ -3857,6 +3905,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
               const offset=seed%2?1:-1;
               const width=.28+.08*(seed%4);
               addBuildingBox(face,curtains[seed%3],bx+offset*(1.36-width/2),y,.081,width,1.46,.018);
+            }
+            // 部分窗台外晾衣杆和织物，稳定取样避免每次载入变化。
+            if(side===1&&seed%7<2){
+              addBuildingBox(face,portalFrameMat,bx,y+.31,.52,2.64,.038,.038);
+              for(const dir of [-1,1]){
+                addBuildingBox(face,portalFrameMat,bx+dir*1.26,y+.31,.28,.036,.04,.5);
+                const h=.56+.13*((seed+dir)%4);
+                addBuildingBox(face,curtains[(seed+dir)%3],bx+dir*.46,y+.32-h/2,.53,.68,h,.056);
+              }
             }
             const line=bx+1.56;
             addBuildingBox(face,acCase,line,y-.025,.25,.069,3.06,.065);

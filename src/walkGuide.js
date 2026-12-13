@@ -21,12 +21,17 @@ export function* search(physics,goal,player,step,avoid=null){
 
 function* findPath(physics,goal,start,step,avoid,waypointLeg=false){
   const height=(x,z)=>physics.terrain.getWalkHeight(x,z);
+  // 只约束通勤，保留到场内打球或从场内离开的自由。
+  const court=(x,z)=>x>1065.7&&x<1105.8&&z> -674.6&&z< -607.4 ||
+    x>983.4&&x<1028.6&&z> -684.6&&z< -615.4;
+  const bypass=!court(...start)&&!court(...goal);
   function clear(a,b){
     if(!legalCrossing(a,b))return false;
     const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.42);
     let last=height(...a);
     for(let j=1;j<=n;j++){
       const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n;
+      if(bypass&&court(x,z))return false;
       if(avoid){
         const d=Math.hypot(x-avoid.x,z-avoid.z);
         if(d<.95&&d<Math.hypot(a[0]-avoid.x,a[1]-avoid.z))return false;

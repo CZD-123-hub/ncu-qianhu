@@ -65,5 +65,10 @@ export function walkingPaths(physics) {
     const back=join(path.at(-1),path[0]);
     return path.concat(back?back.slice(0,-1):path.slice(1,-1).reverse());
   }
-  return {safe,circuit};
+  // 离散验路可能擦过花池的圆角，避让和原路点都受阻时沿实体边缘滑行。
+  function slide(x,z){
+    const [u,v]=physics._resolveHardBoxes(x,height(x,z)+.86,z);
+    return safe(u,v)?[u,v]:snap([x,z]);
+  }
+  return {safe,circuit,slide};
 }

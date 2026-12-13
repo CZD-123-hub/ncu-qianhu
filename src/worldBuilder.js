@@ -1,3 +1,4 @@
+import {addCourts} from './outdoorCourts.js';
 import { gateWorld } from './entranceProfile.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -25,6 +26,7 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
   const inExclusion = (x, z) => exclusions.some((e) => Math.hypot(x - e.x, z - e.z) < e.r);
 
   _buildPavedRoads(root, world.roads || [], terrain, textures, landmarks);
+  addCourts(root,world.fields||[],terrain,physics);
   _buildLakeBridges(root, world.roads || [], terrain, textures);
   _buildBuildings(root, world.buildings || [], terrain, textures, env, physics, inExclusion, quality, landmarks);
 
@@ -763,7 +765,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.name = 'buildings-' + kind;
-      mesh.userData.cullDist = 780;
+      mesh.userData.cullDist = isLow ? 460 : quality?.id==='medium' ? 620 : 780;
       mesh.userData.cullBounds = geo.boundingBox;
       root.add(mesh);
     }
@@ -792,7 +794,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.name = 'buildings-procedural-stone';
-    mesh.userData.cullDist = 780;
+    mesh.userData.cullDist = isLow ? 460 : quality?.id==='medium' ? 620 : 780;
     mesh.userData.cullBounds = geo.boundingBox;
     root.add(mesh);
   }

@@ -1,3 +1,13 @@
+# v83–v90 首轮集成 · 2026-12-13 11:26 北京时间
+
+电脑 Codex，codex/v83-v90-campus，基线 origin/main@c102b47（手机端 v82）。目标为按八阶段计划推进连续漫游与人物生活，验收后上线。
+
+- src 下 districtPaths、walkGuide、campusAxis 修正绕行、偏离与返程。outdoorCourts、worldBuilder、main、foliage、landmarks 恢复篮球场、步道和树列，补建筑细节及碰撞。共用找平层修复草地穿出。
+- player、passages、interiors 衔接门槛和肩位，补三栋楼内设施。walkingPaths 沿障碍边界校正原始路线的采样误差。characters、routines 复用同一模型和进餐状态，避开树池，错开回收区会车。audio、water 调整水声、反光及远处更新开销。
+- config 和 tools/ci-screenshots 新增十个机位。tools/verify-guidance、verify-crowd、verify-walks 覆盖导航、就餐返程及局部步行录像。录像需设置 QA_FFMPEG，模拟手机加 QA_MOBILE=1。资料和未决点见 CAMPUS_REFERENCE、TASKS、KNOWN_ISSUES、ROADMAP、CHANGELOG。
+- npm run build 退出 0，入口 index-BmYAyqIU.js。轴线、八分道、地图和岗亭、五楼阅览和附属房间、五栋楼双向进出与起坐通过。桌面及模拟手机各 15 条导航，门槛角度测试最大单步镜距变化约 0.04 米。两端 12 段短录像在开发途中分批采集，不代表六条全程录像。最终场地以最新截图为准。
+- Git fetch 核对 origin/main 仍为 c102b47。分支随本次提交推送，远端核验与正式部署待执行。原站 v82。下一轮先核实交接和远端，勿把模拟尺寸当测绘结果。待补实景、全角色日程与真机预算，见任务清单。
+
 # v82 首轮已上线 · 2026-12-13 02:31 北京时间
 
 ChatGPT Work，codex/v82-release-notes，基线 main@a93570d。本轮按要求先发布片区步行精修。已用 Git fetch 核对开发提交 86fdbd6 与合并提交 a93570d。仅补记 HANDOFF、TASKS、CHANGELOG，文档提交随本次同步，提交号待推后核对。
