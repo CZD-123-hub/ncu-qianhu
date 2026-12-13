@@ -114,6 +114,7 @@ export class DistanceCuller {
   collectFromScene(root) {
     this.entries = [];
     this.detailUpdates=[];
+    this.lastX=this.lastZ=Infinity;
     root.updateMatrixWorld(true);
     const tmp = new THREE.Vector3();
     root.traverse((obj) => {
@@ -130,19 +131,21 @@ export class DistanceCuller {
         obj.getWorldPosition(tmp);
         cx = tmp.x; cz = tmp.z;
       }
-      this.entries.push({ bounds: obj.userData.cullBounds, obj, x: cx, z: cz, r2: maxDist * maxDist });
+      this.entries.push({ bounds: obj.userData.cullBounds, obj, x: cx, z: cz, r2: maxDist * maxDist, exit2: (maxDist+Math.min(6,maxDist*.05))**2 });
     });
   }
 
   update(dt, playerPos, force = false) {
     this.timer += dt;
-    const moved = Math.hypot(playerPos.x - this.lastX, playerPos.z - this.lastZ) > 3.0;
-    if (!force && this.timer < 0.18 && !moved) return;
+    const step2=(playerPos.x-this.lastX)**2+(playerPos.z-this.lastZ)**2;
+    if (!force && (step2<.0025 || (this.timer<.18 && step2<9))) return;
+    // 传送和固定机位独立判定，步行时给远离方向保留缓冲。
+    const reset=force||step2>400;
     this.timer = 0;
     this.lastX = playerPos.x;
     this.lastZ = playerPos.z;
     const px = playerPos.x, pz = playerPos.z;
-    for(const update of this.detailUpdates)update(px,pz);
+    for(const update of this.detailUpdates)update(px,pz,reset);
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
       // World-space instanced cells can span hundreds of metres. Distance
@@ -150,7 +153,7 @@ export class DistanceCuller {
       const box = e.bounds;
       const dx = box ? Math.max(0, box.min.x - px, px - box.max.x) : e.x - px;
       const dz = box ? Math.max(0, box.min.z - pz, pz - box.max.z) : e.z - pz;
-      const vis = dx * dx + dz * dz <= e.r2;
+      const vis = dx * dx + dz * dz <= (!reset&&e.obj.visible ? e.exit2 : e.r2);
       if (e.obj.visible !== vis) e.obj.visible = vis;
     }
   }

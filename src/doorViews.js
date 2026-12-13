@@ -10,6 +10,7 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
   pane.visible=false;
   scene.add(pane);
   const facing=new THREE.Vector3();
+  const frustum=new THREE.Frustum(),clip=new THREE.Matrix4(),bounds=new THREE.Box3();
   let key='',time=0;
   function update(){
     pane.visible=false;
@@ -27,8 +28,14 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       const width=id?2.46:outer.door.slideMax*2+.03;
       const height=id?2.5:outer.door.leafH;
       const base=id?0:outer.y;
+      // 按门洞实际宽高检查可见性。贴着门侧身走过时不必重绘另一侧场景。
+      const rx=Math.abs(nz)*width/2+.12,rz=Math.abs(nx)*width/2+.12;
+      bounds.min.set(source.x-rx,base,source.z-rz);
+      bounds.max.set(source.x+rx,base+height,source.z+rz);
+      frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      if(!frustum.intersectsBox(bounds))continue;
       const eye=camera.position.y-base;
-      const tag=(id?'out':'in')+outer.id;
+      const tag=[id?'out':'in',outer.id,env.weather,env.season,Math.round(env.timeHours*12)].join('/');
       const now=performance.now();
       const diner=!id&&outer.id==='canteen'&&interiors.commuter?.meal;
       if(key!==tag||now-time>(outer.passing||diner?.remaining>105?85:380)||(now-time>(low?115:55)&&prev.distanceToSquared(camera.position)>.0025)){
@@ -77,5 +84,5 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
     }
     key='';
   }
-  return {update,hide(){pane.visible=false;}};
+  return {update,reset(){key='';pane.visible=false;},hide(){pane.visible=false;}};
 }
