@@ -599,8 +599,14 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     }
   }
   // Lush natural wooded hillside forest rising directly BEHIND the 54.5m Motto Wall cypress phalanx (matching NCU 360°!)
-  for (let hx = 164; hx <= 216; hx += 6.5) {
-    pushCurated(camphors, hx, -357.5 - ((hx * 3) % 5), 0.82, { yBoost: 1.2, noPit: true });
+  for(let hx=164;hx<=216;hx+=6.5){
+    pushCurated(camphors,hx,-357.5-((hx*3)%5),1.72+.24*Math.sin(hx),{noPit:true});
+  }
+  for (const hx of [138,144,151,157,223,230,237,244]) {
+    const z=-357.5-((hx*3)%5);
+    if(!nearRoad(hx,z)&&!nearObstacle(hx,z)){
+      camphors.push({x:hx,y:terrain.getHeight(hx,z),z,scale:1.8+.24*Math.sin(hx),rot:hx,noPit:true});
+    }
   }
   // Golden Ginkgo accents flanking Main Gate outer boulevard, Motto Wall outer flanks & Wisdom Eye avenue!
   for (const [gx, gz] of [
@@ -980,6 +986,14 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     const list = i % 3 === 1 ? ginkgos : camphors;
     list.push({x,y,z,scale:.65 + .09 * (i % 4),rot:i*.93,noPit:true});
   }
+  // 正门实拍的林缘分两层，保留桥面、步道及广场视线，树高和间距为估计值。
+  for(const side of [-1,1])for(let i=0;i<24;i++){
+    const x=191+side*(30+7.4*(i%12)+2*Math.sin(i));
+    const z=-127-23*Math.floor(i/12)+5*Math.cos(i*4);
+    const y=terrain.getHeight(x,z);
+    if(y<.8||nearRoad(x,z)||nearObstacle(x,z)||inWalk({x,z}))continue;
+    camphors.push({x,y,z,scale:1.24+.27*Math.sin(i*8)+.25*Math.floor(i/12),rot:i*3.75,noPit:true,axis:true});
+  }
   addSpecies(camphors, 'camphor');
   addSpecies(willows, 'willow');
   addSpecies(ginkgos, 'ginkgo');
@@ -1022,6 +1036,14 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         impParts.push(ni);
       }
       const impGeo = mergeGeometries(impParts, false);
+      if(isLow){
+        const colors=[];
+        for(let i=0;i<impGeo.attributes.position.count;i++){
+          const h=THREE.MathUtils.clamp(impGeo.attributes.position.getY(i)/9.5,0,1);
+          colors.push(.17+.22*h,.23+.29*h,.14+.17*h);
+        }
+        impGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      }
       const impCamphorTex = (textures?.v33?.impostorCamphor && !textures.v33.impostorCamphor.isDataTexture)
         ? textures.v33.impostorCamphor
         : makeTreeImpostorTexture();
@@ -1031,6 +1053,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       const makeImpMat = (mapTex, keySuffix) => {
         const m = new THREE.MeshStandardMaterial({
           map: mapTex,
+          // 低档远景树卡使用向上法线，削弱直射光造成的灰白树冠，保留季节色。
+          ...(isLow ? {vertexColors:true} : {}),
           alphaTest: 0.38,
           alphaToCoverage: true,
           side: THREE.DoubleSide,

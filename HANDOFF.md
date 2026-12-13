@@ -1,3 +1,12 @@
+# v103 正门步行样板 · 2026-12-13 18:20 北京时间
+
+电脑 Codex，codex/v103-gate-realism，已将本地 main 从 v100 快进至 v102 第二轮 f290002。目标是按实拍改善广场穿门至岗亭的连续观感。
+
+- src/landmarks.js 校正主柱贴图尺寸、浅槽、校名字色、岗亭窗后层次和雨棚。src/gateGarden.js 用折叠羽叶、双组花叶实例替代原色块。src/foliage.js 调整林缘及低档远树。src/characters.js 新增门内两条路线，低档复用一名广场行人的预算。维持原门洞与树池通行边界。
+- tools/verify-gate-walk.mjs 记录步行和独立近景。CAMPUS_REFERENCE、TASKS、KNOWN_ISSUES、ROADMAP、CHANGELOG、HANDOFF 记录依据、验收、风险和后续安排。
+- npm run build 退出 0，入口 index-BpJhNTEE.js。过街、光照、材质、田径、路线、人群、低高档 11 组光照检查通过。Chrome 桌面和模拟手机各 6 个机位无报错或请求失败，第一人称全程约 126 米各 42 帧，录像在本机 .ci-shots/v103，不入库。对比 v102 时发现石材细网过密，已按倒角几何的米制 UV 修正并复测。
+- GitHub 经 fetch 确认 origin/main 为 f290002，开发分支推送、main 合并及正式部署待核验。接手先核对远端及最新发布记录。远处建筑及近景植被仍简化，陈设和种植为估计。下一步补真机帧时、实拍及 v104 核心建筑核验。
+
 # v102 校园材质第二轮已上线 · 2026-12-13 15:40 北京时间
 
 ChatGPT Work，codex/v102-campus-release-notes，基线 main@e930752。本轮按要求发布 f66a240，已用 git fetch 核对合并提交、双亲和文件树。仅修改 HANDOFF、TASKS、CHANGELOG 记录结果，文档提交随主线同步，提交号待推后核对。

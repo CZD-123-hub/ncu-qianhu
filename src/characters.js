@@ -446,12 +446,17 @@ export class CharacterSystem {
       // 运动区返程与玩家共走球场间的步道，保持靠右、分向。
       {pts:[[1043.9,-598],[1043.9,-699],[1042.1,-699],[1042.1,-598]],speed:1.38,variant:'female',topTint:'#79939a',bottomTint:'#26344a',scale:.95,priority:.22},
       {pts:[[1042.3,-697],[1042.3,-600],[1043.7,-600],[1043.7,-697]],speed:1.56,variant:'male',topTint:'#c69563',bottomTint:'#253345',scale:1.02,priority:.25},
+      // 由门洞两侧进入，在中央花带末端折回，避开旗台和车道。
+      { pts:[[184,-95],[184,-120],[183.7,-162],[198,-162],[198,-119],[198,-95]],speed:1.31,variant:'female',topTint:'#97b5c4',bottomTint:'#37415a',scale:.95,priority:.18 },
+      { pts:[[199,-112],[199,-155],[197,-155],[197,-112]],speed:1.46,variant:'male',topTint:'#ded7c8',bottomTint:'#313e48',scale:1,priority:.24 },
     ];
 
     this.maxActiveNpcs = quality?.id === 'low' ? 16 : routes.length;
     // Sample the full campus on phones, not just the first sixteen gate/library paths.
     const activeRoutes = quality?.id === 'low'
       ? routes.filter((r,i) => i%2===0 && (r.priority??.5)<.78).slice(0,this.maxActiveNpcs) : routes;
+    // 低档复用门外广场次要行人的预算，保持全校其余路线次序与外观。
+    if(quality?.id==='low')activeRoutes[1]=routes.at(-2);
     activeRoutes.forEach(r => {
       const idx = routes.indexOf(r);
       const behavior = r.behavior || (idx % 6 === 1 ? 'phone_walk' : 'walk');
