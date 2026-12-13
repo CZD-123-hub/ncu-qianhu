@@ -1,3 +1,11 @@
+# v90 首轮发布核验 · 2026-12-13 11:39 北京时间
+
+电脑 Codex，codex/v90-release-notes，基线 main@61ef351。目标为确认正式发布，仅补记 HANDOFF、CHANGELOG、TASKS，文档提交跳过重复部署。代码和测试变更详见下一条。
+
+[v90 正式站](https://ncu-qianhu.pages.dev/?v=90-61ef351) · [部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49061693293) · [回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49061693324) · [截图](https://github.com/CZD-123-hub/ncu-qianhu/tree/5816e4b/shots/main-61ef351)
+
+git ls-remote 已核对开发分支 codex/v83-v90-campus@5206e9e 与主线 61ef351。构建退出 0，Cloudflare Pages 部署 e1884e32。正式首页、index-BmYAyqIU.js 均为 HTTP 200，脚本 SHA-256 与本地一致。正式站桌面和模拟手机分别通过 15 条导航。Git fetch 核实 ci-shots@5816e4b 有 67 张截图和 67 份统计，无控制台错误、无失败请求。实机帧率、方荫路与桥头现场位置、全程录像及更多角色仍待验证。下轮从最新 main 接手，先读 KNOWN_ISSUES 和 TASKS，勿重复合并功能分支。本次文档提交随主线同步，远端核验待执行。
+
 # v83–v90 首轮集成 · 2026-12-13 11:26 北京时间
 
 电脑 Codex，codex/v83-v90-campus，基线 origin/main@c102b47（手机端 v82）。目标为按八阶段计划推进连续漫游与人物生活，验收后上线。

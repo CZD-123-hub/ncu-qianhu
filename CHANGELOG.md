@@ -1,5 +1,9 @@
 # 更新记录
 
+## v90 首轮已上线 · 2026-12-13
+
+[v90 正式站](https://ncu-qianhu.pages.dev/?v=90-61ef351) · [部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49061693293) · [回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49061693324) · [截图](https://github.com/CZD-123-hub/ncu-qianhu/tree/5816e4b/shots/main-61ef351)。主线 61ef351，部署 e1884e32，入口 index-BmYAyqIU.js。
+
 ## v83–v90 校园步行及生活首轮 · 2026-12-13
 
 - v83–84 修正体育区和图书馆回程，恢复八块室外篮球场，补树池、行道树、岗亭背面、食堂雨棚及晾晒细节。
