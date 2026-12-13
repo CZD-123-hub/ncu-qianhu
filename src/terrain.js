@@ -108,8 +108,8 @@ export class CampusTerrain {
     return elev;
   }
 
-  addBridgeDeck(x1, z1, x2, z2, halfW, y, archHeight = 0) {
-    this.bridgeDecks.push({ x1, z1, x2, z2, halfW, y, archHeight });
+  addBridgeDeck(x1, z1, x2, z2, halfW, y, archHeight = 0, profile = null) {
+    this.bridgeDecks.push({ x1, z1, x2, z2, halfW, y, archHeight, profile });
   }
 
   addFlatDeck(cx, cz, hw, hd, y, rotY = 0) {
@@ -135,7 +135,7 @@ export class CampusTerrain {
       const t = Math.max(0, Math.min(1, ((x - b.x1) * dx + (z - b.z1) * dz) / l2));
       const px = b.x1 + t * dx, pz = b.z1 + t * dz;
       if ((x - px) ** 2 + (z - pz) ** 2 <= (b.halfW + 0.5) ** 2) {
-        const deckY = b.y + (b.archHeight ? 4 * t * (1 - t) * b.archHeight : 0);
+        const deckY = b.y + (b.profile ? b.profile(t) : b.archHeight ? 4 * t * (1 - t) * b.archHeight : 0);
         if (deckY > h) h = deckY;
       }
     }
