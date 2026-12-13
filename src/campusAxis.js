@@ -112,6 +112,8 @@ export const plazaTrees=Array.from({length:32},(_,i)=>{
 export function libraryWaypoints(start,goal){
   // 入口位于图书馆前广场步道西端，允许玩家和课表 NPC 的落脚距离不同。
   const entry=walks.find(w=>w.id==='library_axis');
+  if(Math.hypot(start[0]+116.35,start[1]+264)<18&&Math.hypot(goal[0]-197.5,goal[1]+318)<3)
+    return libraryWaypoints(goal,[-116.35,-264]).reverse();
   if(Math.hypot(goal[0]-entry.x1+7.3,goal[1]-entry.z1)>1)return [];
   const [x,z]=start;
   if(x> -98&&x<219&&Math.abs(z-roadCentre(x)+8)<3.2){

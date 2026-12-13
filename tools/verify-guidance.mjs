@@ -19,6 +19,8 @@ try{
       for(const [x,z,id,via] of [[191,-64,'library'],[185,-318,'library'],[-535,-150,'dorm'],[-435,-254,'canteen'],[300,-950,'classroom'],[998,-460,'gym'],
         [-524,-128,'canteen',[-486,-188]],[-435,-254,'dorm',[-486,-188]],
         [1007,-460,'stadium',[1055,-480]],[1044,-762,'gym',[1055,-480]],
+        [-116.35,-264,'motto_wall',[-103,-296]],[998,-509,'stadium',[1043,-700]],
+        [1041,-644,'gym',[1043,-593]],[1046,-649,'stadium',[1043,-700]],
         [339,-1218,'runxi_lake',[373.8,-1218]]]){
         player.teleport(x,z,0);
         const lm=ui.landmarks.findIndex(l=>l.interiorId===id||l.id===id);
@@ -35,6 +37,17 @@ try{
         const door=passages.portals.find(d=>d.id===id);
         if(via&&!line.some(([a,b])=>Math.hypot(a-via[0],b-via[1])<.05))
           throw Error('缺少片区路点 '+[id,...via]);
+        if(id==='gym'||id==='stadium'){
+          for(let i=1;i<line.length;i++){
+            const [a,b]=line[i-1], [u,v]=line[i];
+            const n=Math.ceil(Math.hypot(a-u,b-v)/.1);
+            for(let j=0;j<=n;j++){
+              const px=a+(u-a)*j/n,pz=b+(v-b)*j/n;
+              if(px>1066.25&&px<1105.25&&pz> -674&&pz< -608||px>984&&px<1028&&pz> -684&&pz< -616)
+                throw Error('穿越篮球场 '+[px,pz]);
+            }
+          }
+        }
         if(id==='library'){
           const ordered=x===185?[[-103,-321.6],[-103,-296]]:[[150,-258],[131,-258],[8,-258]];
           let last=-1;
@@ -77,6 +90,10 @@ try{
     await page.waitForTimeout(500);
     await page.screenshot({path:'.ci-shots/guidance-'+mobile+'.jpg'});
     if(errors.length||results.some(r=>!r[1]||r[3]>.1||r[4]>1.6))process.exitCode=1;
+    await page.evaluate(()=>{__setCam('court_south');__gta.player.teleport(1043,-643,-Math.PI/2,undefined,-.09)});
+    const shot=await page.evaluate(()=>__captureJpeg(.9));
+    const {writeFileSync}=await import('node:fs');
+    writeFileSync('.ci-shots/basketball-'+mobile+'.jpg',Buffer.from(shot.split(',')[1],'base64'));
     await page.close();
   }
 } finally {await browser?.close();server.httpServer.close()}

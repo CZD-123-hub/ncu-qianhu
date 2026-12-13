@@ -1,4 +1,4 @@
-import {mealLine} from './routines.js';
+import {mealLine,followDiner} from './routines.js';
 import {studyDesk} from './study.js';
 import { addLift, buildAnnex, annexes } from './publicRooms.js';
 import { roomMap } from './roomMap.js';
@@ -32,6 +32,7 @@ export class InteriorManager {
   }
 
   _clear() {
+    this.releaseDiner?.();this.releaseDiner=null;
     while (this.root.children.length) this.root.remove(this.root.children[0]);
     this.interiorNpcs = [];
     this.interiorAnimators = [];
@@ -705,6 +706,7 @@ export class InteriorManager {
 
   enter(id) {
     this._mount(id);
+    if(id==='canteen')this.releaseDiner=followDiner(this);
     if(this.link){
       Object.assign(this.link,{armed:true,elapsed:0,open:0});
       this.link.showFloor();
@@ -821,6 +823,13 @@ export class InteriorManager {
     });
   }
 
+  _directory(text,x,y,z,width,rot=0) {
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(width,.42),new THREE.MeshStandardMaterial({
+      map:makeSignTexture(text,{bg:'#173e42',fg:'#fff6da',w:768,h:96,fontSize:46}),roughness:.65
+    }));
+    sign.position.set(x,y,z);sign.rotation.y=rot;this.root.add(sign);
+  }
+
   _buildLibrary() {
     const v33 = this.textures.v33 ?? {};
     const flPbr = clonePbrSet(v33.terrazzo || this.textures.marblePbr, 7, 5.5);
@@ -850,6 +859,8 @@ export class InteriorManager {
     this._addRoomShell(28, 7.8, 22, floorMat, wallMat, ceilMat);
     this._addExitDoor(0, 10.8, Math.PI);
     addLift(this,false);
+    this._directory('自助借还    ·    阅览区',0,3.44,6.1,3.45);
+    for(const x of [-1.42,1.42])this._box(.026,4.15,.026,x,5.57,6.1,wallMat);
 
     // Sunlit floor-to-ceiling north curtain windows showing outdoor sky & treetops + delicate sunbeams & floor sunlight patches!
     for (let x = -10; x <= 10; x += 5) {
@@ -1166,6 +1177,13 @@ export class InteriorManager {
 
     this._addRoomShell(26, 5.4, 20, floorMat, wallMat, ceilMat);
     this._addExitDoor(0, 9.8, Math.PI);
+    this._directory('洗手池    →    餐盘回收',9.92,2.86,8.55,3.26,Math.PI);
+    for(const x of [8.57,11.27])this._box(.024,2.36,.024,x,4.22,8.55,steel);
+    for(const z of [.76,1.5,2.24]){
+      this._box(.45,.024,.54,12.48,.89,z,tableTop);
+      this._box(.05,.36,.05,12.76,1.06,z,steel);
+      this._box(.23,.048,.052,12.67,1.23,z,steel);
+    }
 
     // Glossy stainless-steel serving counter + hot-food steam trays + glass sneeze guard + v34 Nano Banana illuminated food-stall header!
     this._box(23.5, 1.05, 1.4, 0, 0.525, -7.8, steel, true);
@@ -1456,6 +1474,9 @@ export class InteriorManager {
 
     this._addRoomShell(22, 3.85, 10, floorMat, wallMat, ceilMat);
     this._addExitDoor(-10.8, 2.5, Math.PI / 2);
+    this._directory('宿舍值班室    ·    访客登记',-7.2,2.68,-1.9,3.48);
+    for(const x of [-8.6,-5.8])this._box(.034,.98,.034,x,3.36,-1.9,steel);
+    for(let i=0;i<3;i++)this._box(.34,.016,.24,-6.16,1.088+.016*i,-2.23,i===1?wood:wallMat);
 
     // Duty office framed window + sleek 0.72m reception counter + LIVE Dorm Auntie standing cleanly BEHIND counter (zero clipping!)
     this._box(4.2, 1.02, 0.72, -7.2, 0.51, -2.32, wood, true);

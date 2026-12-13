@@ -27,7 +27,18 @@ export function commute(characters,physics,portals,low){
     const until=performance.now()+.85;
     for(const a of actors){
       const {inst}=a,pos=inst.root.position;
-      const dest=timetable((h+a.offset)%24);
+      const scheduled=timetable((h+a.offset)%24);
+      if(a.meal){
+        if(!a.meal.done&&a.meal.remaining>0){
+          a.meal.remaining-=dt;
+          inst.root.visible=false;
+          continue;
+        }
+        a.meal=null;
+        a.returning=true;
+      }
+      if(scheduled!=='canteen')a.returning=false;
+      const dest=a.returning?'dorm':scheduled;
       if(a.dest!==dest){
         a.dest=dest;a.step=3.5;a.failed=false;a.avoid=null;a.wait=0;
         a.path=null;a.task=null;
@@ -67,7 +78,13 @@ export function commute(characters,physics,portals,low){
           pos.y=physics.terrain.getWalkHeight(pos.x,pos.z);
           steer(inst.root,Math.atan2(-dx,-dz),dt,!inst.root.visible);
         }
-        if(dist<=speed*dt+.001&&++a.index===a.path.length){a.path=null;a.origin=dest;}
+        if(dist<=speed*dt+.001&&++a.index===a.path.length){
+          a.path=null;a.origin=dest;
+          if(a===actors[0]&&dest==='canteen'){
+            a.meal={remaining:110,done:false};
+            inst.root.visible=false;
+          }
+        }
       }
       inst.root.visible=d<85&&(!!a.path||inst.root.visible&&d<35);
       if(inst.root.visible){
@@ -78,6 +95,98 @@ export function commute(characters,physics,portals,low){
     }
   }
   return {actors,update};
+}
+
+// 与室外共用同一骨骼、服装和背包。离开房间时保存进度，避免把人物写入预览缓存。
+export function followDiner(room){
+  const actor=room.commuter, meal=actor?.meal;
+  if(!meal||meal.done)return;
+  const {inst}=actor, root=inst.root, parent=root.parent;
+  const outside=root.position.clone(), yaw=root.rotation.y;
+  const entry={inst,lookDown:false};
+  room.interiorNpcs.push(entry);
+  room.root.add(root);
+  if(inst.umbrella)inst.umbrella.visible=false;
+  root.visible=true;
+  root.position.copy(meal.position||new THREE.Vector3(.62,0,8.74));
+  root.rotation.y=meal.yaw??0;
+  const tray=new THREE.Group();
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.43,.025,.29),new THREE.MeshStandardMaterial({color:'#719399'}));
+  const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.09,.065,.08,12),new THREE.MeshStandardMaterial({color:'#fff8dc'}));
+  bowl.position.y=.055;
+  tray.add(base,bowl);room.root.add(tray);tray.visible=false;
+  const route=[[6.16,8.74],[6.16,-5.05],[6.16,-6.32],[5.04,-6.32],[5.04,6.62],
+    [3.42,6.62],[3.42,5.58],[3.42,6.62],[8.1,7.77],[9.02,7.39],[8.04,8.96],[.68,8.96],[.68,9.04]];
+  meal.index??=0;meal.time??=0;
+  let seat;
+  function release(){
+    if(seat)seat.reserved=false;
+    seat=null;
+  }
+  function tick(dt){
+    if(meal.done)return;
+    const i=meal.index,p=root.position;
+    if(i>=4&&i<=7&&!seat){
+      // 两张餐桌共用同一条过道。避开访客常用位，优先恢复离场前的座位。
+      for(const target of [meal.seatX??3.42,7.78,9.02,3.42]){
+        seat=room.seats.find(s=>Math.abs(s.z-5.58)<.01&&Math.abs(s.x-target)<.01&&!s.reserved&&
+          (!room.playerPos||Math.hypot(room.playerPos.x-s.x,room.playerPos.z-s.z)>.8)&&
+          !room.interiorNpcs.some(n=>n!==entry&&Math.hypot(n.inst.root.position.x-s.x,n.inst.root.position.z-s.z)<.6));
+        if(seat)break;
+      }
+      if(!seat){inst.setState('Idle');return;}
+      meal.seatX=seat.x;
+      for(const j of [5,6,7])route[j][0]=seat.x;
+      seat.reserved=true;
+    }
+    const [x,z]=route[i],dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+    const ahead=q=>q&&Math.hypot(q.x-p.x,q.z-p.z)<.83&&dx*(q.x-p.x)+dz*(q.z-p.z)>.001;
+    const obstruction=room.interiorNpcs.find(n=>n!==entry&&ahead(n.inst.root.position));
+    meal.blocked=obstruction?(meal.blocked||0)+dt:0;
+    // 回收区双向会车时，沿靠门一侧让行，不能互相站住。
+    const yielding=meal.blocked>.45&&i===8&&p.z<7.83;
+    const walk=d>.02&&!ahead(room.playerPos)&&(!obstruction||yielding);
+    const seated=i===6&&d<=.02;
+    if(walk){
+      const vx=yielding?0:dx,vz=yielding?7.84-p.z:dz;
+      steer(root,Math.atan2(-vx,-vz),dt);
+      const step=Math.min(1,dt*(yielding?.74:1.26)/Math.hypot(vx,vz));
+      p.x+=vx*step;p.z+=vz*step;
+    }else if(d<=.02){
+      meal.time+=dt;
+      if(i===2||i===6||i===9)steer(root,i===9?Math.PI:0,dt);
+    }
+    inst.setState(seated&&meal.time<16.5?'Sit':walk?'Walk':'Idle',.32,walk?.81:1);
+    if(inst.footShadow)inst.footShadow.visible=!seated;
+    tray.visible=i>2&&i<9||i===2&&meal.time>2.3||i===9&&meal.time<1;
+    if(tray.visible){
+      const weight=seated?THREE.MathUtils.smoothstep(Math.min(meal.time,17-meal.time),0,.7):0;
+      const reach=.39+.13*weight;
+      tray.rotation.y=root.rotation.y;
+      const deposit=i===9?THREE.MathUtils.smoothstep(meal.time,.18,.94):0;
+      tray.position.set(p.x-reach*Math.sin(root.rotation.y),1.02-.212*weight,p.z-reach*Math.cos(root.rotation.y));
+      tray.position.x+=(9.36-tray.position.x)*deposit;
+      tray.position.z+=(8.34-tray.position.z)*deposit;
+      carryPose(inst,tray.position,'tray',seated,seated?meal.time:0);
+    }
+    if(d<=.02&&meal.time>({1:1.7,2:3.2,6:17,9:1.5}[i]??.07)){
+      if(i===7)release();
+      if(i===9)meal.returned=true;
+      meal.time=0;meal.index++;
+      if(meal.index===route.length){meal.done=true;root.visible=false;}
+    }
+  }
+  room.interiorAnimators.push(tick);
+  return ()=>{
+    release();
+    meal.position=root.position.clone();meal.yaw=root.rotation.y;
+    room.interiorAnimators.splice(room.interiorAnimators.indexOf(tick),1);
+    room.interiorNpcs.splice(room.interiorNpcs.indexOf(entry),1);
+    tray.removeFromParent();
+    for(const m of tray.children){m.geometry.dispose();m.material.dispose();}
+    parent.add(root);root.position.copy(outside);root.rotation.y=yaw;root.visible=false;
+    if(inst.footShadow)inst.footShadow.visible=true;
+  };
 }
 
 // 两桌之间保留双向通道，依次到窗口停留，后方等前一人让开。
@@ -113,7 +222,7 @@ export function mealLine(room){
       const free=s=>!s.reserved&&(!room.playerPos||Math.hypot(room.playerPos.x-s.x,room.playerPos.z-s.z)>.76)
         && !room.interiorNpcs.some(n=>n.inst!==inst&&Math.hypot(n.inst.root.position.x-s.x,n.inst.root.position.z-s.z)<.55);
       // 同桌相邻位置可从同一条通道到达。到达通道前检查玩家和其他用餐者。
-      if(a.next===2&&a.hold===0){
+      if(a.next===2&&a.hold===0&&!a.ownsSeat){
         if(!free(a.seat)){
           const other=room.seats.find(s=>s.z===a.seat.z&&s.x< -2&&s.x> -3.5&&free(s));
           if(other){
@@ -132,14 +241,14 @@ export function mealLine(room){
           inst.setState('Idle',.2);
           continue;
         }
-        seat.reserved=true;
+        seat.reserved=true;a.ownsSeat=true;
       }
       const sitting=a.next===4&&d<.045;
       if(sitting){
         a.hold+=dt;
         const t=a.hold;
         const weight=THREE.MathUtils.smoothstep(Math.min(t,13-t),0,.68);
-        steer(inst.root,0,dt);
+        steer(inst.root,seat.yaw,dt);
         inst.setState(t<12.62?'Sit':'Idle',.38);
         if(inst.footShadow)inst.footShadow.visible=weight<.5;
         tray.position.set(seat.x,1.02-.212*weight,seat.z-.39-.13*weight);
@@ -149,9 +258,10 @@ export function mealLine(room){
         continue;
       }
       if(d<.045){
+        if(a.next===0||a.next===7)steer(inst.root,a.next===0?0:Math.PI,dt);
         a.hold+=dt;
         if(a.next===0&&a.hold>2.8)tray.visible=true;
-        if(a.next===5)seat.reserved=false;
+        if(a.next===5&&a.ownsSeat){seat.reserved=false;a.ownsSeat=false;}
         if(a.next===7&&a.hold>.78)tray.visible=false;
         if(a.hold>(a.next===0?3.8:a.next===7?1.3:.12)){
           a.next=(a.next+1)%route.length;a.hold=0;

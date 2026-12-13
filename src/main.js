@@ -250,6 +250,8 @@ async function boot() {
   for (const lm of landmarks) {
     if (lm.pad) terrain.addFlatPad(lm.x, lm.z, lm.pad[0], lm.pad[1], 24, lm.pad[2] ?? null);
   }
+  // 篮球场与南北两座体育地标使用同一基面，外扩覆盖地形网格，避免草地穿出。
+  terrain.addFlatPad(1045,-653,77,74,24,2.4);
   const zq = landmarks.find((l) => l.id === 'zhengqi_plaza');
   if (zq) terrain.addSunkenPlaza(zq.x, zq.z, 92, 5.5);
 
@@ -683,6 +685,7 @@ async function boot() {
   doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler});
   ui.entrances=passages.portals;
   const journeys=commute(characters,physics,passages.portals,quality.id==='low');
+  interiors.commuter=journeys.actors[0];
   ui.currentEntrance=()=>passages.portals.find(d=>d.id===({lab:'classroom',laundry:'dorm',stairs:'library',library5:'library',sampleDorm:'dorm'}[interiors.activeId]||interiors.activeId));
   const activities=roomActivities(interiors,player,audio);
   window.__gta = { journeys, activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };

@@ -141,7 +141,8 @@ export function createWaterReflector(geometry, {
     if (camera.position.distanceToSquared(_reflTmpPos) > maxDist * maxDist) return;
     if (_renderedThisFrame) return;
     frameCounter++;
-    if (hasRenderedOnce && (frameCounter % 4) !== 0) return;
+    const interval=camera.position.distanceToSquared(_reflTmpPos)>maxDist*maxDist*.36?8:4;
+    if (hasRenderedOnce && frameCounter % interval !== 0) return;
     hasRenderedOnce = true;
     _renderedThisFrame = true;
     _inReflectionPass = true;
@@ -332,7 +333,10 @@ export function buildCampusWater(waterPolys, waterY = 0.0) {
         waterBody += vec3(0.06, 0.14, 0.13) * caust * detailDamp * depthNoise * max(0.0, uSunDir.y) * uBgIntensity;
 
         // Broken pale ripples, confined to shallow edges rather than open water.
-        float crest=smoothstep(0.86,1.0,sin(shoreProximity*32.0+uTime*1.9+h0*3.0));
+        float drift=sin(dot(p,vec2(.32,.13))+uTime*.64);
+        float crest=smoothstep(.86,1.,sin(shoreProximity*32.+uTime*1.9+h0*3.+drift));
+        float dusk=(1.-smoothstep(.02,.32,uSunDir.y))*smoothstep(-.08,.04,uSunDir.y);
+        skyRefl=mix(skyRefl,uSunColor,dusk*.19*pow(max(0.,dot(R,uSunDir)),8.));
         float edge=smoothstep(0.62,0.92,shoreProximity)*smoothstep(-0.2,0.45,h0);
         vec3 col = mix(waterBody, skyRefl, fresnel);
         float shoreFade = 1.0 - smoothstep(37.0, 160.0, dist);

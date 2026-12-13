@@ -1,5 +1,6 @@
 import { breeze } from './survey.js';
 import { gateWorld as gateLocal } from './entranceProfile.js';
+import {avenueTrees} from './districtPaths.js';
 import { shoreGrove, axisBedTrees, onWalk, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -879,8 +880,10 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
 
     const dummy = new THREE.Object3D();
     const tint = new THREE.Color();
-    const trunkCull = isLow ? 220 : 420;
-    const crownCull = isLow ? 310 : 540;
+    // 按树群最近边界裁剪，保留远景树片，均衡档避免隔湖重复绘制高模。
+    const high=quality?.id==='high';
+    const trunkCull = isLow ? 155 : high ? 420 : 255;
+    const crownCull = isLow ? 215 : high ? 540 : 340;
     for (const chunk of cells.values()) {
       let cx = 0, cz = 0;
       for (let i = 0; i < chunk.length; i++) { cx += chunk[i].x; cz += chunk[i].z; }
@@ -911,9 +914,9 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       trunks.computeBoundingSphere();
       crowns.computeBoundingBox();
       crowns.computeBoundingSphere();
-      trunks.userData.cullDist = species === 'camphor' ? trunkCull : (isLow ? 380 : 750);
+      trunks.userData.cullDist = species === 'camphor' ? trunkCull : (isLow ? 180 : high ? 750 : 310);
       trunks.userData.cullCenter = [cx, cz];
-      crowns.userData.cullDist = species === 'camphor' ? crownCull : (isLow ? 460 : 880);
+      crowns.userData.cullDist = species === 'camphor' ? crownCull : (isLow ? 240 : high ? 880 : 410);
       crowns.userData.cullCenter = [cx, cz];
       trunks.userData.cullBounds = trunks.boundingBox;
       crowns.userData.cullBounds = crowns.boundingBox;
@@ -925,13 +928,17 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   // The plaza ring intersects both approaches. Filter after sampling to keep
   // the seeded layout stable and exclude trunks, pits and ground shadows together.
   // 正门硬质广场内只保留 landmarks.js 按航拍布置的树池。
-  const inWalk = ({x,z}) => onWalk(x,z,1.2) || Math.hypot(x-191,z+20)<92;
+  const inWalk = ({x,z}) => (x>982&&x<1108&&z> -686&&z< -606) || onWalk(x,z,1.2) || Math.hypot(x-191,z+20)<92;
   for (const trees of [camphors, willows, ginkgos, metasequoias]) {
     for (let i=trees.length-1; i>=0; --i) {
       const {x,z}=trees[i];
       if (inWalk(trees[i]) || (x>-107 && x<135 && z>-320 && z<-234) ||
           (x>137 && x<245 && z>-343 && z<-304)) trees.splice(i,1);
     }
+  }
+  // 两片篮球场中间的树荫步道，避开两端的东西向通道。
+  for(const {x,z,scale,rot} of avenueTrees){
+    camphors.push({x,z,y:terrain.getHeight(x,z),scale,rot,noPit:true});
   }
   // 隆基路北侧的林缘，留出两个步行路口和墙前视线。
   for(const [i,{x,z}] of northVerge.entries()){

@@ -355,6 +355,12 @@ export class CampusAudio {
       const d = Math.hypot(playerPos.x - fountainPos.x, playerPos.z - fountainPos.z);
       if (d < 85) targetFountain = Math.max(0, 1 - d / 85) * 0.18;
     }
+    // 借用滤波水声，桥边与岸边逐渐淡入，室内关闭。
+    if(!isInterior){
+      const d=Math.hypot(playerPos.x-Math.max(337,Math.min(374,playerPos.x)),playerPos.z+1218);
+      const lap=.046+.013*Math.sin(now*1.8)+.007*Math.sin(now*3.1);
+      targetFountain+=Math.max(0,1-d/32)*lap;
+    }
     this.fountainGain.gain.setTargetAtTime(targetFountain, now, 0.25);
 
     // Occasional natural birdsong & distant melodic campus chime during daytime clear/overcast weather outdoors

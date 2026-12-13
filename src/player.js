@@ -1046,8 +1046,14 @@ export class PlayerController {
     if (useThird) {
       // Classic GTA 5 over-the-shoulder camera with 3-whisker padded spring collision (zero pillar snapping!)
       const indoor = this.physics.isInterior;
-      this.indoorBlend=THREE.MathUtils.damp(this.indoorBlend??+indoor,+indoor,3.6,clampedDt);
-      const shoulder = THREE.MathUtils.lerp(.44,.18,this.indoorBlend);
+      // 在门两侧共用中间构图，折返时按距离反向松开，避免跨门后才开始缩臂。
+      const frame=this.portalBehind;
+      const depth=frame?Math.abs((this.pos.x-frame.x)*Math.sin(frame.yaw)+(this.pos.z-frame.z)*Math.cos(frame.yaw)):Infinity;
+      const approach=frame?.5*(1-THREE.MathUtils.smoothstep(depth,.82,4.15)):0;
+      const blend=indoor?1-approach:approach;
+      this.indoorBlend=THREE.MathUtils.damp(this.indoorBlend??blend,blend,4.2,clampedDt);
+      const portrait=this.camera.aspect<.8;
+      const shoulder = THREE.MathUtils.lerp(portrait?.28:.44,portrait?.12:.18,this.indoorBlend);
       const shoulderX = this.pos.x + rightX * shoulder;
       const shoulderY = footY + 1.52;
       const shoulderZ = this.pos.z + rightZ * shoulder;
@@ -1058,7 +1064,7 @@ export class PlayerController {
       const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
 
       const desiredDist = THREE.MathUtils.lerp(sprinting&&moving?3.85:3.45,
-        this.camera.aspect<.8?2.72:2.48,this.indoorBlend);
+        portrait?3.04:2.62,this.indoorBlend);
       const safeC = this.physics.raycastCamera(shoulderX, shoulderY, shoulderZ, dirX, dirY, dirZ, desiredDist);
       const safeL = this.physics.raycastCamera(shoulderX - rightX * 0.24, shoulderY, shoulderZ - rightZ * 0.24, dirX, dirY, dirZ, desiredDist);
       const safeR = this.physics.raycastCamera(shoulderX + rightX * 0.24, shoulderY, shoulderZ + rightZ * 0.24, dirX, dirY, dirZ, desiredDist);

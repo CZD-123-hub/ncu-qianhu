@@ -39,6 +39,7 @@ try {
    const {interiors:r,player:p}=__gta;
    for(const id of ['library','classroom','canteen','dorm','gym']){
      await __enterInterior(id);
+     if(id==='canteen'&&!r.interiorNpcs.some(n=>n.inst===__gta.journeys.actors[0].inst))throw Error('到店人物未接续');
      const person=r.interiorNpcs.find(n=>n.inst.visitor)?.inst;
      if(!person)throw Error('缺少访客 '+id);
      p.pos.set(100,0,100);
@@ -61,9 +62,17 @@ try {
        walked+=last.distanceTo(person.root.position);
        last.copy(person.root.position);
      }
+     if(id==='canteen'){
+       const meal=__gta.journeys.actors[0].meal;
+       if(!meal.returned||!meal.done)throw Error('就餐回收未完成 '+meal.index+' '+JSON.stringify(r.interiorNpcs.map(n=>n.inst.root.position.toArray())));
+     }
      if(queued.length!==moved.size||queued.some(n=>!n.inst.meals))throw Error('取餐队列停滞');
      result.push({id,seated,freed,walked:Math.round(walked)});
    }
+   r.exit();
+   const commuter=__gta.journeys.actors[0];
+   for(let i=0;i<4800&&commuter.origin!=='dorm';i++)__gta.journeys.update(.05,11.9,{x:191,z:-74},false);
+   if(commuter.origin!=='dorm'||commuter.meal)throw Error('餐后未返回修贤园');
    return result;
  });
  console.log(rooms);

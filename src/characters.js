@@ -419,7 +419,7 @@ export class CharacterSystem {
       { pts: [[-506, -146], [-542, -146], [-542, -160], [-506, -160]], speed: 1.35, variant: 'male', topTint: '#e2e8f0', bottomTint: '#334155', scale: 1.00, priority: 0.52 },
       { pts: [[-452, -262], [-434, -262], [-434, -238], [-452, -238]], speed: 1.38, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.98, priority: 0.30 },
       { pts: [[-436, -240], [-454, -240], [-454, -260], [-436, -260]], speed: 1.34, variant: 'female', topTint: '#fde68a', bottomTint: '#475569', scale: 0.95, priority: 0.74 },
-      { pts: [[-492, -196], [-470, -196], [-470, -178], [-492, -178]], speed: 1.28, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.96, priority: 0.24, behavior: 'parcel_walk' },
+      { pts: [[-486, -196], [-470, -196], [-470, -178], [-486, -178]], speed: 1.28, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.96, priority: 0.24, behavior: 'parcel_walk' },
       { pts: [[-471, -193], [-488, -184], [-512, -162], [-488, -188]], speed: 1.32, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.40, behavior: 'parcel_walk' },
       // 南院湖心广场沿铺装往返，保留通往北侧的中央通道。
       {pts:[[-589,993],[-589,1009],[-574,1009],[-574,993]],speed:1.26,variant:'female',topTint:'#efe8d9',bottomTint:'#495364',scale:.96,priority:.19},
@@ -437,6 +437,9 @@ export class CharacterSystem {
           behavior: 'jog',
         };
       }),
+      // 运动区返程与玩家共走球场间的步道，保持靠右、分向。
+      {pts:[[1043.9,-598],[1043.9,-699],[1042.1,-699],[1042.1,-598]],speed:1.38,variant:'female',topTint:'#79939a',bottomTint:'#26344a',scale:.95,priority:.22},
+      {pts:[[1042.3,-697],[1042.3,-600],[1043.7,-600],[1043.7,-697]],speed:1.56,variant:'male',topTint:'#c69563',bottomTint:'#253345',scale:1.02,priority:.25},
     ];
 
     this.maxActiveNpcs = quality?.id === 'low' ? 16 : routes.length;
@@ -756,6 +759,7 @@ export class CharacterSystem {
       for (let j = 0; j < visiblePeds.length; j++) {
         if (i === j) continue;
         const q = visiblePeds[j];
+        if(Math.abs(p.wx-q.wx)>2.2||Math.abs(p.wz-q.wz)>2.2)continue;
         anticipate(q.wx,q.wz);
         const ndx = p.wx - q.wx, ndz = p.wz - q.wz;
         const nd2 = ndx * ndx + ndz * ndz;
@@ -777,7 +781,9 @@ export class CharacterSystem {
       let wx=p._baseX+p.avoidX,wz=p._baseZ+p.avoidZ;
       if(this.paths&&!this.paths.safe(wx,wz)){
         p.avoidX=p.avoidZ=0;
-        wx=p._baseX;wz=p._baseZ;
+        const edge=this.paths.slide(p._baseX,p._baseZ);
+        if(edge){[wx,wz]=edge;}
+        else {wx=p.wx;wz=p.wz;}
       }
       const dx=wx-p.wx,dz=wz-p.wz;
       const bearing=p.headingReady&&dx*dx+dz*dz>1e-7?Math.atan2(-dx,-dz):Math.atan2(-p._dx,-p._dz);
@@ -798,7 +804,7 @@ export class CharacterSystem {
         p.resting=resting;
       }
       p._accum=(p._accum||0)+cdt*(resting?1:paceMult*p.stride);
-      if(p._d2<55*55||p._accum>=.065){
+      if(p._d2<38*38||p._accum>=(p._d2<65*65?.066:.12)){
         p.inst.advance(p._accum);
         p._accum=0;
         activityPose(p.inst,p.behavior,turn+p.lookAhead*.83);
@@ -812,7 +818,7 @@ export class CharacterSystem {
       if (s.inst.umbrella) s.inst.umbrella.visible = vis && isRaining;
       if(vis){
         s.acc=(s.acc||0)+cdt;
-        if(d2<50*50||s.acc>.1){
+        if(d2<32*32||s.acc>(d2<65*65?.1:.2)){
           s.inst.advance(s.acc);
           activityPose(s.inst,s.inst.propMode||s.mode);
           s.acc=0;
@@ -907,7 +913,7 @@ export class CharacterSystem {
 
       c.acc = (c.acc || 0) + cdt;
       const near = d2 < 45 * 45;
-      if (near || c.acc >= .09) {
+      if (near || c.acc >= (d2<95*95?.09:.16)) {
         for (const {pivot, plate, side} of pedals) {
           pivot.rotation.x = c.phase + (side > 0 ? Math.PI : 0);
           plate.rotation.x = -pivot.rotation.x;

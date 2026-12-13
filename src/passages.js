@@ -127,13 +127,13 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       const depth=dx*s+dz*c, offset=dx*c-dz*s;
       if(door){
         if(!ready)preload();
-        door.open=MathUtils.damp(door.open,Math.hypot(dx,dz)<3?1:0,9,dt);
+        door.open=MathUtils.damp(door.open,Math.hypot(dx,dz)<4.8?1:0,9,dt);
         door.leaves[0].position.x=-door.open;
         door.leaves[1].position.x=door.open;
       } else {
         const d=outside.door;
         const distance=Math.hypot(dx,dz);
-        d.open=MathUtils.damp(d.open,distance<4.6 && depth>-.35?1:0,7,dt);
+        d.open=MathUtils.damp(d.open,distance<5.2 && depth>-.35?1:0,7,dt);
         const shift=d.baseX+d.slideMax*d.open;
         d.leafL.position.x=-shift;
         d.leafR.position.x=shift;
