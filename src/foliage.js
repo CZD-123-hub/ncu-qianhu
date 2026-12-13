@@ -1244,42 +1244,103 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
 }
 
 // 保留不可变的实例数据，只有玩家走出采样区才重排。裁剪包围盒仍覆盖原始整块。
-function treeDetail(group,chunks,geo,broad,conifer,low){
+export function treeDetail(group,chunks,geo,broad,conifer,low){
   const near=low?105:168,far=low?390:640;
   const layers=new Map();
   for(const item of chunks){
     const {crowns,trunks,species}=item;
     item.matrices=crowns.instanceMatrix.array.slice();
     item.colors=crowns.instanceColor.array.slice();
+    item.tier=new Uint8Array(crowns.count);
+    item.slots=new Uint32Array(crowns.count);
+    item.minX=item.minZ=Infinity;
+    item.maxX=item.maxZ=-Infinity;
+    for(let j=0;j<item.matrices.length;j+=16){
+      const x=item.matrices[j+12],z=item.matrices[j+14];
+      item.minX=Math.min(item.minX,x);item.maxX=Math.max(item.maxX,x);
+      item.minZ=Math.min(item.minZ,z);item.maxZ=Math.max(item.maxZ,z);
+    }
+    item.empty=true;
+    trunks.count=crowns.count=0;
     item.material=species==='metasequoia'?conifer:broad;
-    layers.set(item.material,(layers.get(item.material)||0)+crowns.count);
+    layers.set(item.material,(layers.get(item.material)||0)+item.tier.length);
     trunks.userData.cullDist=crowns.userData.cullDist=near+16;
   }
   for(const [material,size] of layers){
     const mesh=new THREE.InstancedMesh(geo,material,size);
     mesh.frustumCulled=false;
+    mesh.visible=false;
     mesh.count=0;
     group.add(mesh);
-    layers.set(material,mesh);
+    layers.set(material,{mesh,owners:new Array(size),ids:new Uint32Array(size)});
   }
   let lastX=Infinity,lastZ=Infinity;
-  return (x,z)=>{
-    if((lastX-x)**2+(lastZ-z)**2<36)return;
+  const dirty=new Set();
+  // 视野外的缓冲可能尚未上传，合并前一轮待写范围，避免漏传或无限积累。
+  function markSlot(layer,slot){
+    const attr=layer.mesh.instanceMatrix;
+    const range=attr.updateRanges[0];
+    if(!range)attr.addUpdateRange(slot*16,16);
+    else{
+      const end=Math.max(range.start+range.count,(slot+1)*16);
+      range.start=Math.min(range.start,slot*16);
+      range.count=end-range.start;
+    }
+  }
+  return (x,z,reset=false)=>{
+    if(!reset&&(lastX-x)**2+(lastZ-z)**2<36)return;
     lastX=x;lastZ=z;
-    for(const mesh of layers.values())mesh.count=0;
-    for(const {matrices,colors,material,crowns,trunks} of chunks){
-      const cards=layers.get(material);
-      let count=0;
-      for(let j=0;j<matrices.length;j+=16){
+    dirty.clear();
+    // 0 区间外，1 树干与树冠，2 远景交叉片。只在成员变化时重排对应批次。
+    for(const item of chunks){
+      const {matrices,tier,material}=item;
+      const dx=Math.max(0,item.minX-x,x-item.maxX),dz=Math.max(0,item.minZ-z,z-item.maxZ);
+      if(item.empty&&dx*dx+dz*dz>far*far)continue;
+      const layer=layers.get(material);
+      const {mesh,owners,ids}=layer;
+      let changed=false,active=0;
+      for(let i=0;i<tier.length;i++){
+        const j=i*16;
         const d=(matrices[j+12]-x)**2+(matrices[j+14]-z)**2;
-        if(d>far*far)continue;
-        if(d>near*near){
-          cards.instanceMatrix.array.set(matrices.subarray(j,j+16),16*cards.count++);
-          continue;
+        const old=tier[i];
+        const close=near+(!reset&&old===1?7:0);
+        const limit=far+(!reset&&old?10:0);
+        const next=d<=close*close?1:d<=limit*limit?2:0;
+        if(next)active++;
+        if(old===next)continue;
+        tier[i]=next;
+        if(old===1||next===1)changed=true;
+        // 远树共用一批实例。移除时用末项填空，同步修正反向索引。
+        if(old===2){
+          const slot=item.slots[i],end=--mesh.count;
+          if(slot!==end){
+            mesh.instanceMatrix.array.copyWithin(slot*16,end*16,end*16+16);
+            owners[slot]=owners[end];
+            ids[slot]=ids[end];
+            owners[slot].slots[ids[slot]]=slot;
+            markSlot(layer,slot);
+          }
+          dirty.add(layer);
+        }else if(next===2){
+          const slot=mesh.count++;
+          item.slots[i]=slot;
+          owners[slot]=item;
+          ids[slot]=i;
+          mesh.instanceMatrix.array.set(matrices.subarray(j,j+16),slot*16);
+          markSlot(layer,slot);
+          dirty.add(layer);
         }
-        for(const mesh of [trunks,crowns])mesh.instanceMatrix.array.set(matrices.subarray(j,j+16),16*count);
-        const c=j/16*3;
-        crowns.instanceColor.array.set(colors.subarray(c,c+3),3*count++);
+      }
+      item.empty=!active;
+      if(!changed)continue;
+      const {trunks,crowns,colors}=item;
+      let count=0;
+      for(let i=0;i<tier.length;i++){
+        if(tier[i]!==1)continue;
+        const matrix=matrices.subarray(i*16,i*16+16);
+        trunks.instanceMatrix.array.set(matrix,16*count);
+        crowns.instanceMatrix.array.set(matrix,16*count);
+        crowns.instanceColor.array.set(colors.subarray(i*3,i*3+3),3*count++);
       }
       trunks.count=crowns.count=count;
       if(count){
@@ -1287,9 +1348,9 @@ function treeDetail(group,chunks,geo,broad,conifer,low){
         crowns.instanceColor.needsUpdate=true;
       }
     }
-    for(const mesh of layers.values()){
+    for(const {mesh} of dirty){
       mesh.visible=mesh.count>0;
-      mesh.instanceMatrix.needsUpdate=true;
+      if(mesh.count&&mesh.instanceMatrix.updateRanges.length)mesh.instanceMatrix.needsUpdate=true;
     }
   };
 }

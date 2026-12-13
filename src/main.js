@@ -452,9 +452,17 @@ async function boot() {
 
   let doorPreview;
   const views=windowViews({renderer,scene,interiors,exteriorRoot,camera,env,player,culler,quality});
-  let windowCalls=0,doorCalls=0;
+  let windowCalls=0,doorCalls=0,previousRoom=interiors.activeId;
   const renderFrame = () => {
     renderer.info.reset();
+    if(previousRoom!==interiors.activeId){
+      previousRoom=interiors.activeId;
+      views.reset();
+      doorPreview?.reset();
+      // 不把室内帧率和过门时的资源加载计入室外动态分辨率。
+      perfMonitor.resetDprBaseline(renderer.getPixelRatio());
+      if(!previousRoom)culler.update(1,player.pos,true);
+    }
     doorPreview?.hide();
     views.update();
     windowCalls=renderer.info.render.calls;
@@ -625,11 +633,13 @@ async function boot() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       clock.reset();
+      perfMonitor.resetDprBaseline(renderer.getPixelRatio());
       renderer.shadowMap.needsUpdate = true;
     }
   });
   canvas.addEventListener('webglcontextrestored', () => {
     views.reset();
+    doorPreview?.reset();
     renderer.shadowMap.needsUpdate = true;
     env._lastEnvX = 1e9;
     culler.update(1, player.pos, true);

@@ -859,8 +859,11 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
       batch.castShadow = !isLow && tinted;
       row.add(batch);
     }
-    row.updateDistanceDetail=(u,v)=>{
-      const simplified=Math.hypot(u-x,v-z)>(isLow?17:24);
+    let distant;
+    row.updateDistanceDetail=(u,v,reset)=>{
+      const simplified=Math.hypot(u-x,v-z)>(isLow?17:24)+(!reset&&distant===false?2:0);
+      if(distant===simplified)return;
+      distant=simplified;
       for(const mesh of row.children)mesh.visible=mesh===far?simplified:!simplified;
     };
     root.add(row);
