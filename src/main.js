@@ -1,3 +1,4 @@
+import {targetExposure} from './lighting.js';
 import {commute} from './routines.js';
 import {doorViews} from './doorViews.js';
 import {windowViews} from './windowViews.js';
@@ -127,7 +128,7 @@ async function boot() {
   let composer = null;
   let composerLoading = false;
   let n8aoPass = null;
-  let smaaPass = null;
+  let beautyPass = null;
   let bloomPass = null;
   let filmicPass = null;
   const ensureComposerAsync = () => {
@@ -149,15 +150,18 @@ async function boot() {
       comp.setPixelRatio(dpr);
       comp.setSize(W, H);
 
+      // N8AO 自带场景渲染。关闭遮蔽时必须保留普通颜色通道。
+      beautyPass = new RenderPass(scene, camera);
+      comp.addPass(beautyPass);
       if (hasN8) {
         try {
           // N8AOPass replaces RenderPass, rendering beauty + half-res denoised sky-tinted AO in one pass!
           n8aoPass = new n8Mod.N8AOPass(scene, camera, W, H);
           n8aoPass.configuration.gammaCorrection = false;
           n8aoPass.configuration.halfRes = true;
-          n8aoPass.configuration.aoRadius = 2.4;
+          n8aoPass.configuration.aoRadius = 1.15;
           n8aoPass.configuration.distanceFalloff = 0.85;
-          n8aoPass.configuration.intensity = 2.15;
+          n8aoPass.configuration.intensity = 1.45;
           n8aoPass.configuration.aoSamples = 8;
           n8aoPass.configuration.denoiseSamples = 4;
           n8aoPass.configuration.color = new THREE.Color('#0c1628');
@@ -165,10 +169,7 @@ async function boot() {
         } catch (err) {
           console.warn('[N8AO] Fallback to RenderPass:', err.message);
           n8aoPass = null;
-          comp.addPass(new RenderPass(scene, camera));
         }
-      } else {
-        comp.addPass(new RenderPass(scene, camera));
       }
 
       bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.15, 0.36, 1.08);
@@ -176,7 +177,7 @@ async function boot() {
       comp.addPass(new OutputPass());
 
       if (smaaMod?.SMAAPass) {
-        smaaPass = new smaaMod.SMAAPass(Math.round(W * dpr), Math.round(H * dpr));
+        const smaaPass = new smaaMod.SMAAPass(Math.round(W * dpr), Math.round(H * dpr));
         comp.addPass(smaaPass);
       }
 
@@ -426,8 +427,7 @@ async function boot() {
     const H = window.innerHeight;
     composer.setPixelRatio(dpr);
     composer.setSize(W, H);
-    if (n8aoPass?.setSize) n8aoPass.setSize(W, H);
-    if (smaaPass?.setSize) smaaPass.setSize(Math.round(W * dpr), Math.round(H * dpr));
+    // EffectComposer 已按实际像素统一调整各通道。
   };
 
   const perfMonitor = new PerfMonitor({
@@ -466,6 +466,7 @@ async function boot() {
       const elev = Math.sin(sunAngle);
       const dusk = Math.max(0, 1 - Math.abs(elev - 0.06) / 0.28);
       if (n8aoPass) n8aoPass.enabled = aoEnabled;
+      beautyPass.enabled = !n8aoPass?.enabled;
       bloomPass.strength = THREE.MathUtils.lerp(0.14 + dusk * 0.06, 0.28, env.nightFactor);
       bloomPass.threshold = THREE.MathUtils.lerp(1.08, 0.92, env.nightFactor);
       filmicPass.uniforms.uNight.value = env.nightFactor;
@@ -534,8 +535,7 @@ async function boot() {
       renderer.shadowMap.needsUpdate = true;
       camera.far = preset.viewDist + 180;
       camera.updateProjectionMatrix();
-      if (preset.id === 'high') aoEnabled = true;
-      else if (preset.id === 'low') aoEnabled = false;
+      aoEnabled = preset.id === 'high';
       resizeComposer(nextDpr);
       env.setQuality(preset);
       setWaterReflectorsEnabled(preset.id !== 'low');
@@ -642,6 +642,7 @@ async function boot() {
       interiors.update(0.016, 1.2);
     }
     // 复核航拍只改变本次截帧的镜头，不移动玩家或改变后续视角。
+    const previousExposure=renderer.toneMappingExposure;
     const saved=aerial?camera.clone(false):null;
     try{
       if(aerial){
@@ -649,10 +650,12 @@ async function boot() {
         camera.lookAt(...aerial.slice(3));
         culler.update(1,camera.position,true);
       }
+      renderer.toneMappingExposure=targetExposure(env,camera.getWorldDirection(exposureDir),inInterior);
       renderFrame();
       renderFrame();
       return canvas.toDataURL('image/jpeg', q);
     }finally{
+      renderer.toneMappingExposure=previousExposure;
       if(saved){
         camera.copy(saved,false);
         culler.update(1,player.pos,true);
@@ -772,19 +775,9 @@ async function boot() {
     });
     ui.update(dt);
     perfMonitor.update(rawDt, player);
-    // Let the eye adapt to bright sky and glare without boosting rain or night highlights.
-    const lookSun = Math.max(0,camera.getWorldDirection(exposureDir).dot(env.sunDir));
-    const glare = (env.weather==='clear'||env.weather==='after_rain') ?
-      Math.pow(lookSun,8)*(1-env.nightFactor)*0.085 : 0;
-    // Smooth optical Auto-Exposure Eye Adaptation (gently tightens looking at sunlit sky, lifts in shaded colonnades!)
-    const targetExp = inInterior
-      ? 1.04
-      : THREE.MathUtils.clamp(
-          1.08 - glare - Math.max(0, player.pitch) * 0.14 + (1 - env.nightFactor) * 0.02 - env.nightFactor * 0.03,
-          0.97,
-          1.13,
-        );
-    renderer.toneMappingExposure += (targetExp - renderer.toneMappingExposure) * Math.min(1, dt * 2.5);
+    const targetExp=targetExposure(env,camera.getWorldDirection(exposureDir),inInterior);
+    const rate=targetExp<renderer.toneMappingExposure?3.2:1.65;
+    renderer.toneMappingExposure+=(targetExp-renderer.toneMappingExposure)*(-Math.expm1(-rate*dt));
     renderFrame();
   }
   animate();

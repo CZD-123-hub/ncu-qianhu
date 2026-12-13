@@ -57,8 +57,10 @@ export function updateGroundEnvUniforms({ wetness, cloudTime, cloudStrength } = 
  */
 export function applyGroundMacroShader(mat, {
   asphalt = false,
+  roadPaint = false,
   track = false,
   cutStone = false,
+  pavingCells = 0,
   street = false,
   macroScale = 0.045,
   colorStrength = 0.18,
@@ -70,8 +72,10 @@ export function applyGroundMacroShader(mat, {
   coolTint = [0.85, 0.87, 0.91],
 } = {}) {
   const prevCompile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => `groundNV_${asphalt}_${track}_${cutStone}_${street}_${puddleScale}_${warmTint}_${coolTint}_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
-  if ('envMapIntensity' in mat) mat.envMapIntensity = Math.max(mat.envMapIntensity ?? 1.0, 1.85);
+  mat.customProgramCacheKey = () => `groundNV_${roadPaint}_${pavingCells}_${asphalt}_${track}_${cutStone}_${street}_${puddleScale}_${warmTint}_${coolTint}_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
+  // 路面和水均为非金属，湿润反射由粗糙度与法线控制。
+  mat.metalness=0;
+  mat.envMapIntensity=Math.min(mat.envMapIntensity??1,1.35);
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
     shader.uniforms.uWetness = GROUND_ENV_UNIFORMS.uWetness;
@@ -104,15 +108,41 @@ export function applyGroundMacroShader(mat, {
         float prWet = clamp(uWetness, 0.0, 1.0);
         float prDamp = smoothstep(0.45, 0.62, prPuddleN) * ${puddleStrength.toFixed(3)} * prWet;
         float prPuddle = smoothstep(0.58, 0.72, prPuddleN) * ${puddleStrength.toFixed(3)} * smoothstep(0.32, 0.82, prWet);
+        float prWearRough = 0.0;
         ${track ? `
         float prFine = (1.0 - smoothstep(0.19,0.7,max(fwidth(vPrWPos.x),fwidth(vPrWPos.z))*61.0));
         float prSlabVar = 0.97+0.18*(_prNoise(vPrWPos.xz * 61.0)-0.5)*prFine;
         float prJointAO = 1.0;` : asphalt ? `
         // Asphalt has aggregate and broad patches, no square granite joints.
         float prAggregate = _prNoise(vPrWPos.xz * 37.0) - 0.5;
-        float prNear = 1.0 - smoothstep(4.0,26.0,distance(cameraPosition,vPrWPos));
+        float prNear = 1.0-smoothstep(.25,1.35,37.0*max(fwidth(vPrWPos.x),fwidth(vPrWPos.z)));
+        ${street ? `
+        // 车轮磨光区在补丁处断开，路肩保留较粗的石粒。
+        prWheel *= smoothstep(.16,.68,prN3*.62+prN2*.38);
+        prWearRough = .08*prShoulder - .12*prWheel + .13*prAggregate*prNear;` : ''}
         float prSlabVar = 0.96 + 0.075 * smoothstep(0.35,0.63,prN2) + prAggregate*0.16*prNear ${street ? '- .052*prWheel + .028*prShoulder' : ''};
-        float prJointAO = 1.0;` : `
+        // 雨后粗糙路面也会吸水，不只在积水区改变光泽。
+        prDamp=max(prDamp,prWet*(.32+.27*prN3));
+        ${roadPaint ? `
+        // 热熔标线局部露出深色骨料，细小缺口在远处淡出。
+        float pigment=_prNoise(vPrWPos.xz*vec2(9.,14.));
+        float abrasion=smoothstep(.59,.81,pigment+.46*prAggregate);
+        prSlabVar*=1.-.59*abrasion*prNear;
+        prWearRough+=.14*abrasion*prNear;` : ''}
+        float prJointAO = 1.0;` : pavingCells ? `
+        // 跟随原贴图分块，不在真实缝线上叠第二套网格。
+        vec2 prTile=vMapUv*${pavingCells.toFixed(1)};
+        vec2 prPixel=fwidth(prTile);
+        float prVisible=1.0-smoothstep(.06,.38,max(prPixel.x,prPixel.y));
+        vec2 prInside=abs(fract(prTile+.5)-.5);
+        float prRim=1.0-smoothstep(.008,.054,min(prInside.x,prInside.y));
+        float prBlock=_prHash(floor(prTile))-.5;
+        float prGrain=(_prNoise(vPrWPos.xz*49.0)-.5)*
+          (1.0-smoothstep(.24,1.0,49.0*max(fwidth(vPrWPos.x),fwidth(vPrWPos.z))));
+        float prSlabVar=1.0+.17*prBlock*prVisible+.16*prGrain;
+        float prJointAO=1.0-prRim*prVisible*(.04+.18*prWet);
+        prWearRough=(.15*prBlock+.10*prRim)*prVisible+.12*prGrain;
+        prDamp=max(prDamp,prWet*prRim*prVisible*(.28+.35*prN3));` : `
         // Stagger cut stone. Fade subpixel joints before the distant grid shimmers.
         vec2 prSlabUv = vPrWPos.xz * vec2(0.93,1.48);
         float prFootprint = max(fwidth(prSlabUv.x), fwidth(prSlabUv.y));
@@ -132,13 +162,8 @@ export function applyGroundMacroShader(mat, {
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
         float prSheen = mix(${roughMin.toFixed(3)}, ${roughMax.toFixed(3)}, smoothstep(0.22, 0.78, prN2 * 0.65 + prN3 * 0.35));
-        float prDryRough = clamp(roughnessFactor * 0.48 + prSheen * 0.56, 0.24, 0.94);
+        float prDryRough = clamp(roughnessFactor * 0.48 + prSheen * 0.56 + prWearRough, 0.24, 0.97);
         roughnessFactor = mix(mix(prDryRough, 0.24, prDamp * 0.7), 0.032, prPuddle);`,
-      )
-      .replace(
-        '#include <metalnessmap_fragment>',
-        `#include <metalnessmap_fragment>
-        metalnessFactor = max(metalnessFactor, prPuddle * 0.34 + prDamp * 0.08);`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -164,9 +189,10 @@ export function applyArchitectureWeatheringShader(mat, {
   aoDarken = 0.26,
   weatherStrength = 0.13,
   scale = 0.08,
+  limestone = false,
 } = {}) {
   const prevCompile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => `archWeatherNV_${scale}_${baseY}_${aoHeight}_${aoDarken}_${weatherStrength}`;
+  mat.customProgramCacheKey = () => `archWeatherNV_${limestone}_${scale}_${baseY}_${aoHeight}_${aoDarken}_${weatherStrength}`;
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
     shader.uniforms.uCloudTime = GROUND_ENV_UNIFORMS.uCloudTime;
@@ -198,10 +224,23 @@ export function applyArchitectureWeatheringShader(mat, {
         float archCloud = _prCloudShade(vArchWPos.xz, uCloudTime, uCloudStrength * 0.72);
         float facadeRain=uFacadeWet*mix(0.28,1.0,smoothstep(0.26,0.77,streak));
         facadeRain*=mix(1.0,0.48,smoothstep(0.1,1.4,hAbove));
+        ${limestone ? `
+        // 石灰岩原贴图为四行四列，按板材变色，接缝下方保留细雨痕。
+        vec2 blockUv=vMapUv*4.0;
+        vec2 footprint=fwidth(blockUv);
+        float clarity=1.0-smoothstep(.025,.32,max(footprint.x,footprint.y));
+        float slab=(_prHash(floor(blockUv)+floor(vArchWPos.xz*.01+vec2(.11,.17)))-.5)*clarity;
+        float runoff=_prNoise(vec2((vArchWPos.x+vArchWPos.z)*8.7,vArchWPos.y*.52));
+        float drip=clarity*smoothstep(.56,.88,runoff)*pow(fract(blockUv.y),3.0);
+        float pores=(_prNoise(vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y)*92.)-.5)*
+          (1.-smoothstep(.18,1.,max(footprint.x,footprint.y)*64.));
+        stain*=1.+.105*slab+.18*pores-.09*drip;
+        facadeRain=min(1.,facadeRain+.35*uFacadeWet*drip);` : ''}
         diffuseColor.rgb *= baseAO * curbGrime * underAO * stain * archCloud * mossTint * (1.0-0.23*facadeRain);`,
       )
       .replace('#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
+        ${limestone ? 'roughnessFactor=clamp(roughnessFactor+.14*slab+.15*pores+.06*drip,.38,.92);' : ''}
         roughnessFactor=mix(roughnessFactor,min(roughnessFactor,0.32),facadeRain*0.65);`,
       );
   };

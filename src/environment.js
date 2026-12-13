@@ -1,3 +1,4 @@
+import {alignShadow} from './lighting.js';
 import { sunVector } from './survey.js';
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
@@ -240,7 +241,16 @@ export class EnvironmentSystem {
     this.apply();
   }
 
-  async _ensureHdri(key) {
+  _ensureHdri(key) {
+    this.pendingHdri ??= new Map();
+    if(!this.pendingHdri.has(key)){
+      const request=this._loadHdri(key).finally(()=>this.pendingHdri.delete(key));
+      this.pendingHdri.set(key,request);
+    }
+    return this.pendingHdri.get(key);
+  }
+
+  async _loadHdri(key) {
     if (this.hdriCache[key]) return this.hdriCache[key];
     const url = HDRI_FILES[key] || HDRI_FILES.day;
     let raw = null;
@@ -287,6 +297,7 @@ export class EnvironmentSystem {
     this.sun.shadow.camera.bottom = -d;
     this.sun.shadow.camera.near = 10;
     this.sun.shadow.camera.far = 360;
+    this.sun.shadow.camera.updateProjectionMatrix();
     this.sun.shadow.bias = -0.00035;
     this.sun.shadow.normalBias = 0.032;
     this.scene.add(this.sun);
@@ -303,6 +314,7 @@ export class EnvironmentSystem {
     this.macroSun.shadow.camera.bottom = -md;
     this.macroSun.shadow.camera.near = 20;
     this.macroSun.shadow.camera.far = 520;
+    this.macroSun.shadow.camera.updateProjectionMatrix();
     this.macroSun.shadow.bias = -0.00085;
     this.macroSun.shadow.normalBias = 0.085;
     this.scene.add(this.macroSun);
@@ -600,12 +612,19 @@ export class EnvironmentSystem {
     if (hideObj) hideObj.visible = false;
     if (this.sunGlow) this.sunGlow.visible = false;
     try {
+      // 局部探针已包含世界方向，避免重复应用天空旋转或递归采样上一处反射。
+      const sky=Object.values(this.hdriCache).find(entry=>entry.bg===this.activeHdriTex);
+      if(sky){
+        this.scene.environment=sky.env;
+        this.scene.environmentRotation.y=this.scene.backgroundRotation.y;
+      }
       this.cubeCam.position.set(playerPos.x, Math.max(2.6, playerPos.y + 2.4), playerPos.z);
       this.cubeCam.update(this.renderer, this.scene);
       const nextPMREM = this.pmrem.fromCubemap(this.cubeRT.texture);
       if (this._localEnvRT) this._localEnvRT.dispose();
       this._localEnvRT = nextPMREM;
       this.scene.environment = nextPMREM.texture;
+      this.scene.environmentRotation.y=0;
       this._lastEnvX = playerPos.x;
       this._lastEnvZ = playerPos.z;
     } catch {
@@ -655,6 +674,7 @@ export class EnvironmentSystem {
   }
 
   _applyHdriEntry(entry, bgInt, envInt, rotY) {
+    if(this.activeHdriTex!==entry.bg)this._lastEnvX=Infinity;
     this.activeHdriTex = entry.bg;
     this.scene.background = entry.bg;
     this.scene.environment = entry.env;
@@ -735,6 +755,7 @@ export class EnvironmentSystem {
     this.fogFar = fogFar;
 
     // Align photographic HDRI rotation to match sun azimuth
+    const revision=this.skyRevision=(this.skyRevision??0)+1;
     const hdriKey = this._pickHdriKey(night, dusk);
     const rotY = Math.atan2(this.sunDir.x, this.sunDir.z) - 0.6;
     this.activeHdriKey = hdriKey;
@@ -745,7 +766,7 @@ export class EnvironmentSystem {
       // Keep fallback cached HDRI while lazily loading requested time/weather HDRI
       if (this.hdriCache.day) this._applyHdriEntry(this.hdriCache.day, bgInt, envInt, rotY);
       this._ensureHdri(hdriKey).then((entry) => {
-        if (this.activeHdriKey === hdriKey) this._applyHdriEntry(entry, bgInt, envInt, rotY);
+        if (this.skyRevision === revision) this._applyHdriEntry(entry, bgInt, envInt, rotY);
       }).catch(() => {});
     }
 
@@ -894,34 +915,14 @@ export class EnvironmentSystem {
       THREE.MathUtils.smoothstep(playerPos.y,4,36);
     // On-demand walking-scale 2.3cm near shadow frustum FIRST (always runs BEFORE CubeCamera capture!)
     if (this.sun.castShadow && !isInterior) {
-      const snap = Math.max(0.5, (this.quality.shadowRange * 2) / Math.max(512, this.quality.shadowSize) * 8);
-      const distMoved = Math.hypot(playerPos.x - this._lastShadowSx, playerPos.z - this._lastShadowSz);
-      if (distMoved >= 8.0) {
-        const sx = Math.round(playerPos.x / snap) * snap;
-        const sz = Math.round(playerPos.z / snap) * snap;
-        this._lastShadowSx = sx;
-        this._lastShadowSz = sz;
-        this.sun.target.position.set(sx, playerPos.y, sz);
-        this.sun.position.set(
-          sx + this.sunDir.x * 160,
-          playerPos.y + this.sunDir.y * 160,
-          sz + this.sunDir.z * 160,
-        );
-        this.sun.target.updateMatrixWorld();
-        if (this.macroSun?.castShadow) {
-          const msx = Math.round(playerPos.x / 24) * 24;
-          const msz = Math.round(playerPos.z / 24) * 24;
-          if (Math.hypot(msx - this._lastMacroSx, msz - this._lastMacroSz) >= 24 || this._lastMacroSx > 1e8) {
-            this._lastMacroSx = msx;
-            this._lastMacroSz = msz;
-            this.macroSun.target.position.set(msx, playerPos.y, msz);
-            this.macroSun.position.set(
-              msx + this.sunDir.x * 240,
-              playerPos.y + this.sunDir.y * 240,
-              msz + this.sunDir.z * 240,
-            );
-            this.macroSun.target.updateMatrixWorld();
-          }
+      if (Math.hypot(playerPos.x-this._lastShadowSx,playerPos.z-this._lastShadowSz)>=8) {
+        this._lastShadowSx=playerPos.x;
+        this._lastShadowSz=playerPos.z;
+        alignShadow(this.sun,playerPos,this.sunDir,160);
+        if (this.macroSun?.castShadow && Math.hypot(playerPos.x-this._lastMacroSx,playerPos.z-this._lastMacroSz)>=24) {
+          this._lastMacroSx=playerPos.x;
+          this._lastMacroSz=playerPos.z;
+          alignShadow(this.macroSun,playerPos,this.sunDir,240);
         }
         this.renderer.shadowMap.needsUpdate = true;
       }

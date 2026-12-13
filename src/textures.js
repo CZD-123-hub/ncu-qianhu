@@ -1,3 +1,4 @@
+import {GROUND_ENV_UNIFORMS} from './photoRealShader.js';
 import { paintTrack } from './athletics.js';
 import * as THREE from 'three';
 
@@ -370,6 +371,7 @@ export function makeLobbyParallaxGlassMaterial(env, {
   mat.customProgramCacheKey = () => `lobbyParallaxHD_${variant}_${baysX}`;
 
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uGlassWet = GROUND_ENV_UNIFORMS.uWetness;
     shader.uniforms.uBaysX = { value: baysX };
     shader.uniforms.uVariant = { value: variantCode };
     shader.uniforms.uNight = nightUniform;
@@ -399,6 +401,7 @@ export function makeLobbyParallaxGlassMaterial(env, {
       .replace(
         '#include <common>',
         `#include <common>
+        uniform float uGlassWet;
         uniform float uBaysX;
         uniform float uVariant;
         uniform float uNight;
@@ -414,7 +417,7 @@ export function makeLobbyParallaxGlassMaterial(env, {
         float mX = smoothstep(0.014, 0.026, bayUv.x) * smoothstep(0.014, 0.026, 1.0 - bayUv.x);
         float centerDoorClear = smoothstep(0.11, 0.14, abs(vLobUv.x - 0.5));
         mX = mix(1.0, mX, centerDoorClear);
-        float transomBar = 1.0 - smoothstep(0.016, 0.0, abs(vLobUv.y - 0.80));
+        float transomBar = smoothstep(0.0, 0.016, abs(vLobUv.y - 0.80));
         float kickPlate = smoothstep(0.04, 0.055, vLobUv.y);
         float paneMask = mX * transomBar * kickPlate;
 
@@ -463,14 +466,23 @@ export function makeLobbyParallaxGlassMaterial(env, {
         float fresnel = pow(1.0 - max(dot(N, Vdir), 0.0), 3.4);
         float interiorLum = mix(0.92, 1.48, uNight);
         vec3 warmInterior = lobCol * depthFade * interiorLum * mix(vec3(0.98, 0.95, 0.89), vec3(1.08, 0.92, 0.72), uNight);
+        // 压条附近积灰，雨痕沿玻璃竖向延伸，远处渐隐。
+        float sideDist=min(bayUv.x,1.-bayUv.x);
+        float reveal=min(sideDist,min(bayUv.y,1.-bayUv.y));
+        float edgeDust=1.-smoothstep(.02,.085,reveal);
+        float phase=dot(vLobWPos.xz,vec2(27.4,32.1))+.32*vLobWPos.y;
+        float film=sin(phase)*.55+.45*sin(phase*2.37);
+        float rivulet=uGlassWet*smoothstep(.53,.95,film)*(1.-smoothstep(.42,2.3,fwidth(phase)));
+        float glassHaze=.12*edgeDust+.065*rivulet;
         vec3 glassMix = mix(warmInterior, diffuseColor.rgb * 0.52, clamp(0.08 + fresnel * 0.54, 0.06, 0.68));
         vec3 frameCol = vec3(0.08, 0.11, 0.15);
+        glassMix=mix(glassMix,vec3(.21,.26,.29),glassHaze);
         diffuseColor.rgb = mix(frameCol, glassMix, paneMask);`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-        roughnessFactor = mix(0.38, 0.08, paneMask);`,
+        roughnessFactor = mix(.38, .095+glassHaze, paneMask);`,
       )
       .replace(
         '#include <emissivemap_fragment>',
