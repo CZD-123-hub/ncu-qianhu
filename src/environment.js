@@ -92,33 +92,22 @@ export class EnvironmentSystem {
 
     const baseLine = H - 34;
 
-    // 1. Soft misty distant Meiling Mountain ridge wrapping West/North/South (atmospheric blue-slate horizon!)
-    dctx.fillStyle = 'rgba(136, 158, 178, 0.72)';
-    dctx.beginPath();
-    dctx.moveTo(0, H);
-    for (let x = 0; x <= W; x += 16) {
-      const u = x / W; // 0..1 around 360°
-      // Tallest misty Meiling ridges on West/Northwest half (u ~ 0.48..0.88), gently lower on East CBD side
-      const westEnv = 0.35 + 0.65 * Math.pow(Math.max(0, Math.sin((u - 0.35) * Math.PI)), 1.4);
-      const ridge = (26 + 38 * Math.sin(u * Math.PI * 6 + 0.7) + 18 * Math.cos(u * Math.PI * 15)) * westEnv;
-      dctx.lineTo(x, baseLine - Math.max(12, ridge));
+    // 三层连续山脊，共用一张环形背景。整周谐波保证首尾高度相等。
+    for(let layer=0;layer<3;layer++){
+      dctx.fillStyle=['rgba(154,179,196,.66)','rgba(114,147,161,.73)','rgba(73,114,111,.83)'][layer];
+      dctx.beginPath();
+      dctx.moveTo(0,H);
+      for(let x=0;x<=W;x+=2){
+        const a=x/W*Math.PI*2;
+        const west=.64+.36*Math.cos(a-4.37);
+        const profile=1+.22*Math.sin(4*a+layer)+.14*Math.cos(9*a-2*layer)
+          +.06*Math.sin(23*a+layer)+.035*Math.cos(62*a+layer);
+        dctx.lineTo(x,baseLine-west*(105-31*layer)*profile);
+      }
+      dctx.lineTo(W,H);
+      dctx.closePath();
+      dctx.fill();
     }
-    dctx.lineTo(W, H);
-    dctx.closePath();
-    dctx.fill();
-
-    // 2. Closer lush Jiangnan tree-belt & urban base rim anchoring the campus edge seamlessly
-    dctx.fillStyle = 'rgba(84, 110, 96, 0.88)';
-    dctx.beginPath();
-    dctx.moveTo(0, H);
-    for (let x = 0; x <= W; x += 12) {
-      const u = x / W;
-      const trees = 14 + 8 * Math.sin(u * Math.PI * 44) + 5 * Math.cos(u * Math.PI * 91);
-      dctx.lineTo(x, baseLine - trees);
-    }
-    dctx.lineTo(W, H);
-    dctx.closePath();
-    dctx.fill();
 
     // 3. Honggutan CBD & Jiulonghu modern high-rise residential & office skyline silhouettes (matching ref/wiki_1.jpg!)
     const drawTower = (cx, tw, th, shade, litDensity = 0.45) => {
@@ -170,6 +159,20 @@ export class EnvironmentSystem {
       const tw = Math.round(10 + rnd() * 14);
       const th = Math.round(24 + rnd() * 34);
       drawTower(cx, tw, th, [122, 134, 148], 0.32);
+    }
+
+    // 树带遮住远楼底部，夜间同步遮挡窗灯。
+    for(const ctx of [dctx,nctx]){
+      ctx.fillStyle=ctx===dctx?'#49675a':'#000';
+      ctx.beginPath();
+      ctx.moveTo(0,H);
+      for(let x=0;x<=W;x++){
+        const a=x/W*Math.PI*2;
+        ctx.lineTo(x,baseLine-18-5*Math.sin(14*a)-3*Math.cos(53*a)-2*Math.sin(178*a)-2*Math.cos(389*a));
+      }
+      ctx.lineTo(W,H);
+      ctx.closePath();
+      ctx.fill();
     }
 
     // Smooth atmospheric haze fade at very bottom into ground plane
@@ -418,6 +421,7 @@ export class EnvironmentSystem {
       uTime: { value: 0 },
       uSunDir: { value: this.sunDir.clone() },
       uSunColor: { value: this.sunColor.clone() },
+      uAir: { value: new THREE.Vector2() },
       uSkyTint: { value: new THREE.Color('#ffffff') },
       uOpacity: { value: 0.52 },
     };
@@ -432,6 +436,8 @@ export class EnvironmentSystem {
         void main() {
           vDir = normalize(position);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          // 云穹半径大于手机与中档远裁面，固定在深度最远端，避免画面中心被切掉。
+          gl_Position.z = gl_Position.w;
         }
       `,
       fragmentShader: /* glsl */ `
@@ -440,6 +446,7 @@ export class EnvironmentSystem {
         uniform float uTime;
         uniform vec3 uSunDir;
         uniform vec3 uSunColor;
+        uniform vec2 uAir;
         uniform vec3 uSkyTint;
         uniform float uOpacity;
         varying vec3 vDir;
@@ -455,7 +462,15 @@ export class EnvironmentSystem {
           float sunAlign = max(dot(normalize(vDir), normalize(uSunDir)), 0.0);
           float silver = pow(sunAlign, 8.0) * 0.55 + pow(sunAlign, 36.0) * 0.65;
           vec3 col = uSkyTint * mix(0.84, 1.05, cLow) + uSunColor * silver * (0.45 + dens * 0.65);
-          float alpha = dens * horFade * uOpacity;
+          // 让摄影天空保留云纹，按视线仰角和太阳高度叠加蓝天、晚霞。
+          float cloudAlpha=dens*horFade*uOpacity;
+          float gradient=smoothstep(.03,.62,elev);
+          vec3 haze=mix(vec3(.62,.78,.92),vec3(.12,.39,.78),gradient);
+          float glow=uAir.y*(1.-smoothstep(.06,.54,elev))*(.45+.55*sunAlign);
+          haze=mix(haze,vec3(1.,.53,.25),glow);
+          float airAlpha=uAir.x*horFade*(.32+.34*glow)*(1.-.63*dens);
+          float alpha=cloudAlpha+airAlpha*(1.-cloudAlpha);
+          col=mix(haze,col,cloudAlpha/max(alpha,.0001));
           if (alpha < 0.01) discard;
           gl_FragColor = vec4(col, alpha);
         }
@@ -464,6 +479,7 @@ export class EnvironmentSystem {
     const domeGeo = new THREE.SphereGeometry(1480, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.46);
     this.cloudMesh = new THREE.Mesh(domeGeo, this.cloudMat);
     this.cloudMesh.frustumCulled = false;
+    this.cloudMesh.renderOrder = -2;
     this.scene.add(this.cloudMesh);
 
     // Subtle soft optical solar lens-flare ghost ring (anamorphic horizontal streak + warm bokeh halo)
@@ -699,6 +715,8 @@ export class EnvironmentSystem {
     const golden = Math.max(0, 1 - Math.abs(elev - 0.36) / 0.34) * (1 - dusk * 0.5);
     const night = THREE.MathUtils.clamp((-elev + 0.04) / 0.26, 0, 1);
     this.nightFactor = night;
+    const clearSky=this.weather==='clear'||this.weather==='after_rain';
+    this.cloudUniforms?.uAir.value.set(clearSky?1-night:0,dusk);
 
     this.skyTop.set('#1c55a8').lerp(new THREE.Color('#24529e'), golden * 0.6).lerp(new THREE.Color('#2a3660'), dusk * 0.85).lerp(new THREE.Color('#040a18'), night);
     this.skyHorizon.set('#c4dbf0').lerp(new THREE.Color('#e3ccb0'), golden * 0.62).lerp(new THREE.Color('#e69c6a'), dusk * 0.88).lerp(new THREE.Color('#0b1730'), night);
@@ -710,23 +728,24 @@ export class EnvironmentSystem {
     // Rich sunlit architectural contrast by day + authentic deep velvety indigo night sky by night (v34)!
     let sunInt = THREE.MathUtils.lerp(3.95, 0.15, night) * (1 - dusk * 0.06);
     sunInt *= 0.34 + 0.66 * THREE.MathUtils.smoothstep(Math.abs(elev), 0, 0.33);
-    let hemiInt = THREE.MathUtils.lerp(0.42, 0.085, night);
-    let envInt = THREE.MathUtils.lerp(0.95, 0.13, night) * (1 + dusk * 0.14);
-    let bgInt = THREE.MathUtils.lerp(1.06, 0.062, night);
+    let hemiInt = THREE.MathUtils.lerp(0.57, 0.51, night);
+    let envInt = THREE.MathUtils.lerp(0.96, 0.23, night) * (1 + dusk * 0.14);
+    let bgInt = THREE.MathUtils.lerp(1.04, 0.115, night);
     if (this.season === 'autumn' && this.weather === 'clear' && night < 0.3) {
       sunInt *= 1.12; envInt *= 1.10; bgInt *= 1.06;
     }
-    let fogDensity = 0.00078;
+    // 晴天让远处建筑融入地平线，保留门前与树荫对比。
+    let fogDensity = .00118 + dusk*.00038;
     let fogNear = 240, fogFar = this.quality.viewDist;
 
     if (this.weather === 'after_rain') {
       // Crisp sunlit post-rain Jiangnan air: fresh sky clarity + mirror stone puddles!
       sunInt *= 0.96; envInt *= 1.06;
-      fogDensity = 0.00048;
+      fogDensity = 0.00076;
     } else if (this.weather === 'overcast') {
       this.skyHorizon.lerp(new THREE.Color(night > 0.5 ? '#182030' : '#b2bcc6'), 0.82);
       sunInt *= 0.38; hemiInt *= 1.2; envInt *= 0.78; bgInt *= 0.82;
-      fogDensity = 0.0011;
+      fogDensity = 0.00152;
       fogNear = 120; fogFar = 850;
     } else if (this.weather === 'rain') {
       this.skyHorizon.lerp(new THREE.Color(night > 0.5 ? '#0f1624' : '#8593a2'), 0.88);
@@ -778,9 +797,11 @@ export class EnvironmentSystem {
       this.macroSun.intensity = useMacro ? sunInt * 0.32 : 0;
     }
     this.hemi.color.copy(this.skyTop).lerp(this.skyHorizon, 0.45);
-    this.hemi.groundColor.set(night > 0.5 ? '#141c28' : '#586050');
+    // 夜间天光与地面反弹光独立于天空背景，避免人物和路面一起陷入黑色。
+    this.hemi.color.lerp(new THREE.Color('#89abdf'),night);
+    this.hemi.groundColor.set('#8a8165').lerp(new THREE.Color('#625965'),night);
     this.hemi.intensity = hemiInt;
-    this.fillLight.intensity = THREE.MathUtils.lerp(0.36, 0.08, night);
+    this.fillLight.intensity = THREE.MathUtils.lerp(0.34, 0.19, night);
 
     this.scene.fog.color.copy(this.fogColor);
     this.scene.fog.density = fogDensity;

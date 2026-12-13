@@ -38,3 +38,28 @@ assert.ok(frame.containsBox(glass));
 assert.ok(Math.abs(frame.max.x+114)<.1&&Math.abs(frame.min.z+234)<.1);
 assert.ok(glass.max.x<frame.max.x-1&&glass.max.z<frame.max.z-1);
 console.log('阅览翼轮廓、内退玻璃与两次合批通过');
+
+// 湖侧幕墙与水面共用同一纹理，BoxGeometry 的 -X 面从局部 -Z 到 +Z 排列。
+const {lakeFace,lakeWindows,canopyField}=await import('../src/lakeFacade.js');
+const {buildCampusWater}=await import('../src/water.js');
+const {width,height,left,bottom,columns,rows}=lakeFace;
+const pane=boxes.find(b=>b.mat==='glass'&&b.x===-18.64);
+assert.ok(pane&&pane.d===width&&Math.abs(pane.y-height/2-bottom)<1e-6);
+assert.equal(pane.z-width/2,left);
+const u=buildCampusWater([],0,new THREE.Vector3()).uniforms;
+const {map,emissiveMap}=lakeWindows();
+assert.equal(u.uLakeLights.value,emissiveMap);
+assert.equal(map.image.width,columns*16);
+assert.equal(map.image.height,rows*24);
+let lit=0;
+for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
+  const k=((y*24+12)*map.image.width+x*16)*4;
+  assert.equal(emissiveMap.image.data[k],0);
+  if(emissiveMap.image.data[k+32]>0)lit++;
+}
+assert.ok(lit>0&&lit<rows*columns);
+const tree={x:-119,z:-161,y:2,scale:1};
+const field=canopyField([[tree,{...tree,scale:.5},{...tree,x:2000}]]).image.data;
+assert.equal(field[143*256+100],92);
+assert.equal(field[0],0);
+console.log('湖侧窗格共用纹理、树冠高度与越界通过，亮窗',lit,'/',columns*rows);

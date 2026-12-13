@@ -1,3 +1,4 @@
+import {lakeWindows} from './lakeFacade.js';
 import {finishSurface} from './surfaceFinish.js';
 import { paveConnections } from './pavement.js';
 import {gymExit,dormLink,dormTrees} from './districtPaths.js';
@@ -2111,7 +2112,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       libFallback.add(cheek);
     }
     libFallback.add(canopy,canopySoffit,trapGlass);
-    buildLibraryEnvelope(libFallback,addBuildingBox,pureWhiteLib,libMullionMat,ribbonGlass,brushedSteel,entryGlow);
+    const lakeGlass=new THREE.MeshStandardMaterial({...lakeWindows(),metalness:.46,roughness:.19,
+      envMapIntensity:1.18,emissive:0xffffff});
+    env.registerBuildingMaterial(lakeGlass);
+    buildLibraryEnvelope(libFallback,addBuildingBox,pureWhiteLib,libMullionMat,ribbonGlass,brushedSteel,entryGlow,lakeGlass);
     // Warm recessed portico ceiling downlights illuminating the monumental colonnade!
     const portDownMat = new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffcf7d', emissiveIntensity: 0.45, roughness: 0.2 });
     env.registerLampMaterial(portDownMat);

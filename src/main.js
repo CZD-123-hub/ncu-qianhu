@@ -270,11 +270,14 @@ async function boot() {
   const terrainMesh = await terrain.buildMesh(textures, renderer, quality);
   exteriorRoot.add(terrainMesh);
 
-  const water = buildCampusWater(world.water, 0.0);
+  const library=landmarks.find(l=>l.id==='library');
+  const libraryBase=library && new THREE.Vector3(library.x,terrain.getHeight(library.x,library.z),library.z);
+  const water = buildCampusWater(world.water, 0.0,libraryBase);
   exteriorRoot.add(water.group);
 
   setProgress(68, '生成全校 3D 建筑群、柏油大道与写实香樟林…');
   const worldBuilt = buildCampusWorld({ world, terrain, textures, env, physics, quality, landmarks, propLib });
+  water.uniforms.uCanopy.value=worldBuilt.canopy;
   exteriorRoot.add(worldBuilt.root);
 
   const grassField = terrain.buildGrassField(world, quality.grassCount);

@@ -46,29 +46,64 @@ export function bankSamples(terrain,low){
   return patches;
 }
 
-// 多向叶簇，从深色根部过渡到较亮的叶尖，一株只用一份几何。
+// 每张枝片上有主枝和成对的椭圆叶。贴图随距离过滤，复用原有的 68 张枝片。
+export function twigTexture(){
+  const n=128, pixels=new Uint8Array(n*n*4);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const u=(x+.5)/n-.5,v=(y+.5)/n;
+    const stem=u-.042*Math.sin(v*5);
+    let value=Math.abs(stem)<.021-.014*v ? .43 : 0;
+    for(let i=0;i<6;i++){
+      const side=i%2?1:-1;
+      const base=.12+i*.126;
+      const dx=(u-.042*Math.sin(5*base))*side,dy=v-base;
+      const along=dx*.82+dy*.572,across=dy*.82-dx*.572;
+      const reach=.43-i*.035;
+      if((along*2/reach-1)**2+(across/.117)**2<1)
+        value=.6+.3*along/reach+.12*Math.cos(100*across+along*60)+.19*Math.exp(-Math.abs(across)*95);
+    }
+    if(value>0){
+      const k=(y*n+x)*4;
+      pixels[k]=pixels[k+1]=pixels[k+2]=Math.min(255,242*value);
+      pixels[k+3]=255;
+    }
+  }
+  const map=new THREE.DataTexture(pixels,n,n);
+  map.generateMipmaps=true;
+  map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.magFilter=THREE.LinearFilter;
+  map.needsUpdate=true;
+  return map;
+}
+
 function shrubGeometry(){
-  const pos=[],tints=[];
+  const pos=[],tints=[],uv=[];
   for(let i=0;i<68;i++){
     const a=i*2.39996,h=(i+.5)/68;
-    const s=Math.sin(a),c=Math.cos(a),r=Math.sqrt(1-h*h)*(.6+.09*Math.sin(i*8));
-    const x=r*c,z=r*s,y=.12+h*.72;
-    const l=[x-.14*s,y,z+.14*c],m=[x+.14*s,y,z-.14*c];
-    const tip=[x+c*.16,y+.13,z+s*.16];
-    pos.push(x*.58,y*.45,z*.58,...l,...m,...l,...tip,...m);
-    for(const shade of [.29,.8,.65,.8,1.17,.65]){
-      const v=shade*(.55+.56*h);
+    const s=Math.sin(a),c=Math.cos(a),r=Math.sqrt(1-h*h)*(.59+.14*Math.sin(i*8));
+    const reach=.22+.065*Math.cos(i*2);
+    const point=(t,sign)=>{
+      const d=r*(.29+.97*t);
+      const twist=.085*Math.cos(i*4)*sign;
+      return [c*d-s*reach*sign,-.055+t*(.41+.64*h+.085*s)+twist,s*d+c*reach*sign];
+    };
+    const left=point(0,-1),right=point(0,1),tl=point(1,-1),tr=point(1,1);
+    pos.push(...left,...right,...tr,...left,...tr,...tl);
+    uv.push(0,0,1,0,1,1,0,0,1,1,0,1);
+    for(const shade of [.34,.34,1.31,.34,1.31,1.18]){
+      const v=shade*(.66+.53*h);
       tints.push(v,v,v);
     }
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.computeVertexNormals();
   return geo;
 }
 export function plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,seasonal){
-  const bush=shrubGeometry();
+  const bush=shrubGeometry(),bloom=meadowGeometry(low);
   // 草甸的细叶短于挺水芦苇，根部埋进土里，不复用穗头。
   const turf=new THREE.BufferGeometry(),blades=[],shades=[];
   for(let i=0;i<(low?10:16);i++){
@@ -83,12 +118,16 @@ export function plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,seasonal){
   turf.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));
   turf.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
   turf.computeVertexNormals();
-  const shrubMat=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,vertexColors:true,roughness:.88});
+  const shrubMat=new THREE.MeshStandardMaterial({map:twigTexture(),alphaTest:.32,
+    side:THREE.DoubleSide,vertexColors:true,roughness:.88});
+  shrubMat.onBeforeCompile=leafMat.onBeforeCompile;
   const fallen=new THREE.OctahedronGeometry(1);
   const litterMat=new THREE.MeshStandardMaterial({color:'#ad8042',roughness:.98});
   const o=new THREE.Object3D(),tint=new THREE.Color();
   for(const {cx,cz,grass,shrubs,stones,litter} of bankSamples(terrain,low)){
+    const flowers=meadowSites(grass,low);
     for(const [points,geo,mat,range] of [
+      [flowers,bloom,leafMat,86],
       [grass,turf,leafMat,105],[shrubs,bush,shrubMat,218],[stones,rockGeo,rockMat,132],[litter,fallen,litterMat,62]
     ]){
       if(!points.length)continue;
@@ -114,9 +153,60 @@ export function plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,seasonal){
         mesh.setMatrixAt(i,o.matrix);
         mesh.setColorAt(i,color?tint.set(color):tint.setScalar(.51+.36*Math.abs(Math.cos(rot))));
       });
-      if(points===grass||points===shrubs)seasonal.push({leaves:mesh,points});
+      if(points===grass||points===shrubs||points===flowers)seasonal.push({leaves:mesh,points,flowers:points===flowers});
       mesh.computeBoundingSphere();
       root.add(mesh);
     }
   }
+}
+
+// 用草甸已验证的落点，按坡脚湿度与片区分布花丛，保留散步和观景空隙。
+export function meadowSites(grass,low){
+  const sites=[],occupied=new Set();
+  for(const p of grass){
+    const {x,y,z}=p;
+    if(y<.31||y>2.48||Math.sin(x*.7+z*.34)+Math.sin(z*.85)<-.25)continue;
+    const gap=low?1.45:1.1;
+    const cell=Math.floor(x/gap)+','+Math.floor(z/gap);
+    if(occupied.has(cell))continue;
+    occupied.add(cell);
+    sites.push({...p,s:.72+.41*Math.sin(p.rot)**2,color:y<1.07?'#aba1ec':Math.sin(x*.42+z*.39)>.12?'#fff6dd':'#ffd060'});
+  }
+  return sites;
+}
+
+// 每株的茎、披针叶、花瓣和花心共用一个批次。复用岸草风场，茎根不动。
+export function meadowGeometry(low){
+  const positions=[],colors=[];
+  function tri(a,b,c,r,g,bv){
+    positions.push(...a,...b,...c);
+    for(let j=0;j<3;j++)colors.push(r,g,bv);
+  }
+  for(let k=0;k<(low?5:8);k++){
+    const angle=k*2.4,r=.09+.045*k,x=r*Math.cos(angle),z=r*Math.sin(angle);
+    const h=.36+.26*Math.cos(k*5)**2;
+    const foot=[x*.52,-.13,z*.52],tip=[x,h,z];
+    tri(foot,[foot[0]+.018,-.13,foot[2]+.01],tip,.23,.48,.10);
+    tri(foot,[foot[0]-.01,-.13,foot[2]+.018],tip,.23,.48,.10);
+    for(const a of [angle,angle+2.4]){
+      const c=Math.cos(a),s=Math.sin(a);
+      const v=[x*.78+.12*c,h*.44,z*.78+.12*s];
+      const l=[v[0]-.04*s,v[1],v[2]+.04*c],m=[v[0]+.04*s,v[1],v[2]-.04*c];
+      tri(foot,l,m,.14,.34,.065);
+      tri(l,[x+.25*c,h*.59,z+.25*s],m,.31,.57,.14);
+    }
+    const petal=(a,len,dy)=>[x+Math.cos(a)*len,h+dy+Math.sin(a+angle)*len*.4,z+Math.sin(a)*len];
+    for(let j=0;j<5;j++){
+      const a=j*2*Math.PI/5+angle;
+      const l=petal(a-.56,.064,.023),m=petal(a+.56,.064,.023);
+      tri(tip,l,m,1.18,1.09,.98);
+      tri(l,petal(a,.082,.031),m,1.39,1.24,1.14);
+    }
+    tri(petal(0,.026,.014),petal(2.1,.026,.014),petal(4.2,.026,.014),1.8,.64,.026);
+  }
+  const mesh=new THREE.BufferGeometry();
+  mesh.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  mesh.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  mesh.computeVertexNormals();
+  return mesh;
 }

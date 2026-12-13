@@ -74,3 +74,37 @@ function tile(cx){
 }
 assert.deepEqual(tile(-450),tile(450));
 console.log('两档种植、岛洞、桥面、地块面积、绕序和跨块接缝通过');
+
+const {meadowSites,meadowGeometry}=await import('../src/bankPlanting.js');
+const {buildShoreDetails}=await import('../src/shoreDetails.js');
+for(const low of [true,false]){
+  const geo=meadowGeometry(low);
+  assert.ok(geo.attributes.normal.array.every(Number.isFinite));
+  assert.equal(geo.attributes.position.count,geo.attributes.color.count);
+  let total=0;
+  for(const {grass} of bankSamples(t,low)){
+    const sites=meadowSites(grass,low);
+    assert.ok(sites.length);
+    total+=sites.length;
+    for(const {x,z,y} of sites){
+      assert.ok(Math.abs(z+1218)>=10);
+      assert.ok(y>.3&&t.getWalkHeight(x,z)<=t.getHeight(x,z)+.015);
+      assert.equal(t.street.height(x,z,-Infinity),-Infinity);
+    }
+  }
+  const shore=buildShoreDetails(w.water,t,{id:low?'low':'medium'});
+  function instances(season){
+    shore.setSeason(season);
+    let n=0;
+    shore.root.traverse(m=>{if(m.isInstancedMesh)n+=m.count;});
+    return n;
+  }
+  const summer=instances('summer');
+  assert.equal(summer-instances('winter'),total);
+  assert.equal(instances('spring'),summer);
+  console.log(low?'低档':'中档',total,'组岸花，避让与冬春切换通过');
+}
+const {twigTexture}=await import('../src/bankPlanting.js');
+const leaf=twigTexture().image.data;
+const area=leaf.filter((v,i)=>i%4===3&&v===255).length/(leaf.length/4);
+assert.ok(area>.15&&area<.75,'枝叶需要保留空隙');

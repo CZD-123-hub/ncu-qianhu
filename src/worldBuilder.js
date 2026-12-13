@@ -44,6 +44,7 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
 
   return {
     root,
+    canopy:trees.canopy,
     leafTexture: trees.leafTexture,
     setSeason(season) {
       trees.setSeason?.(season);
@@ -617,6 +618,22 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
           pil.rotateY(rotY);
           pil.translate(cx, 0, cz);
           trimCell.push(pil.toNonIndexed());
+        }
+        // 长立面每三至四开间加一道竖向遮阳翼，停在首层雨棚上方。
+        // 复用外檐批次，按已有开间轴线布置，不封窗或占用人行空间。
+        if(w>=25 && H>9 && kind!=='dorm'){
+          const bays=Math.min(18,Math.floor((w-2.4)/spec.bayW));
+          const step=(w-2.4)/bays;
+          for(let i=3;i<=bays-3;i+=isLow?4:3){
+            const x=(i-bays/2)*step;
+            for(const sign of [-1,1]){
+              const fin=new THREE.BoxGeometry(.38,H-4.4,1.02);
+              fin.translate(x,baseY+(H+4.4)/2,sign*(d/2+.43));
+              fin.rotateY(rotY);
+              fin.translate(cx,0,cz);
+              trimCell.push(fin.toNonIndexed());
+            }
+          }
         }
         const bandStep = kind === 'dorm' ? 2 : floors >= 6 ? 2 : 3;
         const proj = kind === 'dorm' ? 0.95 : 0.62;

@@ -1,3 +1,21 @@
+# v111～v113 联合升级第二轮 · 2026-12-14 00:42 北京时间
+
+ChatGPT Work，codex/v111-113-lakeside，接续 codex/v111-113-world@67be8e7。目标是让图书馆湖侧的玻璃、夜间灯光和倒影一致，并改善近岸层次。正式站保持 v110，8f3d09f，部署 3311cf12，未发布预览。
+
+- src/lakeFacade.js、libraryFacade.js、landmarks.js 增加幕墙分格及层间构件。与 water.js 共用朝湖窗灯贴图，101 格模拟亮窗。foliage.js、worldBuilder.js、main.js 传递树冠高度图，近似遮挡反射线，不重绘全景。侧面、桥梁和细枝遮挡仍需复查。
+- src/bankPlanting.js、shoreDetails.js 让五段岸坡的灌木、花丛共用风场，复用草地采样避开桥头和已注册铺装。同步更新实景依据、任务、问题、更新记录。
+- npm run build 退出 0，入口 index-DT9zXc7O.js。tools/verify-library-facade.mjs、verify-shore.mjs 新增窗灯、树高、花丛避让和季节切换测试，与光照、距离、纹理、过街、田径、室内光照共八组通过。tools/verify-gate-light.mjs 的 SURFACES=lake 双端共 16 组通过。湖岸白天模拟手机低档 168 次绘制、292950 面，桌面中档 343 次、679011 面，各增加两次绘制。低档仍超 150 次目标，真机帧率与发热待测。
+- git fetch 核对上轮 67be8e7 和 main@cb4f66b，本分支随交接提交，远端提交号待核对。下一轮接本分支，重点复核教学楼、宿舍和长楼遮阳翼，补连续行走和手机性能验收。保留固定入口和本轮回归。
+
+# v111～v113 联合升级首轮 · 2026-12-14 00:04 北京时间
+
+ChatGPT Work，codex/v111-113-world，基线 main@cb4f66b。按整体提升画面和分阶段验收的目标，先做能跨区域复用的室外改进。更新路线、任务、已知问题和更新记录。
+
+- src/environment.js 分层绘制远山和树带，改善晴天、晚霞和夜间人物照明。宽屏发现云穹被远裁面切成圆环，改为固定最远深度并先于天际线绘制，复查湖岸和正门通过。
+- src/worldBuilder.js 将部分长楼的竖向遮阳翼并入原有外檐批次，位于首层以上。src/terrain.js、foliage.js 统一草色与草丛长势，调整树冠比例和远树受光。src/main.js、water.js 用图书馆坐标及塔楼、裙房简化体计算倒影，不增加镜像场景绘制，未模拟沿岸遮挡。
+- npm run build 退出 0，入口 index-GTGkbmfA.js。光照、距离切换、墙缝、过街、田径、室内采光、图书馆外立面与岸线共八组通过。SURFACES=world TIERS=low,medium node tools/verify-gate-light.mjs 新增八组场景且检查无效机位。Chromium 模拟手机、桌面共 16 组通过。正门中档 453 次绘制、868309 三角面，低档 226 次、459808 面，仍超手机目标。
+- git fetch 与 ls-remote 核实 main@cb4f66b，开发分支提交号待推后核对。正式站仍为 v110（8f3d09f，部署 3311cf12），未触发预览。下一轮接此分支复查长楼遮阳翼及湖面夜景遮挡，补核心建筑实景建模、移动近景、真机性能及阶段整体验收，勿把首轮当成三代全部完成。
+
 # v110 已上线 · 2026-12-13 23:15 北京时间
 
 电脑 Codex，codex/v110-release-notes，基线 main@8f3d09f。核验发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md。文档提交跳过重复部署，推后核对 main。技术决策与文件见下一条。
