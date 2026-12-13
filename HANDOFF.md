@@ -1,3 +1,11 @@
+# v105 已上线 · 2026-12-13 20:06 北京时间
+
+电脑 Codex，codex/v105-release-notes，基线 main@7b8bbf9。本轮核验正式发布，仅修改 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推送后核对 main。技术决策及实现文件见下一条。
+
+- ls-remote 和 fetch 已核实 codex/v105-shore-landscape@19b207d 与 main@7b8bbf9，文件树一致。构建退出 0。工作流 49106492512 成功，Cloudflare Pages 部署 ba9ff493。首页及 index-Dv-QrbgI.js 返回 HTTP 200，脚本 SHA-256 与本地一致。正式站桌面与模拟手机分别通过 15 条导航测试。
+- 截图工作流 49106492542 通过，ci-shots@41c41f5 的 shots/main-7b8bbf9 含 77 张截图及对应记录，控制台错误和请求失败均为零，构建单文件均小于 25 MB。
+- 下一轮从最新 main 开独立分支，v106 核对道路设施与桥头铺装衔接。坡度和树位为估计，手机实机性能待测。
+
 # v105 图书馆与润溪湖水岸 · 2026-12-13 19:54 北京时间
 
 电脑 Codex，codex/v105-shore-landscape，基线 main@e69c1ef，目标为优化水岸、草坡、植被和地表细节。
