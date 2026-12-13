@@ -1,3 +1,11 @@
+# v102 已上线 · 2026-12-13 15:14 北京时间
+
+ChatGPT Work，codex/v102-release-notes，基线 main@a592c8f。按要求先发布 v101 光照和 v102 材质首轮。Git fetch 核对 v101@d62d629、v102@f0d9389 与主线合并提交 a592c8f。本次只更新 HANDOFF、TASKS、CHANGELOG，文档提交待远端核对。
+
+[正式站](https://ncu-qianhu.pages.dev/) 首页与 index-BuSResWm.js 均 HTTP 200，线上脚本与本地构建逐字节一致。[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49079842298) 成功，Cloudflare Pages 部署 109ac385。[主线回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49079842280) 通过，[67 张截图与 67 份性能记录](https://github.com/CZD-123-hub/ncu-qianhu/tree/80d7ad2/shots/main-a592c8f) 已核对。
+
+完整构建退出 0，阴影、反射、过街和八条分道检查通过。发布构建在本地 Chromium 桌面和模拟手机各 15 条导航通过，高档 6 个视角通过，含夜间和关闭遮蔽。沿用同一构建的 12 组材质测试。真机帧率、夜景人物偏暗和复杂机位绘制开销仍需复核。接手从最新 main 建分支，继续 TASKS 中剩余材质与正门连续步行样板，保留固定网址。
+
 # v102 材质首轮 · 2026-12-13 14:56 北京时间
 
 ChatGPT Work，codex/v102-surface-detail，基于 codex/v101-gate-lighting@d62d629。目标为正门近景与校内共用材质。src/landmarks.js 复用现有沥青资源，区分标线和车道，保留道路几何与碰撞。src/photoRealShader.js 取消铺地双重接缝，按贴图分块改变石材色泽，调整颗粒、轮迹和干湿粗糙度。src/textures.js 调整岗亭和门厅玻璃边缘及雨痕。tools/verify-gate-light.mjs 增加六个材质检查视角。任务、已知问题与更新记录同步维护。
