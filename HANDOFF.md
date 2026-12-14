@@ -1,3 +1,12 @@
+# v117 已上线 · 2026-12-14 11:55 北京时间
+
+ChatGPT Work，开发分支 codex/v117-parcel 基于 main@67f61d6，发布记录分支 codex/v117-release-notes 基于 main@255eb63。目标是接续修贤园停靠动作并改善教学区课间人流。
+
+- src/parcel.js、src/lockerStop.js、src/motion.js 在[快递柜机位](https://ncu-qianhu.pages.dev/?v=117&cam=locker_stop&time=11.9&weather=clear&view=first)演示开柜、伸手、双手搬运、装篮和随车转向。全程共用一个包裹，装好后随前叉转动，骑手隐藏才重置。src/campusRhythm.js 和 src/characters.js 按课表调节教学区密度与步速，保留近处行人。TASKS、ROADMAP、KNOWN_ISSUES、CHANGELOG 已记录范围与风险。
+- 完整构建退出 0。tools/verify-locker.mjs 首次检查发现转身时包裹单次采样位移 33 厘米，加入侧步和渐进转向后降至约 7 厘米。桌面与模拟手机各九张图，阻挡等待、无越界、装件后起步通过。重新观察教学楼时上课至课间的巡游人数桌面 1 到 4，模拟手机 1 到 2。verify-life、verify-route、verify-routines、verify-crowd 通过。
+- ls-remote 核实开发提交 acfe8b4，fetch 核实 main@255eb63 文件树与开发版一致。文档提交待推后复核 main，跳过重复部署。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49207320498)，Cloudflare Pages 08791167。[正式首页](https://ncu-qianhu.pages.dev/)、快递柜入口和 index-DPYpVAm5.js 均 HTTP 200，脚本与本地逐字节一致。[全校回归通过](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49207320466)，核对 [89 张截图和 89 份性能记录](https://github.com/CZD-123-hub/ncu-qianhu/tree/7db1955/shots/main-255eb63)。
+- 从最新 main 接手，继续验收通过后自动发布。仅修贤园粉色电动车演示取件，课表和柜格为模拟。待真机复查手指接触和持续性能，再考虑教学楼到食堂的人流衔接。
+
 # v116 已上线 · 2026-12-14 11:30 北京时间
 
 ChatGPT Work，开发分支 codex/v116-parking 基于 main@84a84d8，发布记录分支 codex/v116-release-notes 基于 main@bac5303。目标是完成生活区停车往返并补上骑车人对跨楼学生的避让。
