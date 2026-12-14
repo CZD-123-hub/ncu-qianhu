@@ -317,7 +317,7 @@ function makeTreeImpostorTexture() {
   return tex;
 }
 
-function buildTreeTemplates(species = 'camphor') {
+export function buildTreeTemplates(species = 'camphor') {
   const isWillow = species === 'willow';
   const isMetasequoia = species === 'metasequoia';
 
@@ -472,6 +472,9 @@ function buildTreeTemplates(species = 'camphor') {
     return { trunkGeo, crownGeo: mergeGeometries(cardParts, false) };
   }
 
+  // 同一树种复用固定枝团，保证切换画质或重新加载后树冠轮廓一致。
+  let seed=species==='ginkgo'?13007:27059;
+  const jitter=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296-.5;};
   const count = 16;
   for (let i = 0; i < count; i++) {
     const phi = Math.acos(1 - (2 * (i + 0.5)) / count);
@@ -481,11 +484,11 @@ function buildTreeTemplates(species = 'camphor') {
     const cy = crownCenterY + Math.cos(phi) * 2.12;
     const cz = Math.sin(phi) * Math.sin(theta) * rad * (0.56 + ((i + 1) % 3) * 0.18);
 
-    const cardSize = 4.92;
-    const card = new THREE.PlaneGeometry(cardSize, cardSize, 1, 1);
-    card.rotateX((Math.random() - 0.5) * 0.85);
-    card.rotateY(theta + (Math.random() - 0.5) * 0.8);
-    card.rotateZ((Math.random() - 0.5) * 0.55);
+    const cardSize=4.88+jitter()*.94;
+    const card = new THREE.PlaneGeometry(cardSize, cardSize*(.97+jitter()*.22), 1, 1);
+    card.rotateX(jitter()*.85);
+    card.rotateY(theta+jitter()*.8);
+    card.rotateZ(jitter()*.55);
     card.translate(cx, cy, cz);
 
     const ni = card.toNonIndexed();
@@ -499,10 +502,11 @@ function buildTreeTemplates(species = 'camphor') {
       // Natural internal crown shadow depth (rich deep underside -> sunlit outer leaves, never bleached!)
       const heightAO = THREE.MathUtils.clamp((vy - 2.4) / 5.4, 0.45, 0.96);
       const radialAO = THREE.MathUtils.clamp(0.55 + Math.hypot(vx, vz) / 4.6, 0.55, 0.98);
-      const shade = heightAO * radialAO;
-      cols[k * 3] = shade * 0.96;
-      cols[k * 3 + 1] = shade * 1.02;
-      cols[k * 3 + 2] = shade * 0.90;
+      const tip=THREE.MathUtils.smoothstep(vy,4.3,8.6);
+      const shade=heightAO*radialAO*(.97+.095*Math.cos(theta*2.1)+.08*tip);
+      cols[k*3]=shade*(.86+.21*tip);
+      cols[k*3+1]=shade*(1.02+.07*tip);
+      cols[k*3+2]=shade*(1.02-.21*tip);
 
       // Spherical crown normal transfer biased upward so light wraps organically around the whole canopy!
       nv.set(vx, (vy - crownCenterY) * 1.15 + 1.35, vz).normalize();
@@ -516,6 +520,13 @@ function buildTreeTemplates(species = 'camphor') {
   }
   const crownGeo = mergeGeometries(cardParts, false);
   return { trunkGeo, crownGeo };
+}
+
+// 只让太阳产生叶片透光。昼夜系统在入夜后会把主光源转向月亮。
+export function leafSunlight(env){
+  const sun=env.solarDirection??env.sunDir;
+  const cover=env.weather==='clear'||env.weather==='after_rain'?1:.19;
+  return cover*(1-env.nightFactor)*THREE.MathUtils.smoothstep(sun.y,0,.23);
 }
 
 export function buildRealisticTrees(world, terrain, targetCount, exclusions, textures, env, quality = null) {
@@ -765,7 +776,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       metalness: 0.0,
       envMapIntensity: 0.16,
     });
-    mat.customProgramCacheKey = () => `foliageWind_${species}_v24`;
+    mat.customProgramCacheKey = () => `foliageWind_${species}_v121`;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uLeafWet=GROUND_ENV_UNIFORMS.uWetness;
       shader.uniforms.uGust=foliageUniforms.uGust;
@@ -849,7 +860,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
-          float crownDepthAO = mix(0.68, 1.02, smoothstep(2.4, 6.8, vLeafHeight));
+          float crownDepthAO = mix(.76,1.02,smoothstep(2.4,6.8,vLeafHeight));
           if (uAutumnMix > 0.01) {
             float luma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
             float patchVar = 0.78 + 0.42 * sin(vLeafWorldPos.x * 0.09 + vLeafWorldPos.z * 0.07);
@@ -1251,8 +1262,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       foliageUniforms.uTime.value = elapsed;
       foliageUniforms.uGust.value=breeze(envRef?.weather,elapsed);
       if (envRef) {
-        foliageUniforms.uSunDir.value.copy(envRef.sunDir);
-        foliageUniforms.uSunColor.value.copy(envRef.sunColor);
+        foliageUniforms.uSunDir.value.copy(envRef.solarDirection??envRef.sunDir);
+        foliageUniforms.uSunColor.value.copy(envRef.sunColor).multiplyScalar(leafSunlight(envRef));
       }
     },
   };
