@@ -233,3 +233,14 @@ export function carryPose(inst,world,mode,seated,eating){
       x-side*reach*(right?1-lift:1),up+(right?.38*lift:0),z-.045-(right?.28*lift:0));
   }
 }
+
+// 从当前待机手势平滑过渡到柜机触屏位置，保留角色自身的臂长限制。
+export function tapLocker(inst,weight){
+  const {bones:b,model}=inst;
+  if(!b.rHand||weight<=0)return;
+  b.rHand.getWorldPosition(goal);
+  v.set(-500.87,inst.root.getWorldPosition(pole).y+1.27,-141.50);
+  goal.lerp(v,weight);
+  model.worldToLocal(goal);
+  poseLimb(b.rArm,b.rForeArm,b.rHand,model,1,goal.x,goal.y,goal.z);
+}

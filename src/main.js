@@ -714,6 +714,7 @@ async function boot() {
   doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env});
   ui.entrances=passages.portals;
   const journeys=commute(characters,physics,passages.portals,quality.id==='low');
+  characters.commuters=journeys.actors;
   interiors.journeys=journeys;
   interiors.commuter=journeys.actors[0];
   ui.currentEntrance=()=>passages.portals.find(d=>d.id===({lab:'classroom',laundry:'dorm',stairs:'library',library5:'library',sampleDorm:'dorm'}[interiors.activeId]||interiors.activeId));
