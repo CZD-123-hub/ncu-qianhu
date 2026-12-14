@@ -1,3 +1,4 @@
+import {lockerStop,stopDistance,visitLocker} from './lockerStop.js';
 import { crossingAhead, followFriend, mealRush } from './campusRhythm.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -584,7 +585,7 @@ export class CharacterSystem {
       // Wisdom Eye South waterfront avenue
       { ax: 266.0, az: -952.0, bx: 334.0, bz: -952.0, speed: 4.1, color: '#0ea5e9', scooter: true, variant: 'female', top: '#e0f2fe', bot: '#334155', pack: '#475569', cap: null },
       // Xiuxian Dormitory South avenue
-      { ax: -548.0, az: -140.0, bx: -494.0, bz: -140.0, speed: 3.85, color: '#fb7185', scooter: true, variant: 'female', top: '#fde68a', bot: '#334155', pack: '#475569', cap: null },
+      { locker:true, ax: -548.0, az: -140.0, bx: -494.0, bz: -140.0, speed: 3.85, color: '#fb7185', scooter: true, variant: 'female', top: '#fde68a', bot: '#334155', pack: '#475569', cap: null },
       // Student Canteen East avenue
       { ax: -442.0, az: -222.0, bx: -442.0, bz: -278.0, speed: 3.65, color: '#10b981', scooter: false, variant: 'male', top: '#e2e8f0', bot: '#1e293b', pack: '#334155', cap: '#0f172a' },
       // Humanities Skybridge avenue
@@ -636,6 +637,7 @@ export class CharacterSystem {
         dir: idx % 2 === 0 ? 1 : -1,
         turnDistance: 0,
         pedalRate: 0,
+        locker:r.locker?lockerStop(veh):null,
         footSupport: {point: new THREE.Vector3(), weight: 0, planted: false},
         wx,
         wz,
@@ -668,7 +670,10 @@ export class CharacterSystem {
       if (s.inst.root.visible) pushFrom(s.x, s.z);
     }
     for (const c of this.cyclists || []) {
-      if (c.root.visible) pushFrom(c.wx, c.wz);
+      if (c.root.visible) {
+        pushFrom(c.wx, c.wz);
+        if(c.locker?.elapsed!=null)pushFrom(c.locker.wx,c.locker.wz);
+      }
     }
     return [ox, oz];
   }
@@ -868,6 +873,18 @@ export class CharacterSystem {
       }
     }
 
+    // 通勤者可能被移入室内，切换父节点和重新出现时重置速度。
+    const walkers=visiblePeds.slice();
+    for(const a of this.commuters||[]){
+      const root=a.inst.root;
+      if(!root.visible||root.parent!==this.pedGroup){a.traffic=null;continue;}
+      const {x,z}=root.position,last=a.traffic;
+      const valid=last&&cdt>0&&Math.hypot(x-last.wx,z-last.wz)<cdt*4;
+      const p=a.traffic??={};
+      p.vx=valid?(x-p.wx)/cdt:0;p.vz=valid?(z-p.wz)/cdt:0;
+      p.wx=x;p.wz=z;
+      walkers.push(p);
+    }
     // Update dynamic campus avenue cyclists (spinning wheels, player yield-braking, 210m distance cull)
     for (const c of this.cyclists || []) {
       const d2 = (c.wx - playerPos.x) ** 2 + (c.wz - playerPos.z) ** 2;
@@ -877,6 +894,10 @@ export class CharacterSystem {
 
       c.proxy.visible=d2>42*42;
       c.vehicle.group.visible=!c.proxy.visible;
+      if(c.locker?.elapsed!=null){
+        visitLocker(c,cdt,playerPos,walkers);
+        continue;
+      }
       const dxSeg = (c.bx - c.ax) / c.dist;
       const dzSeg = (c.bz - c.az) / c.dist;
       const fwdX = c.started ? -Math.sin(c.root.rotation.y) : dxSeg * c.dir;
@@ -888,7 +909,7 @@ export class CharacterSystem {
       const ahead = toPx * fwdX + toPz * fwdZ;
       const lateral = Math.abs(toPx * -fwdZ + toPz * fwdX);
       const playerAhead = ahead > -0.6 && ahead < 5.6 && lateral < 1.85;
-      const crossing = crossingAhead(c,fwdX,fwdZ,visiblePeds);
+      const crossing = crossingAhead(c,fwdX,fwdZ,walkers);
       c.wait = crossing || playerAhead ? .26 : Math.max(0,(c.wait||0)-cdt);
       const wantYield = c.wait>0;
       const targetScale = wantYield ? 0.0 : 1.0;
@@ -899,10 +920,18 @@ export class CharacterSystem {
       const turnLength = Math.PI * turnRadius;
       const remaining = (c.dir > 0 ? 1 - c.t : c.t) * c.dist;
       const targetSpeed = c.turnDistance > 0 ? 1.45 : Math.min(c.speed, Math.sqrt(1.45 ** 2 + 3.4 * remaining));
+      const toStop=stopDistance(c);
       const lastSpeed = c.visualSpeed ?? c.speed;
-      let speed = THREE.MathUtils.damp(lastSpeed, targetSpeed * c.curSpeedScale, 8, cdt);
+      let speed = THREE.MathUtils.damp(lastSpeed, Math.min(targetSpeed,Math.sqrt(3.2*toStop)) * c.curSpeedScale, 8, cdt);
       if (wantYield && speed < .12) speed = 0;
-      const stepDist = speed * cdt;
+      const stepDist = Math.min(toStop,speed * cdt);
+      const parked=stepDist===toStop;
+      if(parked){
+        speed=0;
+        c.locker.elapsed=0;
+        // 车座中心在车轴后方，按实际骨架位置初始化步行起点。
+        c.locker.wx=c.locker.x-.154;c.locker.wz=c.az+.7;
+      }
       if (c.turnDistance > 0) {
         c.turnDistance += stepDist;
         if (c.turnDistance >= turnLength) {
@@ -927,8 +956,8 @@ export class CharacterSystem {
       c.started = true;
       const support = c.footSupport;
       if (support) {
-        const planting = wantYield && speed < .22;
-        const coasting = wantYield || c.turnDistance > 0 || targetSpeed < c.speed - .35;
+        const planting = parked || (wantYield && speed < .22);
+        const coasting = parked || wantYield || c.turnDistance > 0 || targetSpeed < c.speed - .35;
         c.pedalRate = THREE.MathUtils.damp(c.pedalRate, coasting ? 0 : speed * 1.62, 8, cdt);
         c.phase = (c.phase + c.pedalRate * cdt) % (2 * Math.PI);
         if (planting) {
