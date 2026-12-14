@@ -1,3 +1,11 @@
+# v120 已上线 · 2026-12-14 14:42 北京时间
+
+电脑 Codex，codex/v120-release-notes，基线 main@634e55a。核验发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md。文档提交跳过重复部署，推后核对 main。开发决策和文件见下一条。
+
+- ls-remote 和 fetch 核实 codex/v120-facades@f0bfc84 与 main@634e55a，文件树一致。构建退出 0。[部署工作流](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49226346981)成功，Cloudflare Pages 部署 907f458f。正式首页和 index-Cer92n3i.js 均 HTTP 200，脚本 SHA-256 与本地一致。
+- 线上路线及桌面和模拟手机各 6 条连续步行通过。[全校回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49226347119)成功，ci-shots@b482c09 的 shots/main-634e55a 已核对 103 张截图与 103 份记录，无控制台错误和请求失败，单文件小于 25 MB。
+- 下轮从最新 main 新开分支。建议优先补低档立面层次和真机性能验证。中高档花坛近景面数增加，窗后光影为近似。
+
 # v120 近景立面与花坛 · 2026-12-14 14:20 北京时间
 
 电脑 Codex，codex/v120-facades，基线 origin/main@ee69768。沿用 v119 光照，改善人文楼等普通楼近景、夜景泛光和广场植物。
