@@ -1,10 +1,15 @@
-import { fitFeet } from '../src/footing.js';
+import { fitFeet,soleGradient } from '../src/footing.js';
 import { motionController } from '../src/motion.js';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import fs from 'node:fs';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+// 横坡、错台和窄缝。台阶不应让脚踝按高度突变侧翻。
+assert.equal(soleGradient(1,1.02,1,.11),0);
+assert.equal(soleGradient(1,1.14,1.07,.11),0);
+assert.equal(soleGradient(1,1,1,0),0);
+assert.ok(Math.abs(soleGradient(1,1.022,1.011,.11)-.2)<1e-8);
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async()=>({width:1,height:1});
 for(const suffix of ['','_f']){
@@ -31,8 +36,8 @@ for(const suffix of ['','_f']){
     }
     return min;
   }
-  for(const slope of [0,.24,-.24]){
-    const ground=(x,z)=>1.5+slope*z;
+  for(const [cross,slope] of [[0,0],[0,.24],[0,-.24],[.2,0],[-.2,0],[.13,.16],[-.13,-.16]]){
+    const ground=(x,z)=>1.5+slope*z+cross*x;
     root.rotation.y=.15;
     root.position.set(0,1.5,0);
     for(const state of ['Idle','Walk','Run']){
@@ -53,7 +58,7 @@ for(const suffix of ['','_f']){
       const snapshot=bones.lFoot.quaternion.clone();
       fitFeet(inst,ground,0,0);
       assert.ok(snapshot.equals(bones.lFoot.quaternion));
-      console.log(suffix||'m',slope,state,...[Math.min(...before),Math.min(...after),Math.max(...after)].map(mm));
+      console.log(suffix||'m',cross,slope,state,...[Math.min(...before),Math.min(...after),Math.max(...after)].map(mm));
     }
   }
 }

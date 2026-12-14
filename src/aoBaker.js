@@ -31,7 +31,8 @@ export function bakeArchitecturalVertexAO(landmarkRoot, { radius = 2.6, maxDarke
     if (cloned) return cloned;
     cloned = orig.clone();
     cloned.vertexColors = true;
-    if(orig.userData.metricFinish)cloned.onBeforeCompile=orig.onBeforeCompile;
+    // Three.js 的材质克隆不复制编译钩子，保留铺装的湿度、纹理与法线处理。
+    if(orig.userData.metricFinish||orig.userData.groundFinish)cloned.onBeforeCompile=orig.onBeforeCompile;
     const prevKey = orig.customProgramCacheKey;
     cloned.customProgramCacheKey = () => `${prevKey ? prevKey.call(orig) : orig.type}_vAO`;
     cloned.needsUpdate = true;

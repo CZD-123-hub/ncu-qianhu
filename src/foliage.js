@@ -317,6 +317,36 @@ function makeTreeImpostorTexture() {
   return tex;
 }
 
+// 以根颈和枝杈交界分段，底环埋入土中。树皮纵向按米铺贴，避免在水杉上拉长。
+export function treeStem(height,tip,segments){
+  const stem=new THREE.CylinderGeometry(tip,.42,height,segments,2);
+  stem.translate(0,height/2,0);
+  const {position,uv}=stem.attributes;
+  for(let i=0;i<3*(segments+1);i++){
+    const ring=Math.floor(i/(segments+1)),angle=uv.getX(i)*2*Math.PI;
+    const y=ring===0?height:ring===1 ? .94:0;
+    const rib=Math.cos(3*angle+.35);
+    const radius=ring===0?tip:ring===1 ? .314+.012*rib:.391+.029*rib;
+    position.setXYZ(i,Math.sin(angle)*radius,y,Math.cos(angle)*radius);
+    uv.setY(i,y/2.15);
+  }
+  // 顶盖封住高处俯视的空洞，移除土下底盖。
+  stem.setIndex(Array.from(stem.index.array.slice(0,stem.groups[2].start)));
+  stem.clearGroups();
+  stem.computeVertexNormals();
+  // UV 接缝处共用同一个平滑法线。
+  const normal=stem.attributes.normal,a=new THREE.Vector3(),b=new THREE.Vector3();
+  for(let ring=0;ring<3;ring++){
+    const i=ring*(segments+1),j=i+segments;
+    a.fromBufferAttribute(normal,i).add(b.fromBufferAttribute(normal,j)).normalize();
+    normal.setXYZ(i,a.x,a.y,a.z);
+    normal.setXYZ(j,a.x,a.y,a.z);
+  }
+  const result=stem.toNonIndexed();
+  stem.dispose();
+  return result;
+}
+
 export function buildTreeTemplates(species = 'camphor') {
   const isWillow = species === 'willow';
   const isMetasequoia = species === 'metasequoia';
@@ -325,9 +355,7 @@ export function buildTreeTemplates(species = 'camphor') {
     // Tall lush conical NCU Qianhu Dawn Redwood (水杉): straight reddish trunk + 6 vertical spire fins + 26 full feathery bough whorls!
     const trunkParts = [];
     const trunkH = 11.0;
-    const stem = new THREE.CylinderGeometry(0.08, 0.42, trunkH, 7, 1);
-    stem.translate(0, trunkH * 0.5, 0);
-    trunkParts.push(stem.toNonIndexed());
+    trunkParts.push(treeStem(trunkH,.08,7));
     const trunkGeo = mergeGeometries(trunkParts, false);
 
     const cardParts = [];
@@ -393,9 +421,7 @@ export function buildTreeTemplates(species = 'camphor') {
   // 1. Flared natural trunk + 3 angled primary boughs (lightweight 48-tri trunk under lush canopy!)
   const trunkParts = [];
   const mainH = isWillow ? 3.9 : 4.4;
-  const stem = new THREE.CylinderGeometry(0.18, 0.42, mainH, 6, 1);
-  stem.translate(0, mainH / 2, 0);
-  trunkParts.push(stem.toNonIndexed());
+  trunkParts.push(treeStem(mainH,.18,6));
 
   const boughCount = 3;
   for (let i = 0; i < boughCount; i++) {
@@ -729,7 +755,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     metalness: 0.0,
     envMapIntensity: 0.42,
   });
-  barkMat.customProgramCacheKey = () => 'ncuTreeBarkWhitewashV33';
+  barkMat.customProgramCacheKey = () => 'ncuTreeBarkWhitewashV122';
   barkMat.onBeforeCompile = (shader) => {
     shader.uniforms.uBarkWet=GROUND_ENV_UNIFORMS.uWetness;
     shader.vertexShader = shader.vertexShader
@@ -742,7 +768,9 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         '#include <map_fragment>',
         `#include <map_fragment>
         float barkLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-        float cutJit = sin(vBarkWPos.x * 1.7 + vBarkWPos.z * 1.3) * 0.025;
+        float barkDetail=1.-smoothstep(.008,.046,fwidth(vBarkLocalY));
+        float brush=sin(vBarkWPos.x*31.+vBarkWPos.z*23.)*.012*barkDetail;
+        float cutJit = sin(vBarkWPos.x * 1.7 + vBarkWPos.z * 1.3) * 0.025+brush;
         float fissure=1.-smoothstep(.015,.09,barkLuma);
         float topCut = 1.04 + cutJit-.04*fissure;
         float dampBark=uBarkWet*(.36+.25*fissure+.30*(1.-smoothstep(.0,.76,vBarkLocalY)));
@@ -755,7 +783,9 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         // Crisp 3cm traditional Chinese campus red insect-guard collar band crowning the whitewash!
         float redCollar = smoothstep(topCut - 0.048, topCut - 0.034, vBarkLocalY) * (1.0 - smoothstep(topCut - 0.014, topCut + 0.004, vBarkLocalY));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.68, 0.17, 0.15), redCollar * 0.82);
-        diffuseColor.rgb *= 1.-.34*dampBark;`,
+        float baseSoil=1.-smoothstep(.03,.34+brush,vBarkLocalY);
+        diffuseColor.rgb *= (1.-.34*dampBark)*(1.-.37*baseSoil);
+        diffuseColor.rgb *= 1.+limeMask*barkDetail*clamp((barkLuma-.07)*1.6,-.09,.085);`,
       ).replace('#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor,.45,dampBark*.72);`,
