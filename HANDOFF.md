@@ -1,3 +1,12 @@
+# v116 已上线 · 2026-12-14 11:30 北京时间
+
+ChatGPT Work，开发分支 codex/v116-parking 基于 main@84a84d8，发布记录分支 codex/v116-release-notes 基于 main@bac5303。目标是完成生活区停车往返并补上骑车人对跨楼学生的避让。
+
+- src/main.js 和 src/characters.js 将室外通勤者纳入避让，重置室内外切换时的速度。src/lockerStop.js 用现有骑手和车辆完成停车、跨步、锁车闪灯、柜前停留、返回与起步。src/motion.js 添加伸手触屏，src/config.js 新增 [快递柜观察机位](https://ncu-qianhu.pages.dev/?v=116&cam=locker_stop&time=11.9&weather=clear&view=first)。TASKS、ROADMAP、KNOWN_ISSUES、CHANGELOG 已记录验收和范围。
+- 完整构建退出 0。tools/verify-locker.mjs 初测发现座位与车轴记录相差 15.4 厘米，按座位初始化后通过。桌面和模拟手机各六张图，往返无越界，阻挡等待、车轮静止及起步检查通过。verify-route、verify-life、verify-routines、verify-crowd 均通过。
+- ls-remote 核实开发提交 b7833dd，fetch 核实 main@bac5303 文件树与开发版一致。文档提交待推后复核 main，跳过重复部署。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49204513695)，Cloudflare Pages 10adb5c8。[正式首页](https://ncu-qianhu.pages.dev/)、快递柜入口和 index-COTyIPyh.js 均 HTTP 200，脚本与本地逐字节一致。[全校回归通过](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49204513717)，核对 [89 张截图和 89 份性能记录](https://github.com/CZD-123-hub/ncu-qianhu/tree/678ec15/shots/main-bac5303)。
+- 从最新 main 接手，保留验收通过后自动发布规则。目前仅修贤园粉色电动车有此路线，停车位置按模型估算。建议补真机长时拥挤测试，再衔接开柜、拿件和放入车篮。
+
 # v115 已上线 · 2026-12-14 10:49 北京时间
 
 ChatGPT Work，开发分支 codex/v115-campus-life 基于 main@7ee4d5f，发布记录分支 codex/v115-release-notes 基于 main@24f1d23。目标是让生活区同行、交谈和骑行礼让更自然。
