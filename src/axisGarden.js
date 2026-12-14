@@ -248,7 +248,17 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
       const x = walk.x1 + metre*sine + offset*cosine;
       const z = walk.z1 + metre*cosine - offset*sine;
       if (onWalk(x,z,.12) || random() < .22) continue;
-      zone(x,z).tufts.push({x,z,y:terrain.getWalkHeight(x,z)-group.position.y+.008,
+      const area=zone(x,z),y=terrain.getWalkHeight(x,z)-group.position.y+.008;
+      const damp=.5+.5*Math.sin(.43*x+.2*z)*Math.cos(.53*z);
+      if(!low&&damp>.66){
+        area.lichen.push({x,z,y,width:.53+damp,length:.36,rot:walk.angle});
+        for(let k=0;k<3;k++){
+          const lx=x+.11*Math.sin(metre+k*4),lz=z+.09*Math.cos(k+metre);
+          area.leaves.push({x:lx,z:lz,y:terrain.getWalkHeight(lx,lz)-group.position.y+.014,
+            width:.53,length:1.16,rot:k*2+metre,color:k?'#9b693a':'#b49650'});
+        }
+      }
+      area.tufts.push({x,z,y,
         s:.42 + random()*.6,rot:random()*6.28,color:greens[Math.floor(random()*greens.length)]});
     }
   }
@@ -257,7 +267,7 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
     patch.name = verges ? 'axis-garden-detail' : 'campus-garden-detail';
     patch.userData.noBatch = true;
     patch.userData.cullCenter = [cx,cz];
-    patch.userData.cullDist = low ? 69 : 96;
+    patch.userData.cullDist = low ? 47 : 84;
     emit(patch, rosette, green, rosettes);
     emit(patch, plant, green, stems);
     emit(patch, petals, blossom, flowers);

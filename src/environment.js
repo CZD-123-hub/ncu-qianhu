@@ -146,13 +146,13 @@ export class EnvironmentSystem {
       const cluster = 0.58 + 0.42 * Math.sin(u * Math.PI * 5.2);
       const cx = Math.round(u * W + (rnd() - 0.5) * 18);
       const tw = Math.round(11 + rnd() * 22);
-      const th = Math.round((52 + rnd() * 94) * cluster);
+      const th = Math.round((35 + rnd() * 66) * cluster);
       const tone = 108 + Math.round(rnd() * 32);
-      drawTower(cx, tw, th, [tone, tone + 12, tone + 24], 0.52);
+      drawTower(cx, tw, th, [tone, tone + 12, tone + 24], 0.35);
     }
     // Iconic Nanchang Honggutan Greenland Twin Towers (绿地双子塔 303m) rising proudly on the East skyline!
-    drawTower(Math.round(W * 0.25), 16, 194, [102, 118, 138], 0.68);
-    drawTower(Math.round(W * 0.264), 16, 194, [102, 118, 138], 0.68);
+    drawTower(Math.round(W * 0.25), 13, 136, [125, 144, 159], 0.43);
+    drawTower(Math.round(W * 0.264), 13, 136, [125, 144, 159], 0.43);
 
     // Lower scattered residential clusters on South/West urban fringe
     for (let i = 0; i < 24; i++) {

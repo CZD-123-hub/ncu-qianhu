@@ -255,7 +255,9 @@ try {
         return [x-1.88,y+1.27,z+side*2.22,x,y+.89,z];
       },{close:shot.file==='bridge_shoes',mobile});
     }
-    const dataUrl = await page.evaluate(eye => window.__captureJpeg(.84,eye),shot.aerial);
+    // 竖屏窄视野单独对准水池，横屏保留航拍中的塔楼和广场。
+    const eye=mobile&&shot.file==='axis_302'?[218,16,-291,190,6,-266]:shot.aerial;
+    const dataUrl = await page.evaluate(eye => window.__captureJpeg(.84,eye),eye);
     if (!shot.interior) {
       const alignment=await page.evaluate(()=>{
         const {sun,sunDir}=window.__gta.env;

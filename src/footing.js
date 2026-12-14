@@ -85,6 +85,14 @@ export function fitFeet(inst,height,dt,weight=1){
   if(weight<=0){inst.drop=0;return}
   const feet=inst.feet??=makeFeet(inst);
   root.updateMatrixWorld(true);
+  // 图书馆折返梯，利用前后探针识别踏步方向，按空间相位交替锁脚。
+  const {x,z}=root.position;
+  const rise=Math.abs(x)<5&&Math.abs(z)<3.54?height(x,z+.32)-height(x,z-.32):0;
+  const flight=Math.abs(Math.abs(rise)-.35)<.003||Math.abs(Math.abs(rise)-.175)<.003;
+  const sign=Math.sign(rise);
+  const phase=z*sign/.32-.5;
+  const facing=Math.cos(root.rotation.y);
+  const stair=flight&&Math.abs(z)<3.54&&Math.abs(facing)>.78;
   let lower=0;
   for(const f of feet){
     const {samples,hip,knee,ankle,origin,joint,target,tilt,rotation}=f;
@@ -97,6 +105,39 @@ export function fitFeet(inst,height,dt,weight=1){
     for(const s of samples){
       shoes.getVertexPosition(s.index,s.p).applyMatrix4(shoes.matrixWorld);
       sole=Math.min(sole,s.p.y-root.position.y);
+    }
+    if(stair){
+      const parity=f===feet[0]?0:1;
+      const anchor=2*Math.floor((phase-parity+.5)/2)+parity;
+      const t=clamp(phase-anchor-.5,0,1);
+      const a=sign*(anchor+.5)*.32,b=a+sign*.64;
+      const stride=smoothstep(t,0,1);
+      const floor=height(x,a),next=height(x,b);
+      // 上行先抬脚再前移，下行越过踏鼻才落脚。
+      const lift=THREE.MathUtils.lerp(floor,next,smoothstep(t,0,.78))+.118*Math.sin(Math.PI*t);
+      const center=THREE.MathUtils.lerp(a,b,stride);
+
+      dir.subVectors(samples.at(-2).p,samples[1].p).normalize();
+      axis.copy(dir);axis.y=0;axis.normalize();
+      tilt.setFromUnitVectors(dir,axis);
+      ankle.getWorldQuaternion(rotation).premultiply(tilt);
+      ankle.getWorldPosition(joint);
+      let edge=-Infinity;
+      for(const sample of samples){
+        delta.copy(sample.p).sub(joint).applyQuaternion(tilt);
+        edge=Math.max(edge,sign*delta.z);
+      }
+      target.z=center+sign*(.122-edge);
+      target.x=x+(parity?1:-1)*.102*Math.sign(facing);
+      let bottom=Infinity;
+      for(const sample of samples){
+        delta.copy(sample.p).sub(joint).applyQuaternion(tilt);
+        bottom=Math.min(bottom,delta.y);
+      }
+      target.y=lift+.009-bottom;
+      const span=(target.x-origin.x)**2+(target.z-origin.z)**2;
+      lower=Math.max(lower,origin.y-target.y-Math.sqrt(Math.max(0,(f.a+f.b-.001)**2-span)));
+      continue;
     }
     const heel=samples[1].p, toe=samples.at(-2).p;
     const contact=1-smoothstep(sole,.025,.115);
@@ -141,6 +182,18 @@ export function fitFeet(inst,height,dt,weight=1){
       knee.quaternion.slerp(saved[1],1-weight);
       ankle.quaternion.slerp(saved[2],1-weight);
     }else solve(f,model);
+    if(stair&&weight===1){
+      f.hip.updateWorldMatrix(true,true);
+      let raise=0;
+      for(const s of f.samples){
+        shoes.getVertexPosition(s.index,delta).applyMatrix4(shoes.matrixWorld);
+        raise=Math.max(raise,height(delta.x,delta.z)+.014-delta.y);
+      }
+      if(raise>.001){
+        f.target.y+=Math.min(.25,raise);
+        solve(f,model);
+      }
+    }
   }
   if(footShadow){
     const {x,z}=root.position;

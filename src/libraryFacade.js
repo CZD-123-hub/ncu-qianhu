@@ -58,6 +58,9 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
   }
   for(const {x,y} of readingWindows){
     for(const side of [-1,1])box(stone,x+side*.54,y,14.29,.11,1.82,.44,true);
+    // 窗楣、外挑窗台与凹槽在斜光下保留沿口阴影。
+    box(stone,x,y-.91,14.37,1.19,.085,.55,true);
+    box(metal,x,y+.88,14.33,1.02,.064,.29);
     box(metal,x,y+.43,14.3,1,.061,.09);
   }
   // 阅览翼的连续廊道。装饰均收在原裙房体积内，正门留空。
@@ -76,6 +79,10 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
   // 雨棚落在柱网和入口上方，玻璃板之间露出钢肋，面向广场的前缘设滴水线。
   for(const z of [17.24,24.29])box(metal,0,6.44,z,17.6,.29,.18,true);
   for(let i=-4;i<=4;i++)box(metal,i*2.16,6.44,20.76,.106,.24,7.05,true);
+  for(let i=-3;i<=3;i++){
+    box(metal,i*2.16,6.28,23.88,.082,.22,.77);
+    box(steel,i*2.16,6.54,20.76,.15,.03,6.81);
+  }
   box(steel,0,6.34,24.4,17.6,.055,.047);
   box(glow,0,6.29,24.18,16.92,.042,.078);
   for(const side of [-1,1]){

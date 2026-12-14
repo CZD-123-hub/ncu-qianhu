@@ -66,7 +66,7 @@ export function studyDesk(inst,seat,kind){
     inst.studyKit.visible=true;
     return;
   }
-  inst.page=null;
+  inst.page=inst.lid=null;
   const kit=inst.studyKit=new THREE.Group();
   inst.root.add(kit);
   kit.position.set(0,seat.top,-reach);
@@ -79,6 +79,12 @@ export function studyDesk(inst,seat,kind){
   shade.rotation.x=-Math.PI/2;
   shade.position.set(.002,.0007,.002);
   kit.add(shade);
+  // 靠桌边放置有盖随行杯，避开翻页、手腕及台灯。
+  if(kind!=='phone'){
+    const cupX=kind==='book'?.275:-.25;
+    box(.065,.144,.065,cupX,.072,-.032,0x48736f);
+    box(.069,.018,.069,cupX,.153,-.032,0xe8dbbc);
+  }
   if(kind==='book'){
     inst.prop=box(.342,.012,.23,0,.006,0,0x305568);
     for(const sign of [-1,1]){
@@ -98,11 +104,11 @@ export function studyDesk(inst,seat,kind){
     inst.prop=box(.32,.016,.219,0,.008,0,0x89939e);
     surface(kit,'keys',.29,.105,0,.017,-.037);
     box(.102,.001,.064,0,.0166,.063,0xb6bbc0);
-    const lid=new THREE.Group();lid.position.set(0,.016,-.106);
+    const lid=inst.lid=new THREE.Group();lid.position.set(0,.016,-.106);
     kit.add(lid);lid.rotation.x=-.24;
     part(lid,.32,.204,.011,0,.102,0,0x243342);
     part(lid,.302,.182,.002,0,.102,.006,0xa4cce6);
     surface(lid,'screen',.302,.182,0,.102,.0075);
   }
-  inst.kits[kind]={studyKit:kit,prop:inst.prop,studyKind:kind,page:inst.page};
+  inst.kits[kind]={studyKit:kit,prop:inst.prop,studyKind:kind,page:inst.page,lid:inst.lid};
 }

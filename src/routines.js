@@ -1,3 +1,4 @@
+import {studyDesk} from './study.js';
 import { mealRush, dinerSeat } from './campusRhythm.js';
 import { fitFeet } from './footing.js';
 import * as THREE from 'three';
@@ -56,7 +57,7 @@ export function commute(characters,physics,portals,low){
       a.inside=t.id;
       root.visible=false;
       if(a===actors[0]&&t.id==='canteen')a.meal={remaining:110,done:false};
-      else a.visit={id:t.id};
+      else a.visit={id:t.id,reader:t.id==='library'&&a===actors[0]};
     }
   }
   function update(dt,h,player,rain){
@@ -128,7 +129,8 @@ export function commute(characters,physics,portals,low){
         const [x,z]=a.path[a.index];
         const dx=x-pos.x,dz=z-pos.z,dist=Math.hypot(dx,dz);
         const blocked=q=>Math.hypot(pos.x-q.x,pos.z-q.z)<.89&&dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
-        const wait=blocked(player)?player:characters.pedestrians.find(p=>p.inst.root.visible&&blocked(p.inst.root.position))?.inst.root.position;
+        const peer=actors.find(b=>b!==a&&!b.inside&&b.inst.root.visible&&blocked(b.inst.root.position));
+        const wait=blocked(player)?player:peer?.inst.root.position??characters.pedestrians.find(p=>p.inst.root.visible&&blocked(p.inst.root.position))?.inst.root.position;
         a.wait=wait?(a.wait||0)+dt:0;
         if(a.wait>2.2){
           a.avoid={x:wait.x,z:wait.z};
@@ -136,7 +138,9 @@ export function commute(characters,physics,portals,low){
           continue;
         }
         if(!wait&&dist>.001){
-          speed=rain?1.67:1.42;
+          const gap=Math.hypot(pos.x-player.x,pos.z-player.z);
+          const approaching=dx*(player.x-pos.x)+dz*(player.z-pos.z)>0;
+          speed=(rain?1.67:1.42)*(approaching?.52+.48*THREE.MathUtils.smoothstep(gap,.86,2.1):1);
           const t=Math.min(1,speed*dt/dist);
           pos.x+=dx*t;pos.z+=dz*t;
           pos.y=physics.terrain.getWalkHeight(pos.x,pos.z);
@@ -161,7 +165,10 @@ export function commute(characters,physics,portals,low){
     for(const [i,a] of actors.entries()){
       const visit=a.visit;
       if(!visit||visit.id!==room.activeId||visit.finished)continue;
-      if(!visit.mounted)mountVisitor(room,a,i);
+      if(!visit.mounted){
+        if(visit.reader)mountReader(room,a);
+        else mountVisitor(room,a,i);
+      }
       visit.tick?.(dt);
     }
   }
@@ -181,6 +188,96 @@ export function commute(characters,physics,portals,low){
     };
   }
   return {actors,update,syncRoom,leaveRoom,previewDiner};
+}
+
+// 首位通勤学生沿大厅、四段折返梯、五层阅览桌往返。分区卸载只保存坐标，不复制骨架。
+function mountReader(room,actor){
+  const {visit:v,inst}=actor,{root}=inst, p=root.position;
+  const parent=root.parent, outside=p.clone(),yaw=root.rotation.y;
+  const entry={inst},stairs=v.id==='stairs',upper=v.id==='library5';
+  const ground=(x,z)=>room.physics.getInteriorFloorY(x,z);
+  const lowerDoor=stairs?[-3.75,4.65]:[room.exitDoor.x,room.exitDoor.z-.65];
+  const stairDoor=stairs?[3.75,4.65]:[11,9.45];
+  if(v.saved&&upper)v.sit=0;
+  const start=v.saved??(upper||v.returning?stairDoor:lowerDoor);
+  p.set(start[0],0,start[1]);p.y=ground(p.x,p.z);
+  root.rotation.y=start[2]??0;
+  room.root.add(root);room.interiorNpcs.push(entry);
+  root.visible=v.mounted=true;
+  if(inst.umbrella)inst.umbrella.visible=false;
+  let seat,route=[],index=0;
+  function releaseSeat(){
+    if(seat)seat.reserved=false;
+    if(inst.studyKit)inst.studyKit.visible=false;
+    inst.propMode=null;
+    if(inst.footShadow)inst.footShadow.visible=true;
+    seat=null;
+  }
+  function plan(){
+    index=0;
+    if(upper&&!v.returning){
+      seat=room.seats.find(s=>s.study&&!s.reserved&&s.yaw===0&&s.z>6&&
+        ![room.playerPos,...room.interiorNpcs.filter(n=>n!==entry).map(n=>n.inst.root.position)]
+          .some(q=>q&&Math.hypot(q.x-s.x,q.z-s.z)<.66));
+      if(!seat){route=[];return;}
+      seat.reserved=true;
+    }
+    const goal=seat?[seat.x,seat.z+.64]:upper||!v.returning?stairDoor:lowerDoor;
+    route=room.map.path(p.x,p.z,room.map.field(...goal));
+    if(route.length)route.push(goal);
+  }
+  plan();
+  v.release=()=>{
+    v.saved=[p.x,p.z,root.rotation.y];v.mounted=false;
+    room.interiorNpcs.splice(room.interiorNpcs.indexOf(entry),1);
+    releaseSeat();parent.add(root);root.visible=false;p.copy(outside);root.rotation.y=yaw;
+    v.tick=v.release=null;
+  };
+  entry.floor=stairs?ground:null;
+  v.tick=dt=>{
+    dt=Math.min(dt,.05);
+    if(v.leaving&&!v.returning&&!v.sit){v.returning=true;releaseSeat();plan();}
+    if(!route.length){
+      inst.setState('Idle',.2);
+      if((v.retry=(v.retry??0)-dt)<=0){releaseSeat();plan();v.retry=1;}
+      return;
+    }
+    if(index>=route.length){
+      if(seat){
+        v.sit=THREE.MathUtils.clamp((v.sit||0)+(v.leaving?-dt:dt),0,2);
+        const t=THREE.MathUtils.smoothstep(v.sit,.28,1.12);
+        steer(root,seat.yaw,dt);
+        p.z=seat.z+.64*(1-t);
+        inst.setState(t>.45?'Sit':'Idle',.31);
+        if(inst.footShadow)inst.footShadow.visible=t<.45;
+        if(v.sit>1.28&&inst.deskSeat!==seat)studyDesk(inst,seat,'laptop');
+        if(inst.studyKit){
+          inst.studyKit.visible=v.sit>1.28;
+          inst.propMode=inst.studyKit.visible?'sit_study':null;
+          if(inst.lid)inst.lid.rotation.x=THREE.MathUtils.lerp(1.48,-.24,THREE.MathUtils.smoothstep(v.sit,1.28,2));
+        }
+        return;
+      }
+      v.release();v.saved=null;
+      if(stairs)v.id=v.returning?'library':'library5';
+      else if(upper||!v.returning)v.id='stairs';
+      else v.finished=true;
+      return;
+    }
+    const [x,z]=route[index],dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+    const blocked=q=>q&&Math.abs(q.y-p.y)<1&&Math.hypot(q.x-p.x,q.z-p.z)<.71&&dx*(q.x-p.x)+dz*(q.z-p.z)>.001;
+    if(blocked(room.playerPos)||room.interiorNpcs.some(n=>n!==entry&&blocked(n.inst.root.position))){
+      inst.setState('Idle',.18);return;
+    }
+    const pace=stairs?.96:1.29,step=Math.min(d,dt*pace);
+    if(d>.001){
+      steer(root,Math.atan2(-dx,-dz),dt);
+      p.x+=step*dx/d;p.z+=step*dz/d;
+      p.y=THREE.MathUtils.damp(p.y,ground(p.x,p.z),22,dt);
+      inst.setState('Walk',.18,pace/1.5);
+    }
+    if(step>=d-.001)index++;
+  };
 }
 
 // 普通通勤者沿室内碰撞网格到达对应功能区，课表改变后从原门离开。

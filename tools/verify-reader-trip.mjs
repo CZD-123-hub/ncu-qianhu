@@ -1,0 +1,54 @@
+import {chromium} from 'playwright';
+import {preview} from 'vite';
+const server=await preview({preview:{host:'127.0.0.1',port:4392,strictPort:true}});
+let browser;
+try{
+ browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const page=await browser.newPage({viewport:{width:640,height:360}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await page.goto((process.env.QA_LIVE_URL||'http://127.0.0.1:4392/')+'?cam=library_door&quality=low&clean=1',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>window.__gta&&!document.getElementById('loading-screen'),undefined,{timeout:360000});
+ console.log(await page.evaluate(async()=>{
+   __setPaused(true);
+   const {journeys,interiors:r,player:p,passages}=__gta;
+   await passages.preload();
+   const report=[];
+   for(const [x,z,yaw,id] of [[-110.8,-264,Math.PI/2,'library'],[-454,-253.8,Math.PI/2,'canteen'],[-535.15,-155.45,0,'dorm']]){
+     for(const mode of ['third','first']){
+       __setCam('gate_front');
+       if(p.mode!==mode)p.toggleMode();
+       p.teleport(x,z,yaw,undefined,-.07);
+       for(let i=0;i<18;i++)p.update(.04);
+       p.keys.add('KeyW');
+       for(let i=0;i<96;i++){passages.update(.04);p.update(.04);if(r.activeId)r.update(.04);}
+       p.keys.clear();
+       if(r.activeId!==id||p.mode!==mode||!Number.isFinite(p.camera.position.y))throw Error('门口异常 '+id+' '+mode);
+       report.push([id,mode]);
+     }
+   }
+   __setCam('gate_front');
+   await __enterInterior('library');
+   const a=journeys.actors[0],v=a.visit={id:'library',reader:true};
+   a.inside='library';
+   const root=a.inst.root;
+   for(const id of ['library','stairs','library5','stairs','library']){
+     if(v.id!==id)throw Error('分区不一致 '+v.id);
+     if(r.activeId!==id)r.enter(id);
+     r.playerPos=null;
+     let frames=0,read=false;
+     for(;frames<2100;frames++){
+       r.update(.05,frames*.05);
+       if(v.finished||v.id!==id)break;
+       if(root!==a.inst.root||!root.visible||!Number.isFinite(root.position.y))throw Error('角色异常');
+       if(v.sit===2){read=true;v.leaving=true;}
+     }
+     if(frames===2100||id==='library5'&&!read)throw Error('路线中断 '+id+' '+root.position.toArray()+' '+v.sit);
+     report.push([id,frames]);
+   }
+   if(!v.finished||a.inst.studyKit.visible||r.rooms.get('library5').seats.some(s=>s.reserved))throw Error('离席状态残留');
+   return report;
+ }));
+ if(errors.length)throw Error(errors.join('\n'));
+}finally{await browser?.close();await server.close();}

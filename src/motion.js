@@ -101,6 +101,8 @@ export function activityPose(inst,mode,turn=0,talk=0){
     b.head.rotation.y+=.045*Math.sin(t*1.7);
     if(reading&&inst.studyKind){
       const pause=THREE.MathUtils.smoothstep(Math.cos(t*.65),.68,1);
+      const scan=book?.115*Math.sin(t*2.5):phone?.021*Math.sin(t*3):.053*Math.sin(t*1.2);
+      b.head.rotation.y+=scan*(1-pause);
       b.head.rotation.x-=pause*.17;
       // 上身随桌沿距离前倾，留出屈肘余量，抬头时仍保持手腕稳定。
       const lean=.113+Math.max(0,-inst.studyKit.position.z-.52)*1.24-.032*pause;
