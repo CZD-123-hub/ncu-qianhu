@@ -1,3 +1,12 @@
+# v114 已上线 · 2026-12-14 10:20 北京时间
+
+ChatGPT Work，开发分支 codex/v114-campus-fronts 从 main@3b96021 开始，发布记录分支 codex/v114-release-notes 基于 main@4b83317。目标是让教学楼、宿舍和食堂在昼夜漫游时更容易区分。
+
+- src/roomFronts.js 和 src/landmarks.js 用两张日夜图集保持 64 个窗景的位置一致，打散重复亮灯。补齐慧源楼分窗、修贤园雨棚灯、公告栏和外机格栅。src/worldBuilder.js 和 src/facadeGen.js 共享遮阳翼位置，避免外机穿插。未改路线和碰撞。
+- tools/verify-room-fronts.mjs 检查分区、坐标和朝向等。tools/verify-gate-light.mjs 增加 SURFACES=fronts。完整构建、九组专项检查通过，桌面中画质与模拟手机低画质各九组画面通过。两端低画质各六条步行路线通过。CAMPUS_REFERENCE、TASKS、ROADMAP、KNOWN_ISSUES 和 CHANGELOG 已更新依据、进度、风险与发布记录。
+- ls-remote 核实开发提交 e17a113，fetch 核实正式合并 4b83317 与开发版文件树相同。文档提交待推送后核对 main，跳过重复部署。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49195737211)，Cloudflare Pages d49369c7，[正式首页](https://ncu-qianhu.pages.dev/) 和 index-DpKPfYik.js 均 HTTP 200，脚本与本地逐字节一致。[全校检查通过](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49195737186)，已核对 [89 张截图与 89 份性能记录](https://github.com/CZD-123-hub/ncu-qianhu/tree/d6f7db1/shots/main-4b83317)。
+- 从最新 main 接手。窗景是平面示意，待补侧视实拍比对和真机长时帧率、发热检查。建议下一轮跟进宿舍至食堂的人流及停车动作。延续验收通过后自动上线规则。
+
 # v113 已上线 · 2026-12-14 01:10 北京时间
 
 ChatGPT Work，codex/v113-release，基线 main@f4c055c。用户要求现在上线，今后双端完成修改并通过验收后直接发布，无需再问或等整阶段结束。已更新 AGENTS.md、DEVELOPMENT.md、ROADMAP.md 的发布规则，TASKS.md、CHANGELOG.md 和本交接记录发布状态。仅文档提交跳过重复部署。
