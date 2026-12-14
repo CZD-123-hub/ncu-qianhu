@@ -1,4 +1,5 @@
 import {chromium} from 'playwright';
+import {bendPoints} from '../src/campusAxis.js';
 import {palmBeds} from '../src/entranceProfile.js';
 import {preview} from 'vite';
 const port = Number(process.env.QA_PORT || 4287);
@@ -12,10 +13,38 @@ await page.goto(`http://127.0.0.1:${port}/?cam=causeway&view=first&quality=low`)
 await page.waitForFunction(()=>window.__gta || document.querySelector('#loading-screen.is-error'),undefined,{timeout:180000});
 const startupError = await page.evaluate(()=>document.querySelector('#loading-screen.is-error #loading-text')?.textContent);
 if (startupError) throw new Error(startupError);
-const result=await page.evaluate(async bedAngle=>{
+const result=await page.evaluate(async ({bedAngle,bendPoints})=>{
   window.__setPaused(true);
   const {physics,player,ui}=window.__gta;
   const walks=[];
+  // 仅检查能走过去会漏掉被原地形或车道覆盖的红道，另采样弯道中心的实绘路面。
+  let minClearance=Infinity;
+  let scene=player.avatar.root;
+  while(scene.parent)scene=scene.parent;
+  const tiles=scene.getObjectByName('campus-terrain').children;
+  // 将局部地形三角面取出，按与绘制相同的重心坐标计算实际可见地面高度。
+  const ground=new physics.terrain.street.constructor();
+  for(const tile of tiles){
+    const {index,attributes:{position}}=tile.geometry;
+    const faces=[];
+    for(let j=0;j<index.count;j+=3){
+      const a=index.array[j],x=position.getX(a),z=position.getZ(a);
+      if(x>180&&x<336&&z> -395&&z< -290)faces.push(a,index.array[j+1],index.array[j+2]);
+    }
+    ground.add(position.array,faces);
+  }
+  for(let i=1;i<bendPoints.length;i++){
+    const [x,z]=bendPoints[i-1],[u,v]=bendPoints[i];
+    for(let k=0;k<=10;k++){
+      const a=x+(u-x)*k/10,b=z+(v-z)*k/10;
+      const surface=physics.terrain.street.height(a,b,-Infinity);
+      const rendered=ground.height(a,b,-Infinity);
+      if(!Number.isFinite(rendered))throw Error('缺少地面三角形');
+      minClearance=Math.min(minClearance,surface-Math.max(rendered,physics.terrain.getHeight(a,b)));
+    }
+  }
+  console.log('红道离地最小高度',minClearance);
+  if(!(minClearance>.005))throw Error('弯道埋入地形 '+minClearance);
   for(const [x,z,dx,dz,n] of [[191,-165,0,-.125,520],[191,-230,0,.125,520],[154,-254,-.125,0,1344],[-14,-254,.125,0,1344]]){
     physics.teleport(x,null,z);
     let covered=0, pos, jumps=0, prev=physics.terrain.getWalkHeight(x,z);
@@ -32,6 +61,8 @@ const result=await page.evaluate(async bedAngle=>{
     ...[-1,1].map(s=>[[191,-64],[191+6*s,-82],[191+6*s,-104],[191+7*s,-161],
       [191,-168],[191,-183],[191,-232]]),
     [[190,-318],[139.8,-319.2],[-58,-323],[-103,-322.85],[-103,-298],[-103,-264],[-109,-264]],
+    [[195,-317.94],...bendPoints],
+    [[128.6,-295],[128.6,-238]],
     ...[-258,-278].map(z=>[[150,-319],[150,z],[14,z],[-22,z],[-22,-264],[-109,-264]])
   ];
   for(const path of paths) for(const points of [path,[...path].reverse()]){
@@ -97,8 +128,8 @@ const result=await page.evaluate(async bedAngle=>{
   window.__startTour();
   const stops=player.autoTour.stops.length;
   window.__stopTour();
-  return {walks,gateChecks,link,stops,data};
-},palmBeds[2].angle);
+  return {walks,gateChecks,link,stops,data,minClearance};
+},{bedAngle:palmBeds[2].angle,bendPoints});
 console.log(result);
 // 在生产包的真实骨骼上检测椅背方向、动作混合与移动地图。
 const checks=await page.evaluate(()=>{

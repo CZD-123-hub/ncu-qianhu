@@ -53,7 +53,8 @@ export function shoreProfile(polygons){
 // 将近岸网格细分为约 2 米。相邻粗网格边界仍在线性边上，地块间共用世界坐标。
 export function refineBanks(geo,segX,segZ,height,uvSize,x0,z0){
   const pos=geo.attributes.position;
-  const near=(x,z)=>reaches.some(([l,r,n,s])=>x>l-26&&x<r+26&&z>n-26&&z<s+26);
+  // 校训墙东侧原有大三角形盖住弯道。只增加地面几何采样，不套用岸线高程。
+  const near=(x,z)=>(x>179&&x<334&&z> -392&&z< -291)||reaches.some(([l,r,n,s])=>x>l-26&&x<r+26&&z>n-26&&z<s+26);
   const dx=pos.getX(1)-pos.getX(0),dz=pos.getZ(segX+1)-pos.getZ(0);
   const cells=[];
   for(let j=0;j<segZ;j++)for(let i=0;i<segX;i++){
