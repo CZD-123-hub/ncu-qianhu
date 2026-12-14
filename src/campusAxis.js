@@ -3,7 +3,8 @@
 export const wallAnchor = {x:190,z:-342};
 export const court = {x:-22,z:-268};
 export const beds = [-288,-268,-248].flatMap(z =>
-  [28,47,66,85,104,123].map(x => ({x,z})));
+  // 东端三座向西收 2 米，外沿 x=127.2，与横道西缘 x=128 留 0.8 米。
+  [28,47,66,85,104,121].map(x => ({x,z})));
 // 树心落在既有花坛内，沿两条步行带分布。
 export const axisBedTrees = beds.filter(({x,z}) => x === 28 || x === 66 || x === 104 ? z !== -268 : x === 47 && z === -268);
 export const northRoad = [[-239.6,-314.4],[-58,-315],[139.8,-311.2],[246.1,-308.7]];
@@ -31,6 +32,10 @@ function path(id,x1,z1,x2,z2,width,level,kind='stone') {
     angle:Math.atan2(dx,dz),rx:(Math.abs(dx)+width*Math.abs(dz)/length)/2,
     rz:(Math.abs(dz)+width*Math.abs(dx)/length)/2};
 }
+// 04:55 校训墙东端转向际銮路北侧。按卫星图和既有车道推算，止于本轮核对范围。
+export const bendPoints=[[205,-317.7],[215,-318.2],[225,-319.8],[233,-320.7],[239,-321.7],
+  [243,-322.9],[247,-324.8],[251,-327.45],[255,-331.1],[259,-335.8],[264,-341.5],
+  [270,-347.2],[278,-353.5],[289,-358.7],[301,-363.4],[307,-365.5]];
 export const walks = [
   path('causeway',191,-216,191,-102,52,0.195,'bridge'),
   path('arrival',191,-232,191,-215,19,0.20),
@@ -44,7 +49,8 @@ export const walks = [
   path('south_walk',-106,-303,132,-298.5,4.2,0.21),
   path('red_west',-193,-322.55,-58,-323,4,0.175,'red'),
   path('red_path',-58,-323,139.8,-319.2,4,0.175,'red'),
-  path('red_wall',139.8,-319.2,239,-316.86,4,0.175,'red'),
+  path('red_wall',139.8,-319.2,...bendPoints[0],4,0.175,'red'),
+  ...bendPoints.slice(1).map((end,i)=>path('bend_'+i,...bendPoints[i],...end,4,.175,'bend')),
 ];
 // 红道中心到过街口石板的衔接。接缝留在红面下，避免浅色铺装盖住跑道。
 export function redEdge(x){

@@ -1,3 +1,4 @@
+import { axisViews } from '../src/axisSurvey.js';
 import { preview } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,9 +42,10 @@ const SHOTS = [
   { file: 'causeway', cam: 'causeway' },
   { file: 'red_path', cam: 'red_path' },
   { file: 'library_crossing', cam:'library_crossing' },
-  { file: 'axis_286', cam: 'red_path', aerial:[-94,37,-318,75,0,-302] },
-  { file: 'axis_292', cam: 'red_path', aerial:[91,32,-307,192,0,-287] },
-  { file: 'axis_296', cam: 'red_path', aerial:[153,16,-315,195,1,-333] },
+  { file:'red_bend', cam:'red_bend' },
+  { file:'court_arc', cam:'court_arc' },
+  { file:'axis_beds', cam:'axis_beds' },
+  ...axisViews.map(([second,aerial])=>({file:'axis_'+second,cam:'red_path',aerial})),
   { file: 'library_axis', cam: 'library_axis' },
   { file: 'century', cam: 'century' },
   { file: 'gate_detail', cam: 'gate_detail' },

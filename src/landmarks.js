@@ -7,6 +7,8 @@ import { straight, radius, laneWidth } from './athletics.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { axisKerbs, runxiHeight } from './roadApproaches.js';
+import {buildRedBend} from './redBend.js';
+import {courtArc,wallGrove} from './axisSurvey.js';
 import { redEdge, shoreGrove, roadCentre, walks, beds, court, axisBedTrees, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { libraryEntrance, readingSlabs, readingWindows, buildLibraryEnvelope } from './libraryFacade.js';
@@ -1073,7 +1075,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // 卫星图西端入口铺装接红道，留在跑道外，不覆盖红面。
     floor(148,-331,17.6,19,.15,promenade);
     for(const x of [142,154])floor(x,-331,.21,19,.154,darkGranite);
+    buildRedBend(g,lm,gy,terrain,redTrack,chalk);
     for(const w of walks) {
+      if(w.kind==='bend')continue;
       if (w.kind==='crossing') {
         const centre=roadCentre(w.x);
         // 路口只在沥青上绘制标线，两侧石板止于车道边。
@@ -1129,12 +1133,22 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const groundCover=hedge.clone();
     groundCover.color.set('#65913d');
     const rootBark = new THREE.MeshStandardMaterial({map:textures.barkPbr.map,color:'#6b5440',roughness:.95});
+    // 04:49 三排花坛有红褐色地被和浅绿内圈。土面高于压顶，避免两面共面闪烁。
+    const russet=groundCover.clone();
+    russet.color.set('#ae4336');
+    const lime=groundCover.clone();
+    lime.color.set('#abc83d');
     function raisedBed(x,z,w,d,angle,tree=false) {
       const curb=addBuildingBox(g,paleGranite,x-lm.x,0.36,z-lm.z,w,0.44,d,true);
-      const plants=addBuildingBox(g,w>10?groundCover:soil,x-lm.x,0.536,z-lm.z,w-0.34,0.088,d-0.34);
+      const plants=addBuildingBox(g,w>10?russet:soil,x-lm.x,.56,z-lm.z,w-.34,.096,d-.34);
+      if(w>10){
+        const inner=addBuildingBox(g,z===court.z?lime:groundCover,x-lm.x,.607,z-lm.z,
+          z===court.z?w-2.1:4.1,.045,d-1.54);
+        inner.rotation.y=angle;
+      }
       curb.rotation.y=plants.rotation.y=angle;
       addLocalBoxCollider(lm,gy,0,x-lm.x,0.38,z-lm.z,w,0.70,d,angle);
-      plantingBeds.push({x,z,w,d,y:.58,angle,tree});
+      plantingBeds.push({x,z,w,d,y:.61,angle,tree});
       if (tree) {
         for(let rootIndex=0;rootIndex<5;rootIndex++){
           const a = rootIndex * Math.PI * 2 / 5 + x;
@@ -1152,7 +1166,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       topiary.castShadow=topiary.receiveShadow=true;
       g.add(topiary);
     }
-    for(const {x,y,z} of shoreGrove(terrain))
+    for(const {x,y,z} of [...shoreGrove(terrain),...wallGrove(terrain)])
       physics.addBox(x,y+1.6,z,.2,1.6,.2,0,'exterior');
     for(const {x,z} of [...northVerge,...plazaTrees]){
       const y=terrain.getWalkHeight(x,z);
@@ -1187,6 +1201,32 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       leaves.userData.noBatch=true;
       g.add(leaves);
     }
+    // 分段石边、两层修剪绿篱及顶面叶团共享弧线，碰撞按相同切线注册。
+    const crowns=new THREE.InstancedMesh(bush,hedge,courtArc.length*6);
+    const sprig=new THREE.Object3D();
+    for(const [i,{x,z,w,d,angle}] of courtArc.entries()){
+      const u=x-lm.x,v=z-lm.z;
+      addBuildingBox(g,paleGranite,u,.29,v,w+.13,.27,d).rotation.y=angle;
+      addLocalBoxCollider(lm,gy,0,u,.625,v,w,1.02,d,angle);
+      for(const side of [-1,1]){
+        const high=side===1;
+        const y=high?1.16:.78;
+        const dx=u+side*.54*Math.sin(angle),dz=v+side*.54*Math.cos(angle);
+        addBuildingBox(g,high?hedge:groundCover,dx,(y+.39)/2,dz,
+          w+(high?0:.18),y-.39,1.12,true).rotation.y=angle;
+        for(let k=0;k<3;k++){
+          const j=i*6+(high?3:0)+k,t=(k-1)*.51;
+          sprig.position.set(dx+t*Math.cos(angle),y-.04,dz-t*Math.sin(angle));
+          sprig.rotation.y=angle;
+          sprig.scale.set(.45,.16+.045*Math.sin(j*3.9),.57);
+          sprig.updateMatrix();
+          crowns.setMatrixAt(j,sprig.matrix);
+          crowns.setColorAt(j,new THREE.Color(high?'#b8da87':'#f4ffbc'));
+        }
+      }
+    }
+    crowns.receiveShadow=true;
+    g.add(crowns);
     for (const bed of beds) raisedBed(bed.x,bed.z,12.4,5.6,0,axisBedTrees.includes(bed));
     for (const r of [12,20,28,31]) {
       const ring=new THREE.Mesh(new THREE.RingGeometry(r-0.24,r+0.24,80),darkGranite);
@@ -1208,6 +1248,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         const vertical=!!x;
         addBuildingBox(g,paleGranite,x+(vertical?i*4:0),0.196,z+(vertical?0:i*3),
           vertical?0.32:w,0.018,vertical?d:0.32);
+      }
+    }
+    // 中心广场四角的红绿地被位于现有草坪内，石带之间留空。
+    for(const side of [-1,1])for(const end of [-1,1]){
+      for(const [offset,length] of [[0,8.6],[4,13],[8,6.8]]){
+        const x=side*(13+offset),z=end*(26-length/2);
+        floor(lm.x+x,lm.z+z,3.36,length,.219,offset===4?russet:groundCover);
       }
     }
     buildAxisGarden(g, lm, plantingBeds, lawns, terrain, isLow);

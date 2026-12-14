@@ -1,3 +1,12 @@
+# v118 中轴实景校准 · 2026-12-14 12:42 北京时间
+
+电脑 Codex，main 从 v110 快进至已核实的 v117@e6a1e30，独立分支 codex/v118-survey。目标为按原片与公开照片复核空间关系并校准图书馆至校训墙样段。
+
+- CAMPUS_REFERENCE.md 记录航拍 04:44–05:02、官网照片和卫星图依据。src/axisSurvey.js、config.js、campusAxis.js 保存参考机位、弯道和绿化位置。landmarks.js、foliage.js 补前庭绿篱、花坛地被、中心广场色带与墙后树冠，三座侵占横道的花坛向西收 2 米。
+- src/redBend.js 共享路面和步行三角形。首轮截图发现地形盖住弯道，src/shoreProfile.js 补局部细分，弯道按两侧高程采样。tools/verify-route.mjs 增查渲染网格及新路往返，verify-survey.mjs 核对底图和净空，ci-screenshots.mjs 新增七个视角。
+- npm run build 退出 0，入口 index-Bh-JBipG.js。轴线、距离、空间、路线测试通过。最终构建弯道中心与地形最小采样高差约 0.15 米，桌面中画质、模拟手机低画质各 12 个机位及 6 条连续路线通过。
+- fetch 核实 origin/main@e6a1e30。开发分支推送、正式部署 ID 待核验。后续 v119 建议同机位复核光照。弯道只校至际銮路北侧 x=307，远端、花色、树种和真机性能待核。不要把底图像素偏差解释为实地误差。
+
 # v117 已上线 · 2026-12-14 11:55 北京时间
 
 ChatGPT Work，开发分支 codex/v117-parcel 基于 main@67f61d6，发布记录分支 codex/v117-release-notes 基于 main@255eb63。目标是接续修贤园停靠动作并改善教学区课间人流。

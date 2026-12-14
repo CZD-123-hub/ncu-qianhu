@@ -1,3 +1,4 @@
+import {wallGrove} from './axisSurvey.js';
 import { breeze } from './survey.js';
 import { gateWorld as gateLocal } from './entranceProfile.js';
 import {avenueTrees,dormTrees,onConnector} from './districtPaths.js';
@@ -989,6 +990,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     const y=terrain.getWalkHeight(x,z);
     if(y>.72)camphors.push({x,z,y,axis:true,scale:.81+.1*Math.cos(i*2.4),rot:i*2.39,noPit:true});
   }
+  for(const t of wallGrove(terrain))camphors.push(t);
   for(const t of shoreGrove(terrain))camphors.push({...t,noPit:true});
   for(let x=-186;x< -100;x+=8) {
     const z=-331+Math.sin(x*0.31)*2.5;
