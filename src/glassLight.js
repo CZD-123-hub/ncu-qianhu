@@ -17,6 +17,10 @@ export function architecturalGlass(mat,env,masked=false){
         float glancing=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),4.);
         float paneWeight=${masked?'paneMask':'1.'}*(1.-smoothstep(.18,.52,material.roughness));
         vec3 skyRadiance=mix(uGlassHorizon,uGlassZenith,smoothstep(.0,.75,reflectedRay.y));
+        // 天际线以下由暗地面过渡至天光，斜视时保留局部环境贴图。
+        float groundPart=1.-smoothstep(-.38,.025,reflectedRay.y);
+        reflectedLight.indirectSpecular*=1.-.24*groundPart*paneWeight*(1.-glancing);
+        reflectedLight.indirectSpecular+=paneWeight*groundPart*uGlassHorizon*vec3(.019,.023,.016);
         reflectedLight.indirectSpecular*=1.+paneWeight*(.20+.35*glancing);
         reflectedLight.indirectSpecular+=paneWeight*skyPart*skyRadiance*(.052+.23*glancing);
       `);

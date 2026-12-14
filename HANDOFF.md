@@ -1,3 +1,12 @@
+# v123–v132 主轴步行与阅览 · 2026-12-14 19:25 北京时间
+
+电脑 Codex，codex/v123-132-campus，基线 origin/main@40b9e6d。目标为改善校门至图书馆的实景和人物连续性，整合一次发布。
+
+- src/footing、player、interiors 对折返梯按踏面相位锁脚、限速并缓冲镜头。routines、motion、study 增加首名到馆通勤者跨区上楼、找座、开合电脑、返回及阅读视线。室内仅推进已加载区域。
+- axisSurvey、landmarks、axisGarden、environment、libraryFacade、glassLight、perfOptimizer 调整估算机位、林冠、雕塑、水池、外檐、玻璃及细节距离。依据和局限见 CAMPUS_REFERENCE、KNOWN_ISSUES。同步维护 TASKS、ROADMAP、CHANGELOG。
+- tools 增加 compare-campus.html、verify-stair-feet、verify-reader-trip，ci-screenshots 增加竖屏雕塑构图。npm run build 退出 0，入口 index-Cx1hKQSX.js。15 个非浏览器脚本通过，含 96 组落脚。浏览器双端各六条连续路线，三栋建筑双视角过门、读者五段往返通过。真机性能未测，模拟手机部分机位超预算。
+- fetch 核实 main@40b9e6d，开发分支及 main 推送、工作流、正式站和部署 ID 待核验。下轮先核对远端再开新分支。复查阶梯转身、人物分区等待、实景比例和低档性能，勿将本地航拍素材提交。
+
 # v122 已上线 · 2026-12-14 16:16 北京时间
 
 电脑 Codex，codex/v122-release-notes，基线 main@ad6b1b6。核验正式发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。开发决策和文件见下一条。

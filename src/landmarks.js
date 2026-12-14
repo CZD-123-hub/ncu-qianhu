@@ -1254,7 +1254,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       for(let i=-1;i<=1;i++){
         const vertical=!!x;
         addBuildingBox(g,paleGranite,x+(vertical?i*4:0),0.196,z+(vertical?0:i*3),
-          vertical?0.32:w,0.018,vertical?d:0.32);
+          vertical?0.45:w,0.018,vertical?d:0.45);
       }
     }
     // 中心广场四角的红绿地被位于现有草坪内，石带之间留空。
@@ -1280,7 +1280,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     floor(lm.x,lm.z,22,30,0.26,paleGranite);
     addBuildingBox(g,mirrorPoolMat,0,0.28,0,19.4,0.20,27.4);
     const poolRefl = createWaterReflector(new THREE.PlaneGeometry(19.4,27.4), {
-      maxDist:125, waterTint:'#143844',texSize:256,rippleAmp:0.0055,
+      maxDist:125, waterTint:'#171d20',texSize:isLow?128:256,rippleAmp:0.002,
     });
     poolRefl.rotation.x=-Math.PI/2;
     poolRefl.position.y=0.39;
@@ -1291,26 +1291,35 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     addLocalBoxCollider(lm,gy,0,0,0.78,0,20.6,1.3,28.6);
 
-    const lacquer = new THREE.MeshStandardMaterial({color:'#bd1635',metalness:0.36,roughness:0.32});
+    // 航拍 05:01–05:03。两片翻卷的翼面与内折脊共用下部承托，背面留空。
     addBuildingBox(g,darkGranite,0,1.12,0,6,1.24,6,true);
     addLocalBoxCollider(lm,gy,0,0,1.12,0,6,1.24,6);
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(3.6,2.55,0.86,32),lacquer);
-    cup.position.y = 2.15;
-    cup.castShadow = cup.receiveShadow = true;
-    g.add(cup);
-    const petal = new THREE.SphereGeometry(1,16,10);
-    for (let tier=0;tier<2;tier++) {
-      for (let k=0;k<8;k++) {
-        const a = (k+tier*0.5)*Math.PI/4;
-        const leaf = new THREE.Mesh(petal,lacquer);
-        leaf.scale.set(1.58,0.42,3.45-tier*0.6);
-        leaf.rotation.order = 'YXZ';
-        leaf.rotation.set(-0.44-tier*0.38,a,0);
-        leaf.position.set(Math.sin(a)*(2.45-tier),3.05+tier*0.86,Math.cos(a)*(2.45-tier));
-        leaf.castShadow = leaf.receiveShadow = true;
-        g.add(leaf);
+    const lacquer=new THREE.MeshStandardMaterial({color:'#86102a',metalness:.27,roughness:.38,side:THREE.DoubleSide});
+    const verts=[],faces=[];
+    const n=isLow?10:22;
+    for(const side of [-1,1])for(const tier of [0,1]){
+      const base=verts.length/3;
+      for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+        const u=i/n*2-1,t=j/n,arch=1-u*u;
+        const radius=tier? .42+3.65*t : .52+2.9*t;
+        const x=u*(1.27+1.82*t);
+        const y=tier? 2.98+t*(2.45+1.43*arch)+.4*t*t : 1.74+t*(1.65+.56*arch);
+        const z=side*(radius*(.54+.46*arch)-.83*Math.sin(Math.PI*t)+.46*u*t);
+        verts.push(x,y,z);
+        if(i&&j){
+          const k=base+j*(n+1)+i;
+          faces.push(k-n-2,k-n-1,k,k-n-2,k,k-1);
+        }
       }
     }
+    const folded=new THREE.BufferGeometry();
+    folded.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+    folded.setIndex(faces);folded.computeVertexNormals();
+    const wings=new THREE.Mesh(folded,lacquer);
+    wings.rotation.y=.65;
+    wings.castShadow=wings.receiveShadow=true;g.add(wings);
+    const spine=new THREE.Mesh(new THREE.CylinderGeometry(1.53,1.25,1.8,24),lacquer);
+    spine.position.y=2.63;g.add(spine);
     root.add(g);
   }
 

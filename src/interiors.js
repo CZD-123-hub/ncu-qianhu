@@ -1,3 +1,4 @@
+import {fitFeet} from './footing.js';
 import {deskFinish} from './deskFinish.js';
 import { inLesson } from './campusRhythm.js';
 import {mealLine,followDiner} from './routines.js';
@@ -56,6 +57,7 @@ export class InteriorManager {
       const n = this.interiorNpcs[i];
       n.inst.advance(cdt);
       activityPose(n.inst, n.inst.propMode || (n.lookDown ? 'read' : 'Idle'));
+      if(n.floor)fitFeet(n.inst,n.floor,cdt);
     }
     for (let i = 0; i < this.interiorAnimators.length; i++) {
       this.interiorAnimators[i](cdt, elapsed);
@@ -722,6 +724,7 @@ export class InteriorManager {
     }
     this.exitDoor.open=0;
     this.root.visible = true;
+    this.physics.onLibraryStairs=id==='stairs';
     this.physics.setMode(true, 0);
   }
 
@@ -810,7 +813,7 @@ export class InteriorManager {
         }
         return;
       }
-      if(seat && !wait && this.playerPos && Math.hypot(this.playerPos.x-seat.x,this.playerPos.z-seat.z)<.68){
+      if(seat && !wait && (seat.reserved||this.playerPos && Math.hypot(this.playerPos.x-seat.x,this.playerPos.z-seat.z)<.68)){
         speed=0;
         actor.setState('Idle',.18);
         return;

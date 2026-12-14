@@ -8,7 +8,7 @@ export const axisViews=[
   [296,[153,16,-315,195,1,-333]],
   [298,[212,12,-322,187,2,-342]],
   [300,[233,20,-309,88,0,-302]],
-  [302,[214,18,-288,186,1,-263]],
+  [302,[218,16,-291,183,9,-270]],
 ];
 
 // 04:46 北半环内侧绿篱，南面及东西向直行口保持开放。角度沿切线。
@@ -22,13 +22,13 @@ export const courtArc=Array.from({length:19},(_,i)=>{
 // 04:55–04:58 校训墙上方连续林冠。避让积水、道路、过街口及陡坡。
 export function wallGrove(terrain){
   const trees=[];
-  for(let i=0;i<28;i++){
-    const x=wallAnchor.x-40+i*3+.55*Math.cos(i*2.7);
+  for(let i=0;i<34;i++){
+    const x=wallAnchor.x-41+i*2.49+.55*Math.cos(i*2.7);
     const z=wallAnchor.z-6.7-5.4*(i%2)+Math.sin(i*2.4);
     const y=terrain.getHeight(x,z);
     if(y<.8||onWalk(x,z,1)||terrain.street.height(x,z,-Infinity)>-Infinity||
        Math.abs(terrain.getHeight(x,z+1)-y)>.6)continue;
-    trees.push({x,y,z,scale:1.12+.21*Math.sin(i*2.2),rot:i*1.73,noPit:true});
+    trees.push({x,y,z,scale:1.27+.19*Math.sin(i*2.2)+.08*Math.cos(i*.63),rot:i*1.73,noPit:true});
   }
   return trees;
 }

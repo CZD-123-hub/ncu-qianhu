@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>前湖 · 航拍与模拟器对照</title>
+<style>
+body{margin:4vh auto;padding:0 4vw;max-width:1100px;background:#11211f;color:#f2ead9;font:16px/1.6 system-ui}
+h1{font-size:clamp(22px,4vw,36px);margin:0}select,button{color:inherit;font:inherit;border:1px solid #809890;background:#223934;padding:.42em .7em;border-radius:6px}
+figure{position:relative;margin:20px 0;aspect-ratio:16/9;background:#172e2a}
+img{position:absolute;width:100%;height:100%;object-fit:contain;inset:0;background:#172e2a}
+#split{position:absolute;width:2px;top:0;bottom:0;background:#f4c584}
+label{display:flex;justify-content:space-between;gap:14px}input{flex:1;accent-color:#f4c584}small{color:#a3bfb1}
+</style>
+<h1>前湖校区 · 实景核对</h1>
+<p>选择区域后拖动分界线，比较轮廓、道路和遮挡。相机位置为估算。</p>
+<select aria-label="对照视角"></select>
+<figure><img id="sim" alt="请先生成本地回归截图"><img id="real" alt="缺少本地无人机截帧"><div id="split"></div></figure>
+<label>航拍<input aria-label="航拍占比" type="range" value="50">模拟器</label>
+<p id="notes"></p><small>仅在本地读取 .ci-shots 的图片。请先核对截图时间与版本。未对齐机位只可比较地物特征。</small>
+<script>
+const views=[
+[302,'axis_302','中心广场','对照折面开口、旗杆、水池四角及右上塔顶。'],
+[300,'axis_300','回望图书馆','塔楼与两侧建筑之间的留白。'],
+[296,'axis_296','校训墙','校徽后树冠的连续性、红道转弯。'],
+[292,'axis_292','主轴','雕塑视线与近处树冠的遮挡。'],
+[286,'axis_286','图书馆前庭','弧形花坛、慢行道与车道。'],
+[18,'gate_front','正校门','不同机位，核对分流、花带与岗亭。'],
+[100,'stadium','白帆体育场','不同机位，核对看台与屋顶轮廓。'],
+[132,'dorm_zone','修贤园','不同机位，核对屋面、窗格与树荫。'],
+[312,'lake_west','水岸','具体岸段未确认，仅作绿岸分层参考。']
+];
+const el=q=>document.querySelector(q),menu=el('select'),range=el('input');
+for(const [s,key,title] of views)menu.add(new Option(String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+' · '+title,key));
+function show(){
+ const [s,key,,note]=views[menu.selectedIndex];
+ el('#sim').src='../.ci-shots/'+key+'.jpg';
+ el('#real').src='../.ci-shots/drone/'+String(s).padStart(3,'0')+'.jpg';
+ el('#notes').textContent=note+'  '+key;
+}
+function slide(){
+ el('#real').style.clipPath='inset(0 '+(100-range.value)+'% 0 0)';
+ el('#split').style.left=range.value+'%';
+}
+menu.onchange=show;range.oninput=slide;show();slide();
+</script></html>

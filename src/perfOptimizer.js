@@ -164,7 +164,7 @@ export class DistanceCuller {
 export function assignDetailRanges(group, quality) {
   group.updateMatrixWorld(true);
   const centre = new THREE.Vector3();
-  const factor = quality.id === 'low' ? 1 : quality.id === 'medium' ? 1.45 : 2;
+  const factor = quality.id === 'low' ? .78 : quality.id === 'medium' ? 1.24 : 2;
   function visit(node) {
     if (!node.visible || node.userData.noBatch || node.isSkinnedMesh || node.isInstancedMesh) return;
     if (node.isMesh && !node.userData.cullDist && node.material?.isMeshStandardMaterial) {

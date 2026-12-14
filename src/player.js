@@ -803,9 +803,10 @@ export class PlayerController {
     if (mag > 1) { inF /= mag; inR /= mag; }
 
     // Realistic athletic human locomotion speeds (walk 2.0 m/s, jog/sprint 5.3 m/s — ZERO superhero ice-skating!)
-    const sprinting = !this.photoMode && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.mobileSprint);
+    const inFlight=this.physics.isInterior&&this.physics.onLibraryStairs&&Math.abs(this.pos.z)<3.52;
+    const sprinting = !inFlight && !this.photoMode && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.mobileSprint);
     this.sprinting = sprinting;
-    const baseSpeed = this.physics.isInterior ? 1.85 : 2.15;
+    const baseSpeed = this.physics.isInterior ? (inFlight?.96:1.85) : 2.15;
     const landSlowdown = this.landTimer > 0.14 ? 0.62 : 1.0;
     const speed = baseSpeed * (sprinting ? 2.45 : 1.0) * this.speedMult * landSlowdown;
 
@@ -991,13 +992,18 @@ export class PlayerController {
       // 在门两侧共用中间构图，折返时按距离反向松开，避免跨门后才开始缩臂。
       const frame=this.portalBehind;
       const depth=frame?Math.abs((this.pos.x-frame.x)*Math.sin(frame.yaw)+(this.pos.z-frame.z)*Math.cos(frame.yaw)):Infinity;
-      const approach=frame?.5*(1-THREE.MathUtils.smoothstep(depth,.82,4.15)):0;
+      const approach=frame?.5*(1-THREE.MathUtils.smoothstep(depth,.58,5.65)):0;
       const blend=indoor?1-approach:approach;
       this.indoorBlend=THREE.MathUtils.damp(this.indoorBlend??blend,blend,4.2,clampedDt);
       const portrait=this.camera.aspect<.8;
       const shoulder = THREE.MathUtils.lerp(portrait?.28:.44,portrait?.12:.18,this.indoorBlend);
       const shoulderX = this.pos.x + rightX * shoulder;
-      const shoulderY = footY + 1.52;
+      // 独立缓冲镜头高度，跨室内坐标系时立即重建基准。
+      if(this.viewIndoor!==indoor||Math.abs(this.viewFloor-footY)>.58){
+        this.viewFloor=footY;this.viewIndoor=indoor;
+      }
+      this.viewFloor=THREE.MathUtils.damp(this.viewFloor,footY,!this.grounded?24:12,clampedDt);
+      const shoulderY = this.viewFloor + 1.52;
       const shoulderZ = this.pos.z + rightZ * shoulder;
 
       const camPitch = THREE.MathUtils.clamp(this.pitch, -0.75, 0.58);
@@ -1008,7 +1014,7 @@ export class PlayerController {
       // 冲刺松键与过门可能发生在同一帧，分别缓冲速度和室内构图。
       this.runPullback=THREE.MathUtils.damp(this.runPullback??0,sprinting&&moving?.4:0,5.5,clampedDt);
       const desiredDist = THREE.MathUtils.lerp(3.45+this.runPullback,
-        portrait?3.04:2.62,this.indoorBlend);
+        portrait?3.08:2.88,this.indoorBlend);
       const safeC = this.physics.raycastCamera(shoulderX, shoulderY, shoulderZ, dirX, dirY, dirZ, desiredDist);
       const safeL = this.physics.raycastCamera(shoulderX - rightX * 0.24, shoulderY, shoulderZ - rightZ * 0.24, dirX, dirY, dirZ, desiredDist);
       const safeR = this.physics.raycastCamera(shoulderX + rightX * 0.24, shoulderY, shoulderZ + rightZ * 0.24, dirX, dirY, dirZ, desiredDist);
