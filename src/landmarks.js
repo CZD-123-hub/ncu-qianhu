@@ -1,3 +1,4 @@
+import {condenserMaterial,roomIndex,roomMaterial,paneGeometry} from './roomFronts.js';
 import {lakeWindows} from './lakeFacade.js';
 import {finishSurface} from './surfaceFinish.js';
 import { paveConnections } from './pavement.js';
@@ -92,9 +93,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     return mesh;
   };
 
-  const addFramedWindow = (facade, frame, glass, x, y, width, height, columns) => {
+  const rooms=roomMaterial(env);
+  function roomPane(parent,x,y,z,w,h,index){
+    const pane=new THREE.Mesh(paneGeometry(w,h,index),rooms);
+    pane.position.set(x,y,z);
+    pane.receiveShadow=true;
+    parent.add(pane);
+  }
+  const addFramedWindow = (facade, frame, index, x, y, width, height, columns) => {
     addBuildingBox(facade, frame, x, y, 0, width + 0.14, height + 0.14, 0.14);
-    addBuildingBox(facade, glass, x, y, 0.084, width, height, 0.052);
+    roomPane(facade,x,y,.11,width,height,index);
     for (let column = 1; column < columns; column++) {
       addBuildingBox(facade, frame, x + width * (column / columns - 0.5), y, 0.12, 0.055, height, 0.044);
     }
@@ -2482,17 +2490,26 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addLocalBoxCollider(lm, gy, 0, sx, 0.75, 9.5, 26.5, 1.2, 7.6);
     }
 
+    // 独立教室窗带，立柱放在相邻窗的接缝，避开前方楼梯与门洞。
+    function classroomRow(x,y,z,w,h,bays){
+      const span=w/bays;
+      for(let k=0;k<bays;k++){
+        const mid=x-w/2+(k+.5)*span;
+        roomPane(eyeFallback,mid,y,z,span,h,roomIndex('class',mid,y,k));
+        if(k)addBuildingBox(eyeFallback,portalFrameMat,mid-span/2,y,z+.04,.095,h,.13);
+      }
+      addBuildingBox(eyeFallback,portalFrameMat,x,y+h*.26,z+.035,w,.065,.1);
+    }
     // 1. Tall 6-story photo-calibrated weathered terracotta rear teaching tower with bevels & sun-shading louvers!
     const rearOrange = new THREE.Mesh(createBeveledBoxGeometry(36, 22.0, 16, 0.09, { uTile: 8.0, vTile: 6.0 }), orangeWall);
     rearOrange.position.set(16, 11.2, -25); rearOrange.castShadow = true; rearOrange.receiveShadow = true;
     for (let fl = 1; fl <= 5; fl++) {
       const y = 0.26 + fl * 3.62;
-      const windowBand = new THREE.Mesh(new THREE.BoxGeometry(28.2, 1.40, 0.12), eyeGlass);
-      windowBand.position.set(13.5, y + 0.90, -16.94);
+      classroomRow(13.5,y+.9,-16.88,28.2,1.4,9);
       const sunShade = new THREE.Mesh(new THREE.BoxGeometry(28.5, 0.12, 0.68), eyeLouverMat);
       sunShade.position.set(13.5, y + 1.64, -16.72);
       sunShade.castShadow = true;
-      eyeFallback.add(windowBand, sunShade);
+      eyeFallback.add(sunShade);
     }
     for (let vx = 2; vx <= 30; vx += 7) {
       const vSeam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 21.8, 0.22), eyeLouverMat);
@@ -2512,6 +2529,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     eyeFallback.add(whiteWing, galleryRear, whiteRoof);
     for (let fl = 1; fl <= 3; fl++) {
       const fy = 0.26 + fl * 3.85;
+      classroomRow(-16,fy+2.04,-6.96,31.4,3.15,10);
       const slab = new THREE.Mesh(createBeveledBoxGeometry(38.6, 0.65, 18.8, 0.05, { uTile: 10.0, vTile: 4.0 }), eyeWhite);
       slab.position.set(-16, fy, -12); slab.castShadow = true; slab.receiveShadow = true;
       // Sleek architectural glass balcony balustrade & dark aluminum handrail along each open gallery floor!
@@ -2535,9 +2553,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     rightCore.position.set(18, 6.6, -9);
     rightCore.castShadow = rightCore.receiveShadow = true;
     for (const y of [4.05, 10.38]) {
-      const glazing = new THREE.Mesh(new THREE.BoxGeometry(21.8, 3.35, 0.14), eyeGlass);
-      glazing.position.set(18, y, -2.11);
-      eyeFallback.add(glazing);
+      classroomRow(18,y,-2.04,21.8,3.35,9);
     }
     const rightTop = new THREE.Mesh(createBeveledBoxGeometry(26.6, 1.25, 16.4, 0.07, { uTile: 6.0, vTile: 6.0 }), orangeWall);
     rightTop.position.set(18, 13.4, -9); rightTop.castShadow = true; rightTop.receiveShadow = true;
@@ -3730,10 +3746,6 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     );
     const trim = new THREE.MeshStandardMaterial({ color: '#ae7e6e', roughness: 0.79 });
     const windowFrame = new THREE.MeshStandardMaterial({ color: '#d1cec4', roughness: 0.7 });
-    const windowGlass = makeRealFacadeMat('glass_curtain', 1.2, 0.6, '#b8cdd4');
-    windowGlass.roughness = 0.22;
-    windowGlass.metalness = 0.48;
-    windowGlass.envMapIntensity = 1.65;
     const roofMat = new THREE.MeshStandardMaterial({ color: '#837f76', roughness: 0.94 });
     const entryRed = new THREE.MeshStandardMaterial({ color: '#a64e40', roughness: 0.78 });
     // 餐厅侧翼采用暖色竖向分隔和浅色窗间带，保护主入口净空。
@@ -3779,7 +3791,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         }
         for (const y of [4.12, 10.78]) addBuildingBox(face, trim, bx, y, 0.03, border, 0.19, 0.17);
         for (const y of [5.45, 9.14]) {
-          addFramedWindow(face, windowFrame, windowGlass, bx, y, bayWidth - 1.28, 1.72, 3);
+          addFramedWindow(face, windowFrame, roomIndex("dining",bx,y,Math.sign(rotation)), bx, y, bayWidth - 1.28, 1.72, 3);
           if(!front && !isLow){
             const shade=addBuildingBox(face,windowFrame,bx,y+1.02,.34,bayWidth-.91,.075,.68);
             shade.rotation.x=.13;
@@ -3789,7 +3801,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           addBuildingBox(face, canWall, bx, y - 0.91, 0.2, bayWidth - 1.03, 0.14, 0.43);
         }
         if (!front || Math.abs(bx - entryX) > entryWidth * 0.5 + bayWidth * 0.5) {
-          addFramedWindow(face, windowFrame, windowGlass, bx, 1.95, bayWidth - 1.15, 2.36, 3);
+          addFramedWindow(face, windowFrame, roomIndex("dining",bx,1.95,Math.sign(rotation)), bx, 1.95, bayWidth - 1.15, 2.36, 3);
         }
       }
     };
@@ -3903,14 +3915,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     finishSurface(dormPlinth,'brick');
     finishSurface(dormWall,'concrete');
     const windowFrame = new THREE.MeshStandardMaterial({ color: '#d6d2c7', roughness: 0.67 });
-    const windowGlass = makeRealFacadeMat('glass_curtain', 1.0, 0.5, '#c4d4da');
-    windowGlass.roughness = 0.26;
-    windowGlass.metalness = 0.36;
-    windowGlass.envMapIntensity = 1.45;
     const windowTint = makeRealFacadeMat('glass_curtain', 1.0, 0.5, '#9eb0b8');
     windowTint.roughness = 0.28;
     windowTint.metalness = 0.32;
     windowTint.envMapIntensity = 1.35;
+    const condenser=condenserMaterial(), grille=new THREE.PlaneGeometry(.62,.395);
     const acCase = new THREE.MeshStandardMaterial({ color: '#c9c8bd', roughness: 0.77 });
     const roofMat = new THREE.MeshStandardMaterial({ color: '#938477', roughness: 0.92 });
     const roofSolar = new THREE.MeshStandardMaterial({ map: textures.solarPanel, roughness: 0.4, metalness: 0.22 });
@@ -4018,8 +4027,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         if (!isLanding) addBuildingBox(face, dormWall, bx - 1.84, 10.9, 0.11, 0.24, 15.7, 0.32);
         for (let floor = 1; floor < 6; floor++) {
           const y = 1.54 + floor * 3.06;
-          const glass = (floor + Math.round(bx)) % 3 === 0 ? windowTint : windowGlass;
-          addFramedWindow(face, windowFrame, glass, bx, y, isLanding ? 1.15 : 2.86, isLanding ? 0.81 : 1.66, isLanding ? 2 : 4);
+          const index = roomIndex('dorm',bx,y,side);
+          addFramedWindow(face, windowFrame, index, bx, y, isLanding ? 1.15 : 2.86, isLanding ? 0.81 : 1.66, isLanding ? 2 : 4);
           if (isLanding) continue;
           // 02:12 窗上部通长气窗及浅色窗眉。颜色与立面共用材质。
           addBuildingBox(face,windowFrame,bx,y+.47,.132,2.86,.049,.047);
@@ -4027,11 +4036,6 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           addBuildingBox(face, dormWall, bx, y - 0.89, 0.19, 3.09, 0.16, 0.46);
           if(!isLow){
             const seed=Math.abs(Math.round(bx*10)*13+floor*17+side*7);
-            if(seed%5<3){
-              const offset=seed%2?1:-1;
-              const width=.28+.08*(seed%4);
-              addBuildingBox(face,curtains[seed%3],bx+offset*(1.36-width/2),y,.081,width,1.46,.018);
-            }
             // 部分窗台外晾衣杆和织物，稳定取样避免每次载入变化。
             if(side===1&&seed%7<2){
               addBuildingBox(face,portalFrameMat,bx,y+.31,.52,2.64,.038,.038);
@@ -4052,10 +4056,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
             addBuildingBox(face,portalFrameMat,acX+dx,y-1.32,.06,.04,.34,.05);
           }
           addBuildingBox(face, acCase, acX, y - 1.25, 0.22, 0.63, 0.41, 0.43);
-          addBuildingBox(face, portalFrameMat, acX - 0.12, y - 1.25, 0.448, 0.29, 0.28, 0.04);
+          const panel=new THREE.Mesh(grille,condenser);
+          panel.position.set(acX,y-1.25,.445);
+          panel.receiveShadow=true;
+          face.add(panel);
         }
         if (side < 0 || Math.abs(bx - entryX) > 3.3) {
-          addFramedWindow(face, windowFrame, windowTint, bx, 1.83, 2.36, 1.39, 4);
+          addFramedWindow(face, windowFrame, roomIndex('dorm',bx,1.83,side), bx, 1.83, 2.36, 1.39, 4);
         }
       }
     }
@@ -4066,7 +4073,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       dormFallback.add(end);
       addBuildingBox(end, dormPlinth, 0, 0.79, 0, 15.9, 1.56, 0.19);
       for (let floor = 0; floor < 6; floor++) {
-        addFramedWindow(end, windowFrame, windowTint, -1.55, 1.48 + floor * 3.06, 1.05, 0.96, 2);
+        addFramedWindow(end, windowFrame, roomIndex('dorm',-1.55,floor*.71,side), -1.55, 1.48 + floor * 3.06, 1.05, 0.96, 2);
       }
     }
 
@@ -4077,6 +4084,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     nameplate.position.set(entryX, 3.84, front + 0.27);
     dormFallback.add(nameplate);
     addBuildingBox(dormFallback, dormWall, entryX, 3.3, front + 0.58, 5.14, 0.31, 1.37, true);
+    // 雨棚下的暖灯和门侧公告栏贴墙设置，门区留空。
+    addBuildingBox(dormFallback,entryGlow,entryX,3.13,front+.93,3.92,.045,.14);
+    for(const side of [-1,1]){
+      const x=entryX+side*2.22;
+      addBuildingBox(dormFallback,portalFrameMat,x,1.83,front+.06,.73,1.11,.08);
+      addBuildingBox(dormFallback,windowFrame,x,1.83,front+.112,.65,1.03,.035);
+      for(let i=0;i<3;i++)
+        addBuildingBox(dormFallback,curtains[i],x,2.15-i*.31,front+.14,.53,.24,.028);
+    }
     const dormEntranceZ = 7.55;
     const dormStepTop = 0.54;
     for (let step = 0; step < 2; step++) {

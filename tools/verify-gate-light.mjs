@@ -28,7 +28,13 @@ try {
     await page.evaluate(()=>__setPaused(true));
     console.log('场景就绪',quality);
     let dryRoad;
-    const views=process.env.SURFACES==='lake' ? [
+    const views=process.env.SURFACES==='fronts' ? [
+      ['dorm','dorm_zone',15,'clear'],['dormNight','dorm_zone',21,'clear'],
+      ['dining','canteen_front',19.8,'clear'],
+      ['side','dorm_side',17,'after_rain'],['close',{x:-522,z:-148,yaw:0,pitch:.25},13,'clear'],
+      ['eye','wisdom_eye',14,'clear'],['eyeNight','wisdom_eye',20,'clear'],
+      ['humanities','humanities',14,'clear'],['tech','zhihua',16,'clear']
+    ] : process.env.SURFACES==='lake' ? [
       ['lake','library_lakeside',15,'clear'],['lights','library_lakeside',21,'clear'],
       ['dusk','library_lakeside',18,'after_rain'],['slope','library_slope',14,'clear'],
       ['flowers',{x:-54,z:-170,yaw:-2.55,pitch:-.45},14,'clear'],
