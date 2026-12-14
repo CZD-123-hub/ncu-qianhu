@@ -1,5 +1,9 @@
 # 更新记录
 
+## v132 正式发布 · 2026-12-14
+
+[正式站](https://ncu-qianhu.pages.dev/?v=132) · main 936b924 · Cloudflare Pages 17d3a94c · index-Cx1hKQSX.js。[全校回归截图](https://github.com/CZD-123-hub/ncu-qianhu/tree/4a00d8ff749aa821de8f3afabebc8b315e05cba9/shots/main-936b924)已归档。
+
 ## v123–v132 · 2026-12-14
 
 合并开发主轴步行与阅览体验。新增楼梯锁脚和镜头高度缓冲、实景对照页、中心广场曲面雕塑、图书馆外檐、玻璃与地被调整、跨层读者往返、座位与电脑联动。增加专项回归，缩短中低档远处装饰显示距离。

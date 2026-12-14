@@ -1,3 +1,12 @@
+# v132 已发布 · 2026-12-14 19:40 北京时间
+
+电脑 Codex，codex/v132-release-notes，基线 main@936b924。目标为记录发布结果，仅更新 HANDOFF、TASKS 和 CHANGELOG。开发内容和技术决策见下条。
+
+- git ls-remote 核实 codex/v123-132-campus@ab60518 和 main@936b924，文件树一致。发布记录提交跳过重复部署，推送后再核对引用。
+- 完整构建退出 0，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49275409369)，Cloudflare 17d3a94c。正式首页和 index-Cx1hKQSX.js 返回 200，线上 SHA-256 与本地一致。
+- [截图回归通过](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49275409127)，fetch 核对 ci-shots@4a00d8f 下 shots/main-936b924 含 108 张图片及 108 份统计。工作流提示 Node 20 弃用，后续升级 Actions。
+- 正式站桌面、模拟手机各六条连续路线与桌面读者往返通过。另在本地双端验证五栋建筑不同角度过门、阅览室、同伴避让、学习道具手部接触。下一轮先拉取 main，新建独立分支，按 KNOWN_ISSUES 复查真机性能及跨区活动。
+
 # v123–v132 主轴步行与阅览 · 2026-12-14 19:25 北京时间
 
 电脑 Codex，codex/v123-132-campus，基线 origin/main@40b9e6d。目标为改善校门至图书馆的实景和人物连续性，整合一次发布。
