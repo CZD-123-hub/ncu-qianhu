@@ -82,7 +82,7 @@ function poseLimb(upper,lower,end,root,side,x,y,z,leg=false,bend=0){
   aim(upper,lower,elbow);
   aim(lower,end,reach.multiplyScalar(d).sub(elbow));
 }
-export function activityPose(inst,mode,turn=0){
+export function activityPose(inst,mode,turn=0,talk=0){
   const {bones:b,model,mixer,prop}=inst;
   const t=mixer.time+inst.gesturePhase;
   const phone=inst.studyKind==='phone', book=inst.studyKind==='book';
@@ -92,8 +92,9 @@ export function activityPose(inst,mode,turn=0){
     inst.page.rotation.z=Math.PI*flip;
     inst.page.visible=flip>0&&flip<1;
   }
-  inst.express(t, mode, turn);
+  inst.express(t, mode, turn,talk);
   if(!b.head)return;
+  if(talk<0)b.head.rotation.x+=.085*talk*talk*Math.sin(t*8);
   if(mode==='photo_pose'||mode==='phone_walk'||mode==='parcel_walk'||mode==='sit_study'){
     const reading=mode==='sit_study';
     b.head.rotation.x+=reading?(phone?.43:book?.34:.24):mode==='phone_walk'?.32:mode==='photo_pose'?.04:.1;

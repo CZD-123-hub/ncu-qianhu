@@ -99,7 +99,7 @@ export function faceController(model, bones, profile, seed) {
   const offset = (seed ?? 0) * 2.317;
   const period = 3.7 + ((seed ?? 0) % 5) * .39;
   const eyes = [bones.leftEye, bones.rightEye].filter(Boolean).map(eye => [eye, eye.rotation.x, eye.rotation.y]);
-  return (time, mode, turn = 0) => {
+  return (time, mode, turn = 0, talk = 0) => {
     const phase = time + offset;
     const focus = ['phone_walk', 'sit_study', 'read'].includes(mode);
     const road = ['cycle', 'scooter', 'driver'].includes(mode);
@@ -108,8 +108,9 @@ export function faceController(model, bones, profile, seed) {
     const expression = .5 + .5 * Math.sin(phase * .75);
     const blinkTime = phase % period;
     const blink = blinkTime < .18 ? Math.sin(Math.PI * blinkTime / .18) ** 1.3 : 0;
-    const smile = (profile?.smile ?? .12) * (.5 + .5 * expression) + (looking ? .055 : 0);
-    const mouth = active ? .095 + .055 * expression : .012 + .024 * expression;
+    const smile = (profile?.smile ?? .12) * (.5 + .5 * expression) + (looking ? .055 : 0) + .13*Math.abs(talk);
+    const mouth = active ? .095 + .055 * expression : .012 + .024 * expression
+      + Math.max(0,talk)*(.12+.073*Math.sin(phase*17)+.035*Math.sin(phase*9));
     const values = [smile * (focus || road ? .38 : 1), mouth, blink, looking ? .13 * expression : .025, focus ? .14 : 0];
     bindings.forEach((targets, i) => {
       for (const [influences, index] of targets) influences[index] = values[i];

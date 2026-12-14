@@ -26,7 +26,7 @@ export function followFriend(p,player,others,paths,dt,rain){
   const span=rain?1.52:1.04;
   const x=lead.wx-uz*span,z=lead.wz+ux*span;
   const near=(u,v,r)=>Math.hypot(x-u,z-v)<r;
-  const narrow=(paths&&!paths.safe(x,z))||near(player.x,player.z,1.42)||
+  const narrow=(paths&&(!paths.safe(x,z)||!paths.safe(x+ux*1.6,z+uz*1.6)))||near(player.x,player.z,1.42)||
     others.some(q=>q!==lead&&q!==p&&near(q.wx,q.wz,1.14));
   p.singleFile=narrow ? .92:Math.max(0,(p.singleFile||0)-dt);
   p.angle=MathUtils.damp(p.angle??0,p.singleFile?Math.PI/2:0,5,dt);
@@ -56,4 +56,22 @@ export function followFriend(p,player,others,paths,dt,rain){
     }
   }
   return [u,v];
+}
+
+// 在骑行方向上估算行人到达车道的时间。车停下后只等身前的人，避免反复起停。
+export function crossingAhead(c,ux,uz,walkers){
+  const speed=Math.max(.1,c.visualSpeed??c.speed);
+  for(const p of walkers){
+    const dx=p.wx-c.wx,dz=p.wz-c.wz;
+    const ahead=dx*ux+dz*uz;
+    if(ahead<.08||ahead>Math.max(c.wait>0?4.4:0,2.3+speed*.86))continue;
+    const lateral=dx*uz-dz*ux;
+    const vx=p.vx||0,vz=p.vz||0;
+    const closing=speed-vx*ux-vz*uz;
+    if(closing<=0&&ahead>1.9)continue;
+    const forecast=Math.min(1.1,ahead/Math.max(.1,closing));
+    const next=lateral+(vx*uz-vz*ux)*forecast;
+    if(Math.abs(lateral)<.88||Math.abs(next)<.93||next*lateral<0)return true;
+  }
+  return false;
 }
