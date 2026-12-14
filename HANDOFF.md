@@ -1,3 +1,11 @@
+# v122 已上线 · 2026-12-14 16:16 北京时间
+
+电脑 Codex，codex/v122-release-notes，基线 main@ad6b1b6。核验正式发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。开发决策和文件见下一条。
+
+- ls-remote 和 fetch 核实 codex/v122-ground-contact@b50d477 与 main@ad6b1b6，文件树一致。构建退出 0。[部署工作流](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49239788781)成功，Cloudflare Pages 部署 d61b7835。正式首页和 index-DmnViiA1.js 均 HTTP 200，入口 SHA-256 与本地一致。
+- 线上路线、桌面和模拟手机各 6 条连续步行通过。[截图回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49239788660)成功，ci-shots@02e5463 的 shots/main-ad6b1b6 已核对 108 张截图与 108 份记录，无控制台错误或请求失败，单文件均小于 25 MB。
+- 下轮从最新 main 新开分支。建议复查台阶和斜切路沿的连续落脚，补测多人场景手机真机帧时。坡面测试仍有毫米级鞋底穿地。
+
 # v122 树木近景、铺装与脚步 · 2026-12-14 15:57 北京时间
 
 电脑 Codex，codex/v122-ground-contact，基线 origin/main@db7b98f。目标是改善近景树干、干湿石板和坡面人物落脚。
