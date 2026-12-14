@@ -1,3 +1,11 @@
+# v119 已上线 · 2026-12-14 13:53 北京时间
+
+电脑 Codex，codex/v119-release-notes，基线 main@cb13800。核验发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。技术决策与文件见下一条。
+
+- ls-remote 和 fetch 核实 codex/v119-lighting@b69f5ad 与 main@cb13800，合并前后文件树一致。构建退出 0。[部署工作流](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49221268120)成功，Cloudflare Pages 部署 16604813。正式首页和 index-Bm-zPKYM.js 均 HTTP 200，脚本 SHA-256 与本地一致。
+- 线上阅览室接触、桌面和模拟手机各 6 条连续路线通过。[全校回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49221268112)成功，ci-shots@ba6a76f 的 shots/main-cb13800 已核对 100 张截图与 100 份记录，无控制台错误和请求失败，单文件均小于 25 MB。
+- 下轮从最新 main 新建分支。建议 v120 复查建筑表面与高档夜间泛光。手机真机待测，局部反射有刷新间隔。
+
 # v119 校园光照 · 2026-12-14 13:40 北京时间
 
 电脑 Codex，codex/v119-lighting，基线 origin/main@d07090d。目标是改善日照、环境阴影、天空、曝光及幕墙反射，保留手机步行体验。
