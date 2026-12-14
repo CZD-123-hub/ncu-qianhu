@@ -3,6 +3,8 @@ import { chromium } from 'playwright';
 import { preview } from 'vite';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import {classFlow} from '../src/campusRhythm.js';
+assert(classFlow(7.95)>.95&&classFlow(8.35)===0&&classFlow(8.78)>.9&&classFlow(22)===0);
 const out=process.env.OUT||'.ci-shots/locker';
 mkdirSync(out,{recursive:true});
 const server=await preview({build:{outDir:process.env.DIST||'dist'},preview:{host:'127.0.0.1',port:4317,strictPort:true}});
@@ -36,7 +38,9 @@ try {
       tick();
       if(!bike.wait)throw Error('未礼让跨楼行人');
       actor.inst.root.visible=false;
-      let spin,last;
+      let spin,last,previous;
+      stats.maxParcelStep=0;
+      stats.carried=false;
       for(let i=0;i<1600;i++){
         tick();
         if(s.elapsed==null){
@@ -45,8 +49,17 @@ try {
         }
         const t=s.elapsed;
         spin??=bike.vehicle.frontWheel.rotation.x;
-        if(t>2.3&&t<12.9&&!s.locked)throw Error('离车未锁');
+        if(t>2.3&&t<16.95&&!s.locked)throw Error('离车未锁');
         if(spin!==bike.vehicle.frontWheel.rotation.x)throw Error('停车时车轮转动');
+        if(s.parcel.visible){
+          const point=s.parcel.getWorldPosition(player.pos.clone());
+          if(previous)stats.maxParcelStep=Math.max(stats.maxParcelStep,point.distanceTo(previous));
+          previous=point;
+          if(t>11.5&&t<14.5){
+            stats.carried=true;
+            if(Math.abs(Math.hypot(s.wx-point.x,s.wz-point.z)-.36)>.04)throw Error('包裹离手');
+          }
+        }
         if(!c.paths.safe(s.wx,s.wz))stats.unsafe++;
         if(last)stats.maxStep=Math.max(stats.maxStep,Math.hypot(s.wx-last.x,s.wz-last.z));
         last={x:s.wx,z:s.wz};
@@ -56,19 +69,27 @@ try {
           if(t!==s.elapsed)throw Error('挡路未等待');
           stats.blocked=true;
         }
-        for(const [key,time] of [['park',.39],['walk',3.95],['locker',7.25],['return',11],['ride',14.91]]){
+        for(const [key,time] of [['park',.39],['walk',3.95],['locker',7.25],['open',8.24],['pickup',9.18],['return',12.9],['load',15.86],['ride',19.05]]){
           if(t>=time&&!shots[key]){
-            const x=mobile?s.wx:-503.4;
-            shots[key]=__captureJpeg(.9,[x+.75,2.02+bike.root.position.y,-134.8,x,1+bike.root.position.y,-140.4]);
+            const detail=['open','pickup','return','load','ride'].includes(key);
+            const x=mobile||detail?s.wx:-503.4;
+            shots[key]=__captureJpeg(.9,detail?[x+1.45,1.74+bike.root.position.y,s.wz+2.65,x+(key==="return"?-.29:key==="load"?-.2:.22),1+bike.root.position.y,s.wz-.12]:[x+.75,2.02+bike.root.position.y,-134.8,x,1+bike.root.position.y,-140.4]);
           }
         }
       }
+      if(!s.loaded||s.parcel.parent!==bike.vehicle.fork||s.slot.visible)throw Error('车篮或柜门状态异常');
+      const count=h=>{
+        c.update(.05,player.pos,false,h,'clear');
+        c.update(.05,{x:304,z:-958},false,h,'clear');
+        return c.pedestrians.filter(p=>p.zone==='class'&&p.inst.root.visible).length;
+      };
+      stats.quiet=count(8.35);stats.rush=count(8.78);
       return {shots,stats};
     },mobile);
     console.log(quality,stats,Object.keys(shots));
     for(const [key,data] of Object.entries(shots))
       writeFileSync(out+'/'+quality+'-'+key+'.jpg',Buffer.from(data.split(',')[1],'base64'));
-    assert(stats.resumed&&stats.blocked&&stats.maxStep<.15&&stats.unsafe===0&&Object.keys(shots).length===6);
+    assert(stats.resumed&&stats.blocked&&stats.maxStep<.15&&stats.unsafe===0&&Object.keys(shots).length===9&&stats.carried&&stats.maxParcelStep<.23&&stats.rush>stats.quiet);
     assert.deepEqual(errors,[]);
     await page.close();
   }

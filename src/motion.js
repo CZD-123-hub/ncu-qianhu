@@ -244,3 +244,18 @@ export function tapLocker(inst,weight){
   model.worldToLocal(goal);
   poseLimb(b.rArm,b.rForeArm,b.rHand,model,1,goal.x,goal.y,goal.z);
 }
+
+// 按包裹左右两侧的位置解双臂，进出持物状态时从当前步态平滑过渡。
+export function holdParcel(inst,parcel,weight){
+  if(weight<=0)return;
+  const {bones:b,model}=inst;
+  for(const side of [-1,1]){
+    const hand=side>0?b.rHand:b.lHand;
+    if(!hand)continue;
+    hand.getWorldPosition(goal);
+    parcel.localToWorld(v.set(side*.119,-.025,.025));
+    goal.lerp(v,weight);
+    model.worldToLocal(goal);
+    poseLimb(side>0?b.rArm:b.lArm,side>0?b.rForeArm:b.lForeArm,hand,model,side,goal.x,goal.y,goal.z);
+  }
+}

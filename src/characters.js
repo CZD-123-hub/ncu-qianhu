@@ -1,5 +1,5 @@
 import {lockerStop,stopDistance,visitLocker} from './lockerStop.js';
-import { crossingAhead, followFriend, mealRush } from './campusRhythm.js';
+import { classFlow, crossingAhead, followFriend, mealRush } from './campusRhythm.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fitFeet } from './footing.js';
@@ -415,7 +415,7 @@ export class CharacterSystem {
       { pts: [[456, -480], [506, -480], [518, -512], [444, -512]], speed: 1.40, variant: 'female', topTint: '#ddd6fe', bottomTint: '#334155', scale: 0.95, priority: 0.55 },
       { pts: [[448, -568], [512, -568], [516, -592], [444, -592]], speed: 1.32, variant: 'male', topTint: '#bfdbfe', bottomTint: '#1e293b', scale: 1.00, priority: 0.85 },
       // Wisdom Eye south plaza (busy between-class student crowd!)
-      { pts: [[274, -956], [326, -956], [326, -942], [274, -942]], speed: 1.44, variant: 'female', topTint: '#bfdbfe', bottomTint: '#1e293b', scale: 0.96, priority: 0.14 },
+      { classBase:true, pts: [[274, -956], [326, -956], [326, -942], [274, -942]], speed: 1.44, variant: 'female', topTint: '#bfdbfe', bottomTint: '#1e293b', scale: 0.96, priority: 0.14 },
       { pts: [[276, -954], [324, -954], [324, -940], [276, -940]], speed: 1.44, variant: 'male', topTint: '#fef08a', bottomTint: '#334155', scale: 1.02, priority: 0.38 },
       { pts: [[268, -972], [332, -972], [332, -964], [268, -964]], speed: 1.28, variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155', scale: 0.93, priority: 0.68 },
       { pts: [[284, -970], [316, -970], [316, -948], [284, -948]], speed: 1.48, variant: 'male', topTint: '#94a3b8', bottomTint: '#1e293b', scale: 0.99, priority: 0.88 },
@@ -465,7 +465,7 @@ export class CharacterSystem {
       activeRoutes.splice(1,0,routes[1]);
       // 只补齐生活区同伴，保留原来的校园覆盖范围和外观索引。
       for(const r of routes){
-        if((r.pair||r.buddy)&&!activeRoutes.includes(r))activeRoutes.push(r);
+        if((r.pair||r.buddy||r.classBase)&&!activeRoutes.includes(r))activeRoutes.push(r);
       }
       activeRoutes.sort((a,b)=>routes.indexOf(a)-routes.indexOf(b));
       this.maxActiveNpcs=activeRoutes.length;
@@ -694,9 +694,10 @@ export class CharacterSystem {
     const meals = mealRush(timeHours);
     const study = timeHours >= 18.5 && timeHours <= 21.8;
     const exercise = (timeHours >= 6 && timeHours < 8) || (timeHours >= 16.5 && timeHours < 21);
+    const flow=classFlow(timeHours);
     const density = {
       plaza: isLateNight ? 0.08 : isPeak ? 1 : 0.56,
-      class: isLateNight ? 0 : isPeak ? 1 : 0.44,
+      class: isLateNight ? 0 : .21+.79*flow,
       residence: meals || (timeHours >= 20 && timeHours < 22.8) ? 1 : isLateNight ? 0.18 : 0.38,
       library: study || isPeak ? 1 : isLateNight ? 0.1 : 0.6,
       lake: isRaining || isLateNight ? 0 : exercise ? 1 : 0.5,
@@ -720,7 +721,8 @@ export class CharacterSystem {
       }
       p.pace=THREE.MathUtils.damp(p.pace??1,p.nextPace??1,6,cdt);
       p.nextPace=1;
-      p.dist = (p.dist + p.speed * paceMult * p.pace * cdt) % p.total;
+      p.tempo=p.zone==='class'?1+.14*flow:paceMult;
+      p.dist = (p.dist + p.speed * p.tempo * p.pace * cdt) % p.total;
       if(p.leader)p.dist=p.leader.dist;
       if(p.dist<(p.previousDist||0) && p.behavior!=='jog' && !isRaining){
         p.pause=p.behavior==='phone_walk'?4.5:p.behavior==='parcel_walk'?2.4:1.3;
@@ -825,7 +827,7 @@ export class CharacterSystem {
       p.vz=measure?dz/cdt:0;
       const bearing=p.headingReady&&dx*dx+dz*dz>1e-7?Math.atan2(-dx,-dz):Math.atan2(-p._dx,-p._dz);
       const turn=steer(p.inst.root,bearing,cdt,!p.headingReady);
-      const speedRatio=p.headingReady?THREE.MathUtils.clamp(Math.hypot(dx,dz)/Math.max(.001,p.speed*paceMult*cdt),.36,1.3):1;
+      const speedRatio=p.headingReady?THREE.MathUtils.clamp(Math.hypot(dx,dz)/Math.max(.001,p.speed*p.tempo*cdt),.36,1.3):1;
       p.stride=THREE.MathUtils.damp(p.stride??1,speedRatio,9,cdt);
       p.headingReady=true;
       p.wx=wx;p.wz=wz;
@@ -840,7 +842,7 @@ export class CharacterSystem {
         p.inst.setState(resting?'Idle':p.behavior==='jog'?'Run':'Walk',.22,resting?1:p.speed/((p.behavior==='jog'?3.55:1.55)*p.inst.model.scale.x));
         p.resting=resting;
       }
-      p._accum=(p._accum||0)+cdt*(resting?1:paceMult*p.stride);
+      p._accum=(p._accum||0)+cdt*(resting?1:p.tempo*p.stride);
       if(p._d2<38*38||p._accum>=(p._d2<65*65?.066:.12)){
         p.inst.advance(p._accum);
         p._accum=0;
@@ -890,6 +892,11 @@ export class CharacterSystem {
       const d2 = (c.wx - playerPos.x) ** 2 + (c.wz - playerPos.z) ** 2;
       const vis = !isLateNight && !isRaining && d2 < 210 * 210;
       c.root.visible = vis;
+      // 离开可见范围后回收已送走的包裹，不在玩家眼前重置。
+      if(!vis&&c.locker?.loaded){
+        const s=c.locker;
+        s.parcel.removeFromParent();s.parcel.visible=false;s.loaded=false;
+      }
       if (!vis) continue;
 
       c.proxy.visible=d2>42*42;

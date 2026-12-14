@@ -75,3 +75,16 @@ export function crossingAhead(c,ux,uz,walkers){
   }
   return false;
 }
+
+// 每节课前十二分钟开始到达，下课后八分钟内逐渐散去。
+export function classFlow(hour){
+  const minute=hour*60;
+  let flow=0;
+  for(const start of lessons){
+    const delta=minute-start;
+    const before=MathUtils.smoothstep(delta,-12,-3)*(1-MathUtils.smoothstep(delta,0,5));
+    const after=MathUtils.smoothstep(delta,43,46)*(1-MathUtils.smoothstep(delta,46,53));
+    flow=Math.max(flow,before,after);
+  }
+  return flow;
+}
