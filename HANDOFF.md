@@ -1,3 +1,13 @@
+# v120 近景立面与花坛 · 2026-12-14 14:20 北京时间
+
+电脑 Codex，codex/v120-facades，基线 origin/main@ee69768。沿用 v119 光照，改善人文楼等普通楼近景、夜景泛光和广场植物。
+
+- src/facadeFinish.js、facadeGen.js、worldBuilder.js 为中高档程序化外墙增加石材分格，复用原始 8 米 UV 和实例批次。每窗由 72 改为 66 个三角形，加入斜边、内壁、压条和错层窗梃。窗后光线随视角、卷帘和窗边遮挡改变，房间位置固定。低档保留贴图立面。
+- src/main.js 收窄后期夜间泛光，src/axisGarden.js 调整草丛弯折、叶色和花坛叠叶，沿边缘缩小株幅。未修改行走和碰撞。尺寸与窗后景深为视觉估算。
+- tools/verify-facade-finish.mjs 检查窗框净空与面数、材质组合、草叶和边界。tools/ci-screenshots.mjs 加入人文楼日夜、花坛近景。同步更新任务、路线、风险与版本记录。
+- npm run build 退出 0，index-Cer92n3i.js。窗框、图书馆、过街、光照、室内灯光、纹理、距离裁剪通过。桌面中档与模拟手机低档各 13 景，高档 5 景通过，无控制台或请求错误。双端各 6 条连续路线通过。
+- fetch 核实 origin/main@ee69768，开发分支、正式部署及部署 ID 待核验。下轮核对最新 main，优先复查花坛附近帧时和低档立面。真机未测。
+
 # v119 已上线 · 2026-12-14 13:53 北京时间
 
 电脑 Codex，codex/v119-release-notes，基线 main@cb13800。核验发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。技术决策与文件见下一条。

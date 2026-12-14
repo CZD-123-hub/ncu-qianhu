@@ -489,8 +489,9 @@ async function boot() {
       const dusk = Math.max(0, 1 - Math.abs(elev - 0.06) / 0.28);
       if (n8aoPass) n8aoPass.enabled = aoEnabled;
       beautyPass.enabled = !n8aoPass?.enabled;
-      bloomPass.strength = THREE.MathUtils.lerp(0.14 + dusk * 0.06, 0.28, env.nightFactor);
-      bloomPass.threshold = THREE.MathUtils.lerp(1.08, 0.92, env.nightFactor);
+      bloomPass.strength = THREE.MathUtils.lerp(0.14 + dusk * 0.045, 0.16, env.nightFactor);
+      bloomPass.threshold = THREE.MathUtils.lerp(1.08, 1.14, env.nightFactor);
+      bloomPass.radius = THREE.MathUtils.lerp(.36,.21,env.nightFactor);
       filmicPass.uniforms.uNight.value = env.nightFactor;
       filmicPass.uniforms.uDusk.value = dusk;
       composer.render();

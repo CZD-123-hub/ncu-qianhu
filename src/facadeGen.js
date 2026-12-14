@@ -1,3 +1,4 @@
+import {windowProfile} from './facadeFinish.js';
 import {architecturalGlass} from './glassLight.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -281,22 +282,7 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
   const unitGlassGeo = new THREE.PlaneGeometry(1, 1);
   unitGlassGeo.translate(0, 0, 0.045);
 
-  const unitFrameGeo = (() => {
-    const parts = [];
-    const barT = 0.075;
-    const depth = 0.17;
-    // Recessed perimeter stone/aluminum casing (top, bottom, left, right) + crisp dark center mullion & transom
-    const top = new THREE.BoxGeometry(1.06, barT, depth); top.translate(0, 0.5 + barT * 0.35, depth * 0.5);
-    const bot = new THREE.BoxGeometry(1.06, barT * 0.85, depth); bot.translate(0, -0.5 - barT * 0.25, depth * 0.5);
-    const left = new THREE.BoxGeometry(barT, 1.04, depth); left.translate(-0.5 - barT * 0.3, 0, depth * 0.5);
-    const right = new THREE.BoxGeometry(barT, 1.04, depth); right.translate(0.5 + barT * 0.3, 0, depth * 0.5);
-    const midV = new THREE.BoxGeometry(0.042, 1.0, 0.08); midV.translate(0, 0, 0.075);
-    const midH = new THREE.BoxGeometry(1.0, 0.038, 0.07); midH.translate(0, 0.18, 0.075);
-    parts.push(top, bot, left, right, midV, midH);
-    const merged = mergeGeometries(parts.map((g) => g.toNonIndexed()), false);
-    parts.forEach((g) => g.dispose());
-    return merged;
-  })();
+  const unitFrameGeo = windowProfile();
 
   const unitSillGeo = (() => {
     // Proud beveled pale-stone window sill casting crisp sunlit shadow line underneath every window!
@@ -474,14 +460,20 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
       polygonOffsetFactor: -1,
     });
     // Per-room deterministic night lighting & curtain silhouette variation (35% dark, 40% warm desk lamp, 25% cool study light — v25 #2!)
-    glassMat.customProgramCacheKey = () => 'facadeNightRoomsV25';
+    glassMat.customProgramCacheKey = () => 'facadeRoomsV120';
     glassMat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vWinWPos;\nvarying vec2 vWinUv;')
+        .replace('#include <common>', '#include <common>\nflat varying vec3 vWinWPos; varying vec3 vWindowRay;\nvarying vec2 vWinUv;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWinUv = uv;')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWinWPos = (modelMatrix * instanceMatrix * vec4(0.0,0.0,0.0,1.0)).xyz;');
+        .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+          mat4 bay=modelMatrix*instanceMatrix;
+          vWinWPos=bay[3].xyz;
+          vec3 ray=(bay*vec4(transformed,1.)).xyz-cameraPosition;
+          vWindowRay=vec3(dot(ray,bay[0].xyz)/dot(bay[0].xyz,bay[0].xyz),
+                          dot(ray,bay[1].xyz)/dot(bay[1].xyz,bay[1].xyz),
+                          -dot(ray,bay[2].xyz));`);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vWinWPos;\nvarying vec2 vWinUv;')
+        .replace('#include <common>', '#include <common>\nflat varying vec3 vWinWPos; varying vec3 vWindowRay;\nvarying vec2 vWinUv;')
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
@@ -492,16 +484,27 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
           float shade = smoothstep(blindLine, blindLine + 0.015, vWinUv.y);
           float slat = 0.91 + 0.07 * sin(vWinUv.y * 113.1) * (1.0 - smoothstep(0.01,0.04,fwidth(vWinUv.y)));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22,0.235,0.215) * slat, shade * 0.64);
+          vec2 border=min(vWinUv,1.-vWinUv);
+          float reveal=smoothstep(.018,.085,min(border.x,border.y));
+          diffuseColor.rgb*=mix(.49,1.,reveal);
+          totalEmissiveRadiance*=mix(.52,1.,reveal);
           float litMask = step(0.36, rHash) * (1.0 - shade * 0.55);
           float isCool = step(0.76, rHash);
           vec3 roomCol = mix(vec3(1.15, 0.86, 0.50), vec3(0.84, 0.96, 1.18), isCool);
-          float curtain = mix(0.68, 1.18, smoothstep(0.15, 0.85, vWinUv.y)) * (0.78 + 0.22 * step(0.14, abs(vWinUv.x - 0.5)));
-          totalEmissiveRadiance *= roomCol * litMask * curtain * (0.65 + rHash * 0.55);`,
+          // 用窗面局部射线估算后墙位置，侧看时显露较暗的侧壁和顶面。
+          vec2 back=vWinUv+vWindowRay.xy*(1.35/max(.12,vWindowRay.z));
+          vec2 inside=smoothstep(vec2(-.03),vec2(.04),min(back,1.-back));
+          float roomDepth=mix(.42,.98,inside.x*inside.y);
+          float pool=1.-smoothstep(.08,.52,length((back-vec2(.52,.69))*vec2(1.,1.4)));
+          float roomLight=roomDepth*(.51+.38*smoothstep(.09,.87,back.y))+.22*pool;
+          float curtain=mix(roomLight,.56*slat,shade);
+          totalEmissiveRadiance *= roomCol * litMask * curtain * (.69 + rHash * .41);`,
         );
     };
     env?.registerBuildingMaterial(architecturalGlass(glassMat,env));
 
     const frameMat = new THREE.MeshStandardMaterial({
+      vertexColors:true,
       color: '#ffffff',
       metalness: 0.62,
       roughness: 0.36,
