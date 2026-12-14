@@ -358,7 +358,7 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
     return false;
   };
 
-  const addBuilding = ({ cx, baseY, cz, w, d, rotY, spec }) => {
+  const addBuilding = ({ cx, baseY, cz, w, d, rotY, spec, fins=[] }) => {
     if (w < 8 || d < 6 || spec.floors < 2) return;
     const near = isNearFocus(cx, cz);
     const cell = getCell(cx, cz);
@@ -443,6 +443,8 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
           // Wall-mounted AC outdoor units beside dorm/teaching/lab upper windows (signature Chinese campus realism!)
           if (!isGround && style.acProb > 0.1 && bayHash < style.acProb && (bi + fl) % 2 === 0 && step - winW > 0.75) {
             const acOff = along + (winW * 0.5 + 0.42);
+            // 室外机和排水管要与遮阳翼保持净空。
+            if(f.axis==='z'&&fins.some(x=>Math.abs(acOff-x)<.68))continue;
             if (Math.abs(acOff) < usable * 0.5) {
               const alx = f.axis === 'z' ? acOff : f.sign * f.off;
               const alz = f.axis === 'z' ? f.sign * f.off : -acOff;

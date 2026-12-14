@@ -1,3 +1,4 @@
+import {finAxes} from './roomFronts.js';
 import {addCourts} from './outdoorCourts.js';
 import { gateWorld } from './entranceProfile.js';
 import * as THREE from 'three';
@@ -586,7 +587,8 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
       }
 
       // Emit GPU-instanced 3D recessed windows, mullions, sills, dorm balconies, AC units & style accents!
-      facadeGen.addBuilding({ cx, baseY, cz, w, d, rotY, spec });
+      const fins=w>=25 && d>=9 && floors>=3 && H>9 && kind!=="dorm"?finAxes(w,spec.bayW,isLow):[];
+      facadeGen.addBuilding({ cx, baseY, cz, w, d, rotY, spec, fins });
 
       const plinth = new THREE.BoxGeometry(w + 0.55, 3.8, d + 0.55);
       plinth.rotateY(rotY);
@@ -622,10 +624,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
         // 长立面每三至四开间加一道竖向遮阳翼，停在首层雨棚上方。
         // 复用外檐批次，按已有开间轴线布置，不封窗或占用人行空间。
         if(w>=25 && H>9 && kind!=='dorm'){
-          const bays=Math.min(18,Math.floor((w-2.4)/spec.bayW));
-          const step=(w-2.4)/bays;
-          for(let i=3;i<=bays-3;i+=isLow?4:3){
-            const x=(i-bays/2)*step;
+          for(const x of fins){
             for(const sign of [-1,1]){
               const fin=new THREE.BoxGeometry(.38,H-4.4,1.02);
               fin.translate(x,baseY+(H+4.4)/2,sign*(d/2+.43));
