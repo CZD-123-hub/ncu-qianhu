@@ -1,4 +1,4 @@
-import { followFriend, mealRush } from './campusRhythm.js';
+import { crossingAhead, followFriend, mealRush } from './campusRhythm.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fitFeet } from './footing.js';
@@ -392,8 +392,8 @@ export class CharacterSystem {
 
     const routes = [
       // Main Gate Plaza lively college pairs & strollers
-      { pts: [[183, -60], [183, -79], [199, -79], [199, -60]], speed: 1.38, variant: 'female', topTint: '#f1f5f9', bottomTint: '#475569', scale: 0.94, priority: 0.1 },
-      { pts: [[181, -61], [181, -81], [201, -81], [201, -61]], speed: 1.38, variant: 'male', topTint: '#334155', bottomTint: '#1e293b', scale: 1.02, priority: 0.2 },
+      { pair: 'gate', pts: [[183, -60], [183, -79], [199, -79], [199, -60]], speed: 1.38, variant: 'female', topTint: '#f1f5f9', bottomTint: '#475569', scale: 0.94, priority: 0.1 },
+      { buddy: 'gate', pts: [[181, -61], [181, -81], [201, -81], [201, -61]], speed: 1.38, variant: 'male', topTint: '#334155', bottomTint: '#1e293b', scale: 1.02, priority: 0.2 },
       { pts: [[164, -48], [146, -24], [134, -34], [154, -58]], speed: 1.32, variant: 'male', topTint: '#94a3b8', bottomTint: '#334155', scale: 0.98, priority: 0.5 },
       { pts: [[176, -54], [190, -78], [174, -90], [160, -66]], speed: 1.28, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', scale: 0.93, priority: 0.7 },
       // Century Plaza & Motto Wall vibrant student flows
@@ -424,10 +424,10 @@ export class CharacterSystem {
       // Gym Arena, Canteen & Dorm Courtyard students
       { pts: [[978, -464], [1018, -464], [1018, -448], [978, -448]], speed: 1.42, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b', scale: 1.04, priority: 0.22 },
       { pts: [[984, -482], [1014, -482], [1014, -468], [984, -468]], speed: 1.36, variant: 'female', topTint: '#fed7aa', bottomTint: '#334155', scale: 0.95, priority: 0.78 },
-      { pts: [[-544, -158], [-504, -158], [-504, -144], [-544, -144]], speed: 1.32, variant: 'female', topTint: '#fecdd3', bottomTint: '#334155', scale: 0.93, priority: 0.20 },
-      { pts: [[-506, -146], [-542, -146], [-542, -160], [-506, -160]], speed: 1.35, variant: 'male', topTint: '#e2e8f0', bottomTint: '#334155', scale: 1.00, priority: 0.52 },
-      { pts: [[-452, -262], [-434, -262], [-434, -238], [-452, -238]], speed: 1.38, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.98, priority: 0.30 },
-      { pts: [[-436, -240], [-454, -240], [-454, -260], [-436, -260]], speed: 1.34, variant: 'female', topTint: '#fde68a', bottomTint: '#475569', scale: 0.95, priority: 0.74 },
+      { pair: 'dorm', pts: [[-530, -157], [-516, -157], [-516, -138], [-530, -138]], speed: 1.32, variant: 'female', topTint: '#fecdd3', bottomTint: '#334155', scale: 0.93, priority: 0.20 },
+      { buddy: 'dorm', pts: [[-506, -146], [-542, -146], [-542, -160], [-506, -160]], speed: 1.35, variant: 'male', topTint: '#e2e8f0', bottomTint: '#334155', scale: 1.00, priority: 0.52 },
+      { pair: 'dining', pts: [[-452, -262], [-434, -262], [-434, -238], [-452, -238]], speed: 1.38, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.98, priority: 0.30 },
+      { buddy: 'dining', pts: [[-436, -240], [-454, -240], [-454, -260], [-436, -260]], speed: 1.34, variant: 'female', topTint: '#fde68a', bottomTint: '#475569', scale: 0.95, priority: 0.74 },
       { pts: [[-486, -196], [-470, -196], [-470, -178], [-486, -178]], speed: 1.28, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.96, priority: 0.24, behavior: 'parcel_walk' },
       { pts: [[-471, -193], [-488, -184], [-512, -162], [-488, -188]], speed: 1.32, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.40, behavior: 'parcel_walk' },
       // 南院湖心广场沿铺装往返，保留通往北侧的中央通道。
@@ -462,11 +462,16 @@ export class CharacterSystem {
     if(quality?.id==='low'){
       activeRoutes[1]=routes.at(-2);
       activeRoutes.splice(1,0,routes[1]);
+      // 只补齐生活区同伴，保留原来的校园覆盖范围和外观索引。
+      for(const r of routes){
+        if((r.pair||r.buddy)&&!activeRoutes.includes(r))activeRoutes.push(r);
+      }
+      activeRoutes.sort((a,b)=>routes.indexOf(a)-routes.indexOf(b));
       this.maxActiveNpcs=activeRoutes.length;
     }
     activeRoutes.forEach(r => {
       const idx = routes.indexOf(r);
-      const behavior = idx===1 ? 'walk' : r.behavior || (idx % 6 === 1 ? 'phone_walk' : 'walk');
+      const behavior = r.pair||r.buddy ? 'walk' : r.behavior || (idx % 6 === 1 ? 'phone_walk' : 'walk');
       const hasPack = behavior !== 'jog' && idx % 3 !== 2;
       const satchel = !hasPack && behavior === 'walk' && idx % 2 === 0;
       const hasCap = behavior === 'jog' || idx % 4 === 0;
@@ -484,7 +489,7 @@ export class CharacterSystem {
         propMode: behavior === 'phone_walk' || behavior === 'parcel_walk' ? behavior : null,
       });
       if (!inst) return;
-      const leader=idx===1 ? this.pedestrians.find(p=>p.pairLead) : null;
+      const leader=r.buddy ? this.pedestrians.find(p=>p.pair===r.buddy) : null;
       const speed = leader?.speed ?? r.speed * inst.pace;
       inst.setState(behavior === 'jog' ? 'Run' : 'Walk', 0, speed / ((behavior === 'jog' ? 3.55 : 1.55) * r.scale));
       inst.advance(idx * 0.41);
@@ -506,7 +511,7 @@ export class CharacterSystem {
         pts,
         lens,
         total,
-        pairLead:idx===0,leader,dist:leader?.dist ?? (idx * 0.29 * total) % total,
+        pair:r.pair,pairLead:!!r.pair,leader,dist:leader?.dist ?? (idx * 0.29 * total) % total,
         speed,
         priority: leader?.priority ?? r.priority ?? 0.5,
         zone: behavior === 'jog' ? 'track' : pts[0][0] < -410 ? 'residence'
@@ -631,7 +636,7 @@ export class CharacterSystem {
         dir: idx % 2 === 0 ? 1 : -1,
         turnDistance: 0,
         pedalRate: 0,
-        footSupport: !r.scooter ? {point: new THREE.Vector3(), weight: 0, planted: false} : null,
+        footSupport: {point: new THREE.Vector3(), weight: 0, planted: false},
         wx,
         wz,
         curSpeedScale: 1.0,
@@ -810,6 +815,9 @@ export class CharacterSystem {
         else {wx=p.wx;wz=p.wz;}
       }
       const dx=wx-p.wx,dz=wz-p.wz;
+      const measure=p.headingReady&&cdt>0&&Math.hypot(dx,dz)<cdt*4;
+      p.vx=measure?dx/cdt:0;
+      p.vz=measure?dz/cdt:0;
       const bearing=p.headingReady&&dx*dx+dz*dz>1e-7?Math.atan2(-dx,-dz):Math.atan2(-p._dx,-p._dz);
       const turn=steer(p.inst.root,bearing,cdt,!p.headingReady);
       const speedRatio=p.headingReady?THREE.MathUtils.clamp(Math.hypot(dx,dz)/Math.max(.001,p.speed*paceMult*cdt),.36,1.3):1;
@@ -833,9 +841,13 @@ export class CharacterSystem {
         p._accum=0;
         // 同行者错开视线，转弯和避让时优先看路。
         const mate=p.leader||p.pairLead&&visiblePeds.find(q=>q.leader===p);
-        const speaking=mate&&!p.singleFile&&!mate.singleFile&&Math.abs(turn)<.32&&Math.hypot(wx-mate.wx,wz-mate.wz)<1.6;
-        const glance=speaking?Math.max(0,Math.sin(p.inst.mixer.time*1.45+(p.leader?2:0)))**4:0;
-        activityPose(p.inst,p.behavior,turn+p.lookAhead*.83+glance*(p.leader ? .62:-.62));
+        // 两人共享交谈节奏，轮流说话和点头，转弯或变为单列时逐渐收回视线。
+        const chatting=mate&&!p.singleFile&&!mate.singleFile&&Math.abs(turn)<.32&&Math.hypot(wx-mate.wx,wz-mate.wz)<1.6;
+        const clock=(p.leader||p).inst.mixer.time;
+        const wave=Math.sin(clock*1.16)*(p.leader?-1:1);
+        p.talk=THREE.MathUtils.damp(p.talk||0,chatting?wave:0,7,cdt);
+        const glance=Math.abs(p.talk)**3;
+        activityPose(p.inst,p.behavior,turn+p.lookAhead*.83+glance*(p.leader ? .62:-.62),p.talk);
         if(p._d2<24*24||p.inst.feet)fitFeet(p.inst,p.groundY,cdt,1-THREE.MathUtils.smoothstep(p._d2,14**2,24**2));
       }
     }
@@ -875,7 +887,10 @@ export class CharacterSystem {
       const toPz = playerPos.z - c.wz;
       const ahead = toPx * fwdX + toPz * fwdZ;
       const lateral = Math.abs(toPx * -fwdZ + toPz * fwdX);
-      const wantYield = ahead > -0.6 && ahead < 5.6 && lateral < 1.85;
+      const playerAhead = ahead > -0.6 && ahead < 5.6 && lateral < 1.85;
+      const crossing = crossingAhead(c,fwdX,fwdZ,visiblePeds);
+      c.wait = crossing || playerAhead ? .26 : Math.max(0,(c.wait||0)-cdt);
+      const wantYield = c.wait>0;
       const targetScale = wantYield ? 0.0 : 1.0;
       c.curSpeedScale += (targetScale - c.curSpeedScale) * (1 - Math.exp(-7.5 * cdt));
 
@@ -921,9 +936,9 @@ export class CharacterSystem {
           c.phase += Math.atan2(Math.sin(angle),Math.cos(angle)) * (1 - Math.exp(-5*cdt));
         }
         c.inst.root.position.y = THREE.MathUtils.damp(c.inst.root.position.y,
-          c.vehicle.saddleY - .482 - (planting ? .105 : 0), 11, cdt);
+          c.vehicle.saddleY - .482 - (planting ? (c.scooter ? .035 : .105) : 0), 11, cdt);
         if (planting && !support.planted) {
-          c.root.localToWorld(support.point.set(-.33, 0, .055));
+          c.root.localToWorld(support.point.set(c.scooter?-.36:-.33, 0, .055));
           support.point.y = c.groundY(support.point.x,support.point.z) + .078;
           support.planted = true;
         }
