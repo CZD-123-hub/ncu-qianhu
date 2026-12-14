@@ -1,3 +1,11 @@
+# v152 正式发布 · 2026-12-14 22:58 北京时间
+
+电脑 Codex，codex/v152-release-notes，基线 main@d59dc0a。本轮仅更新 HANDOFF、TASKS、CHANGELOG 的发布验收记录，跳过重复部署。完整开发说明见下条。
+
+- ls-remote 核实 codex/v143-152-campus@ff0604c 和 main@d59dc0a，合并前后文件树一致。构建退出 0，[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49310662323)成功，Cloudflare 92287865。正式首页与 index-CWsKZxhP.js HTTP 200，脚本 SHA-256 与本地一致。
+- 正式站桌面和模拟手机各 15 段步行、三栋建筑双视角、读者上下楼往返、拉椅、离屏和饮水通过。[截图回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49310662275) 220 个机位无控制台错误、无请求失败，所有构建文件小于 25 MB。fetch 核对 ci-shots@f1ead48 的 shots/main-d59dc0a 中有 220 张图与 220 份统计。
+- 文档推送后核对 main。接手先检查新分支，保留原片在本地。优先实测手机性能、复核塔楼透视、补访客避让和手指握持。其余限制见 KNOWN_ISSUES。
+
 # v143–v152 · 2026-12-14 22:34 北京时间
 
 电脑 Codex，分支 codex/v143-152-campus，基线 origin/main@d287025。目标为航拍实景、人物行为与上轮遗留验证。
