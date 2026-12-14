@@ -51,6 +51,8 @@ const SHOTS = [
   { file:'red_bend', cam:'red_bend' },
   { file:'court_arc', cam:'court_arc' },
   { file:'axis_beds', cam:'axis_beds',time:9,weather:'clear' },
+  { file:'bed_canopy',cam:'axis_beds',aerial:[23,4.1,-282,28,8.2,-288],time:10,weather:'clear' },
+  { file:'bed_moon',cam:'axis_beds',aerial:[23,4.1,-282,28,8.2,-288],time:21,weather:'clear' },
   { file:'bed_foliage',cam:'axis_beds',aerial:[24,3.85,-284,26,3.13,-286.4],time:9,weather:'clear' },
   ...axisViews.map(([second,aerial])=>({file:'axis_'+second,cam:'red_path',aerial})),
   { file: 'library_axis', cam: 'library_axis' },

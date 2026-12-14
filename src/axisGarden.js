@@ -3,6 +3,44 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { getSoftContactAoTexture } from './photoRealShader.js';
 import { onWalk, walks } from './campusAxis.js';
 
+// 以一张带顶点色的起伏网格衔接红褐地被与绿色内圈，避免平板直角悬边。
+export function bedSurface(w,d,innerWidth,lime,low,phase){
+  const geo=new THREE.PlaneGeometry(w-.34,d-.34,low?20:32,low?10:16);
+  geo.rotateX(-Math.PI/2);
+  const {position,uv}=geo.attributes,values=[];
+  const outer=new THREE.Color('#a44535'),inner=new THREE.Color(lime?'#9fb94a':'#629047');
+  const tint=new THREE.Color();
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),z=position.getZ(i);
+    const patch=Math.sin(phase+x*4.8+z)*Math.cos(z*6.2-x);
+    const edge=Math.min(innerWidth*.5-Math.abs(x),d*.5-.77-Math.abs(z));
+    const mix=THREE.MathUtils.smoothstep(edge+.17*patch,-.29,.29);
+    const rim=Math.min((w-.34)/2-Math.abs(x),(d-.34)/2-Math.abs(z));
+    const lift=THREE.MathUtils.smoothstep(rim,0,.35);
+    position.setY(i,lift*(.014+.008*patch+.009*mix));
+    uv.setXY(i,x/1.45,z/1.45);
+    tint.copy(outer).lerp(inner,mix).multiplyScalar(.91+.19*patch+.12*lift);
+    values.push(tint.r,tint.g,tint.b);
+  }
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(values,3));
+  geo.computeVertexNormals();
+  // 用同一个材质封住花坛四边，去掉原先与植被表层重叠的盒顶。
+  const sides=new THREE.BoxGeometry(w-.34,.096,d-.34).translate(0,-.048,0);
+  const keep=[];
+  for(let i=0;i<sides.index.count;i++){
+    const v=sides.index.getX(i);
+    if(sides.attributes.normal.getY(v)===0)keep.push(v);
+  }
+  sides.setIndex(keep);
+  const sideTint=new Float32Array(sides.attributes.position.count*3);
+  for(let i=0;i<sideTint.length;i+=3)outer.toArray(sideTint,i);
+  sides.setAttribute('color',new THREE.BufferAttribute(sideTint,3));
+  const result=mergeGeometries([geo,sides]);
+  geo.dispose();
+  sides.dispose();
+  return result;
+}
+
 // Coordinates are relative to the plaza group. Planting is confined to soil inside raised beds and existing lawns.
 export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low, verges = true) {
   let state = 43837;
@@ -122,7 +160,7 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
     return zones.get(key);
   };
 
-  for (const {x,z,w,d,y,angle,tree,tone = 0} of plantingBeds) {
+  for (const {x,z,w,d,y,angle,tree,innerWidth=0,tone = 0} of plantingBeds) {
     const c = Math.cos(angle), sine = Math.sin(angle);
     const flowerCount = Math.round((low ? 78 : 124) * Math.min(1,w*d/40));
     const area = zone(x,z);
@@ -142,6 +180,22 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
       area.rosettes.push({...point,width:s,length:s,s:s*.52,rot:point.rot + .51,color:greens[(i+1) % greens.length]});
     }
     if (tree) area.lichen.push({x,z,y: y+.008,width: 2.3,length: 2.05});
+    // 以花坛自身坐标生成疏密相间的小簇地被，独立序列不移动已有花和树。
+    const density=Math.min(1,w*d/65);
+    const groups=Math.round(density*(low?46:52));
+    for(let i=0;i<groups;i++){
+      const u=(.5+i*.61803399)%1, v=(.5+i*.75487767)%1;
+      const x0=(u-.5)*(w-.7),z0=(v-.5)*(d-.7);
+      for(let j=0;j<3;j++){
+        const a=i*2.4+j*2.09;
+        const dx=x0+.13*Math.sin(a),dz=z0+.14*Math.cos(a);
+        if(Math.abs(dx)>w/2-.32||Math.abs(dz)>d/2-.32||Math.hypot(dx,dz)<.76)continue;
+        const inner=Math.abs(dx)<innerWidth/2 && Math.abs(dz)<d/2-.77;
+        area.tufts.push({x:x+dx*c+dz*sine,z:z-dx*sine+dz*c,y:y+(innerWidth ? .004 : 0),
+          s:.85+.24*Math.sin(i*1.7+j),width:1.65,length:1.41,rot:a+angle,
+          color:innerWidth&&!inner?(i%2?'#9c5140':'#813e34'):greens[(i+j)%4]});
+      }
+    }
     for (let i = 0; i < (low ? 45 : 72); i++) {
       const lx = (random() - .5) * (w - .76);
       const lz = (random() - .5) * (d - .73);

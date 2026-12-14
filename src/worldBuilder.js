@@ -1,4 +1,4 @@
-import {stoneCourses} from './facadeFinish.js';
+import {photoWindows,stoneCourses} from './facadeFinish.js';
 import {apronShade} from './apronShade.js';
 import {finAxes} from './roomFronts.js';
 import {addCourts} from './outdoorCourts.js';
@@ -780,6 +780,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
       }),
       { baseY: 2.35, aoHeight: 3.0, aoDarken: 0.25, underDarken: 0.36, fresnelBoost: 0.06 },
     );
+    if(isLow && f.map && f.metalnessMap)photoWindows(mat,kind,env);
     env.registerBuildingMaterial(mat);
     for (const [ck, geos] of Object.entries(cellMap)) {
       if (!geos.length) continue;

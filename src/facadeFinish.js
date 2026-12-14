@@ -65,3 +65,43 @@ export function stoneCourses(mat){
   };
   return mat;
 }
+
+// 按项目五套外墙图集校准。每格的横纵留白以图片左上角为原点。
+const grids={
+  teaching:[6,4,.16,.27,.81],
+  lab:[2,4,.04,.46,.94],
+  dorm:[4,4,.07,.44,.90],
+  canteen:[2,2,.13,.28,.72],
+  gym:[6,4,.035,.15,.93]
+};
+export function photoWindows(mat,kind,env){
+  const grid=grids[kind]??grids.teaching;
+  const [cols,rows,inset,top,bottom]=grid.map(n=>n.toFixed(3));
+  const compile=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+  mat.customProgramCacheKey=()=>key+'-photoWindows-'+grid.join('-');
+  mat.onBeforeCompile=function(shader,renderer){
+    compile.call(this,shader,renderer);
+    shader.uniforms.uPaneSky={value:env.skyHorizon};
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>','#include <common>\nuniform vec3 uPaneSky;')
+      .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+        vec2 grid=vec2(vMapUv.x,1.-vMapUv.y)*vec2(${cols},${rows});
+        vec2 pane=fract(grid);
+        vec2 gap=min(pane-vec2(${inset},${top}),vec2(1.-${inset},${bottom})-pane);
+        float depth=min(gap.x,gap.y);
+        float fade=1.-smoothstep(.07,.27,max(fwidth(grid.x),fwidth(grid.y)));
+        float opening=smoothstep(-.009,.022,depth)*fade;
+        float glass=opening*smoothstep(.065,.31,texelMetalness.b);
+        float lip=opening*(1.-smoothstep(.0,.102,depth));
+        diffuseColor.rgb*=1.-.32*lip;
+        roughnessFactor=mix(roughnessFactor,.26,glass);
+        metalnessFactor=mix(metalnessFactor,.32,glass);`)
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+        // 部分旧图集的发光通道包含窗间墙，近处按窗洞收口，远处保留 mip 平均值。
+        totalEmissiveRadiance*=1.-fade+opening*(.63+.32*smoothstep(.02,.15,depth));`)
+      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+        float grazing=1.-saturate(dot(geometryNormal,geometryViewDir));
+        reflectedLight.indirectSpecular+=uPaneSky*glass*(.021+.11*grazing*grazing)*(1.-.55*pane.y);`);
+  };
+  return mat;
+}

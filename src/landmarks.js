@@ -5,7 +5,7 @@ import {finishSurface} from './surfaceFinish.js';
 import { paveConnections } from './pavement.js';
 import {gymExit,dormLink,dormTrees} from './districtPaths.js';
 import { straight, radius, laneWidth } from './athletics.js';
-import { buildAxisGarden } from './axisGarden.js';
+import { bedSurface,buildAxisGarden } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { axisKerbs, runxiHeight } from './roadApproaches.js';
 import {buildRedBend} from './redBend.js';
@@ -1137,19 +1137,25 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // 04:49 三排花坛有红褐色地被和浅绿内圈。土面高于压顶，避免两面共面闪烁。
     const russet=groundCover.clone();
     russet.color.set('#ae4336');
-    const lime=groundCover.clone();
-    lime.color.set('#abc83d');
+    const plantedSurface=new THREE.MeshStandardMaterial({
+      map:textures.grassPbr.map,vertexColors:true,roughness:.94
+    });
     function raisedBed(x,z,w,d,angle,tree=false) {
       const curb=addBuildingBox(g,paleGranite,x-lm.x,0.36,z-lm.z,w,0.44,d,true);
-      const plants=addBuildingBox(g,w>10?russet:soil,x-lm.x,.56,z-lm.z,w-.34,.096,d-.34);
-      if(w>10){
-        const inner=addBuildingBox(g,z===court.z?lime:groundCover,x-lm.x,.607,z-lm.z,
-          z===court.z?w-2.1:4.1,.045,d-1.54);
-        inner.rotation.y=angle;
+      const innerWidth=w>10?(z===court.z?w-2.1:4.1):0;
+      if(innerWidth){
+        const cover=new THREE.Mesh(bedSurface(w,d,innerWidth,z===court.z,isLow,x+z),plantedSurface);
+        cover.position.set(x-lm.x,.608,z-lm.z);
+        cover.rotation.y=angle;
+        cover.receiveShadow=true;
+        g.add(cover);
+      }else{
+        const plants=addBuildingBox(g,soil,x-lm.x,.56,z-lm.z,w-.34,.096,d-.34);
+        plants.rotation.y=angle;
       }
-      curb.rotation.y=plants.rotation.y=angle;
+      curb.rotation.y=angle;
       addLocalBoxCollider(lm,gy,0,x-lm.x,0.38,z-lm.z,w,0.70,d,angle);
-      plantingBeds.push({x,z,w,d,y:.61,angle,tree});
+      plantingBeds.push({x,z,w,d,y:.61,angle,tree,innerWidth});
       if (tree) {
         for(let rootIndex=0;rootIndex<5;rootIndex++){
           const a = rootIndex * Math.PI * 2 / 5 + x;
