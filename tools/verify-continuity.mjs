@@ -21,7 +21,7 @@ try{
     await page.evaluate(async()=>{__setPaused(true);await __gta.passages.preload()});
     // 每条路线只在起点定位一次，之后逐帧使用前进输入和转向，不改写物理位置。
     const routes=libraryOnly ? [[-31,-264,'library']] : [[191,-64,'library'],[185,-318,'library'],[-524,-128,'canteen'],
-      [-435,-254,'dorm'],[1007,-460,'stadium'],[339,-1218,'runxi_lake'],[-31,-264,'library'],[-110.8,-264,'library'],[-454,-253.8,'canteen'],[-535.15,-155.45,'dorm']];
+      [-435,-254,'dorm'],[1007,-460,'stadium'],[339,-1218,'runxi_lake'],[-31,-264,'library'],[-110.8,-264,'library'],[-454,-253.8,'canteen'],[-535.15,-155.45,'dorm'],[191,-165,'library'],[141,-264,'library'],[55,-264,'library'],[-460,-225,'canteen'],[-520,-155,'dorm']];
     for(const route of routes){
       const {images,...report}=await page.evaluate(({route:[x,z,id],record,libraryOnly})=>{
         const images=[];

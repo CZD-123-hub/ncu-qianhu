@@ -13,7 +13,7 @@ const buf=fs.readFileSync(female?'public/props/character_f.glb':'public/props/ch
 const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength),'');
 const stairs=Array.from({length:20},(_,j)=>({z:3.2-.32*(j+.5),y:.175*(j+1)}));
 
-for(const speed of [.96,1.85])for(const hz of [30,45,60])for(const phase of [0,.25,.5,.75]) for(const mode of ['flat','up','down','turn','diagonal']){
+for(const speed of [.96,1.85])for(const hz of [24,30,45,60,90,120])for(const phase of [0,.25,.5,.75]) for(const mode of ['flat','up','down','turn','diagonal']){
  const model=clone(gltf.scene),mixer=new T.AnimationMixer(model),get=n=>model.getObjectByName(n);
  const root=new T.Group(),bones={},actions={};root.add(model);model.rotation.y=Math.PI;model.scale.setScalar((female?.94:.97));
  let shoes;model.traverse(o=>{if(o.name.includes('Footwear'))shoes=o});
@@ -52,4 +52,4 @@ for(const speed of [.96,1.85])for(const hz of [30,45,60])for(const phase of [0,.
 }
 }
 if(failures)throw Error(`穿入超过两厘米 ${failures} 帧`);
-console.log('PASS 240 组，检测帧数',frames);
+console.log('PASS 480 组，检测帧数',frames);

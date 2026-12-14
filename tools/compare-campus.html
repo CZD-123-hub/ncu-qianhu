@@ -15,7 +15,7 @@ button{cursor:pointer}button:hover{background:#3c5949}
 </style>
 <h1>前湖校区 · 实景核对</h1>
 <p>选择区域后拖动分界线，比较轮廓、道路和遮挡。相机位置为估算。</p>
-<select aria-label="对照视角"></select>
+<select aria-label="对照视角"></select> <button id="export">导出标记</button>
 <figure><img id="sim" alt="请先生成本地回归截图"><img id="real" alt="缺少本地无人机截帧"><div id="split"></div><div id="marks"></div></figure>
 <label>航拍<input aria-label="航拍占比" type="range" value="50">模拟器</label>
 <label>轮廓叠加<input aria-label="航拍透明度" type="range" min="0" max="100" value="100" oninput="document.querySelector('#real').style.opacity=this.value/100">不透明</label>
@@ -68,6 +68,44 @@ const views=[
 [312,"survey_312_40","桥下水线","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
 [312,"survey_312_41","岸线全景","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
 
+[24,"survey_24_42","池沿拟合","按模型池沿四角反求，估计垂直视角 60°，非测绘。"],
+[302,"survey_302_43","斜向池沿拟合","按模型池沿四角反求，估计垂直视角 85°，非测绘。"],
+[18,"survey_18_44","值班亭西窗","C 级 · 仅作地物对照，机位估算。"],
+[18,"survey_18_45","入校慢行口","C 级 · 仅作地物对照，机位估算。"],
+[18,"survey_18_46","棕榈列植","C 级 · 仅作地物对照，机位估算。"],
+[18,"survey_18_47","绿岛北端","C 级 · 仅作地物对照，机位估算。"],
+[18,"survey_18_48","门楣仰视","C 级 · 仅作地物对照，机位估算。"],
+[24,"survey_24_49","南侧石带","C 级 · 仅作地物对照，机位估算。"],
+[24,"survey_24_50","西南地被","C 级 · 仅作地物对照，机位估算。"],
+[24,"survey_24_51","东北绿篱","C 级 · 仅作地物对照，机位估算。"],
+[301,"survey_301_52","池沿高差","C 级 · 仅作地物对照，机位估算。"],
+[303,"survey_303_53","雕塑上缘","C 级 · 仅作地物对照，机位估算。"],
+[303,"survey_303_54","雕塑倒影","C 级 · 仅作地物对照，机位估算。"],
+[296,"survey_296_55","校徽与树线","C 级 · 仅作地物对照，机位估算。"],
+[298,"survey_298_56","花坛收边","C 级 · 仅作地物对照，机位估算。"],
+[298,"survey_298_57","过街视距","C 级 · 仅作地物对照，机位估算。"],
+[292,"survey_292_58","树下步道","C 级 · 仅作地物对照，机位估算。"],
+[289,"survey_289_59","花带西端","C 级 · 仅作地物对照，机位估算。"],
+[286,"survey_286_60","前庭中线","C 级 · 仅作地物对照，机位估算。"],
+[286,"survey_286_61","树池近景","C 级 · 仅作地物对照，机位估算。"],
+[300,"survey_300_62","雨棚灯槽","C 级 · 仅作地物对照，机位估算。"],
+[300,"survey_300_63","入口倒影","C 级 · 仅作地物对照，机位估算。"],
+[300,"survey_300_64","北向立面","C 级 · 仅作地物对照，机位估算。"],
+[300,"survey_300_65","裙楼基座","C 级 · 仅作地物对照，机位估算。"],
+[300,"survey_300_66","西南天际","C 级 · 仅作地物对照，机位估算。"],
+[100,"survey_100_67","跑道北段","C 级 · 仅作地物对照，机位估算。"],
+[100,"survey_100_68","檐下步道","C 级 · 仅作地物对照，机位估算。"],
+[132,"survey_132_69","楼前道路","C 级 · 仅作地物对照，机位估算。"],
+[132,"survey_132_70","阳台分格","C 级 · 仅作地物对照，机位估算。"],
+[143,"survey_143_71","食堂后场","C 级 · 仅作地物对照，机位估算。"],
+[143,"survey_143_72","檐下入口","C 级 · 仅作地物对照，机位估算。"],
+[143,"survey_143_73","草坡水线","C 级 · 仅作地物对照，机位估算。"],
+[143,"survey_143_74","湖岸石块","C 级 · 仅作地物对照，机位估算。"],
+[312,"survey_312_75","西桥台","C 级 · 仅作地物对照，机位估算。"],
+[312,"survey_312_76","东桥台","C 级 · 仅作地物对照，机位估算。"],
+[312,"survey_312_77","水面反射","C 级 · 仅作地物对照，机位估算。"],
+[312,"survey_312_78","岸边树线","C 级 · 仅作地物对照，机位估算。"],
+[312,"survey_312_79","桥面回望","C 级 · 仅作地物对照，机位估算。"],
 [302,'axis_302','树人广场','对照折面开口、旗杆、水池四角及右上塔顶。'],
 [300,'axis_300','回望图书馆','塔楼与两侧建筑之间的留白。'],
 [296,'axis_296','校训墙','校徽后树冠的连续性、红道转弯。'],
@@ -90,11 +128,19 @@ function slide(){
  el('#real').style.clipPath='inset(0 '+(100-range.value)+'% 0 0)';
  el('#split').style.left=range.value+'%';
 }
-menu.selectedIndex=42;
+menu.selectedIndex=80;
 // 坐标以可见图框宽度为单位，避免把纵横像素当成相同百分比。
 const frame=el('figure'),marks=el('#marks'),statusText=el('#measure');
 const pairs=new Map();
+try{for(const [key,pts] of JSON.parse(localStorage.getItem('ncu-pairs')||'[]'))pairs.set(key,pts)}catch{}
+el('#export').onclick=()=>{
+ const file=document.createElement('a');
+ file.download='campus-marks.json';
+ file.href=URL.createObjectURL(new Blob([JSON.stringify(Object.fromEntries(pairs),null,2)],{type:'application/json'}));
+ file.click();setTimeout(()=>URL.revokeObjectURL(file.href),1000);
+};
 function draw(){
+ try{localStorage.setItem("ncu-pairs",JSON.stringify([...pairs]))}catch{}
  const pts=pairs.get(menu.value)||[];
  marks.replaceChildren();
  let sum=0;

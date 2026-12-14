@@ -75,7 +75,7 @@ function solve(f,model){
 }
 
 // 在混合动作和上身姿势之后执行。只调整渲染骨架，不改变碰撞、导航或镜头。
-export function fitFeet(inst,height,dt,weight=1){
+export function fitFeet(inst,height,dt,weight=1,steps={run:.32,rise:.175,center:0,half:3.2,width:10}){
   const {root,model,shoes,footShadow}=inst;
   if(!shoes||!inst.bones.lFoot||!inst.bones.rFoot)return;
   if(footShadow){
@@ -87,12 +87,15 @@ export function fitFeet(inst,height,dt,weight=1){
   root.updateMatrixWorld(true);
   // 图书馆折返梯，利用前后探针识别踏步方向，按空间相位交替锁脚。
   const {x,z}=root.position;
-  const rise=Math.abs(x)<5&&Math.abs(z)<3.54?height(x,z+.32)-height(x,z-.32):0;
-  const flight=Math.abs(Math.abs(rise)-.35)<.003||Math.abs(Math.abs(rise)-.175)<.003;
+  const {run,rise:step,center:midZ,half,width}=steps;
+  const local=z-midZ;
+  const inside=Math.abs(x)<width/2&&Math.abs(local)<half+run+.02;
+  const rise=inside?height(x,z+run)-height(x,z-run):0;
+  const flight=[1,2].some(n=>Math.abs(Math.abs(rise)-n*step)<.003);
   const sign=Math.sign(rise);
-  const phase=z*sign/.32-.5;
+  const phase=local*sign/run-.5;
   const facing=Math.cos(root.rotation.y);
-  const stair=flight&&Math.abs(z)<3.54;
+  const stair=flight&&inside;
   const stopped=stair&&Math.abs((inst.prevZ??z)-z)<.015*dt;
   inst.prevZ=z;
   inst.settle=stair?THREE.MathUtils.damp(inst.settle??0,stopped?1:0,13,dt):0;
@@ -113,7 +116,7 @@ export function fitFeet(inst,height,dt,weight=1){
       const parity=f===feet[0]?0:1;
       const anchor=2*Math.floor((phase-parity+.5)/2)+parity;
       const t=clamp(phase-anchor-.5,0,1);
-      const a=sign*(anchor+.5)*.32,b=a+sign*.64;
+      const a=midZ+sign*(anchor+.5)*run,b=a+sign*2*run;
       const stride=THREE.MathUtils.lerp(smoothstep(t,0,1),Math.round(t),inst.settle);
       const floor=height(x,a),next=height(x,b);
       // 上行先抬脚再前移，下行越过踏鼻才落脚。
@@ -132,7 +135,7 @@ export function fitFeet(inst,height,dt,weight=1){
       }
       // 侧身时最靠近踏鼻的是鞋外沿，需补上半鞋宽的投影。
       const sideReach=.058*Math.abs(Math.sin(root.rotation.y));
-      target.z=center+sign*(.122-edge-sideReach);
+      target.z=center+sign*(run*.5-.038-edge-sideReach);
       target.x=x+(parity?1:-1)*.102*facing;
       let bottom=Infinity;
       for(const sample of samples){

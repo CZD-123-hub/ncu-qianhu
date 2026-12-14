@@ -63,6 +63,18 @@ function aim(bone,child,direction){
   axis.copy(child.position).normalize().applyQuaternion(bone.quaternion);
   bone.quaternion.premultiply(q.setFromUnitVectors(axis,v));
 }
+// 固定中指指向后，绕腕到中指的轴旋转。食指靠近身体中线，握杯时虎口朝上。
+const radial=new THREE.Vector3(),desired=new THREE.Vector3(),cross=new THREE.Vector3();
+function alignPalm(hand,middle,b,model,side,grip){
+  const index=(side>0?b.RightHandIndex2:b.LeftHandIndex2)?.parent;
+  if(!index||index.parent!==hand)return;
+  hand.parent.getWorldQuaternion(q).invert();
+  axis.copy(middle.position).applyQuaternion(hand.quaternion).normalize();
+  radial.copy(index.position).applyQuaternion(hand.quaternion).projectOnPlane(axis).normalize();
+  desired.set(side*(1-grip),grip,0).transformDirection(model.matrixWorld).applyQuaternion(q).projectOnPlane(axis).normalize();
+  const roll=Math.atan2(axis.dot(cross.crossVectors(radial,desired)),radial.dot(desired));
+  hand.quaternion.premultiply(q.setFromAxisAngle(axis,roll));
+}
 const shoe=new THREE.Quaternion();
 const shoulder=new THREE.Vector3(),elbow=new THREE.Vector3(),goal=new THREE.Vector3();
 const reach=new THREE.Vector3(),pole=new THREE.Vector3();
@@ -94,6 +106,21 @@ export function activityPose(inst,mode,turn=0,talk=0){
   }
   inst.express(t, mode, turn,talk);
   if(!b.head)return;
+  if(inst.reaching){
+    const {grip,chair,pack}=inst.reaching;
+    for(const side of [-1,1]){
+      if(side>0?chair==null:!pack)continue;
+      const hand=side>0?b.rHand:b.lHand;
+      if(!hand)continue;
+      hand.getWorldPosition(goal);model.worldToLocal(goal);
+      const {x,y,z}=goal;
+      if(side>0)inst.root.localToWorld(goal.set(.18,.91,chair));
+      else pack.localToWorld(goal.set(0,.18,0));
+      model.worldToLocal(goal);
+      poseLimb(side>0?b.rArm:b.lArm,side>0?b.rForeArm:b.lForeArm,hand,model,side,
+        x+(goal.x-x)*grip,y+(goal.y-y)*grip,z+(goal.z-z)*grip);
+    }
+  }
   if(talk<0)b.head.rotation.x+=.085*talk*talk*Math.sin(t*8);
   if(mode==='photo_pose'||mode==='phone_walk'||mode==='parcel_walk'||mode==='sit_study'){
     const reading=mode==='sit_study';
@@ -146,7 +173,7 @@ export function activityPose(inst,mode,turn=0,talk=0){
       const hand=side>0?b.rHand:b.lHand;
       if(side<0&&grasp){
         inst.cup.getWorldPosition(goal);model.worldToLocal(goal);
-        const cx=goal.x+.077,cy=goal.y+.075,cz=goal.z+.019;
+        const cx=goal.x+.059,cy=goal.y+.079,cz=goal.z-.086;
         b.lHand.getWorldPosition(goal);model.worldToLocal(goal);
         poseLimb(b.lArm,b.lForeArm,b.lHand,model,-1,
           THREE.MathUtils.lerp(goal.x,cx,grasp),THREE.MathUtils.lerp(goal.y,cy,grasp),
@@ -155,7 +182,9 @@ export function activityPose(inst,mode,turn=0,talk=0){
       const middle=side>0?b.rFinger:b.lFinger;
       if(hand&&middle){
         pole.set(side*(reading&&inst.studyKind==='laptop'?.075:.3),reading?-.2:.6,1).transformDirection(model.matrixWorld);
+        if(side<0&&grasp)pole.lerp(reach.set(-.19,.02,1).transformDirection(model.matrixWorld),grasp).normalize();
         aim(hand,middle,pole);
+        if(reading)alignPalm(hand,middle,b,model,side,side<0?grasp:0);
       }
     }
   } else {

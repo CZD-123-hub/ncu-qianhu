@@ -725,6 +725,7 @@ export class InteriorManager {
     this.exitDoor.open=0;
     this.root.visible = true;
     this.physics.onLibraryStairs=id==='stairs';
+    this.physics.mobileSeats=this.seats.filter(s=>s.chair);
     this.physics.setMode(true, 0);
   }
 
@@ -732,6 +733,7 @@ export class InteriorManager {
     this.root.visible = false;
     this._clear();
     this.activeId = null;
+    this.physics.mobileSeats=null;
     this.physics.setMode(false, 0);
   }
 

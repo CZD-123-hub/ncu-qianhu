@@ -34,6 +34,12 @@ try{
           people.forEach((n,i)=>{
             n.root.updateMatrixWorld(true);
             const finger=n.bones.rFinger;
+            const index=n.bones.RightHandIndex2?.parent;
+            const pinky=n.bones.RightHandPinky2?.parent;
+            if(index&&pinky){
+              const inward=joint=>n.model.worldToLocal(joint.getWorldPosition(n.root.position.clone())).x;
+              if(inward(index)<=inward(pinky))throw Error('右手掌翻转 '+n.studyKind);
+            }
             const point=n.studyKit.worldToLocal(finger.getWorldPosition(n.root.position.clone()));
             ranges[i][1]=Math.min(ranges[i][1],point.y);
             ranges[i][2]=Math.max(ranges[i][2],point.y);
