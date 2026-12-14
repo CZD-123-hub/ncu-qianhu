@@ -1,3 +1,11 @@
+# v142 已上线 · 2026-12-14 21:04 北京时间
+
+电脑 Codex，codex/v142-release-notes，基线 main@2caa6fa。目标为记录部署和线上测试，仅改 HANDOFF、TASKS、CHANGELOG，跳过重复部署。功能变更及决策见下条。
+
+- ls-remote 核实 codex/v133-142-campus@f04d71e 及 main@2caa6fa，树相同。构建退出 0，[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49289669472)成功，Cloudflare ba409638。正式首页和 index-CZQkmA-J.js HTTP 200，入口 SHA-256 与本地一致。
+- 正式站桌面及模拟手机各 10 段行程通过。另验三栋建筑双视角进门、读者五段往返、离屏上楼、饮水及背包恢复。[截图回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49289669449)成功，fetch 核实 ci-shots@523719e 的 shots/main-2caa6fa 含各 150 份图片及统计。
+- 文档提交推后核对 main。下轮先拉取再新开分支，优先检查真机负载、返程拥堵和长期内存变化。部分计划仍待实现，见 KNOWN_ISSUES。
+
 # v133–v142 · 2026-12-14 20:46 北京时间
 
 电脑 Codex，codex/v133-142-campus，基线 origin/main@c9237b9。目标为实景主轴、步态与持续校园活动。本轮整合发布已验证的部分，未完成项见 KNOWN_ISSUES。

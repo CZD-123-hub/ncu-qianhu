@@ -1,5 +1,9 @@
 # 更新记录
 
+## v142 正式发布 · 2026-12-14
+
+[正式站](https://ncu-qianhu.pages.dev/?v=142) · main 2caa6fa · Cloudflare ba409638 · index-CZQkmA-J.js。[150 个回归机位](https://github.com/CZD-123-hub/ncu-qianhu/tree/523719e3669db6f2843d3e8096fc1c30ec06076d/shots/main-2caa6fa)已归档。
+
 ## v133–v142 · 2026-12-14
 
 依据航拍调整树人广场雕塑、池边石带、校训墙铺装和校门棕榈。补图书馆雨棚与岸石层次。改进斜向落脚、转身、跨区自习、背包和水杯动作。补充航拍核对工具、双端路线、长测及帧时监控。
