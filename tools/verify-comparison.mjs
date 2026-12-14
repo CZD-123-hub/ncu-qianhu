@@ -6,7 +6,7 @@ try{
  await page.goto(new URL('./compare-campus.html',import.meta.url).href);
  const menu=page.locator('select');
  const options=await page.locator('option').evaluateAll(list=>list.map(o=>o.value));
- assert.equal(options.length,51);
+ assert.equal(options.length,89);
  for(const value of options){
    await menu.selectOption(value);
    await page.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())));
@@ -21,5 +21,5 @@ try{
  assert.equal(await page.locator('#marks span').count(),1);
  await page.locator('#clear').click();
  assert.equal(await page.locator('#marks span').count(),0);
- console.log('PASS 51 对本地图片及投影偏差、撤销与清空');
+ console.log('PASS 89 对本地图片及投影偏差、撤销与清空');
 }finally{await browser.close()}

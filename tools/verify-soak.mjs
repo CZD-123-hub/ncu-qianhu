@@ -15,7 +15,7 @@ try{
     document.querySelectorAll('canvas').forEach(c=>c.addEventListener('webglcontextlost',()=>soak.lost=true));
     requestAnimationFrame(function tick(){soak.frames++;requestAnimationFrame(tick)});
   });
-  const started=Date.now(),duration=1800000;
+  const started=Date.now(),duration=3600000;
   let last=0;
   for(let i=0;Date.now()-started<duration;i++){
     await page.evaluate(async i=>{
@@ -25,7 +25,7 @@ try{
       if(i%6===4)await __enterInterior('library');
     },i);
     await page.waitForTimeout(60000);
-    const stats=await page.evaluate(()=>({...soak,heap:performance.memory?.usedJSHeapSize,room:__gta.interiors.activeId}));
+    const stats=await page.evaluate(()=>({...soak,gpu:__gta.renderer?.info?.memory,heap:performance.memory?.usedJSHeapSize,room:__gta.interiors.activeId}));
     console.log(i,Date.now()-started,stats);
     if(errors.length||stats.lost||stats.frames===last)throw Error('稳定性异常 '+errors.join(' / '));
     last=stats.frames;

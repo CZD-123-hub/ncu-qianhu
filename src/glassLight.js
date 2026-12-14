@@ -13,6 +13,8 @@ export function architecturalGlass(mat,env,masked=false){
         uniform vec3 uGlassZenith;`)
       .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
         vec3 reflectedRay=transformDirectionByInverseViewMatrix(reflect(-geometryViewDir,geometryNormal),viewMatrix);
+        // 长条玻璃轻微起伏，控制掠射高光，防止镜面变成单色亮板。
+        float paneFresnel=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);
         float skyPart=smoothstep(-.035,.12,reflectedRay.y);
         float glancing=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),4.);
         float paneWeight=${masked?'paneMask':'1.'}*(1.-smoothstep(.18,.52,material.roughness));
@@ -20,9 +22,9 @@ export function architecturalGlass(mat,env,masked=false){
         // 天际线以下由暗地面过渡至天光，斜视时保留局部环境贴图。
         float groundPart=1.-smoothstep(-.38,.025,reflectedRay.y);
         reflectedLight.indirectSpecular*=1.-.24*groundPart*paneWeight*(1.-glancing);
-        reflectedLight.indirectSpecular+=paneWeight*groundPart*uGlassHorizon*vec3(.019,.023,.016);
+        reflectedLight.indirectSpecular+=paneWeight*groundPart*uGlassHorizon*vec3(.027,.036,.020);
         reflectedLight.indirectSpecular*=1.+paneWeight*(.20+.35*glancing);
-        reflectedLight.indirectSpecular+=paneWeight*skyPart*skyRadiance*(.052+.23*glancing);
+        reflectedLight.indirectSpecular+=paneWeight*skyPart*skyRadiance*(.041+.17*glancing+.084*paneFresnel);
       `);
   };
   return mat;

@@ -88,3 +88,29 @@ export function classFlow(hour){
   }
   return flow;
 }
+
+// 固定群组与个人时间偏移。只计算分区人数，场景中的代表角色沿各自路线活动。
+export class CampusRoster {
+  constructor(){
+    this.people=Array.from({length:512},(_,i)=>({
+      id:'student-'+i,group:i>>3,shift:((i>>3)*17%37)-18+i%8,
+      sport:i%3,study:(i*37)%10<6,zone:'residence'
+    }));
+  }
+  census(hour,rain){
+    const key=Math.floor(hour*60)*2+Number(rain);
+    if(this.key===key)return this.count;
+    this.key=key;
+    const count=this.count={class:0,residence:0,library:0,track:0,lake:0,plaza:0};
+    for(const p of this.people){
+      const h=(hour+24+p.shift/60)%24;
+      const free=rain||p.study?'library':p.sport===1?'track':p.sport===2?'lake':'plaza';
+      const goal=h<6.4||h>22||mealRush(h)||h>12.65&&h<13.6?'residence'
+        : (h>=7.6&&h<11.6||h>=13.6&&h<17.5)&&p.group%4!==Math.floor(h/2)%4?
+          (inLesson(h)?'class':'plaza'):free;
+      p.zone=goal;
+      count[goal]++;
+    }
+    return count;
+  }
+}

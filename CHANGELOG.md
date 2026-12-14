@@ -1,5 +1,10 @@
 # 更新记录
 
+## v143–v152 · 2026-12-14
+
+- 航拍池沿视角拟合与对照工具、树人广场分带及立体绿篱、折面雕塑、门厅收边与局部遮蔽、雨棚和水岸植物。
+- 角色体型、拉椅碰撞、放包与手腕姿势、离屏就餐和访客返程、分时人流和雨天避让。扩展双端路线、楼梯回放与稳定性检查。
+
 ## v142 正式发布 · 2026-12-14
 
 [正式站](https://ncu-qianhu.pages.dev/?v=142) · main 2caa6fa · Cloudflare ba409638 · index-CZQkmA-J.js。[150 个回归机位](https://github.com/CZD-123-hub/ncu-qianhu/tree/523719e3669db6f2843d3e8096fc1c30ec06076d/shots/main-2caa6fa)已归档。

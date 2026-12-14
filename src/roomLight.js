@@ -39,7 +39,7 @@ export function renderRoom(renderer,scene,camera,interiors,id,env){
   try{
     sun.intensity*=.1+.15*beam;
     macroSun.intensity=0;
-    scene.environmentIntensity=ambient*(.52+.17*day);
+    scene.environmentIntensity=ambient*(.49+.15*fill+.065*beam);
     renderer.render(scene,camera);
   }finally{
     sun.intensity=sunlight;

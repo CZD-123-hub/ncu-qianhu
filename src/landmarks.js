@@ -317,6 +317,25 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(width - 0.25, 0.05, 0.18), entryGlow);
     lightStrip.position.set(0, height + 0.26, 0.58);
     g.add(step, matPad, recessBack, glassDoor, jambL, jambR, transom, sensorBox, sensorLed, leafL, leafR, canopy, lightStrip);
+    // 门厅静态构件独立烘焙，避开移动门扇和透光件。
+    for(const mesh of [step,jambL,jambR,transom,canopy,recessBack])mesh.userData.portalBake=true;
+    const trim=(w,h,d,px,py,pz,m=portalFrameMat)=>{
+      const piece=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+      piece.position.set(px,py,pz);
+      piece.userData.portalBake=true;
+      piece.receiveShadow=true;
+      g.add(piece);
+    };
+    trim(width+1.15,.085,.078,0,height+.265,1.52);
+    for(const side of [-1,1]){
+      trim(.28,.26,.73,side*(hw+.05),.3,-.05,darkGranite);
+      trim(.065,.035,1.75,side*(hw+.17),height+.263,.58);
+    }
+    if(!isLow){
+      for(let j=1;j<bays*2;j++)trim(.042,height*.19,.055,-hw+j*width/(bays*2),height*.88+.13,.03);
+      trim(width,.012,.116,0,.168,1.43,portalRecessMat);
+      for(let i=0;i<width*6;i++)trim(.021,.016,.112,-hw+.06+i/6,.17,1.43);
+    }
     parent.add(g);
   }
 
@@ -1047,7 +1066,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       map:textures.crosswalkWear||null,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});
     const chalk = new THREE.MeshStandardMaterial({color:'#ede2cf',roughness:0.84});
     const turf = applyGroundMacroShader(new THREE.MeshStandardMaterial({
-      map:textures.grassPbr.map,normalMap:textures.grassPbr.normalMap,color:'#a7bc62',roughness:.96,
+      map:textures.grassPbr.map,normalMap:textures.grassPbr.normalMap,color:'#d1ed83',emissive:'#37430e',roughness:.96,
     }), {track:true,colorStrength:.29,roughMin:.82,roughMax:.97,puddleStrength:0,
       warmTint:[1.05,1.02,0.88],coolTint:[0.75,0.85,0.79]});
     const hedge = new THREE.MeshStandardMaterial({map:textures.grassPbr.map,color:'#41652c',roughness:0.95});
@@ -1249,20 +1268,31 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       raisedBed(court.x+24*Math.sin(a),court.z+sign*24*Math.cos(a),5.6,2.6,sign*a);
     }
     // 00:24、05:02 中心广场为矩形水池，草坪由细石带分隔。
+    const inlay=new THREE.MeshStandardMaterial({color:'#eee2c4',emissive:'#635c4d',roughness:.82});
+    const edging=groundCover.clone();
+    edging.color.set('#a3bf39');
     for(const [x,z,w,d] of [[-19,0,16,54],[19,0,16,54],[0,-21,22,12],[0,21,22,12]]) {
       floor(lm.x+x,lm.z+z,w,d,0.19,turf);
       lawns.push({x:lm.x+x,z:lm.z+z,w,d,y:.195});
       for(let i=-1;i<=1;i++){
         const vertical=!!x;
-        addBuildingBox(g,paleGranite,x+(vertical?i*4:0),0.196,z+(vertical?0:i*3),
-          vertical?0.45:w,0.018,vertical?d:0.45);
+        addBuildingBox(g,inlay,x+(vertical?i*4:0),0.196,z+(vertical?0:i*3),
+          vertical?.31:w,.024,vertical?d:.31);
       }
     }
     // 中心广场四角的红绿地被位于现有草坪内，石带之间留空。
     for(const side of [-1,1])for(const end of [-1,1]){
       for(const [offset,length] of [[0,8.6],[4,13],[8,6.8]]){
         const x=side*(13+offset),z=end*(26-length/2);
-        floor(lm.x+x,lm.z+z,3.36,length,.219,offset===4?russet:groundCover);
+        const h=offset===4?.46:.33;
+        addBuildingBox(g,edging,x,.33,z,3.36,.29,length,true);
+        addBuildingBox(g,offset===4?russet:groundCover,x,.45+h*.5-.12,z,2.92,h-.2,length-.46,true);
+        addLocalBoxCollider(lm,gy,0,x,.19+h/2,z,3.36,h,length);
+        if(!isLow)for(let j=0;j<length-1;j++){
+          const u=Math.sin(j*17+end*offset);
+          addBuildingBox(g,offset===4?russet:groundCover,x+.29*u,.23+h,z+j+.85-length/2,
+            2.24+.09*u,.07+.045*u,.97);
+        }
       }
     }
     buildAxisGarden(g, lm, plantingBeds, lawns, terrain, isLow);
@@ -1296,10 +1326,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     addLocalBoxCollider(lm,gy,0,0,1.12,0,6,1.24,6);
     g.add(plazaFold(isLow));
     // 00:24 池边浅色嵌条平行转角，石带之间留草缝。
-    for(const gap of [.65,1.13,1.63]){
+    for(const gap of [.84,1.71,2.65]){
       for(const side of [-1,1]){
-        addBuildingBox(g,paleGranite,side*(10.4+gap),.219,0,.17,.025,28.8+2*gap);
-        addBuildingBox(g,paleGranite,0,.219,side*(14.4+gap),20.64+2*gap,.025,.17);
+        addBuildingBox(g,inlay,side*(10.4+gap),.229,0,.32,.029,28.8+2*gap);
+        addBuildingBox(g,inlay,0,.229,side*(14.4+gap),20.48+2*gap,.029,.32);
       }
     }
     root.add(g);

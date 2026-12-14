@@ -91,6 +91,16 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
     box(steel,x,6.49,20.76,2.08,.11,.072);
   }
   // 雨棚落在柱网和入口上方，玻璃板之间露出钢肋，面向广场的前缘设滴水线。
+  // 雨棚下沿的滴水槽、连接板和嵌入灯带共用原有材质。
+  for(let i=-4;i<=4;i++){
+    const x=i*2.16;
+    for(const z of [17.39,24.12]){
+      box(steel,x,6.30,z,.32,.055,.32);
+      for(const dx of [-.105,.105])box(metal,x+dx,6.26,z,.045,.034,.055);
+    }
+    if(i%2===0)box(glow,x,6.308,20.76,.058,.036,4.52);
+  }
+  box(steel,0,6.27,24.24,17.6,.09,.14);
   for(const z of [17.24,24.29])box(metal,0,6.44,z,17.6,.29,.18,true);
   for(let i=-4;i<=4;i++)box(metal,i*2.16,6.44,20.76,.106,.24,7.05,true);
   for(let i=-3;i<=3;i++){

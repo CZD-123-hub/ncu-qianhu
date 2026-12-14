@@ -649,7 +649,7 @@ async function boot() {
     culler.update(1, player.pos, true);
   });
   window.__setPaused = (p) => { loopPaused = Boolean(p); };
-  window.__captureJpeg = (q = 0.85, aerial) => {
+  window.__captureJpeg = (q = 0.85, aerial, fov) => {
     const inInterior = Boolean(interiors.activeId);
     if (!inInterior) campusLife.update(0, 0, player.pos);
     player.update(0.016);
@@ -672,6 +672,7 @@ async function boot() {
     const saved=aerial?camera.clone(false):null;
     try{
       if(aerial){
+        if(fov>=35&&fov<=90){camera.fov=fov;camera.updateProjectionMatrix();}
         camera.position.set(...aerial.slice(0,3));
         camera.lookAt(...aerial.slice(3));
         culler.update(1,camera.position,true);
@@ -720,7 +721,7 @@ async function boot() {
   interiors.commuter=journeys.actors[0];
   ui.currentEntrance=()=>passages.portals.find(d=>d.id===({lab:'classroom',laundry:'dorm',stairs:'library',library5:'library',sampleDorm:'dorm'}[interiors.activeId]||interiors.activeId));
   const activities=roomActivities(interiors,player,audio);
-  window.__gta = { journeys, activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
+  window.__gta = { renderer, journeys, activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
   window.__boardShuttle = () => {
     const s = campusLife.shuttles?.[0];
     return s ? player.boardShuttle(s) : false;

@@ -1,3 +1,4 @@
+import {roomMap} from './roomMap.js';
 import {away,duration} from './readerClock.js';
 import {studyDesk} from './study.js';
 import { mealRush, dinerSeat } from './campusRhythm.js';
@@ -6,6 +7,38 @@ import * as THREE from 'three';
 import {makeSignTexture} from './textures.js';
 import {search} from './walkGuide.js';
 import {activityPose,carryPose,steer} from './motion.js';
+
+function mealPath(meal){
+  const route=[[6.16,8.74],[6.16,-5.05],[6.16,-6.32],[5.04,-6.32],[5.04,6.62],
+    [3.42,6.62],[3.42,5.58],[3.42,6.62],[8.1,7.77],[9.02,7.39],[8.04,8.96],[.68,8.96],[.46,9.54]];
+  if(meal.seatX!=null)for(const j of [5,6,7])route[j][0]=meal.seatX;
+  return route;
+}
+const dwell=i=>({1:1.7,2:3.2,6:17,9:1.5}[i]??.07);
+// 离屏时复用同一路线与停留时长。再次进入的座位由可见房间重新分配。
+export function advanceMeal(meal,dt){
+  const route=meal.offscreen??=mealPath(meal);
+  const p=meal.position??=new THREE.Vector3(.46,0,9.34);
+  meal.index??=0;meal.time??=0;
+  while(dt>0&&!meal.done){
+    const i=meal.index,entry=i===0&&p.z>8.765;
+    const [x,z]=entry?[.62,8.74]:route[i];
+    const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+    if(d>.001){
+      const t=Math.min(dt,d/1.26);
+      p.x+=dx*t*1.26/d;p.z+=dz*t*1.26/d;
+      meal.yaw=Math.atan2(-dx,-dz);
+      dt-=t;
+      if(entry||dt<=0)continue;
+    }
+    if(i===6||i===2||i===9)meal.yaw=i===9?Math.PI:0;
+    const wait=Math.max(0,dwell(i)-meal.time);
+    if(dt<wait){meal.time+=dt;break;}
+    dt-=wait;meal.time=0;
+    if(i===9)meal.returned=true;
+    meal.done=++meal.index===route.length;
+  }
+}
 
 // 模拟课表仅决定目的地。改变时间不会把可见人物直接移到另一栋楼。
 export function timetable(h){
@@ -70,17 +103,8 @@ export function commute(characters,physics,portals,low){
       if(a.transfer){threshold(a,dt,player,rain);continue;}
       if(a.meal){
         if(a.meal.mounted)continue;
-        if(!a.meal.done&&a.meal.remaining>0){
-          a.meal.remaining-=dt;
-          // 先走入食堂再转向取餐通道。门外观察和跟随进入共用这个进度。
-          if(a.meal.index==null){
-            const t=110-a.meal.remaining;
-            a.meal.position??=new THREE.Vector3();
-            a.meal.position.set(.46+.16*Math.min(1,t/.5)+Math.min(5.54,Math.max(0,t-.5)*1.26),
-              0,9.34-.6*Math.min(1,t/.5));
-            a.meal.yaw=-Math.PI*.5*THREE.MathUtils.smoothstep(t,.35,.75);
-            if(t<5){inst.setState('Walk',.18,.81);inst.advance(dt);}
-          }
+        if(!a.meal.done)advanceMeal(a.meal,dt);
+        if(!a.meal.done){
           inst.root.visible=false;
           continue;
         }
@@ -96,6 +120,18 @@ export function commute(characters,physics,portals,low){
       if(a.visit?.reader&&!a.visit.finished){
         away(a.visit,dt,dest!==a.inside);
         if(!a.visit.finished)continue;
+      }
+      if(a.visit&&!a.visit.reader&&!a.visit.finished){
+        const v=a.visit;
+        v.leaving=dest!==a.inside;
+        if(!v.motion){
+          // 未加载房间只累计时间，首次挂载后再按真实网格回放。
+          v.elapsed=(v.elapsed||0)+dt;
+          if(v.leaving)v.finished=true;
+        }else{
+          advanceVisitor(v,dt);
+          if(v.leaving&&!v.finished)continue;
+        }
       }
       if(a.inside){
         if(a.inside===dest)continue;
@@ -221,6 +257,7 @@ function mountReader(room,actor){
   if(inst.umbrella)inst.umbrella.visible=false;
   let seat,route=[],index=0;
   function releaseSeat(){
+    inst.reaching=null;
     if(seat){
       seat.reserved=false;
       if(seat.chair)seat.chair.position.z=0;
@@ -285,6 +322,8 @@ function mountReader(room,actor){
         const pull=THREE.MathUtils.smoothstep(v.sit,0,.35)*(1-THREE.MathUtils.smoothstep(v.sit,.66,1.18));
         if(seat.chair)seat.chair.position.z=.19*pull;
         p.z=seat.z+.64*(1-t)+.19*t*pull;
+        const grip=THREE.MathUtils.smoothstep(v.sit,0,.14)*(1-THREE.MathUtils.smoothstep(v.sit,.65,1.05));
+        inst.reaching=grip?{grip,chair:seat.chair?seat.z+.22+.19*pull-p.z:null,pack}:null;
         if(pack){
           if(pack.parent===strap)root.attach(pack);
           const drop=THREE.MathUtils.smoothstep(v.sit,.08,.86);
@@ -330,6 +369,24 @@ const destinations={
   dorm:[[-4,1.5],[-3.2,3.3],[5,1.8]],canteen:[[-.8,6.7],[.8,-5.6],[-.8,-5.6]],
   classroom:[[-8.6,3.6],[-7.6,-5],[-8.8,2]]
 };
+// 保存纯坐标路径，离开缓存房间后不再引用场景或骨架。
+export function advanceVisitor(v,dt){
+  const m=v.motion;
+  if(v.leaving&&!m.back){
+    m.route=m.history.reverse();m.back=true;
+  }
+  let distance=dt*1.25;
+  while(m.route.length&&distance>0){
+    const [x,z]=m.route[0],p=v.saved;
+    const dx=x-p[0],dz=z-p[1],d=Math.hypot(dx,dz);
+    if(d>.001)p[2]=Math.atan2(-dx,-dz);
+    if(d>distance){p[0]+=dx*distance/d;p[1]+=dz*distance/d;break;}
+    p[0]=x;p[1]=z;distance-=d;
+    if(!m.back)m.history.push([x,z]);
+    m.route.shift();
+  }
+  if(m.back&&!m.route.length)v.finished=true;
+}
 function mountVisitor(room,actor,i){
   const {inst,visit}=actor,{root}=inst,door=room.exitDoor;
   const entry={inst,lookDown:false},parent=root.parent;
@@ -341,6 +398,14 @@ function mountVisitor(room,actor,i){
   const path=out=>room.map.path(p.x,p.z,room.map.field(...(out?start:area)));
   p.set(x,0,z);
   let exiting=visit.leaving,route=path(exiting),j=0;
+  if(visit.elapsed&&!exiting){
+    visit.saved=[x,z,door.yaw+Math.PI];
+    visit.motion={route:route.slice(),history:[start]};
+    advanceVisitor(visit,visit.elapsed);
+    p.set(visit.saved[0],0,visit.saved[1]);
+    route=visit.motion.route;
+    visit.elapsed=0;
+  }
   root.rotation.y=visit.saved?.[2]??door.yaw+Math.PI;
   room.root.add(root);
   room.interiorNpcs.push(entry);
@@ -348,6 +413,8 @@ function mountVisitor(room,actor,i){
   if(inst.umbrella)inst.umbrella.visible=false;
   visit.release=()=>{
     visit.saved=[p.x,p.z,root.rotation.y];
+    const back=path(true);
+    visit.motion={route:route.slice(j),history:[...back.slice().reverse(),[p.x,p.z]],back:exiting};
     visit.mounted=false;
     room.interiorNpcs.splice(room.interiorNpcs.indexOf(entry),1);
     parent.add(root);
@@ -365,9 +432,21 @@ function mountVisitor(room,actor,i){
     }
     const [u,v]=route[j],dx=u-p.x,dz=v-p.z,d=Math.hypot(dx,dz);
     const blocked=q=>q&&Math.hypot(q.x-p.x,q.z-p.z)<.78&&(q.x-p.x)*dx+(q.z-p.z)*dz>.001;
-    if(blocked(room.playerPos)||room.interiorNpcs.some(n=>n!==entry&&n.inst.root.visible&&blocked(n.inst.root.position))){
+    const other=room.interiorNpcs.find(n=>n!==entry&&n.inst.root.visible&&blocked(n.inst.root.position));
+    if(blocked(room.playerPos)||other){
+      visit.wait=(visit.wait||0)+dt;
+      if(other&&visit.wait>1.15+.22*i){
+        // 从当前点重新寻路，给交会者错开重算时间。
+        const block=other.inst.root.position;
+        const nav=roomMap(room.floorSize,[...room.physics.interiorBoxes,
+          {cx:block.x,cz:block.z,cos:1,sin:0,hx:.43,hz:.43,minY:0,maxY:1.7}],door);
+        const detour=nav.path(p.x,p.z,nav.field(...(exiting?start:area)));
+        if(detour.length){route=detour;j=0;}
+        visit.wait=0;
+      }
       inst.setState('Idle',.16);return;
     }
+    visit.wait=0;
     const step=Math.min(d,dt*1.25);
     if(d>.001){
       steer(root,Math.atan2(-dx,-dz),dt);
@@ -382,7 +461,7 @@ function mountVisitor(room,actor,i){
 export function followDiner(room){
   const actor=room.commuter, meal=actor?.meal;
   if(!meal||meal.done||meal.mounted)return;
-  meal.mounted=true;
+  meal.mounted=true;meal.offscreen=null;
   const {inst}=actor, root=inst.root, parent=root.parent;
   const outside=root.position.clone(), yaw=root.rotation.y;
   const entry={inst,lookDown:false};
@@ -397,8 +476,7 @@ export function followDiner(room){
   const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.09,.065,.08,12),new THREE.MeshStandardMaterial({color:'#fff8dc'}));
   bowl.position.y=.055;
   tray.add(base,bowl);room.root.add(tray);tray.visible=false;
-  const route=[[6.16,8.74],[6.16,-5.05],[6.16,-6.32],[5.04,-6.32],[5.04,6.62],
-    [3.42,6.62],[3.42,5.58],[3.42,6.62],[8.1,7.77],[9.02,7.39],[8.04,8.96],[.68,8.96],[.46,9.54]];
+  const route=mealPath(meal);
   meal.index??=0;meal.time??=0;
   let seat;
   function release(){
@@ -452,7 +530,7 @@ export function followDiner(room){
       tray.position.z+=(8.34-tray.position.z)*deposit;
       carryPose(inst,tray.position,'tray',seated,seated?meal.time:0);
     }
-    if(!entering&&d<=.02&&meal.time>({1:1.7,2:3.2,6:17,9:1.5}[i]??.07)){
+    if(!entering&&d<=.02&&meal.time>dwell(i)){
       if(i===7)release();
       if(i===9)meal.returned=true;
       meal.time=0;meal.index++;

@@ -67,7 +67,7 @@ export function bakeArchitecturalVertexAO(landmarkRoot, { radius = 2.6, maxDarke
       const m = node.material;
       // Only bake opaque non-emissive PBR architectural surfaces (never water, glass, parallax lobbies, signs, or foliage!)
       if (!m.isMeshStandardMaterial) return;
-      if (m.transparent || m.alphaTest > 0 || (m.emissiveIntensity || 0) > 0.12 || m.userData?.nightUniform || m.userData?.noAoClone) return;
+      if (m.transparent || m.alphaTest > 0 || ((m.emissiveIntensity || 0) > 0.12 && (!node.userData.portalBake || m.emissive.getHex()!==0)) || m.userData?.nightUniform || m.userData?.noAoClone) return;
       if ((m.metalness || 0) > 0.65 && (m.roughness ?? 1) < 0.25) return;
       if (node.geometry.attributes?.color) return;
       candidates.push(node);
@@ -129,6 +129,7 @@ export function bakeArchitecturalVertexAO(landmarkRoot, { radius = 2.6, maxDarke
         const sy = tmpV.y + tmpN.y * 0.08;
         const sz = tmpV.z + tmpN.z * 0.08;
 
+        let warm=0;
         let occ = tmpN.y < -0.55 ? 0.14 : 0.0;
         for (let n = 0; n < nearby.length; n++) {
           const ob = nearby[n];
@@ -147,7 +148,10 @@ export function bakeArchitecturalVertexAO(landmarkRoot, { radius = 2.6, maxDarke
             hemi = Math.min(1.0, (cosT + 0.15) / 1.15);
           }
           const falloff = 1.0 - dist * rInv;
-          occ += falloff * falloff * hemi * ob.sizeWeight * 0.36;
+          const contribution=falloff*falloff*hemi*ob.sizeWeight;
+          // 门框朝下、朝内的顶点从下方铺地获得少量漫反射补色。
+          if(mesh.userData.portalBake&&dy<0)warm+=contribution*Math.min(1,-dy)*.09;
+          occ+=contribution*.36;
           if (occ >= maxDarken) {
             occ = maxDarken;
             break;
@@ -156,8 +160,8 @@ export function bakeArchitecturalVertexAO(landmarkRoot, { radius = 2.6, maxDarke
 
         const ao = Math.max(1.0 - maxDarken, 1.0 - Math.min(occ, maxDarken));
         // Subtle cool-sky GI tint inside recessed corners, pure neutral white in open daylight
-        colors[k * 3] = ao * (0.94 + 0.06 * ao);
-        colors[k * 3 + 1] = ao * (0.975 + 0.025 * ao);
+        colors[k * 3] = Math.min(1,ao*(.94+.06*ao)+Math.min(warm,.07));
+        colors[k * 3 + 1] = Math.min(1,ao*(.975+.025*ao)+Math.min(warm,.07)*.71);
         colors[k * 3 + 2] = Math.min(1.0, ao * (1.03 - 0.03 * ao));
       }
 

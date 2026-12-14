@@ -1,3 +1,25 @@
+import {CampusRoster} from './campusRhythm.js';
+const shapes=new WeakMap();
+// 用躯干骨骼权重平滑调整服装和身体，四种截面共用原绑定、鞋底和动画。
+function torsoShape(mesh,index){
+  const source=mesh.geometry,{skinIndex,skinWeight}=source.attributes;
+  if(!skinIndex||!skinWeight||!index)return;
+  if(!shapes.has(source))shapes.set(source,[]);
+  const cache=shapes.get(source);
+  if(!cache[index]){
+    const geo=source.clone(),p=geo.attributes.position;
+    const [width,depth]=[[0,0],[.069,.052],[-.055,-.046],[.022,.103]][index];
+    const mask=mesh.skeleton.bones.map(b=>/^Spine/.test(b.name)?1:b.name==='Hips'?.35:0);
+    for(let i=0;i<p.count;i++){
+      let f=0;
+      for(let j=0;j<4;j++)f+=skinWeight.getComponent(i,j)*mask[skinIndex.getComponent(i,j)];
+      p.setXYZ(i,p.getX(i)*(1+width*f),p.getY(i),p.getZ(i)*(1+depth*f));
+    }
+    geo.computeVertexNormals();geo.computeBoundingSphere();
+    cache[index]=geo;
+  }
+  mesh.geometry=cache[index];
+}
 import {lockerStop,stopDistance,visitLocker} from './lockerStop.js';
 import { classFlow, crossingAhead, followFriend, mealRush } from './campusRhythm.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -222,6 +244,7 @@ export class CharacterSystem {
       // 以整个人的活动范围作保守包围球，避免每次动画后遍历蒙皮顶点。
       obj.frustumCulled = true;
       if(obj.isSkinnedMesh){
+        if(profile)torsoShape(obj,appearance%4);
         obj.updateWorldMatrix(true,false);
         obj.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.94,0),1.56)
           .applyMatrix4(obj.matrixWorld.clone().invert());
@@ -509,7 +532,7 @@ export class CharacterSystem {
 
       this.pedGroup.add(inst.root);
       this.pedestrians.push({
-        inst,
+        inst,studentId:"walker-"+idx,
         pts,
         lens,
         total,
@@ -704,6 +727,11 @@ export class CharacterSystem {
       lake: isRaining || isLateNight ? 0 : exercise ? 1 : 0.5,
       track: isRaining || isLateNight ? 0 : exercise ? 1 : 0.27,
     };
+    this.roster??=new CampusRoster();
+    const census=this.roster.census(timeHours,isRaining);
+    for(const zone in density){
+      density[zone]=Math.min(1,density[zone]*(.84+.31*Math.min(1,census[zone]/100)));
+    }
     const paceMult = isLateNight ? 0.86 : isPeak ? 1.12 : 1.0;
 
     // Pass 1: advance path coordinates & compute visibility
@@ -712,6 +740,8 @@ export class CharacterSystem {
       // 近处保持人物连续，离开视野范围后再根据课表调整密度。
       const nearby=p.headingReady && Math.hypot(p.wx-playerPos.x,p.wz-playerPos.z)<38;
       if (p.priority > density[p.zone] && !nearby) {
+        p.dist=p.leader?p.leader.dist:(p.dist+p.speed*paceMult*cdt)%p.total;
+        p.previousDist=p.dist;
         p.headingReady=false;
         p.inst.root.visible = false;
         continue;
@@ -722,6 +752,8 @@ export class CharacterSystem {
       }
       p.pace=THREE.MathUtils.damp(p.pace??1,p.nextPace??1,6,cdt);
       p.nextPace=1;
+      p.greeting=Math.max(0,(p.greeting||0)-cdt);
+      p.cooldown=Math.max(0,(p.cooldown||0)-cdt);
       p.tempo=p.zone==='class'?1+.14*flow:paceMult;
       p.dist = (p.dist + p.speed * p.tempo * p.pace * cdt) % p.total;
       if(p.leader)p.dist=p.leader.dist;
@@ -801,9 +833,16 @@ export class CharacterSystem {
         anticipate(q.wx,q.wz);
         const ndx = p.wx - q.wx, ndz = p.wz - q.wz;
         const nd2 = ndx * ndx + ndz * ndz;
-        if (nd2 > 1e-4 && nd2 < 1.15 * 1.15) {
+        // 熟人迎面相遇时短暂侧目，雨天增大伞间距。
+        if(!isRaining&&!p.cooldown&&!q.cooldown&&!p.leader&&!q.leader&&!p.pairLead&&!q.pairLead&&
+          nd2>2.25&&nd2<4.5&&ndx*ux+ndz*uz<0&&q._dx*ux+q._dz*uz<0){
+          p.greeting=q.greeting=1.25;p.cooldown=q.cooldown=22;
+          p.gazeSide=q.gazeSide=Math.sign(ndx*uz-ndz*ux)||1;
+        }
+        const spacing=isRaining?1.56:1.15;
+        if (nd2 > 1e-4 && nd2 < spacing * spacing) {
           const nd = Math.sqrt(nd2);
-          const f = (1.15 - nd) * 0.45;
+          const f = (spacing - nd) * 0.45;
           pushX += (ndx / nd) * f;
           pushZ += (ndz / nd) * f;
         }
@@ -857,7 +896,7 @@ export class CharacterSystem {
         const wave=Math.sin(clock*1.16)*(p.leader?-1:1);
         p.talk=THREE.MathUtils.damp(p.talk||0,chatting?wave:0,7,cdt);
         const glance=Math.abs(p.talk)**3;
-        activityPose(p.inst,p.behavior,turn+p.lookAhead*.83+glance*(p.leader ? .62:-.62),p.talk);
+        activityPose(p.inst,p.behavior,turn+(p.gazeSide||0)*.46*Math.sin(p.greeting*2.513)+p.lookAhead*.83+glance*(p.leader ? .62:-.62),p.talk);
         if(p._d2<24*24||p.inst.feet)fitFeet(p.inst,p.groundY,cdt,1-THREE.MathUtils.smoothstep(p._d2,14**2,24**2));
       }
     }

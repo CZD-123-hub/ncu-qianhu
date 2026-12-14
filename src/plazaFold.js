@@ -8,12 +8,12 @@ export function plazaFold(low){
     const start=points.length/3;
     const id=(i,j,side)=>start+i+(n+1)*(j+side*(n+1));
     for(const side of [0,1])for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
-      const v=j/n,u=2*i/n-1,arch=1-u*u;
+      const v=j/n,u=2*i/n-1,arch=1-.67*Math.abs(u)-.33*u*u;
       const theta=k*Math.PI*.4+.21+.65*u+.085*v;
-      const r=1.08+3.23*v+.66*v*arch-.25*side-.28*Math.sin(v*Math.PI);
-      const y=2.32+2.96*v+.89*v*arch+.14*u*v+.12*side+.15*Math.cos(k*2.51)*v;
+      const r=1.08+2.82*v+.76*v*arch-.25*side-.28*Math.sin(v*Math.PI);
+      const y=2.32+3.12*v+.82*v*arch+.14*u*v+.12*side+.15*Math.cos(k*2.51)*v;
       points.push(Math.sin(theta)*r,y,Math.cos(theta)*r);
-      const c=(.57+.43*v)*(side?.84:1)*(i===0||i===n?.65:1);
+      const c=(.49+.51*v)*(u<0?.84:1)*(side?.84:1)*(i===0||i===n?.65:1);
       colors.push(c,c,c);
       if(i&&j){
         const a=id(i,j,side),b=a-n-1;
@@ -31,7 +31,7 @@ export function plazaFold(low){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geo.setIndex(index);geo.computeVertexNormals();
-  const material=new THREE.MeshStandardMaterial({color:'#b31835',roughness:.33,metalness:.28,vertexColors:true,side:THREE.DoubleSide});
+  const material=new THREE.MeshStandardMaterial({color:'#a30e2e',roughness:.33,metalness:.28,vertexColors:true,side:THREE.DoubleSide});
   const group=new THREE.Group(),crown=new THREE.Mesh(geo,material);
   const profile=[[0,1.74],[1.75,1.74],[1.91,2.12],[3.58,2.95],[3.76,3.24],[3.71,3.38],[2.72,3.14],[1.68,2.71],[0,2.71]];
   const cup=new THREE.Mesh(new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),low?32:64),

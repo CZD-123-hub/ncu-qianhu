@@ -1,3 +1,14 @@
+# v143–v152 · 2026-12-14 22:34 北京时间
+
+电脑 Codex，分支 codex/v143-152-campus，基线 origin/main@d287025。目标为航拍实景、人物行为与上轮遗留验证。
+
+- tools/track-plaza.py、survey-views、compare-campus、ci-screenshots 和 src/main.js 支持连续帧复核、两组视角拟合、80 个区域机位与标记导出。仅提交工具与数值，资料依据见 CAMPUS_REFERENCE。
+- src/landmarks、gateGarden、plazaFold、libraryFacade、shoreDetails 更新正门、树人广场、门厅及岸边。aoBaker、roomLight、glassLight、perfOptimizer 调整局部遮蔽、反射和小物件裁剪。
+- characters、campusRhythm、routines、motion、footing、physics、interiors 改进人物身形、分区人流、离屏往返、相遇、步态、活动座椅、伸手与手掌朝向。离屏仅保存路线与状态。512 人是日程统计人数。
+- tools/verify-* 扩展回归。npm run build 退出 0，入口 index-CWsKZxhP.js。17 项离线检查通过，480 组 155304 帧鞋底检测无超过 2 厘米穿入。桌面和模拟手机各 15 段路线、课堂与排队、7 区人群、阅览、门槛、读者及 89 对图片工具测试通过。44 桌面、6 手机截图通过，修复 7 个机位和腕部朝向后重测 10 桌面和 3 手机、桌面物品与读者。座椅移动 0.19 米，24 帧触发伸手检查。
+- 腕部修正前 index-Kth2hIhU.js 在 SwiftShader 模拟手机上运行 3611 秒，14967 帧，未丢失上下文。末次几何体 726、纹理 427、浏览器报告 JS 堆 148 MB。未排除长期缓慢增长。模拟手机图书馆前 222 次绘制，岗亭 262，未达 150。未测真机。剩余塔楼透视、完整室内与逐指抓握等见 KNOWN_ISSUES、TASKS、ROADMAP。接手先核对远端和发布记录，优先补真机性能、实测参照和人群拥堵。
+- fetch 已核对 origin/main@d287025，开发分支推送、main 发布、Actions、正式入口及部署 ID 待核验。
+
 # v142 已上线 · 2026-12-14 21:04 北京时间
 
 电脑 Codex，codex/v142-release-notes，基线 main@2caa6fa。目标为记录部署和线上测试，仅改 HANDOFF、TASKS、CHANGELOG，跳过重复部署。功能变更及决策见下条。

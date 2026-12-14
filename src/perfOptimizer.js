@@ -174,7 +174,7 @@ export function assignDetailRanges(group, quality) {
       if (radius < 14) {
         centre.copy(geo.boundingSphere.center).applyMatrix4(node.matrixWorld);
         node.userData.cullCenter = [centre.x,centre.z];
-        node.userData.cullDist = factor * Math.max(65, radius * 20);
+        node.userData.cullDist = factor * Math.max(quality.id==='low'&&radius<.65?42:65, radius * 20);
       }
     }
     node.children.forEach(visit);

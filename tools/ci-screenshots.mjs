@@ -30,7 +30,7 @@ assertDistFileSizes(DIST_DIR);
 // 2. Exterior landmarks, seasonal lighting and public interiors.
 const survey=JSON.parse(fs.readFileSync(new URL('./survey-views.json',import.meta.url),'utf8'));
 const SHOTS = [
-  ...survey.map(([second,cam,label,aerial],i)=>({file:'survey_'+second+'_'+i,cam,aerial})),
+  ...survey.map(([second,cam,label,aerial,fov],i)=>({fov,file:'survey_'+second+'_'+i,cam,aerial})),
   { file: 'gate_arc', cam: 'gate_arc' },
   { file: 'gate_island', cam: 'gate_island' },
   { file: 'gate_wings', cam: 'gate_wings' },
@@ -133,6 +133,9 @@ const SHOTS = [
   { file:'computer_lab',interior:'classroom',annex:'lab',eye:[0,4.8,0,-.12] },
   { file:'lecture_listen',interior:'classroom',eye:[-5.9,3, -.78,-.11],time:8.25,seconds:6 },
   { file:'lunch_pickup',interior:'canteen',eye:[-8.6,-4.65,-.98,-.2],time:11.9,seconds:2.15 },
+  ...['gate_front','gate_guard','peace_plaza','motto_front','library_front','lake_west','dorm_zone','gym_front'].flatMap(cam=>
+    [['spring',7.2,'overcast'],['summer',13,'rain'],['autumn',17,'after_rain'],['winter',20,'clear']]
+      .map(([season,time,weather])=>({cam,season,time,weather,file:'cycle_'+cam+'_'+season}))),
   { file:'canteen_line',interior:'canteen',eye:[-6.15,.2,0,-.15] },
 ];
 
@@ -259,7 +262,7 @@ try {
     }
     // 竖屏窄视野单独对准水池，横屏保留航拍中的塔楼和广场。
     const eye=mobile&&shot.file==='axis_302'?[218,16,-291,190,6,-266]:shot.aerial;
-    const dataUrl = await page.evaluate(eye => window.__captureJpeg(.84,eye),eye);
+    const dataUrl = await page.evaluate(eye => window.__captureJpeg(.84,eye.coords,eye.fov),{coords:eye,fov:shot.fov});
     if (!shot.interior) {
       const alignment=await page.evaluate(()=>{
         const {sun,sunDir}=window.__gta.env;

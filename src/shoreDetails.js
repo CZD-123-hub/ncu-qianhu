@@ -21,6 +21,15 @@ export function buildShoreDetails(water, terrain, quality, stone) {
       x-c*.022+s*.056,h*.58,z+s*.022+c*.056,x+s*.28,h,z+c*.28);
   }
   // 近岸芦苇的细茎和穗部共用叶片的风场与实例批次。
+  // 岸边低垂的宽叶与直立芦苇共用风场和绘制批次。
+  if(!low)for(let i=0;i<5;i++){
+    const a=i*2.4,c=Math.cos(a),s=Math.sin(a);
+    const mid=[c*.25,.23,s*.25],tip=[c*.52,.14,s*.52];
+    for(const side of [-1,1]){
+      const edge=[mid[0]-side*s*.061,.19,mid[2]+side*c*.061];
+      positions.push(0,0,0,...mid,...edge,...edge,...mid,...tip);
+    }
+  }
   const bladeVertices=positions.length/3;
   if(!low)for(const angle of [0,Math.PI/2]){
     const sx=Math.cos(angle),sz=Math.sin(angle);
@@ -109,7 +118,7 @@ export function buildShoreDetails(water, terrain, quality, stone) {
   let currentSeason;
   const patches=[];
   const tintSeason={spring:0xc4ed87,summer:0xffffff,autumn:0xffd17d,winter:0xc2ac93};
-  const rockGeo = new THREE.DodecahedronGeometry(.34,0);
+  const rockGeo = new THREE.DodecahedronGeometry(.34,low?0:1);
   const dummy = new THREE.Object3D(), color = new THREE.Color();
   for (const points of clusters.values()) {
     const group = new THREE.Group();

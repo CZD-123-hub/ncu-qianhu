@@ -6,10 +6,16 @@ export function palmFactory(bark, frond, low) {
   const p = blade.attributes.position;
   for (let i=0; i<p.count; i++) {
     const x = p.getX(i), t = p.getY(i)+.5;
-    p.setXYZ(i, x*2.14, 5.5*t-6.35*t*t-Math.abs(x)*.78*Math.sin(Math.PI*t), 4.35*t);
+    p.setXYZ(i, x*2.14*(.59+.51*Math.sin(Math.PI*t))+.14*t*t, 5.5*t-6.35*t*t-Math.abs(x)*.78*Math.sin(Math.PI*t), 4.35*t);
   }
   blade.computeVertexNormals();
   const trunkGeo = new THREE.CylinderGeometry(.245,.36,6.2,14,12);
+  const tp=trunkGeo.attributes.position;
+  for(let i=0;i<tp.count;i++){
+    const t=(tp.getY(i)+3.1)/6.2, k=1+.23*Math.exp(-t*12)+.036*Math.cos(t*31);
+    tp.setXYZ(i,tp.getX(i)*k,tp.getY(i),tp.getZ(i)*k);
+  }
+  trunkGeo.computeVertexNormals();
   const uv = trunkGeo.attributes.uv;
   for(let i=0;i<uv.count;i++) uv.setY(i,uv.getY(i)*3);
   const collar = new THREE.CylinderGeometry(.31,.24,.29,10);

@@ -13,8 +13,12 @@ try {
    const {characters:c}=__gta;
    const {journeys}=__gta;
    const player={x:191,z:-74};
-   for(let i=0;i<4200;i++)journeys.update(.05,11.9,player,false);
    const first=journeys.actors[0];
+   // 以实际到店事件为准，离屏取餐也在推进，固定等待可能已经离店。
+   for(let i=0;i<4200&&!first.meal;i++)journeys.update(.05,11.9,player,false);
+   if(!first.meal)throw Error('未触发到店事件');
+   for(let i=0;i<100;i++)journeys.update(.05,11.9,player,false);
+   if(first.meal.index!==1)throw Error('门外观察五秒未走入取餐通道 '+first.meal.index);
    if(first.origin!=='canteen')throw Error('宿舍到食堂行程未完成 '+first.failed);
    const targets=[[190,-74],[-74,-264],[306,-963],[365,-1218],[-440,-245],[1038,-770],[-581,1002]];
    const seen=new Set(),errors=new Set(),results=[];

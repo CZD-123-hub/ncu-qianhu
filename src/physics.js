@@ -130,6 +130,19 @@ export class PhysicsWorld {
     let x = px, z = pz;
 
     for (let pass = 0; pass < 3; pass++) {
+      // 可拉动的椅子数量很少，直接读取当前偏移，避免重建整个房间的空间索引。
+      if(interior&&footY<.95&&headY>.36&&this.mobileSeats){
+        for(const seat of this.mobileSeats){
+          const dx=x-seat.x,dz=z-seat.z-seat.chair.position.z;
+          const ox=dx-Math.max(-.245,Math.min(.245,dx));
+          const oz=dz-Math.max(-.24,Math.min(.25,dz));
+          const d=Math.hypot(ox,oz);
+          if(d>=rad)continue;
+          if(d>1e-6){x+=ox*(rad/d-1);z+=oz*(rad/d-1);}
+          else if(.245-Math.abs(dx)<.25-Math.abs(dz))x+=Math.sign(dx||1)*(.245+rad)-dx;
+          else z+=(dz<0?-.24-rad:.25+rad)-dz;
+        }
+      }
       const gx0 = Math.floor((x - rad - 0.1) / CELL_SIZE);
       const gx1 = Math.floor((x + rad + 0.1) / CELL_SIZE);
       const gz0 = Math.floor((z - rad - 0.1) / CELL_SIZE);

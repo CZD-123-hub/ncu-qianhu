@@ -33,6 +33,7 @@ try{
    const a=journeys.actors[0],v=a.visit={id:'library',reader:true};
    a.inside='library';
    const root=a.inst.root;
+   let chairTravel=0,reaches=0;
    for(const id of ['library','stairs','library5','stairs','library']){
      if(v.id!==id)throw Error('分区不一致 '+v.id);
      if(r.activeId!==id)r.enter(id);
@@ -42,11 +43,28 @@ try{
        r.update(.05,frames*.05);
        if(v.finished||v.id!==id)break;
        if(root!==a.inst.root||!root.visible||!Number.isFinite(root.position.y))throw Error('角色异常');
+       if(id==='library5'&&v.sit>0&&v.sit<1.2){
+         const s=r.seats.find(s=>s.chair&&s.reserved);
+         if(!s||!__gta.physics.mobileSeats.includes(s))throw Error('椅子没有注册动态碰撞');
+         chairTravel=Math.max(chairTravel,s.chair.position.z);
+         const [x,z]=__gta.physics._resolveHardBoxes(s.x,.86,s.z+s.chair.position.z+.42,true);
+         if(Math.abs(x-s.x)>.001||z<s.z+s.chair.position.z+.629)throw Error('椅背穿入');
+         if(a.inst.reaching?.grip>.9){
+           for(const hand of [a.inst.bones.lHand,a.inst.bones.rHand]){
+             const handPos=hand.getWorldPosition(root.position.clone());
+             if(!Number.isFinite(handPos.length())||handPos.distanceTo(root.getWorldPosition(root.position.clone()))>2.2)
+               throw Error('伸手姿势越界');
+           }
+           reaches++;
+         }
+       }
        if(v.sit===2){read=true;v.leaving=true;}
      }
      if(frames===2100||id==='library5'&&!read)throw Error('路线中断 '+id+' '+root.position.toArray()+' '+v.sit);
      report.push([id,frames]);
    }
+   if(chairTravel<.189||reaches<5||a.inst.reaching||__gta.physics.mobileSeats.length)throw Error('拉椅或收手异常 '+[chairTravel,reaches]);
+   report.push(['椅子行程与伸手帧数',chairTravel,reaches]);
    if(!v.finished||a.inst.studyKit.visible||r.rooms.get('library5').seats.some(s=>s.reserved))throw Error('离席状态残留');
    // 未观察的路径按模拟秒推进。再次进入时检查身份、背包、桌面和杯子归位。
    r.exit();
