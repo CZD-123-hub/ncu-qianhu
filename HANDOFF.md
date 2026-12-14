@@ -1,3 +1,11 @@
+# v118 已上线 · 2026-12-14 13:02 北京时间
+
+电脑 Codex，codex/v118-release-notes，基线 main@8008727。核验发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。技术决策与文件见下一条。
+
+- ls-remote 和 fetch 核实 codex/v118-survey@fa3d780 与 main@8008727 文件树一致。构建退出 0。[部署工作流](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49214288649)成功，Cloudflare Pages 部署 8464adc2。正式首页和 index-Bh-JBipG.js 均 HTTP 200，入口脚本 SHA-256 与本地一致。
+- 线上弯道、花坛贴边、正门、地图及双端各 6 条连续路线通过。[全校回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49214288610)成功，ci-shots@5b7d7cc 的 shots/main-8008727 已核对 96 张截图与 96 份记录，无控制台错误及请求失败，单文件小于 25 MB。
+- 下轮从最新 main 新开分支，建议 v119 用相同机位复查日照与阴影。路段、估算及参考图边界详见 CAMPUS_REFERENCE.md，手机真机表现与更远路段待核。
+
 # v118 中轴实景校准 · 2026-12-14 12:42 北京时间
 
 电脑 Codex，main 从 v110 快进至已核实的 v117@e6a1e30，独立分支 codex/v118-survey。目标为按原片与公开照片复核空间关系并校准图书馆至校训墙样段。
