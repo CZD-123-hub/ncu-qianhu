@@ -92,7 +92,10 @@ export function fitFeet(inst,height,dt,weight=1){
   const sign=Math.sign(rise);
   const phase=z*sign/.32-.5;
   const facing=Math.cos(root.rotation.y);
-  const stair=flight&&Math.abs(z)<3.54&&Math.abs(facing)>.78;
+  const stair=flight&&Math.abs(z)<3.54;
+  const stopped=stair&&Math.abs((inst.prevZ??z)-z)<.015*dt;
+  inst.prevZ=z;
+  inst.settle=stair?THREE.MathUtils.damp(inst.settle??0,stopped?1:0,13,dt):0;
   let lower=0;
   for(const f of feet){
     const {samples,hip,knee,ankle,origin,joint,target,tilt,rotation}=f;
@@ -111,10 +114,10 @@ export function fitFeet(inst,height,dt,weight=1){
       const anchor=2*Math.floor((phase-parity+.5)/2)+parity;
       const t=clamp(phase-anchor-.5,0,1);
       const a=sign*(anchor+.5)*.32,b=a+sign*.64;
-      const stride=smoothstep(t,0,1);
+      const stride=THREE.MathUtils.lerp(smoothstep(t,0,1),Math.round(t),inst.settle);
       const floor=height(x,a),next=height(x,b);
       // 上行先抬脚再前移，下行越过踏鼻才落脚。
-      const lift=THREE.MathUtils.lerp(floor,next,smoothstep(t,0,.78))+.118*Math.sin(Math.PI*t);
+      const lift=THREE.MathUtils.lerp(floor,next,THREE.MathUtils.lerp(smoothstep(t,0,.78),Math.round(t),inst.settle))+.118*Math.sin(Math.PI*t)*(1-inst.settle);
       const center=THREE.MathUtils.lerp(a,b,stride);
 
       dir.subVectors(samples.at(-2).p,samples[1].p).normalize();
@@ -127,8 +130,10 @@ export function fitFeet(inst,height,dt,weight=1){
         delta.copy(sample.p).sub(joint).applyQuaternion(tilt);
         edge=Math.max(edge,sign*delta.z);
       }
-      target.z=center+sign*(.122-edge);
-      target.x=x+(parity?1:-1)*.102*Math.sign(facing);
+      // 侧身时最靠近踏鼻的是鞋外沿，需补上半鞋宽的投影。
+      const sideReach=.058*Math.abs(Math.sin(root.rotation.y));
+      target.z=center+sign*(.122-edge-sideReach);
+      target.x=x+(parity?1:-1)*.102*facing;
       let bottom=Infinity;
       for(const sample of samples){
         delta.copy(sample.p).sub(joint).applyQuaternion(tilt);
@@ -163,7 +168,8 @@ export function fitFeet(inst,height,dt,weight=1){
       if(Math.abs(ground-root.position.y)<.32)lift=Math.max(lift,ground+.003-delta.y);
     }
     // 摆腿期只防穿地，不把腾空的鞋拉回地面。
-    const correction=Number.isFinite(lift)?clamp(lift,-.19*contact,.22):0;
+    const kerb=Math.max(h0,h1,left,right)-Math.min(h0,h1,left,right)>.065;
+    const correction=Number.isFinite(lift)?clamp(lift,-.19*contact,kerb?.31:.22):0;
     target.y+=correction*weight;
     const span=(target.x-origin.x)**2+(target.z-origin.z)**2;
     const vertical=Math.sqrt(Math.max(0,(f.a+f.b-.001)**2-span));
@@ -187,7 +193,7 @@ export function fitFeet(inst,height,dt,weight=1){
       let raise=0;
       for(const s of f.samples){
         shoes.getVertexPosition(s.index,delta).applyMatrix4(shoes.matrixWorld);
-        raise=Math.max(raise,height(delta.x,delta.z)+.014-delta.y);
+        raise=Math.max(raise,height(delta.x,delta.z+sign*.048*Math.abs(Math.sin(root.rotation.y)))+.014-delta.y);
       }
       if(raise>.001){
         f.target.y+=Math.min(.25,raise);

@@ -737,8 +737,8 @@ export class EnvironmentSystem {
     const clearSky=this.weather==='clear'||this.weather==='after_rain';
     this.cloudUniforms?.uAir.value.set(clearSky?1-night:0,dusk,night);
 
-    this.skyTop.set('#1c55a8').lerp(new THREE.Color('#24529e'), golden * 0.6).lerp(new THREE.Color('#2a3660'), dusk * 0.85).lerp(new THREE.Color('#040a18'), night);
-    this.skyHorizon.set('#c4dbf0').lerp(new THREE.Color('#e3ccb0'), golden * 0.62).lerp(new THREE.Color('#e69c6a'), dusk * 0.88).lerp(new THREE.Color('#0b1730'), night);
+    this.skyTop.set('#2866b6').lerp(new THREE.Color('#24529e'), golden * 0.6).lerp(new THREE.Color('#2a3660'), dusk * 0.85).lerp(new THREE.Color('#040a18'), night);
+    this.skyHorizon.set('#c3e1fa').lerp(new THREE.Color('#e3ccb0'), golden * 0.62).lerp(new THREE.Color('#e69c6a'), dusk * 0.88).lerp(new THREE.Color('#0b1730'), night);
     this.sunColor.set('#fff0d4').lerp(new THREE.Color('#ffdda2'), golden * 0.78).lerp(new THREE.Color('#ff9448'), dusk).lerp(new THREE.Color('#95b7ec'), night);
     if (this.season === 'autumn' && night < 0.4) this.sunColor.lerp(new THREE.Color('#ffd08a'), 0.28);
     else if (this.season === 'winter' && night < 0.4) this.sunColor.lerp(new THREE.Color('#dceaff'), 0.25);
@@ -818,9 +818,9 @@ export class EnvironmentSystem {
     this.hemi.color.copy(this.skyTop).lerp(this.skyHorizon,clearSky ? .52 : .86);
     // 夜间天光与地面反弹光独立于天空背景，避免人物和路面一起陷入黑色。
     this.hemi.color.lerp(new THREE.Color('#89abdf'),night);
-    this.hemi.groundColor.set('#8a8165').lerp(new THREE.Color('#625965'),night);
+    this.hemi.groundColor.set(clearSky?'#988862':'#838475').lerp(new THREE.Color('#625965'),night);
     this.hemi.intensity = hemiInt;
-    this.fillLight.intensity = balance.fill;
+    this.fillLight.intensity = balance.fill*(1+.085*(1-night)*(clearSky?1:.36));
     this.fillLight.position.set(-solar.x,.65,-solar.z);
     this.fillLight.color.copy(this.hemi.color).lerp(this.skyHorizon,.22);
 

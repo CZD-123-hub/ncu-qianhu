@@ -8,16 +8,67 @@ figure{position:relative;margin:20px 0;aspect-ratio:16/9;background:#172e2a}
 img{position:absolute;width:100%;height:100%;object-fit:contain;inset:0;background:#172e2a}
 #split{position:absolute;width:2px;top:0;bottom:0;background:#f4c584}
 label{display:flex;justify-content:space-between;gap:14px}input{flex:1;accent-color:#f4c584}small{color:#a3bfb1}
+#marks{position:absolute;inset:0;pointer-events:none}
+#marks span{position:absolute;border-radius:50%;transform:translate(-50%,-50%);width:19px;height:19px;line-height:19px;text-align:center;border:1px solid #fff;color:#101820;font-weight:700}
+.gold{background:#ffc266}.blue{background:#69dcf2}.marking{cursor:crosshair}
+button{cursor:pointer}button:hover{background:#3c5949}
 </style>
 <h1>前湖校区 · 实景核对</h1>
 <p>选择区域后拖动分界线，比较轮廓、道路和遮挡。相机位置为估算。</p>
 <select aria-label="对照视角"></select>
-<figure><img id="sim" alt="请先生成本地回归截图"><img id="real" alt="缺少本地无人机截帧"><div id="split"></div></figure>
+<figure><img id="sim" alt="请先生成本地回归截图"><img id="real" alt="缺少本地无人机截帧"><div id="split"></div><div id="marks"></div></figure>
 <label>航拍<input aria-label="航拍占比" type="range" value="50">模拟器</label>
+<label>轮廓叠加<input aria-label="航拍透明度" type="range" min="0" max="100" value="100" oninput="document.querySelector('#real').style.opacity=this.value/100">不透明</label>
+<p><button id="mark">标记对应点</button> <button id="undo">撤销</button> <button id="clear">清空本机位</button></p>
+<output id="measure"></output>
+<p><label>历史截图替换航拍<input type="file" accept="image/*" id="previous"></label></p>
 <p id="notes"></p><small>仅在本地读取 .ci-shots 的图片。请先核对截图时间与版本。未对齐机位只可比较地物特征。</small>
 <script>
 const views=[
-[302,'axis_302','中心广场','对照折面开口、旗杆、水池四角及右上塔顶。'],
+[18,"survey_18_0","门前分流","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[18,"survey_18_1","中央绿岛","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[18,"survey_18_2","岗亭","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[18,"survey_18_3","入校方向","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[18,"survey_18_4","弧梁","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[24,"survey_24_5","池南回望","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[24,"survey_24_6","池沿","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[301,"survey_301_7","东侧全貌","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[302,"survey_302_8","塔楼与水池","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[303,"survey_303_9","雕塑卷边","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[303,"survey_303_10","基座","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[296,"survey_296_11","墙西端","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[296,"survey_296_12","校徽","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[298,"survey_298_13","墙东端","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[298,"survey_298_14","红道","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[286,"survey_286_15","前庭弧线","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[286,"survey_286_16","北侧过街","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[289,"survey_289_17","北花带","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[292,"survey_292_18","中央树列","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[292,"survey_292_19","广场视线","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[300,"survey_300_20","塔楼主轴","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[300,"survey_300_21","入口柱网","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[300,"survey_300_22","雨棚下","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[300,"survey_300_23","塔楼南角","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[300,"survey_300_24","塔楼北角","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[300,"survey_300_25","湖侧裙楼","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[100,"survey_100_26","体育场全貌","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[100,"survey_100_27","看台","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[100,"survey_100_28","体育馆檐口","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[100,"survey_100_29","体育馆屋面","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[132,"survey_132_30","修贤园正面","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[132,"survey_132_31","宿舍端部","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[132,"survey_132_32","宿舍屋面","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[132,"survey_132_33","宿舍树荫","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[143,"survey_143_34","食堂入口","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[143,"survey_143_35","食堂侧翼","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[143,"survey_143_36","近岸植被","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[143,"survey_143_37","湖面与天际","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[312,"survey_312_38","西岸草坡","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[312,"survey_312_39","临水视线","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[312,"survey_312_40","桥下水线","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+[312,"survey_312_41","岸线全景","C 级 · 估算观察角度，核对地物特征，不代表同一拍摄位置。"],
+
+[302,'axis_302','树人广场','对照折面开口、旗杆、水池四角及右上塔顶。'],
 [300,'axis_300','回望图书馆','塔楼与两侧建筑之间的留白。'],
 [296,'axis_296','校训墙','校徽后树冠的连续性、红道转弯。'],
 [292,'axis_292','主轴','雕塑视线与近处树冠的遮挡。'],
@@ -39,5 +90,56 @@ function slide(){
  el('#real').style.clipPath='inset(0 '+(100-range.value)+'% 0 0)';
  el('#split').style.left=range.value+'%';
 }
-menu.onchange=show;range.oninput=slide;show();slide();
+menu.selectedIndex=42;
+// 坐标以可见图框宽度为单位，避免把纵横像素当成相同百分比。
+const frame=el('figure'),marks=el('#marks'),statusText=el('#measure');
+const pairs=new Map();
+function draw(){
+ const pts=pairs.get(menu.value)||[];
+ marks.replaceChildren();
+ let sum=0;
+ for(let i=0;i<pts.length;i++){
+   const [x,y]=pts[i];
+   const dot=document.createElement('span');
+   dot.className=i%2?'blue':'gold';
+   dot.style.left=x*100+'%';dot.style.top=y*100+'%';
+   dot.textContent=String(1+Math.floor(i/2));
+   marks.append(dot);
+   if(i%2)sum+=Math.hypot(x-pts[i-1][0],(y-pts[i-1][1])*9/16);
+ }
+ const n=Math.floor(pts.length/2);
+ statusText.textContent=(n?n+' 对标记，平均偏差为画面宽度的 '+(100*sum/n).toFixed(2)+'%。':'')+
+  (pts.length%2?'请在模拟器上点选同一地物。':'点击航拍上的池角、塔尖等固定参照物开始配对。');
+}
+function focusPair(){
+ const pts=pairs.get(menu.value)||[];
+ range.value=pts.length%2?0:100;
+ el('#real').style.opacity=1;
+ el('[aria-label="航拍透明度"]').value=100;
+ slide();draw();
+}
+el('#mark').onclick=()=>{frame.classList.toggle('marking');el('#mark').textContent=frame.classList.contains('marking')?'退出标记':'标记对应点';if(frame.classList.contains('marking'))focusPair();else{range.value=50;slide();}};
+frame.onclick=ev=>{
+ if(!frame.classList.contains('marking')||!el('#sim').naturalWidth||!el('#real').naturalWidth)return;
+ const {left,top,width,height}=frame.getBoundingClientRect();
+ const pts=pairs.get(menu.value)||[];
+ pts.push([(ev.clientX-left)/width,(ev.clientY-top)/height]);
+ pairs.set(menu.value,pts);focusPair();
+};
+el('#undo').onclick=()=>{pairs.get(menu.value)?.pop();focusPair()};
+el('#clear').onclick=()=>{pairs.delete(menu.value);focusPair()};
+el('#previous').onchange=async ev=>{
+ const file=ev.target.files[0];
+ if(!file)return;
+ const img=el('#real');
+ if(img.src.startsWith('blob:'))URL.revokeObjectURL(img.src);
+ img.src=URL.createObjectURL(file);
+ pairs.delete(menu.value);draw();
+};
+menu.onchange=()=>{
+ if(el('#real').src.startsWith('blob:'))URL.revokeObjectURL(el('#real').src);
+ el('#previous').value='';show();draw();
+ if(frame.classList.contains('marking'))focusPair();
+};
+range.oninput=slide;show();slide();draw();
 </script></html>

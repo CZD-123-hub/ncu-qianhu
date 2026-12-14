@@ -1,3 +1,4 @@
+import {away,duration} from './readerClock.js';
 import {studyDesk} from './study.js';
 import { mealRush, dinerSeat } from './campusRhythm.js';
 import { fitFeet } from './footing.js';
@@ -30,7 +31,7 @@ export function commute(characters,physics,portals,low){
     inst.root.position.set(x,physics.terrain.getWalkHeight(x,z),z);
     characters.pedGroup.add(inst.root);
     inst.root.visible=false;
-    return {inst,origin,offset:i*.35,step:3.5,inside:origin};
+    return {inst,origin,studentId:'commuter-'+i,offset:i*.35,step:3.5,inside:origin};
   });
   // 门内外共用一个角色，沿门法线走完最后一段。进入后将室外位置保留到离场。
   function threshold(a,dt,player,rain){
@@ -92,6 +93,10 @@ export function commute(characters,physics,portals,low){
         a.visit.leaving=dest!==a.inside;
         continue;
       }
+      if(a.visit?.reader&&!a.visit.finished){
+        away(a.visit,dt,dest!==a.inside);
+        if(!a.visit.finished)continue;
+      }
       if(a.inside){
         if(a.inside===dest)continue;
         a.visit=null;
@@ -129,6 +134,15 @@ export function commute(characters,physics,portals,low){
         const [x,z]=a.path[a.index];
         const dx=x-pos.x,dz=z-pos.z,dist=Math.hypot(dx,dz);
         const blocked=q=>Math.hypot(pos.x-q.x,pos.z-q.z)<.89&&dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
+        // 同行者跟随前方较慢的人，留出雨伞宽度。相向接近仍由原有绕行处理。
+        let follow=1;
+        for(const other of actors){
+          if(other===a||other.inside||!other.path)continue;
+          const q=other.inst.root.position;
+          const gap=Math.hypot(q.x-pos.x,q.z-pos.z);
+          if(gap>3||dx*(q.x-pos.x)+dz*(q.z-pos.z)<dist*gap*.78)continue;
+          follow=Math.min(follow,.45+.55*THREE.MathUtils.smoothstep(gap,1,rain?2.85:2.15));
+        }
         const peer=actors.find(b=>b!==a&&!b.inside&&b.inst.root.visible&&blocked(b.inst.root.position));
         const wait=blocked(player)?player:peer?.inst.root.position??characters.pedestrians.find(p=>p.inst.root.visible&&blocked(p.inst.root.position))?.inst.root.position;
         a.wait=wait?(a.wait||0)+dt:0;
@@ -140,7 +154,7 @@ export function commute(characters,physics,portals,low){
         if(!wait&&dist>.001){
           const gap=Math.hypot(pos.x-player.x,pos.z-player.z);
           const approaching=dx*(player.x-pos.x)+dz*(player.z-pos.z)>0;
-          speed=(rain?1.67:1.42)*(approaching?.52+.48*THREE.MathUtils.smoothstep(gap,.86,2.1):1);
+          speed=follow*(rain?1.67:1.42)*(approaching?.52+.48*THREE.MathUtils.smoothstep(gap,.86,2.1):1);
           const t=Math.min(1,speed*dt/dist);
           pos.x+=dx*t;pos.z+=dz*t;
           pos.y=physics.terrain.getWalkHeight(pos.x,pos.z);
@@ -198,8 +212,8 @@ function mountReader(room,actor){
   const ground=(x,z)=>room.physics.getInteriorFloorY(x,z);
   const lowerDoor=stairs?[-3.75,4.65]:[room.exitDoor.x,room.exitDoor.z-.65];
   const stairDoor=stairs?[3.75,4.65]:[11,9.45];
-  if(v.saved&&upper)v.sit=0;
-  const start=v.saved??(upper||v.returning?stairDoor:lowerDoor);
+  const pack=inst.backpack,strap=pack?.parent;
+  const start=upper&&v.returning&&v.desk? v.desk : upper||v.returning?stairDoor:lowerDoor;
   p.set(start[0],0,start[1]);p.y=ground(p.x,p.z);
   root.rotation.y=start[2]??0;
   room.root.add(root);room.interiorNpcs.push(entry);
@@ -207,7 +221,13 @@ function mountReader(room,actor){
   if(inst.umbrella)inst.umbrella.visible=false;
   let seat,route=[],index=0;
   function releaseSeat(){
-    if(seat)seat.reserved=false;
+    if(seat){
+      seat.reserved=false;
+      if(seat.chair)seat.chair.position.z=0;
+    }
+    if(pack&&pack.parent!==strap){
+      strap.add(pack);pack.position.set(0,0,0);pack.quaternion.identity();pack.scale.setScalar(1);
+    }
     if(inst.studyKit)inst.studyKit.visible=false;
     inst.propMode=null;
     if(inst.footShadow)inst.footShadow.visible=true;
@@ -216,19 +236,34 @@ function mountReader(room,actor){
   function plan(){
     index=0;
     if(upper&&!v.returning){
-      seat=room.seats.find(s=>s.study&&!s.reserved&&s.yaw===0&&s.z>6&&
+      const available=s=>s.study&&!s.reserved&&s.yaw===0&&s.z>6&&
         ![room.playerPos,...room.interiorNpcs.filter(n=>n!==entry).map(n=>n.inst.root.position)]
-          .some(q=>q&&Math.hypot(q.x-s.x,q.z-s.z)<.66));
+          .some(q=>q&&Math.hypot(q.x-s.x,q.z-s.z)<.66);
+      seat=room.seats.find(s=>s.x===v.desk?.[0]&&available(s))??room.seats.find(available);
       if(!seat){route=[];return;}
       seat.reserved=true;
+      v.desk=[seat.x,seat.z+.64,seat.yaw];
     }
     const goal=seat?[seat.x,seat.z+.64]:upper||!v.returning?stairDoor:lowerDoor;
     route=room.map.path(p.x,p.z,room.map.field(...goal));
     if(route.length)route.push(goal);
   }
   plan();
+  // 按路径弧长定位，避免直接插值穿过楼梯分隔墙。
+  if(route.length&&v.elapsed>0){
+    const fraction=Math.min(1,v.elapsed/duration[v.id]);
+    const lengths=route.map(([x,z],i)=>Math.hypot(x-(i?route[i-1][0]:p.x),z-(i?route[i-1][1]:p.z)));
+    let left=lengths.reduce((sum,l)=>sum+l,0)*fraction;
+    while(index<route.length){
+      const [x,z]=route[index],l=lengths[index];
+      if(l>left+.00001){p.x+=(x-p.x)*left/l;p.z+=(z-p.z)*left/l;break;}
+      p.x=x;p.z=z;left-=l;index++;
+    }
+    p.y=ground(p.x,p.z);
+  }
   v.release=()=>{
-    v.saved=[p.x,p.z,root.rotation.y];v.mounted=false;
+    v.saved=null;v.mounted=false;
+    v.elapsed=duration[v.id]*(route.length?index/route.length:0);
     room.interiorNpcs.splice(room.interiorNpcs.indexOf(entry),1);
     releaseSeat();parent.add(root);root.visible=false;p.copy(outside);root.rotation.y=yaw;
     v.tick=v.release=null;
@@ -247,18 +282,27 @@ function mountReader(room,actor){
         v.sit=THREE.MathUtils.clamp((v.sit||0)+(v.leaving?-dt:dt),0,2);
         const t=THREE.MathUtils.smoothstep(v.sit,.28,1.12);
         steer(root,seat.yaw,dt);
-        p.z=seat.z+.64*(1-t);
+        const pull=THREE.MathUtils.smoothstep(v.sit,0,.35)*(1-THREE.MathUtils.smoothstep(v.sit,.66,1.18));
+        if(seat.chair)seat.chair.position.z=.19*pull;
+        p.z=seat.z+.64*(1-t)+.19*t*pull;
+        if(pack){
+          if(pack.parent===strap)root.attach(pack);
+          const drop=THREE.MathUtils.smoothstep(v.sit,.08,.86);
+          pack.position.set(-.44*drop-.18*Math.sin(drop*Math.PI),1.3-.99*drop,.16+.12*Math.sin(drop*Math.PI));
+          pack.rotation.set(-.11,Math.PI*(1-drop),-.09*drop);
+        }
         inst.setState(t>.45?'Sit':'Idle',.31);
         if(inst.footShadow)inst.footShadow.visible=t<.45;
         if(v.sit>1.28&&inst.deskSeat!==seat)studyDesk(inst,seat,'laptop');
         if(inst.studyKit){
           inst.studyKit.visible=v.sit>1.28;
           inst.propMode=inst.studyKit.visible?'sit_study':null;
+          if(inst.lid)inst.lid.userData.opening=v.sit<2;
           if(inst.lid)inst.lid.rotation.x=THREE.MathUtils.lerp(1.48,-.24,THREE.MathUtils.smoothstep(v.sit,1.28,2));
         }
         return;
       }
-      v.release();v.saved=null;
+      v.release();v.saved=null;v.elapsed=0;
       if(stairs)v.id=v.returning?'library':'library5';
       else if(upper||!v.returning)v.id='stairs';
       else v.finished=true;

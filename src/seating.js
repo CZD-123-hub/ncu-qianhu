@@ -8,15 +8,15 @@ export const benches = [
   ...[-242,-286].flatMap(z=>[-82,-66,-50,-34].map(x=>({
     x,z,rot:z===-242?0:Math.PI,name:'世纪广场长椅'
   }))),
-  {x:172,z:-238,rot:Math.PI/2,name:'中心广场西侧长椅'},
-  {x:208,z:-238,rot:-Math.PI/2,name:'中心广场东侧长椅'},
+  {x:172,z:-238,rot:Math.PI/2,name:'树人广场西侧长椅'},
+  {x:208,z:-238,rot:-Math.PI/2,name:'树人广场东侧长椅'},
   {x:462,z:-482,rot:0.3,name:'正气广场西侧长椅'},
   {x:500,z:-482,rot:-0.3,name:'正气广场东侧长椅'},
   {x:378.5,z:-1214.4,rot:Math.PI,name:'润溪湖栈道南侧长椅'},
   {x:378.5,z:-1221.6,rot:0,name:'润溪湖栈道北侧长椅'},
   {x:165.5,z:-329.5,rot:Math.PI-0.25,name:'校训文化墙林荫长椅'},
   {x:288,z:-962,rot:Math.PI,name:'智慧之眼临湖长椅'},
-  {x:174,z:-252,rot:Math.PI-0.75,name:'中心广场池畔长椅'},
+  {x:174,z:-252,rot:Math.PI-0.75,name:'树人广场池畔长椅'},
   {x:465,z:-522,rot:Math.PI-0.7,name:'正气广场水池观景椅'}
 ];
 export const readers = [0,2,5,8,12];

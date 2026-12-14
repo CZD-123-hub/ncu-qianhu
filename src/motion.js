@@ -97,6 +97,23 @@ export function activityPose(inst,mode,turn=0,talk=0){
   if(talk<0)b.head.rotation.x+=.085*talk*talk*Math.sin(t*8);
   if(mode==='photo_pose'||mode==='phone_walk'||mode==='parcel_walk'||mode==='sit_study'){
     const reading=mode==='sit_study';
+    // 左手从键盘移到杯侧，再把杯沿送到嘴边。杯具始终以桌面为初始坐标。
+    const cycle=(t%27+27)%27;
+    const ramp=(a,b,c,d)=>THREE.MathUtils.smoothstep(cycle,a,b)*(1-THREE.MathUtils.smoothstep(cycle,c,d));
+    const drink=reading&&inst.cup&&inst.studyKind==='laptop'&&!inst.lid?.userData.opening;
+    const grasp=drink?ramp(11,11.7,14.6,15.3):0;
+    const sip=drink?ramp(11.7,12.8,13.5,14.6):0;
+    if(inst.cup){
+      inst.cup.position.copy(inst.cup.userData.rest);
+      inst.cup.rotation.x=-.74*sip;
+      if(sip){
+        b.head.getWorldPosition(goal);
+        inst.studyKit.worldToLocal(goal);
+        goal.x-=.042;goal.y-=.055;goal.z-=.27;
+        inst.cup.position.lerp(goal,sip);
+        b.head.rotation.x-=.25*sip;
+      }
+    }
     b.head.rotation.x+=reading?(phone?.43:book?.34:.24):mode==='phone_walk'?.32:mode==='photo_pose'?.04:.1;
     b.head.rotation.y+=.045*Math.sin(t*1.7);
     if(reading&&inst.studyKind){
@@ -127,6 +144,14 @@ export function activityPose(inst,mode,turn=0,talk=0){
         y+(reading?touchHeight+.005*(1-pause)*Math.sin((phone?3:8)*t+side)+(side>0 ? .115*pageArc+.054*returnLift:0):-.03),
         z-(reading?(phone?(side>0?.126+.038*(1-pause)*Math.sin(3*t):.171):book?.104:.129):.045),false,reading?.42:0);
       const hand=side>0?b.rHand:b.lHand;
+      if(side<0&&grasp){
+        inst.cup.getWorldPosition(goal);model.worldToLocal(goal);
+        const cx=goal.x+.077,cy=goal.y+.075,cz=goal.z+.019;
+        b.lHand.getWorldPosition(goal);model.worldToLocal(goal);
+        poseLimb(b.lArm,b.lForeArm,b.lHand,model,-1,
+          THREE.MathUtils.lerp(goal.x,cx,grasp),THREE.MathUtils.lerp(goal.y,cy,grasp),
+          THREE.MathUtils.lerp(goal.z,cz,grasp),false,.18);
+      }
       const middle=side>0?b.rFinger:b.lFinger;
       if(hand&&middle){
         pole.set(side*(reading&&inst.studyKind==='laptop'?.075:.3),reading?-.2:.6,1).transformDirection(model.matrixWorld);

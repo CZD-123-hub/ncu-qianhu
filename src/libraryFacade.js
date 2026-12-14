@@ -76,6 +76,20 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
       for(let i=-3;i<=3;i++)box(metal,x+1.13*i,y-1.06,15.34,.043,1.1,.05);
     }
   }
+  // 石材转角踢脚与窗下阴缝，固定在裙楼既有表皮。
+  for(let bay=0;bay<8;bay++){
+    const x=-49+bay*10;
+    if(Math.abs(x)<10)continue;
+    for(const y of [4.31,8.66,12.99]){
+      box(stone,x,y,14.54,8.68,.14,.88,true);
+      box(metal,x,y-.11,14.77,8.63,.043,.095);
+    }
+  }
+  for(let i=-4;i<4;i++){
+    const x=(i+.5)*2.16;
+    for(const z of [18.96,22.54])box(glass,x,6.57,z,2.05,.037,3.42);
+    box(steel,x,6.49,20.76,2.08,.11,.072);
+  }
   // 雨棚落在柱网和入口上方，玻璃板之间露出钢肋，面向广场的前缘设滴水线。
   for(const z of [17.24,24.29])box(metal,0,6.44,z,17.6,.29,.18,true);
   for(let i=-4;i<=4;i++)box(metal,i*2.16,6.44,20.76,.106,.24,7.05,true);

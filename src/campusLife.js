@@ -501,8 +501,8 @@ function _buildBusStopsAndWayfinding(root, terrain, textures, propLib) {
   }
 
   const totems = [
-    { x: 162, z: -38, rot: 0.55, title: '南昌大学 · 前湖校区', sub: '↑ 正校门 · 中心广场  |  ← 图书馆' },
-    { x: -64, z: -242, rot: 1.57, title: '世纪广场 · 中轴线', sub: '← 图书馆  |  → 中心广场 · 正气广场' },
+    { x: 162, z: -38, rot: 0.55, title: '南昌大学 · 前湖校区', sub: '↑ 正校门 · 树人广场  |  ← 图书馆' },
+    { x: -64, z: -242, rot: 1.57, title: '世纪广场 · 中轴线', sub: '← 图书馆  |  → 树人广场 · 正气广场' },
     { x: 462, z: -474, rot: 0, title: '正气广场 · 龙腾湖', sub: '↑ 智慧之眼 · 润溪湖  |  → 白帆体育场' },
     { x: 288, z: -956, rot: 0, title: '核心教学区 · 五四大道', sub: '↑ 智慧之眼 · 润溪湖  |  ← 建工/机电/外经楼' },
     { x: -454, z: -222, rot: 1.57, title: '西区生活园区', sub: '← 学生食堂 · 修贤园  |  ↓ 天健园 · 医学部' },
@@ -618,7 +618,7 @@ function _buildFlowerbeds(root, terrain, textures, propLib, physics, quality) {
   const earth = new THREE.MeshStandardMaterial({color:'#66553d',roughness:.98});
   const low = quality?.id === 'low';
   const gardenSpots = [
-    {name:'中心广场', spots:[[172,-242,0],[208,-242,0],[172,-290,0],[208,-290,0]], width: 9.6, tone: 0},
+    {name:'树人广场', spots:[[172,-242,0],[208,-242,0],[172,-290,0],[208,-290,0]], width: 9.6, tone: 0},
     {name:'图书馆', spots:[[-86,-248,0],[-86,-280,0]], width: 9.6, tone: 2},
     {name:'正气广场', spots:[[459,-479,0],[505,-479,0]], width: 5.4, tone: 1, added: true},
     {name:'智慧之眼', spots:[[276,-954,.15],[326,-954,-.15]], width: 6.3, tone: 4, added: true},

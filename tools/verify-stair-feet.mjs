@@ -7,13 +7,13 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async()=>({width:1,height:1});
-let failures=0;
+let frames=0,failures=0;
 for(const female of [false,true]){
 const buf=fs.readFileSync(female?'public/props/character_f.glb':'public/props/character.glb');
 const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength),'');
 const stairs=Array.from({length:20},(_,j)=>({z:3.2-.32*(j+.5),y:.175*(j+1)}));
 
-for(const speed of [.96,1.85])for(const hz of [30,60])for(const phase of [0,.25,.5,.75]) for(const mode of ['flat','up','down']){
+for(const speed of [.96,1.85])for(const hz of [30,45,60])for(const phase of [0,.25,.5,.75]) for(const mode of ['flat','up','down','turn','diagonal']){
  const model=clone(gltf.scene),mixer=new T.AnimationMixer(model),get=n=>model.getObjectByName(n);
  const root=new T.Group(),bones={},actions={};root.add(model);model.rotation.y=Math.PI;model.scale.setScalar((female?.94:.97));
  let shoes;model.traverse(o=>{if(o.name.includes('Footwear'))shoes=o});
@@ -26,12 +26,16 @@ for(const speed of [.96,1.85])for(const hz of [30,60])for(const phase of [0,.25,
  motion.setState('Walk',0,rate);actions.Walk.time=phase*actions.Walk.getClip().duration;
  root.rotation.y=down?Math.PI:0;
  let smooth=down?3.5:0,total=0,hit=0;
- for(let frame=0;frame<=9*hz/speed;frame++){
-   const z=dir*(frame*dt*speed-4.38);
+ for(let frame=0;frame<=(9/speed+1)*hz;frame++){
+   const t=frame*dt;
+   const hold=mode==='turn'?Math.min(1,Math.max(0,t-4.3/speed)):0;
+   const z=dir*((t-hold)*speed-4.38);
+   if(mode==='turn')root.rotation.y=Math.PI*Math.sin(hold*Math.PI);
+   if(mode==='diagonal')root.rotation.y=.49*Math.cos(z*1.8);
    const h=ground(-3.75,z);smooth+=(h-smooth)*(1-Math.exp(-22*dt));
-   root.position.set(-3.75,smooth,z);motion.advance(dt);fitFeet(inst,ground,dt);root.updateMatrixWorld(true);
+   root.position.set(-3.75+(mode==="diagonal"?.25*Math.sin(1.8*z):0),smooth,z);motion.advance(dt);fitFeet(inst,ground,dt);root.updateMatrixWorld(true);
    if(Math.abs(z)>3.2)continue;
-   total++;let penetration=0;
+   total++;frames++;let penetration=0;
    for(let j=0;j<shoes.geometry.attributes.position.count;j++){
      shoes.getVertexPosition(j,v).applyMatrix4(shoes.matrixWorld);
      if(Math.abs(v.x+3.75)>1.23)continue; const k=Math.floor((3.2-v.z)/.32);
@@ -48,4 +52,4 @@ for(const speed of [.96,1.85])for(const hz of [30,60])for(const phase of [0,.25,
 }
 }
 if(failures)throw Error(`穿入超过两厘米 ${failures} 帧`);
-console.log('PASS 96 stair and flat gait trials');
+console.log('PASS 240 组，检测帧数',frames);

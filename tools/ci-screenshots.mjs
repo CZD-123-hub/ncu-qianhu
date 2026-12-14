@@ -28,7 +28,9 @@ function assertDistFileSizes(dir) {
 assertDistFileSizes(DIST_DIR);
 
 // 2. Exterior landmarks, seasonal lighting and public interiors.
+const survey=JSON.parse(fs.readFileSync(new URL('./survey-views.json',import.meta.url),'utf8'));
 const SHOTS = [
+  ...survey.map(([second,cam,label,aerial],i)=>({file:'survey_'+second+'_'+i,cam,aerial})),
   { file: 'gate_arc', cam: 'gate_arc' },
   { file: 'gate_island', cam: 'gate_island' },
   { file: 'gate_wings', cam: 'gate_wings' },

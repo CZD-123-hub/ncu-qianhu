@@ -37,7 +37,7 @@ import { installPhotorealAtmosphereShader } from './photoRealShader.js';
 import { PerfMonitor } from './perfHud.js';
 
 const SPLASH_TIPS_DESKTOP = [
-  '沿正门旁的棕榈步道，走向中心广场',
+  '沿正门旁的棕榈步道，走向树人广场',
   '按 M 打开地图，选择想去的地方',
   '靠近长椅按 R 坐下，静看湖边光影',
   '按 P 拍照，留住此刻的前湖',
