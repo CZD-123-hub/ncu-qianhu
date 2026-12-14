@@ -1,6 +1,6 @@
 import {renderRoom} from './roomLight.js';
 import {fitSurfaceUV} from './surfaceFinish.js';
-import {targetExposure} from './lighting.js';
+import {targetExposure,adaptExposure} from './lighting.js';
 import {commute} from './routines.js';
 import {doorViews} from './doorViews.js';
 import {windowViews} from './windowViews.js';
@@ -802,8 +802,7 @@ async function boot() {
     ui.update(dt);
     perfMonitor.update(rawDt, player);
     const targetExp=targetExposure(env,camera.getWorldDirection(exposureDir),inInterior);
-    const rate=targetExp<renderer.toneMappingExposure?3.2:1.65;
-    renderer.toneMappingExposure+=(targetExp-renderer.toneMappingExposure)*(-Math.expm1(-rate*dt));
+    renderer.toneMappingExposure=adaptExposure(renderer.toneMappingExposure,targetExp,dt);
     renderFrame();
   }
   animate();

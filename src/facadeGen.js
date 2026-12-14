@@ -1,3 +1,4 @@
+import {architecturalGlass} from './glassLight.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import buildingOverrides from '../data/building-overrides.json';
@@ -498,7 +499,7 @@ export function createFacadeDetailBuilder({ env, quality, landmarks }) {
           totalEmissiveRadiance *= roomCol * litMask * curtain * (0.65 + rHash * 0.55);`,
         );
     };
-    env?.registerBuildingMaterial(glassMat);
+    env?.registerBuildingMaterial(architecturalGlass(glassMat,env));
 
     const frameMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',

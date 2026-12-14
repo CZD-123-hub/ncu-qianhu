@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {DirectionalLight,Vector3} from 'three';
-import {alignShadow,targetExposure} from '../src/lighting.js';
+import {apronShade} from '../src/apronShade.js';
+import {alignShadow,targetExposure,adaptExposure,daylightBalance,renderOutside} from '../src/lighting.js';
 
 let count=0;
 for(const [range,size,distance] of [[24,2048,160],[28,2048,160],[168,1024,240]]){
@@ -52,7 +53,7 @@ Object.assign(system,{
   activeHdriTex:sky.bg,hdriCache:{day:sky},sunGlow:{visible:true},
   scene:{environmentRotation:{y:0},backgroundRotation:{y:1.4}},
   cubeCam:{position:new Vector3(),update(){throw Error('模拟采集失败')}},
-  cubeRT:{texture:{}},pmrem:{fromCubemap:()=>({texture:'local'})}
+  cubeRT:{texture:{}},pmrem:{fromCubemap:()=>({texture:'local',dispose(){}})}
 });
 system.captureLocalEnv(new Vector3(),false,avatar);
 assert.equal(system.scene.environment,sky.env);
@@ -64,3 +65,46 @@ assert.equal(system.scene.environment,'local');
 assert.equal(system.scene.environmentRotation.y,0);
 assert.ok(system.renderer.shadowMap.needsUpdate&&avatar.visible&&system.sunGlow.visible);
 console.log('天空加载去重、失败重试和反射方向检查通过');
+
+Object.assign(system,{timeHours:12,nightFactor:0,season:'summer',weather:'clear'});
+system.captureLocalEnv(new Vector3(),false,avatar);
+system.timeHours+=1/360;
+system._applyHdriEntry(sky,1,.8,1.45);
+assert.equal(system.scene.environment,'local');
+assert.equal(system.scene.environmentRotation.y,0);
+system.timeHours=12.3;
+system._applyHdriEntry(sky,1,.8,1.45);
+assert.equal(system.scene.environment,sky.env);
+assert.equal(system.scene.environmentRotation.y,1.45);
+assert.equal(system._lastEnvX,Infinity);
+
+const sun=daylightBalance(.8,0,'clear'),rain=daylightBalance(.8,0,'rain');
+assert.ok(rain.sun<sun.sun && rain.softness>sun.softness);
+for(const y of [-.051,-.049])assert.equal(daylightBalance(y,.7,'clear').sun,0);
+for(const weather of ['clear','overcast','fog','rain','after_rain']){
+  for(let i=0;i<1440;i++){
+    const a=i*Math.PI/720,solarDirection=new Vector3(Math.sin(a),-Math.cos(a),0);
+    const nightFactor=Math.max(0,Math.min(1,(.08-solarDirection.y)*5));
+    const exposure=targetExposure({weather,solarDirection,nightFactor},solarDirection,false);
+    assert.ok(exposure>.65 && exposure<1.2);
+  }
+}
+for(const target of [.72,1.13]){
+  const step=fps=>Array.from({length:fps}).reduce(x=>adaptExposure(x,target,1/fps),1);
+  assert.ok(Math.abs(step(30)-step(60))<1e-10);
+}
+
+const geo=apronShade([{cx:0,cy:0,cz:0,w:55,d:20,rotY:.7}]).geometry;
+geo.computeVertexNormals();
+for(let i=0;i<16;i++){
+  assert.ok(geo.attributes.normal.getY(i)>.99);
+  if(i>=4)assert.ok(geo.attributes.color.getW(i)<geo.attributes.color.getW(i-4));
+}
+const cloudMesh={position:new Vector3(),visible:false};
+const view={position:new Vector3(10,4,20)};
+assert.throws(()=>renderOutside({render(){
+  assert.ok(cloudMesh.visible && cloudMesh.position.equals(view.position));
+  throw Error('模拟云层预览中断');
+}}, {},view,{cloudMesh,weather:'clear'}),/模拟云层/);
+assert.ok(!cloudMesh.visible && cloudMesh.position.length()===0);
+console.log('反射保留与失效、天气光比、全天曝光、墙根阴影和云层恢复通过');

@@ -1,3 +1,4 @@
+import {architecturalGlass} from './glassLight.js';
 import {condenserMaterial,roomIndex,roomMaterial,paneGeometry} from './roomFronts.js';
 import {lakeWindows} from './lakeFacade.js';
 import {finishSurface} from './surfaceFinish.js';
@@ -175,7 +176,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       envMapIntensity: 2.1,
     });
     env.registerBuildingMaterial(mat);
-    return mat;
+    return key==='glass_curtain'?architecturalGlass(mat,env):mat;
   };
 
   const paleGranite = applyArchitectureWeatheringShader(makeStoneMat(textures.graniteWall, 2, 2, '#e2dfd8', 0.72, 0.85), { baseY: 2.35, aoHeight: 2.2, aoDarken: 0.2 });
@@ -2169,6 +2170,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     libFallback.add(canopy,canopySoffit,trapGlass);
     const lakeGlass=new THREE.MeshStandardMaterial({...lakeWindows(),metalness:.46,roughness:.19,
       envMapIntensity:1.18,emissive:0xffffff});
+    architecturalGlass(lakeGlass,env);
+    architecturalGlass(ribbonGlass,env);
     env.registerBuildingMaterial(lakeGlass);
     buildLibraryEnvelope(libFallback,addBuildingBox,pureWhiteLib,libMullionMat,ribbonGlass,brushedSteel,entryGlow,lakeGlass);
     // Warm recessed portico ceiling downlights illuminating the monumental colonnade!

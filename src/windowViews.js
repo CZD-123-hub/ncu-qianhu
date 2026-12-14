@@ -1,3 +1,4 @@
+import {renderOutside} from './lighting.js';
 import * as THREE from 'three';
 
 // 外墙中点及外法线按建筑模型估计。大厅取西侧景观，五楼示意区取面向广场的东侧窗景。
@@ -10,7 +11,6 @@ export const facades={
   sampleDorm:[-516,6.2,-180,0,-1],
 };
 export function windowViews({renderer,scene,interiors,exteriorRoot,camera,env,player,culler,quality}){
-  const white=new THREE.Color(0xffffff);
   const low=quality.id==='low';
   const target=new THREE.WebGLRenderTarget(low?768:1536,low?320:640);
   const view=new THREE.PerspectiveCamera();
@@ -64,33 +64,21 @@ export function windowViews({renderer,scene,interiors,exteriorRoot,camera,env,pl
     view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
     const original=renderer.getRenderTarget(),pending=renderer.shadowMap.needsUpdate;
     const avatar=player.avatar?.root,wasVisible=avatar?.visible;
-    const sky=env.cityHorizon,wasSky=sky?.visible;
-    const skyline=sky?.position.clone(),tint=env.cityHorizonMat?.color.clone();
     const outside=exteriorRoot.visible,inside=interiors.root.visible;
     try{
       if(avatar)avatar.visible=false;
-      if(sky){
-        sky.visible=true;
-        sky.position.set(eye.x,84,eye.z);
-        env.cityHorizonMat.color.copy(env.skyHorizon).lerp(white,.35);
-      }
       interiors.root.visible=false;
       exteriorRoot.visible=true;
       culler.update(1,eye,true);
       renderer.shadowMap.needsUpdate=false;
       renderer.setRenderTarget(target);
-      renderer.render(scene,view);
+      renderOutside(renderer,scene,view,env);
     }finally{
       renderer.setRenderTarget(original);
       renderer.shadowMap.needsUpdate=pending;
       exteriorRoot.visible=outside;
       interiors.root.visible=inside;
       if(avatar)avatar.visible=wasVisible;
-      if(sky){
-        sky.visible=wasSky;
-        sky.position.copy(skyline);
-        env.cityHorizonMat.color.copy(tint);
-      }
     }
     if(stamp!==key){
       for(const p of panes){

@@ -1,3 +1,4 @@
+import {architecturalGlass} from './glassLight.js';
 import {lakeFace} from './lakeFacade.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -130,7 +131,7 @@ export function readingWingBatch(){
       map:pbr.map,roughness:.26,metalness:.4,color:'#91a7b4',
       emissiveMap:pbr.emissiveMap,emissive:pbr.emissiveMap?'#ffda9f':'#000000',emissiveIntensity:0
     });
-    env.registerBuildingMaterial(glass);
+    env.registerBuildingMaterial(architecturalGlass(glass,env));
     for(const [pieces,material] of [[stone,stoneMaterial],[panes,glass]]){
       const geo=mergeGeometries(pieces,false);
       geo.computeBoundingBox();
