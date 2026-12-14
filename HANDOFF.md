@@ -1,3 +1,12 @@
+# v115 已上线 · 2026-12-14 10:49 北京时间
+
+ChatGPT Work，开发分支 codex/v115-campus-life 基于 main@7ee4d5f，发布记录分支 codex/v115-release-notes 基于 main@24f1d23。目标是让生活区同行、交谈和骑行礼让更自然。
+
+- src/characters.js 和 src/campusRhythm.js 新增两组生活区同伴，沿修贤园两排车之间的通道行走，提前判断狭路和横穿行人。电动车停车撑脚，留出重新起步时间。src/motion.js 和 src/characterAppearance.js 根据同伴节奏轮流点头、微笑和改变口型。既有就餐行程保持独立。
+- 新增 tools/verify-life.mjs 验证路线、撑脚误差和起步。初版宿舍同行卡在转角，并发测试中旧构建浏览器崩溃一次。调整路线后完整构建退出 0，最终版桌面与模拟手机各四组近景，午间模拟 75 秒宿舍同行走过约 103 米，食堂约 121 米。verify-route、verify-routines、verify-crowd 分批通过。TASKS、ROADMAP、KNOWN_ISSUES、CHANGELOG 已记录进度、风险与发布。
+- ls-remote 核实开发提交 88e414e，fetch 核实 main@24f1d23 文件树与开发版一致。文档提交待推后复核 main，跳过重复部署。[发布成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49199079274)，Cloudflare Pages fd6a542f，[正式首页](https://ncu-qianhu.pages.dev/) 和 index-B0Z36Ruz.js 均 HTTP 200，入口脚本与本地逐字节一致。[全校回归通过](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49199079272)，核对 [89 张截图和 89 份性能记录](https://github.com/CZD-123-hub/ncu-qianhu/tree/e7edde3/shots/main-24f1d23)。
+- 接手从最新 main 开始。需真机检查雨天间距和长时性能。骑行礼让暂未覆盖独立跨楼通勤者，下一轮建议补齐，再衔接下车、锁车、步行及取车。继续执行验收通过后自动发布。
+
 # v114 已上线 · 2026-12-14 10:20 北京时间
 
 ChatGPT Work，开发分支 codex/v114-campus-fronts 从 main@3b96021 开始，发布记录分支 codex/v114-release-notes 基于 main@4b83317。目标是让教学楼、宿舍和食堂在昼夜漫游时更容易区分。
