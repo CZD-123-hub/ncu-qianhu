@@ -1,3 +1,11 @@
+# v121 已上线 · 2026-12-14 15:25 北京时间
+
+电脑 Codex，codex/v121-release-notes，基线 main@e6eb770。核验正式发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。开发决策和文件见下一条。
+
+- ls-remote 和 fetch 核实 codex/v121-canopy@1e2ab52 与 main@e6eb770，文件树一致。构建退出 0。[部署工作流](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49232695168)成功，Cloudflare Pages 部署 322d995e。正式首页和 index-Cix4KU3P.js 均 HTTP 200，入口 SHA-256 与本地一致。
+- 线上路线及桌面、模拟手机各 6 条连续步行通过。[截图回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49232695212)成功，ci-shots@f17bda7 的 shots/main-e6eb770 已核对 105 张截图与 105 份记录，无控制台错误或请求失败，单文件均小于 25 MB。
+- 下轮从最新 main 新开分支。低档窗面使用贴图估算，地被增加了近景三角形，建议复查真机帧时和花坛远近切换。
+
 # v121 低档立面、树冠与地被 · 2026-12-14 15:07 北京时间
 
 电脑 Codex，codex/v121-canopy，基线 origin/main@af97332。目标是改善低画质窗户、林冠透光与地被衔接，保留原有行走和碰撞。
