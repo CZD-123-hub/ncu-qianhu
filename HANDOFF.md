@@ -1,3 +1,12 @@
+# v119 校园光照 · 2026-12-14 13:40 北京时间
+
+电脑 Codex，codex/v119-lighting，基线 origin/main@d07090d。目标是改善日照、环境阴影、天空、曝光及幕墙反射，保留手机步行体验。
+
+- src/environment.js、lighting.js、main.js 按太阳高度和天气分配光照，改善地平线、云层与昼夜过渡，按曝光级平滑测光。roomLight.js、doorViews.js、windowViews.js 统一室内日照与门窗外景，绘制中断也恢复天空状态。
+- worldBuilder.js、apronShade.js 在散水平台批量绘制沿墙衰减的接触阴影。glassLight.js、landmarks.js、facadeGen.js、libraryFacade.js、textures.js 保留窗框遮罩和原有室内细节，按玻璃反射方向叠加天光。中高画质在光照稳定时保留局部反射，低档不采集立方体贴图。
+- tools/verify-lighting.mjs、ci-screenshots.mjs 增加光照测试和四个机位。npm run build 退出 0，入口 index-Bm-zPKYM.js。光照、室内灯光、距离裁剪、纹理、阅览接触和双端各 6 条路线通过。桌面中档和模拟手机低档各 17 景、高档 3 景通过，无控制台及请求错误。同步更新任务、风险、路线与更新记录。
+- fetch 核实 origin/main@d07090d，开发分支推送、正式发布及部署 ID 待核验。接手前核对 main 与工作流。后续复查真机帧率、高档夜景泛光和大角度幕墙。反射为近似，未做光线追踪。
+
 # v118 已上线 · 2026-12-14 13:02 北京时间
 
 电脑 Codex，codex/v118-release-notes，基线 main@8008727。核验发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。技术决策与文件见下一条。

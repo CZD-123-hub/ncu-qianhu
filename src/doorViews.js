@@ -1,3 +1,4 @@
+import {renderOutside} from './lighting.js';
 import {renderRoom} from './roomLight.js';
 import * as THREE from 'three';
 
@@ -62,7 +63,7 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
           if(id)culler.update(1,view.position,true);
           renderer.shadowMap.needsUpdate=false;
           renderer.setRenderTarget(target);
-          if(id)renderer.render(scene,view);
+          if(id)renderOutside(renderer,scene,view,env);
           else renderRoom(renderer,scene,view,interiors,outer.id,env);
           key=tag;prev.copy(camera.position);time=now;
         }finally{

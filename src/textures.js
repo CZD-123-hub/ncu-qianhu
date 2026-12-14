@@ -1,3 +1,4 @@
+import {architecturalGlass} from './glassLight.js';
 import {GROUND_ENV_UNIFORMS} from './photoRealShader.js';
 import { paintTrack } from './athletics.js';
 import * as THREE from 'three';
@@ -176,7 +177,7 @@ export function makeParallaxGlassMaterial(env, {
         totalEmissiveRadiance += glassBehind * paneMask * (litRoom * uNight * 0.75);`,
       );
   };
-  return mat;
+  return architecturalGlass(mat,env,true);
 }
 
 /**
@@ -490,7 +491,7 @@ export function makeLobbyParallaxGlassMaterial(env, {
         totalEmissiveRadiance += warmInterior * paneMask * mix(0.42, 0.92, uNight);`,
       );
   };
-  return mat;
+  return architecturalGlass(mat,env,true);
 }
 
 /**

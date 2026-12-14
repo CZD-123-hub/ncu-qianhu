@@ -1,3 +1,4 @@
+import {apronShade} from './apronShade.js';
 import {finAxes} from './roomFronts.js';
 import {addCourts} from './outdoorCourts.js';
 import { gateWorld } from './entranceProfile.js';
@@ -566,7 +567,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
       if(b.src==='traced'&&b.kind==='library'&&/^library (podium |east octagon annex|south )/.test(b.note||'')){
         readingWings.add({cx,cz,w,d,baseY,H,rotY});
         physics.addBox(cx,baseY+H/2,cz,w/2,H/2,d/2,rotY,'exterior');
-        if(!isLow)contactShadows.push({cx,cy:baseY+.532,cz,w:w+1.5,d:d+1.5,rotY});
+        // 阅读翼没有普通楼的散水平台，避免在地面上方半米悬挂阴影。
         continue;
       }
       const trimCell = (trimBuckets[ck] ||= []);
@@ -600,10 +601,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
       apron.rotateY(rotY);
       apron.translate(cx, baseY + 0.25, cz);
       (plinthBuckets[ck] ||= []).push(apron.toNonIndexed());
-      if (!isLow) {
-        // The contact shadow sits above and stays inside the concrete apron.
-        contactShadows.push({cx,cy:baseY+.532,cz,w:w+2.74,d:d+2.74,rotY});
-      }
+      contactShadows.push({cx,cy:baseY+.531,cz,w,d,rotY});
 
       // Crisp architectural overhanging cornice parapet + clean corner pilasters & entrance portico (leaves real photo PBR facade unobstructed!)
       const cornice = new THREE.BoxGeometry(w + 1.25, 0.86, d + 1.25);
@@ -927,33 +925,7 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     );
     root.add(m);
   }
-  // Single-Draw-Call soft baked ground-contact AO shadow skirt beneath ALL 445 campus buildings!
-  if (contactShadows.length) {
-    const aoPlane = new THREE.PlaneGeometry(1, 1);
-    aoPlane.rotateX(-Math.PI / 2);
-    const bAoMat = new THREE.MeshBasicMaterial({
-      map: getSoftContactAoTexture(),
-      transparent: true,
-      opacity: 0.56,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-    });
-    const bAoInst = new THREE.InstancedMesh(aoPlane, bAoMat, contactShadows.length);
-    const dAo = new THREE.Object3D();
-    for (let i = 0; i < contactShadows.length; i++) {
-      const s = contactShadows[i];
-      dAo.position.set(s.cx, s.cy, s.cz);
-      dAo.rotation.set(0, s.rotY, 0);
-      dAo.scale.set(s.w, 1, s.d);
-      dAo.updateMatrix();
-      bAoInst.setMatrixAt(i, dAo.matrix);
-    }
-    bAoInst.instanceMatrix.needsUpdate = true;
-    bAoInst.computeBoundingBox();
-    bAoInst.computeBoundingSphere();
-    root.add(bAoInst);
-  }
+  if(contactShadows.length)root.add(apronShade(contactShadows));
 }
 
 function _buildReal3DCoreNature(root, world, terrain, propLib, physics, quality = null) {

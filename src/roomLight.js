@@ -3,7 +3,7 @@ import {facades} from './windowViews.js';
 
 // 按窗外法线计算直射分量。夜间 sunDir 会切换为月光，不能直接用其高度。
 export function daylight(id,env){
-  const wall=facades[id],sun=env.sunDir;
+  const wall=facades[id],sun=env.solarDirection??env.sunDir;
   const day=(1-env.nightFactor)*MathUtils.smoothstep(sun.y,.075,.34);
   const incidence=wall?Math.max(0,wall[3]*sun.x+wall[4]*sun.z):0;
   const clear=env.weather==='clear'?1:env.weather==='after_rain' ? .72:0;

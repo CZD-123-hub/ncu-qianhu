@@ -1,4 +1,4 @@
-import {alignShadow} from './lighting.js';
+import {alignShadow,daylightBalance} from './lighting.js';
 import { sunVector } from './survey.js';
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
@@ -26,6 +26,7 @@ export class EnvironmentSystem {
     this.weather = 'clear';
     this.season = 'summer'; // 'spring' | 'summer' | 'autumn' | 'winter'
 
+    this.solarDirection=new THREE.Vector3();
     this.sunDir = new THREE.Vector3(0.55, 0.68, 0.48).normalize();
     this.sunColor = new THREE.Color('#fff4e2');
     this.skyTop = new THREE.Color('#2a63ad');
@@ -421,7 +422,7 @@ export class EnvironmentSystem {
       uTime: { value: 0 },
       uSunDir: { value: this.sunDir.clone() },
       uSunColor: { value: this.sunColor.clone() },
-      uAir: { value: new THREE.Vector2() },
+      uAir: { value: new THREE.Vector3() },
       uSkyTint: { value: new THREE.Color('#ffffff') },
       uOpacity: { value: 0.52 },
     };
@@ -446,13 +447,13 @@ export class EnvironmentSystem {
         uniform float uTime;
         uniform vec3 uSunDir;
         uniform vec3 uSunColor;
-        uniform vec2 uAir;
+        uniform vec3 uAir;
         uniform vec3 uSkyTint;
         uniform float uOpacity;
         varying vec3 vDir;
         void main() {
           float elev = max(vDir.y, 0.0);
-          float horFade = smoothstep(0.04, 0.24, elev);
+          float horFade = smoothstep(0.0, 0.14, elev);
           if (horFade < 0.005) discard;
           // Project hemispherical ray onto curved dome sky plane (zero overhead stretching!)
           vec2 domeUv = vDir.xz / (elev + 0.32);
@@ -471,12 +472,22 @@ export class EnvironmentSystem {
           float airAlpha=uAir.x*horFade*(.32+.34*glow)*(1.-.63*dens);
           float alpha=cloudAlpha+airAlpha*(1.-cloudAlpha);
           col=mix(haze,col,cloudAlpha/max(alpha,.0001));
+          // 地平线暖散射随太阳方位减弱。保留摄影云纹，夜色在近地平线过渡到靛蓝。
+          float veil=horFade*(.28*uAir.x+.68*uAir.z);
+          vec3 air=mix(vec3(.46,.72,1.04),vec3(.035,.18,.56),smoothstep(.04,.48,elev));
+          air=mix(air,vec3(1.24,.44,.14),glow*.89);
+          air=mix(air,mix(vec3(.019,.045,.104),vec3(.001,.006,.027),smoothstep(.0,.46,elev)),uAir.z);
+          float combined=alpha+veil*(1.-alpha);
+          col=mix(air,col,alpha/max(combined,.0001));
+          alpha=combined;
           if (alpha < 0.01) discard;
           gl_FragColor = vec4(col, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `,
     });
-    const domeGeo = new THREE.SphereGeometry(1480, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.46);
+    const domeGeo = new THREE.SphereGeometry(1480, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.5);
     this.cloudMesh = new THREE.Mesh(domeGeo, this.cloudMat);
     this.cloudMesh.frustumCulled = false;
     this.cloudMesh.renderOrder = -2;
@@ -641,6 +652,8 @@ export class EnvironmentSystem {
       this._localEnvRT = nextPMREM;
       this.scene.environment = nextPMREM.texture;
       this.scene.environmentRotation.y=0;
+      this.probeState={weather:this.weather,season:this.season,quality:this.quality.id,
+        hour:this.timeHours,sky:this.activeHdriTex,night:this.nightFactor};
       this._lastEnvX = playerPos.x;
       this._lastEnvZ = playerPos.z;
     } catch {
@@ -690,20 +703,26 @@ export class EnvironmentSystem {
   }
 
   _applyHdriEntry(entry, bgInt, envInt, rotY) {
-    if(this.activeHdriTex!==entry.bg)this._lastEnvX=Infinity;
+    // 时钟每秒只推进十秒模拟时间。保留世界方向的局部反射，直到光照实质变化。
+    const p=this.probeState;
+    const keep=p&&this._localEnvRT&&this.quality.id!=='low'&&p.sky===entry.bg&&
+      p.quality===this.quality.id&&p.weather===this.weather&&p.season===this.season&&
+      Math.abs(p.hour-this.timeHours)<.20&&Math.abs(p.night-this.nightFactor)<.055;
+    if(!keep)this._lastEnvX=Infinity;
     this.activeHdriTex = entry.bg;
     this.scene.background = entry.bg;
-    this.scene.environment = entry.env;
+    this.scene.environment = keep?this._localEnvRT.texture:entry.env;
     this.scene.backgroundIntensity = bgInt;
     this.scene.environmentIntensity = envInt;
     if (this.scene.backgroundRotation) this.scene.backgroundRotation.y = rotY;
-    if (this.scene.environmentRotation) this.scene.environmentRotation.y = rotY;
+    if (this.scene.environmentRotation) this.scene.environmentRotation.y = keep?0:rotY;
   }
 
   apply() {
     const h = this.timeHours;
     const solar = sunVector(h, this.season);
     const elev = solar.y;
+    this.solarDirection.copy(solar);
     const isNight = elev < -0.05;
     if (isNight) {
       this.sunDir.set(-solar.x, Math.max(0.32, -elev), -solar.z).normalize();
@@ -716,7 +735,7 @@ export class EnvironmentSystem {
     const night = THREE.MathUtils.clamp((-elev + 0.04) / 0.26, 0, 1);
     this.nightFactor = night;
     const clearSky=this.weather==='clear'||this.weather==='after_rain';
-    this.cloudUniforms?.uAir.value.set(clearSky?1-night:0,dusk);
+    this.cloudUniforms?.uAir.value.set(clearSky?1-night:0,dusk,night);
 
     this.skyTop.set('#1c55a8').lerp(new THREE.Color('#24529e'), golden * 0.6).lerp(new THREE.Color('#2a3660'), dusk * 0.85).lerp(new THREE.Color('#040a18'), night);
     this.skyHorizon.set('#c4dbf0').lerp(new THREE.Color('#e3ccb0'), golden * 0.62).lerp(new THREE.Color('#e69c6a'), dusk * 0.88).lerp(new THREE.Color('#0b1730'), night);
@@ -726,11 +745,10 @@ export class EnvironmentSystem {
     else if (this.season === 'spring' && night < 0.4) this.sunColor.lerp(new THREE.Color('#fff4ea'), 0.18);
 
     // Rich sunlit architectural contrast by day + authentic deep velvety indigo night sky by night (v34)!
-    let sunInt = THREE.MathUtils.lerp(3.95, 0.15, night) * (1 - dusk * 0.06);
-    sunInt *= 0.34 + 0.66 * THREE.MathUtils.smoothstep(Math.abs(elev), 0, 0.33);
-    let hemiInt = THREE.MathUtils.lerp(0.57, 0.51, night);
-    let envInt = THREE.MathUtils.lerp(0.96, 0.23, night) * (1 + dusk * 0.14);
-    let bgInt = THREE.MathUtils.lerp(1.04, 0.115, night);
+    const balance=daylightBalance(elev,night,this.weather);
+    let sunInt=balance.sun,envInt=balance.environment*(1+dusk*.12);
+    const hemiInt=balance.hemi;
+    let bgInt=THREE.MathUtils.lerp(.97,.065,night);
     if (this.season === 'autumn' && this.weather === 'clear' && night < 0.3) {
       sunInt *= 1.12; envInt *= 1.10; bgInt *= 1.06;
     }
@@ -740,21 +758,21 @@ export class EnvironmentSystem {
 
     if (this.weather === 'after_rain') {
       // Crisp sunlit post-rain Jiangnan air: fresh sky clarity + mirror stone puddles!
-      sunInt *= 0.96; envInt *= 1.06;
+      envInt *= 1.06;
       fogDensity = 0.00076;
     } else if (this.weather === 'overcast') {
-      this.skyHorizon.lerp(new THREE.Color(night > 0.5 ? '#182030' : '#b2bcc6'), 0.82);
-      sunInt *= 0.38; hemiInt *= 1.2; envInt *= 0.78; bgInt *= 0.82;
+      this.skyHorizon.lerp(new THREE.Color('#b2bcc6').lerp(new THREE.Color('#182030'),night), 0.82);
+      envInt *= .92; bgInt *= 0.82;
       fogDensity = 0.00152;
       fogNear = 120; fogFar = 850;
     } else if (this.weather === 'rain') {
-      this.skyHorizon.lerp(new THREE.Color(night > 0.5 ? '#0f1624' : '#8593a2'), 0.88);
-      sunInt *= 0.25; hemiInt *= 0.95; envInt *= 0.65; bgInt *= 0.62;
+      this.skyHorizon.lerp(new THREE.Color('#8593a2').lerp(new THREE.Color('#0f1624'),night), 0.88);
+      envInt *= .78; bgInt *= 0.62;
       fogDensity = 0.0024;
       fogNear = 45; fogFar = 420;
     } else if (this.weather === 'fog') {
-      this.skyHorizon.lerp(new THREE.Color(night > 0.5 ? '#1a2538' : '#d2dde6'), 0.9);
-      sunInt *= 0.5; envInt *= 0.72; bgInt *= 0.78;
+      this.skyHorizon.lerp(new THREE.Color('#d2dde6').lerp(new THREE.Color('#1a2538'),night), 0.9);
+      envInt *= .86; bgInt *= 0.78;
       fogDensity = 0.0048;
       fogNear = 20; fogFar = 220;
     }
@@ -769,14 +787,15 @@ export class EnvironmentSystem {
     // Light direction must also change on mobile with shadow maps disabled.
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir,160);
     this.macroSun.position.copy(this.macroSun.target.position).addScaledVector(this.sunDir,240);
-    this.sun.shadow.radius=1.2+((this.weather==='overcast'||this.weather==='rain')?1.5:dusk*0.8);
+    this.sun.shadow.radius=balance.softness;
+    this.macroSun.shadow.radius=balance.softness*.85;
     this.fogNear = fogNear;
     this.fogFar = fogFar;
 
     // Align photographic HDRI rotation to match sun azimuth
     const revision=this.skyRevision=(this.skyRevision??0)+1;
     const hdriKey = this._pickHdriKey(night, dusk);
-    const rotY = Math.atan2(this.sunDir.x, this.sunDir.z) - 0.6;
+    const rotY = Math.atan2(solar.x,solar.z) - 0.6;
     this.activeHdriKey = hdriKey;
     const cached = this.hdriCache[hdriKey];
     if (cached) {
@@ -791,17 +810,19 @@ export class EnvironmentSystem {
 
     const useMacro = Boolean(this.macroSun?.castShadow);
     this.sun.color.copy(this.sunColor);
-    this.sun.intensity = useMacro ? sunInt * 0.68 : sunInt;
+    this.sun.intensity = useMacro ? sunInt * (1-balance.spread) : sunInt;
     if (this.macroSun) {
       this.macroSun.color.copy(this.sunColor);
-      this.macroSun.intensity = useMacro ? sunInt * 0.32 : 0;
+      this.macroSun.intensity = useMacro ? sunInt * balance.spread : 0;
     }
-    this.hemi.color.copy(this.skyTop).lerp(this.skyHorizon, 0.45);
+    this.hemi.color.copy(this.skyTop).lerp(this.skyHorizon,clearSky ? .52 : .86);
     // 夜间天光与地面反弹光独立于天空背景，避免人物和路面一起陷入黑色。
     this.hemi.color.lerp(new THREE.Color('#89abdf'),night);
     this.hemi.groundColor.set('#8a8165').lerp(new THREE.Color('#625965'),night);
     this.hemi.intensity = hemiInt;
-    this.fillLight.intensity = THREE.MathUtils.lerp(0.34, 0.19, night);
+    this.fillLight.intensity = balance.fill;
+    this.fillLight.position.set(-solar.x,.65,-solar.z);
+    this.fillLight.color.copy(this.hemi.color).lerp(this.skyHorizon,.22);
 
     this.scene.fog.color.copy(this.fogColor);
     this.scene.fog.density = fogDensity;
@@ -821,7 +842,8 @@ export class EnvironmentSystem {
     const targetCloud = (this.weather === 'clear' || this.weather === 'after_rain') ? 0.17 * dayFactor : this.weather === 'overcast' ? 0.07 * dayFactor : 0.0;
     updateGroundEnvUniforms({ wetness: targetWet, cloudStrength: targetCloud });
 
-    const lampStrength = night + dusk * 0.45 > 0.22 ? THREE.MathUtils.clamp((night + dusk * 0.55) * 1.35, 0, 1.5) : 0;
+    const lampStrength=THREE.MathUtils.smoothstep(night+dusk*.45,.14,.58)*
+      THREE.MathUtils.clamp((night+dusk*.55)*1.35,0,1.5);
     for (const m of this.emissiveMaterials) m.emissiveIntensity = lampStrength * 1.48;
     for (const m of this.lampLightMeshes) m.emissiveIntensity = lampStrength * 3.35;
     for (const m of this.lampPoolMaterials) m.opacity = lampStrength > 0 ? THREE.MathUtils.clamp(lampStrength * 0.56, 0, 0.70) : 0;
@@ -836,7 +858,6 @@ export class EnvironmentSystem {
     }
     this._lastShadowSx = 1e9;
     this._lastMacroSx = 1e9;
-    this._lastEnvX = 1e9;
     if (this.renderer?.shadowMap) this.renderer.shadowMap.needsUpdate = true;
   }
 
@@ -852,16 +873,14 @@ export class EnvironmentSystem {
     }
     if (this.cloudMesh && this.cloudUniforms) {
       this.cloudMesh.visible = !isInterior && this.weather !== 'fog';
-      if (this.cloudMesh.visible) {
-        this.cloudMesh.position.set(playerPos.x, 0, playerPos.z);
-        this.cloudUniforms.uTime.value = GROUND_ENV_UNIFORMS.uCloudTime.value;
-        this.cloudUniforms.uSunDir.value.copy(this.sunDir);
-        this.cloudUniforms.uSunColor.value.copy(this.sunColor);
-        this.cloudUniforms.uSkyTint.value.copy(this.sunColor).lerp(new THREE.Color('#f4f8ff'), 0.58).lerp(new THREE.Color('#1c3056'), this.nightFactor * 0.88);
-        this.cloudUniforms.uOpacity.value = (this.weather === 'clear' || this.weather === 'after_rain')
-          ? (0.56 * (1 - this.nightFactor * 0.86))
-          : (0.34 * (1 - this.nightFactor * 0.72));
-      }
+      if(!isInterior)this.cloudMesh.position.set(playerPos.x, playerPos.y, playerPos.z);
+      this.cloudUniforms.uTime.value = GROUND_ENV_UNIFORMS.uCloudTime.value;
+      this.cloudUniforms.uSunDir.value.copy(this.solarDirection);
+      this.cloudUniforms.uSunColor.value.copy(this.sunColor);
+      this.cloudUniforms.uSkyTint.value.copy(this.sunColor).lerp(new THREE.Color('#f4f8ff'), 0.58).lerp(new THREE.Color('#1c3056'), this.nightFactor * 0.88);
+      this.cloudUniforms.uOpacity.value = (this.weather === 'clear' || this.weather === 'after_rain')
+        ? (0.56 * (1 - this.nightFactor * 0.86))
+        : (0.34 * (1 - this.nightFactor * 0.72));
     }
     if (this.lensFlare) {
       const flareVis = !isInterior && (this.weather === 'clear' || this.weather === 'after_rain') && this.nightFactor < 0.35 && this.sunDir.y > 0.14;
