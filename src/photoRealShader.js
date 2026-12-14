@@ -73,8 +73,9 @@ export function applyGroundMacroShader(mat, {
   coolTint = [0.85, 0.87, 0.91],
 } = {}) {
   const prevCompile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => `groundNV_${finish}_${roadPaint}_${pavingCells}_${asphalt}_${track}_${cutStone}_${street}_${puddleScale}_${warmTint}_${coolTint}_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
+  mat.customProgramCacheKey = () => `ground122_${finish}_${roadPaint}_${pavingCells}_${asphalt}_${track}_${cutStone}_${street}_${puddleScale}_${warmTint}_${coolTint}_${macroScale}_${colorStrength}_${roughMin}_${roughMax}_${puddleStrength}`;
   // 路面和水均为非金属，湿润反射由粗糙度与法线控制。
+  mat.userData.groundFinish=true;
   mat.metalness=0;
   mat.envMapIntensity=Math.min(mat.envMapIntensity??1,1.35);
   mat.onBeforeCompile = (shader, renderer) => {
@@ -110,6 +111,7 @@ export function applyGroundMacroShader(mat, {
         float prDamp = smoothstep(0.45, 0.62, prPuddleN) * ${puddleStrength.toFixed(3)} * prWet;
         float prPuddle = smoothstep(0.58, 0.72, prPuddleN) * ${puddleStrength.toFixed(3)} * smoothstep(0.32, 0.82, prWet);
         float prWearRough = 0.0;
+        float prRelief = 0.;
         ${finish==='deck' ? `
         // 木板沿纹理纵向吸水，十条板缝直接取自底图。
         float plank=vMapUv.y*10.;
@@ -168,9 +170,16 @@ export function applyGroundMacroShader(mat, {
         float prGrain=(_prNoise(vPrWPos.xz*49.0)-.5)*
           (1.0-smoothstep(.24,1.0,49.0*max(fwidth(vPrWPos.x),fwidth(vPrWPos.z))));
         float prSlabVar=1.0+.17*prBlock*prVisible+.16*prGrain;
-        float prJointAO=1.0-prRim*prVisible*(.04+.18*prWet);
-        prWearRough=(.15*prBlock+.10*prRim)*prVisible+.12*prGrain;
-        prDamp=max(prDamp,prWet*prRim*prVisible*(.28+.35*prN3));` : `
+        // 板边约 2 毫米落差。先滤掉不足一个像素的边，再由视空间导数求斜面法线。
+        float prNearJoint=1.-smoothstep(.018,.085,max(prPixel.x,prPixel.y));
+        float prBevel=1.-smoothstep(.003,.029+.009*prGrain,min(prInside.x,prInside.y));
+        prRelief=prNearJoint*(.00042*prGrain-.0022*prBevel);
+        float prJointAO=1.0-prRim*prVisible*(.08+.19*prWet);
+        prWearRough=(.15*prBlock+.12*prRim)*prVisible+.12*prGrain;
+        // 雨后非积水区也有连续水膜，石缝留水更久。阴天仅保留微弱环境湿度。
+        float prFilm=smoothstep(.18,.95,prWet)*(.31+.19*prN3+.12*prBlock*prVisible);
+        prDamp=max(prDamp,prFilm+prWet*prRim*prVisible*(.18+.12*prN3));
+        prPuddle*=1.-prBevel*prNearJoint*.56;` : `
         // Stagger cut stone. Fade subpixel joints before the distant grid shimmers.
         vec2 prSlabUv = vPrWPos.xz * vec2(0.93,1.48);
         float prFootprint = max(fwidth(prSlabUv.x), fwidth(prSlabUv.y));
@@ -196,6 +205,12 @@ export function applyGroundMacroShader(mat, {
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
+        ${pavingCells ? `
+        vec3 prDx=dFdx(-vViewPosition),prDy=dFdy(-vViewPosition);
+        vec3 prU=cross(prDy,nonPerturbedNormal),prV=cross(nonPerturbedNormal,prDx);
+        float prDet=dot(prDx,prU);
+        vec3 prGradient=(dFdx(prRelief)*prU+dFdy(prRelief)*prV)*sign(prDet)/max(abs(prDet),1e-9);
+        normal=normalize(normal-prGradient/max(1.,length(prGradient)*2.5));` : ''}
         #ifdef USE_NORMALMAP
           // Calm standing water flattens rough granite/asphalt normal grain into crisp sky reflections!
           normal = normalize(mix(normal, nonPerturbedNormal, prPuddle * 0.88));

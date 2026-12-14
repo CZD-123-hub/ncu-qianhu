@@ -5,7 +5,7 @@ import {finishSurface} from './surfaceFinish.js';
 import { paveConnections } from './pavement.js';
 import {gymExit,dormLink,dormTrees} from './districtPaths.js';
 import { straight, radius, laneWidth } from './athletics.js';
-import { bedSurface,buildAxisGarden } from './axisGarden.js';
+import { bedSurface,buildAxisGarden,exposedRoot } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { axisKerbs, runxiHeight } from './roadApproaches.js';
 import {buildRedBend} from './redBend.js';
@@ -1133,7 +1133,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const bush = new THREE.IcosahedronGeometry(1,1);
     const groundCover=hedge.clone();
     groundCover.color.set('#65913d');
-    const rootBark = new THREE.MeshStandardMaterial({map:textures.barkPbr.map,color:'#6b5440',roughness:.95});
+    const rootBark = new THREE.MeshStandardMaterial({map:textures.barkPbr.map,normalMap:textures.barkPbr.normalMap,color:'#473a30',roughness:.95});
     // 04:49 三排花坛有红褐色地被和浅绿内圈。土面高于压顶，避免两面共面闪烁。
     const russet=groundCover.clone();
     russet.color.set('#ae4336');
@@ -1159,9 +1159,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       if (tree) {
         for(let rootIndex=0;rootIndex<5;rootIndex++){
           const a = rootIndex * Math.PI * 2 / 5 + x;
-          const root = new THREE.Mesh(new THREE.CylinderGeometry(.095,.033,.66,6),rootBark);
-          root.position.set(x-lm.x + Math.sin(a)*.26,.66,z-lm.z + Math.cos(a)*.26);
-          root.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-Math.sin(a),.28,-Math.cos(a)).normalize());
+          const root = new THREE.Mesh(exposedRoot(a),rootBark);
+          root.position.set(x-lm.x,.624,z-lm.z);
+          root.rotation.y=a;
           root.receiveShadow = true;
           g.add(root);
         }

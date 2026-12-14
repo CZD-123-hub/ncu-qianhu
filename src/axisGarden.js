@@ -3,6 +3,22 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { getSoftContactAoTexture } from './photoRealShader.js';
 import { onWalk, walks } from './campusAxis.js';
 
+// 树根从树干内起笔，末端沉到种植面以下。弧度和伸展长度按方位错开。
+export function exposedRoot(angle){
+  const geo=new THREE.CylinderGeometry(.118,.022,1,6,4,true);
+  const {position,uv}=geo.attributes;
+  const length=.52+.115*Math.sin(angle*4.2);
+  for(let i=0;i<position.count;i++){
+    const t=1-uv.getY(i);
+    const bend=.064*Math.sin(Math.PI*t)*Math.cos(angle*2);
+    position.setXYZ(i,position.getX(i)+bend,
+      .182*(1-t)**2-.058*t+position.getZ(i)*.82,.103+t*length);
+  }
+  // 沿 -Y 的原轴变为 +Z，局部 +Z 对应 +Y。
+  geo.computeVertexNormals();
+  return geo;
+}
+
 // 以一张带顶点色的起伏网格衔接红褐地被与绿色内圈，避免平板直角悬边。
 export function bedSurface(w,d,innerWidth,lime,low,phase){
   const geo=new THREE.PlaneGeometry(w-.34,d-.34,low?20:32,low?10:16);

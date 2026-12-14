@@ -6,6 +6,12 @@ const q=new THREE.Quaternion(), up=new THREE.Vector3(0,1,0);
 const dir=vec(), axis=vec(), pole=vec(), bend=vec(), delta=vec();
 const probes=new WeakMap();
 
+// 左右或前后探针跨过台阶时，中点不在两端连线上，保持鞋面水平。
+export function soleGradient(a,b,mid,span){
+  if(span<.06 || Math.abs(b-a)>.36*span || Math.abs((a+b)*.5-mid)>.009)return 0;
+  return clamp((b-a)/span,-.32,.32);
+}
+
 // 两款 GLB 的几何经过量化，按各自包围盒分区，只缓存顶点编号，不缓存变形结果。
 function soleIndices(geometry){
   if(probes.has(geometry))return probes.get(geometry);
@@ -96,11 +102,17 @@ export function fitFeet(inst,height,dt,weight=1){
     const contact=1-smoothstep(sole,.025,.115);
     const h0=height(heel.x,heel.z),h1=height(toe.x,toe.z);
     const mid=height(target.x,target.z);
-    const flat=Math.abs(h0-h1)<.001&&Math.abs(h0-mid)<.001;
     dir.subVectors(toe,heel);dir.y=0;
     const length=dir.length();
-    const slope=length>.12&&Math.abs(h1-h0)<.095 ? clamp((h1-h0)/length,-.32,.32) : 0;
-    axis.copy(up).addScaledVector(dir.normalize(),-slope*contact*weight).normalize();
+    dir.normalize();
+    const dx=dir.z*.055,dz=-dir.x*.055;
+    const left=height(target.x-dx,target.z-dz),right=height(target.x+dx,target.z+dz);
+    const flat=Math.max(Math.abs(h0-mid),Math.abs(h1-mid),Math.abs(left-mid),Math.abs(right-mid))<.001;
+    const slope=length>.12&&Math.abs(h1-h0)>.001
+      ? soleGradient(h0,h1,height((heel.x+toe.x)*.5,(heel.z+toe.z)*.5),length):0;
+    const roll=length>.12 ? soleGradient(left,right,mid,.11):0;
+    axis.set(-dir.x*slope-dir.z*roll,0,-dir.z*slope+dir.x*roll)
+      .clampLength(0,.32).multiplyScalar(contact*weight).add(up).normalize();
     tilt.setFromUnitVectors(up,axis);
     ankle.getWorldQuaternion(rotation).premultiply(tilt);
     let lift=-Infinity;

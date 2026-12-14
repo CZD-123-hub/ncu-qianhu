@@ -1,3 +1,13 @@
+# v122 树木近景、铺装与脚步 · 2026-12-14 15:57 北京时间
+
+电脑 Codex，codex/v122-ground-contact，基线 origin/main@db7b98f。目标是改善近景树干、干湿石板和坡面人物落脚。
+
+- src/foliage.js、axisGarden.js、landmarks.js 改用分段树干、连续树皮纹理和弯曲入土的广场树根，底部半径保持在原有范围内，形状为视觉估算。
+- src/photoRealShader.js、aoBaker.js 按现有贴图分格处理近处板边法线，雨后非积水处也保留水膜。烘焙克隆保留地面材质钩子。默认广场石板未经过克隆，两项分别测试。
+- src/footing.js 为玩家和近处行人增加横坡测量，以中点识别高度跳变，不改变导航、碰撞或相机。tools/verify-gait.mjs、verify-ground-contact.mjs 和 ci-screenshots.mjs 扩展姿势、树根、材质与三处截图回归。同步更新任务、风险、路线和记录。
+- npm run build 退出 0，入口 index-DmnViiA1.js。修复原女性横坡步行超限。两款角色 7 个坡面 3 种动作共 2520 帧，最大穿地约 6 毫米。树干、烘焙及地面、立面、图书馆、中轴、光照、材质、裁剪、室内灯光通过。模拟手机与桌面中档各 14 景、高档 5 景通过，双端各 6 条连续路线通过。
+- fetch 核实 origin/main@db7b98f。开发分支推送、正式发布和部署 ID 待核验。后续核对最新 main，复查真实台阶边缘和真机多人帧时。坡面测试为模拟，未覆盖所有地形。
+
 # v121 已上线 · 2026-12-14 15:25 北京时间
 
 电脑 Codex，codex/v121-release-notes，基线 main@e6eb770。核验正式发布，更新 HANDOFF.md、TASKS.md、CHANGELOG.md，文档提交跳过重复部署，推后核对 main。开发决策和文件见下一条。
