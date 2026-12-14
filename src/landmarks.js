@@ -1,3 +1,4 @@
+import {plazaFold} from './plazaFold.js';
 import {architecturalGlass} from './glassLight.js';
 import {condenserMaterial,roomIndex,roomMaterial,paneGeometry} from './roomFronts.js';
 import {lakeWindows} from './lakeFacade.js';
@@ -1046,7 +1047,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       map:textures.crosswalkWear||null,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});
     const chalk = new THREE.MeshStandardMaterial({color:'#ede2cf',roughness:0.84});
     const turf = applyGroundMacroShader(new THREE.MeshStandardMaterial({
-      map:textures.grassPbr.map,normalMap:textures.grassPbr.normalMap,color:'#83a050',roughness:.96,
+      map:textures.grassPbr.map,normalMap:textures.grassPbr.normalMap,color:'#a7bc62',roughness:.96,
     }), {track:true,colorStrength:.29,roughMin:.82,roughMax:.97,puddleStrength:0,
       warmTint:[1.05,1.02,0.88],coolTint:[0.75,0.85,0.79]});
     const hedge = new THREE.MeshStandardMaterial({map:textures.grassPbr.map,color:'#41652c',roughness:0.95});
@@ -1291,35 +1292,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     addLocalBoxCollider(lm,gy,0,0,0.78,0,20.6,1.3,28.6);
 
-    // 航拍 05:01–05:03。两片翻卷的翼面与内折脊共用下部承托，背面留空。
     addBuildingBox(g,darkGranite,0,1.12,0,6,1.24,6,true);
     addLocalBoxCollider(lm,gy,0,0,1.12,0,6,1.24,6);
-    const lacquer=new THREE.MeshStandardMaterial({color:'#86102a',metalness:.27,roughness:.38,side:THREE.DoubleSide});
-    const verts=[],faces=[];
-    const n=isLow?10:22;
-    for(const side of [-1,1])for(const tier of [0,1]){
-      const base=verts.length/3;
-      for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
-        const u=i/n*2-1,t=j/n,arch=1-u*u;
-        const radius=tier? .42+3.65*t : .52+2.9*t;
-        const x=u*(1.27+1.82*t);
-        const y=tier? 2.98+t*(2.45+1.43*arch)+.4*t*t : 1.74+t*(1.65+.56*arch);
-        const z=side*(radius*(.54+.46*arch)-.83*Math.sin(Math.PI*t)+.46*u*t);
-        verts.push(x,y,z);
-        if(i&&j){
-          const k=base+j*(n+1)+i;
-          faces.push(k-n-2,k-n-1,k,k-n-2,k,k-1);
-        }
+    g.add(plazaFold(isLow));
+    // 00:24 池边浅色嵌条平行转角，石带之间留草缝。
+    for(const gap of [.65,1.13,1.63]){
+      for(const side of [-1,1]){
+        addBuildingBox(g,paleGranite,side*(10.4+gap),.219,0,.17,.025,28.8+2*gap);
+        addBuildingBox(g,paleGranite,0,.219,side*(14.4+gap),20.64+2*gap,.025,.17);
       }
     }
-    const folded=new THREE.BufferGeometry();
-    folded.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
-    folded.setIndex(faces);folded.computeVertexNormals();
-    const wings=new THREE.Mesh(folded,lacquer);
-    wings.rotation.y=.65;
-    wings.castShadow=wings.receiveShadow=true;g.add(wings);
-    const spine=new THREE.Mesh(new THREE.CylinderGeometry(1.53,1.25,1.8,24),lacquer);
-    spine.position.y=2.63;g.add(spine);
     root.add(g);
   }
 
@@ -1385,18 +1367,27 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const steppingMat = makeStoneMat(plazaPbr, 6, 1.2, '#b9b5ab', 0.80, 0.50);
     const stepParts = [];
     for (const sx of [-22.5, -15.0, -7.8, 7.8, 15.0, 22.5]) {
-      const strip = new THREE.BoxGeometry(0.58, 0.045, 16.4);
+      const strip = new THREE.BoxGeometry(0.39, 0.045, 16.4);
       strip.translate(sx, 0.042, 9.8);
       stepParts.push(strip.toNonIndexed());
     }
     for (const sz of [7.6, 13.4]) {
-      const cross = new THREE.BoxGeometry(54.0, 0.045, 0.54);
+      const cross = new THREE.BoxGeometry(54.0, 0.045, 0.38);
       cross.translate(0, 0.040, sz);
       stepParts.push(cross.toNonIndexed());
     }
     const stepGridMesh = new THREE.Mesh(mergeGeometries(stepParts, false), steppingMat);
     stepGridMesh.receiveShadow = true;
     g.add(stepGridMesh);
+    // 石带沿长向分段，端部留出花坛和横向通道。
+    const jointStone=new THREE.MeshStandardMaterial({color:'#807c6c',roughness:.89});
+    for(const x of [-22.5,-15,-7.8,7.8,15,22.5]){
+      for(let i=1;i<14;i++){
+        const z=1.6+i*1.17;
+        if(Math.abs(z-7.6)>.3&&Math.abs(z-13.4)>.3)
+          addBuildingBox(g,jointStone,x,.065,z,.386,.004,.018);
+      }
+    }
 
     // 车道由隆基路路网生成，禁止再叠一段独立断头路。
     addLocalDeck(lm,gy,0,0,9.2,66,18.8,0.03);

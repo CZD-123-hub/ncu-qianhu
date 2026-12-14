@@ -48,6 +48,22 @@ try{
      report.push([id,frames]);
    }
    if(!v.finished||a.inst.studyKit.visible||r.rooms.get('library5').seats.some(s=>s.reserved))throw Error('离席状态残留');
+   // 未观察的路径按模拟秒推进。再次进入时检查身份、背包、桌面和杯子归位。
+   r.exit();
+   a.visit={id:'library',reader:true};a.inside='library';
+   for(let j=0;j<1600;j++)journeys.update(.05,10.4,{x:0,z:0},false);
+   if(a.visit?.id!=='library5'||a.visit.sit!==2)throw Error('未观察期间活动未推进');
+   r.enter('library5');r.playerPos=null;
+   let height=0,rest=false;
+   for(let j=0;j<720;j++){
+     r.update(.05,j*.05);
+     const cup=a.inst.cup;
+     if(cup){height=Math.max(height,cup.position.y);if(height>.16&&cup.position.y<.001)rest=true;}
+   }
+   if(!rest||!a.inst.studyKit.visible||a.inst.backpack?.parent!==root)throw Error('饮水或背包异常 '+height);
+   r.exit();
+   if(a.inst.backpack.parent!==a.inst.bones.spine2)throw Error('背包未恢复');
+   report.push(['离屏上楼、饮水和背包回收',height]);
    return report;
  }));
  if(errors.length)throw Error(errors.join('\n'));

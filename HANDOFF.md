@@ -1,3 +1,12 @@
+# v133–v142 · 2026-12-14 20:46 北京时间
+
+电脑 Codex，codex/v133-142-campus，基线 origin/main@c9237b9。目标为实景主轴、步态与持续校园活动。本轮整合发布已验证的部分，未完成项见 KNOWN_ISSUES。
+
+- src/plazaFold、landmarks、gateGarden、libraryFacade、shoreDetails、environment 按航拍和既有资料重建树人广场曲面、入口及岸景细节。config、campusLife、main、seating 更新地名。资料依据见 CAMPUS_REFERENCE。
+- footing、characters、characterAppearance、readerClock、routines、study、motion、publicRooms、audio、perfHud 改进楼梯落脚、外观、离屏进度、拉椅放包、饮水、避让、脚步声和分辨率调节。离屏按分区估时，实际入场重新检查座位。
+- tools 增加 42 机位表、叠图测量、读者与动作回归、长测。同步维护 TASKS、ROADMAP、KNOWN_ISSUES、CHANGELOG。npm run build 退出 0，index-CZQkmA-J.js。16 项离线测试、51 组图片及双端各十段步行、过门、阅览、同伴、手部和人群回归通过。最终构建复测离屏读者及双端各 4 个重点视角。修正离屏返程座位前的构建完成 30 分钟模拟手机长测，堆内存约 109 至 131 MB，未丢失上下文，真机性能待测。
+- fetch 核实 main@c9237b9，开发分支与 main 推送及正式部署 ID 待核验。接手先同步远端，复查座椅和背包手部接触、跨层拥堵与长期内存，不提交本地航拍。
+
 # v132 已发布 · 2026-12-14 19:40 北京时间
 
 电脑 Codex，codex/v132-release-notes，基线 main@936b924。目标为记录发布结果，仅更新 HANDOFF、TASKS 和 CHANGELOG。开发内容和技术决策见下条。

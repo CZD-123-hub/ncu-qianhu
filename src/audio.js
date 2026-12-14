@@ -340,6 +340,14 @@ export class CampusAudio {
         this.roomTimer=roomId==='canteen'?1+Math.random()*2:4+Math.random()*8;
       }
     }
+    // 楼梯间反射的短促鞋跟声与实际脚步相位对齐，沿用全局静音开关。
+    if(roomId==='stairs'&&moving&&grounded&&Math.sign(Math.sin(walkPhase))!==this.lastStepSign&&this.stairAt!==now&&now-(this.stairAt??-1)>.22){
+      this.stairAt=now;
+      const osc=this.ctx.createOscillator(),gain=this.ctx.createGain();
+      osc.frequency.setValueAtTime(152,now);osc.frequency.exponentialRampToValueAtTime(76,now+.1);
+      gain.gain.setValueAtTime(.025,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.16);
+      osc.connect(gain).connect(this.master);osc.start(now);osc.stop(now+.17);
+    }
     // Gentle wind ambience (softer indoors)
     const opening=isInterior&&door?.leaves?door.open*Math.max(0,1-Math.hypot(playerPos.x-door.x,playerPos.z-door.z)/5):0;
     const targetWind = isInterior ? 0.03+.075*opening : (weather === 'rain' ? 0.16 : 0.11);

@@ -66,7 +66,7 @@ export function studyDesk(inst,seat,kind){
     inst.studyKit.visible=true;
     return;
   }
-  inst.page=inst.lid=null;
+  inst.page=inst.lid=inst.cup=null;
   const kit=inst.studyKit=new THREE.Group();
   inst.root.add(kit);
   kit.position.set(0,seat.top,-reach);
@@ -82,8 +82,13 @@ export function studyDesk(inst,seat,kind){
   // 靠桌边放置有盖随行杯，避开翻页、手腕及台灯。
   if(kind!=='phone'){
     const cupX=kind==='book'?.275:-.25;
-    box(.065,.144,.065,cupX,.072,-.032,0x48736f);
-    box(.069,.018,.069,cupX,.153,-.032,0xe8dbbc);
+    const cup=inst.cup=new THREE.Group();
+    cup.position.set(cupX,0,-.032);kit.add(cup);
+    cup.userData.rest=cup.position.clone();
+    for(const [r,h,y,color] of [[.036,.144,.072,0x48736f],[.038,.018,.153,0xe8dbbc]]){
+      const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.93,h,12),new THREE.MeshStandardMaterial({color}));
+      mesh.position.y=y;cup.add(mesh);
+    }
   }
   if(kind==='book'){
     inst.prop=box(.342,.012,.23,0,.006,0,0x305568);
@@ -110,5 +115,5 @@ export function studyDesk(inst,seat,kind){
     part(lid,.302,.182,.002,0,.102,.006,0xa4cce6);
     surface(lid,'screen',.302,.182,0,.102,.0075);
   }
-  inst.kits[kind]={studyKit:kit,prop:inst.prop,studyKind:kind,page:inst.page,lid:inst.lid};
+  inst.kits[kind]={studyKit:kit,prop:inst.prop,studyKind:kind,page:inst.page,lid:inst.lid,cup:inst.cup};
 }

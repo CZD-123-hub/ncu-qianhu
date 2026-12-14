@@ -117,16 +117,18 @@ export function buildShoreDetails(water, terrain, quality, stone) {
     group.userData.cullCenter=[points[0].x,points[0].z];
     group.userData.cullDist=low?98:150;
     const leaves=new THREE.InstancedMesh(stem,leafMat,points.length);
-    const rockPoints=points.filter((_,i)=>i%3===0);
+    const rockPoints=points.filter((p,i)=>i%3===0||(!low&&p.y<.34&&Math.cos(p.x*.25+p.z*.16)>.2));
     const rocks=new THREE.InstancedMesh(rockGeo,rockMat,rockPoints.length);
     points.forEach(({x,y,z,s,rot,color:tint},i)=>{
       dummy.position.set(x,Math.max(-.20,y),z);
-      dummy.rotation.set(0,rot,0);dummy.scale.set(s*1.35,s,s*1.35);dummy.updateMatrix();
+      const wet=1-THREE.MathUtils.smoothstep(y,.12,.9);
+      dummy.rotation.set(.08*Math.sin(x),rot,.1*Math.cos(z));
+      dummy.scale.set(s*1.35,s*(.8+.46*wet+.17*Math.sin(.43*x+.39*z)),s*1.35);dummy.updateMatrix();
       leaves.setMatrixAt(i,dummy.matrix);leaves.setColorAt(i,color.set(tint));
     });
     rockPoints.forEach(({x,y,z,s,rot},i)=>{
       dummy.position.set(x+.22,terrain.getHeight(x+.22,z-.13)-.06,z-.13);
-      dummy.rotation.set(.28,rot,.18);dummy.scale.set(s*1.35,s*.72,s);dummy.updateMatrix();
+      dummy.rotation.set(.18+.24*Math.sin(x),rot,.18*Math.cos(z));dummy.scale.set(s*(1.36+.29*Math.cos(x)),s*(.55+.15*Math.sin(z)),s);dummy.updateMatrix();
       rocks.setMatrixAt(i,dummy.matrix);
       rocks.setColorAt(i,color.setScalar((.68+.25*s)*(.6+.4*THREE.MathUtils.smoothstep(y,0,.55))));
     });

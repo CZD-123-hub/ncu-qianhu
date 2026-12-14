@@ -14,7 +14,10 @@ export function palmFactory(bark, frond, low) {
   for(let i=0;i<uv.count;i++) uv.setY(i,uv.getY(i)*3);
   const collar = new THREE.CylinderGeometry(.31,.24,.29,10);
   const tiers = low ? [9,9,8,6] : [12,13,11,8];
+  let serial=0;
   return () => {
+    // 航拍入口两列棕榈冠幅和倾角不同，主干与原有树池同轴。
+    const seed=++serial*2.39996;
     const tree = new THREE.Group();
     const trunk = new THREE.Mesh(trunkGeo,bark);
     trunk.position.y=3.1;
@@ -30,10 +33,10 @@ export function palmFactory(bark, frond, low) {
     tiers.forEach((count,layer)=>{
       for(let i=0;i<count;i++){
         const leaf=new THREE.Mesh(blade,frond);
-        const angle=2*Math.PI*i/count+layer*2.4+.085*Math.sin(i*34);
+        const angle=2*Math.PI*i/count+layer*2.4+seed+.11*Math.sin(i*34+seed);
         leaf.position.y=5.96+.18*layer;
-        leaf.rotation.set(.59-.37*layer+.13*Math.sin(7*i+layer),angle,.2*Math.cos(i*4),'YXZ');
-        leaf.scale.setScalar([.76,1.02,.97,.77][layer]+.08*Math.cos(9*i));
+        leaf.rotation.set(.59-.37*layer+.18*Math.sin(7*i+layer+seed),angle,.2*Math.cos(i*4),'YXZ');
+        leaf.scale.setScalar([.76,1.02,.97,.77][layer]+.1*Math.cos(9*i+seed)+.055*Math.sin(seed));
         leaf.castShadow=leaf.receiveShadow=true;
         tree.add(leaf);
       }

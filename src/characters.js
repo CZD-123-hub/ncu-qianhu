@@ -289,6 +289,7 @@ export class CharacterSystem {
     // Mount realistic college canvas backpack, baseball cap, rain umbrella & living campus handheld props (v23 #8!)
     if (backpackColor && bones.spine2) {
       const packMesh = this._createBackpackMesh(backpackColor);
+      packMesh.name='student-pack';
       bones.spine2.add(packMesh);
     } else if (satchelColor && bones.spine2) {
       addCanvasSatchel(bones.spine2, satchelColor);
@@ -370,7 +371,7 @@ export class CharacterSystem {
 
     const {setState,advance}=motionController(mixer,actions,model,bones,variant,scale);
     setState('Idle',0);
-    return {root, model, mixer, actions, shoes, footShadow, bones, umbrella, prop, propMode, setState, advance,
+    return {root, model, mixer, actions, backpack:root.getObjectByName('student-pack'), shoes, footShadow, bones, umbrella, prop, propMode, setState, advance,
       studyKit:propMode==='sit_study'?prop?.parent:null,
       express: faceController(model, bones, profile, appearance), gesturePhase: (appearance ?? 0) * 1.619,
       glance: profile?.glance ?? .14, pace: profile?.pace ?? 1};
@@ -747,7 +748,8 @@ export class CharacterSystem {
       const baseX = a[0] + (b[0] - a[0]) * t;
       const baseZ = a[1] + (b[1] - a[1]) * t;
       const d2 = (baseX - playerPos.x) ** 2 + (baseZ - playerPos.z) ** 2;
-      const vis = d2 < 95 * 95;
+      const radius=this.maxActiveNpcs===16?74:95;
+      const vis = d2 < (radius+(p.inst.root.visible?5:0))**2;
       p.inst.root.visible = vis;
       if (!vis) {
         p.headingReady=false;
@@ -773,8 +775,9 @@ export class CharacterSystem {
       function anticipate(x,z){
         const dx=x-p.wx,dz=z-p.wz;
         const ahead=dx*ux+dz*uz,lateral=dx*uz-dz*ux;
-        if(ahead<=0 || ahead>2 || Math.abs(lateral)>.76) return;
-        const weight=(1-Math.abs(lateral)/.76)*(1-ahead/2);
+        const lane=isRaining?1.05:.76,range=isRaining?2.48:2;
+        if(ahead<=0 || ahead>range || Math.abs(lateral)>lane) return;
+        const weight=(1-Math.abs(lateral)/lane)*(1-ahead/range);
         p.nextPace=Math.min(p.nextPace,Math.max(.12,1-weight*1.65));
         pushX-=uz*weight*1.28;
         pushZ+=ux*weight*1.28;
@@ -843,7 +846,7 @@ export class CharacterSystem {
         p.resting=resting;
       }
       p._accum=(p._accum||0)+cdt*(resting?1:p.tempo*p.stride);
-      if(p._d2<38*38||p._accum>=(p._d2<65*65?.066:.12)){
+      if(p._d2<29*29||p._accum>=(p._d2<54*54?.05:.105)){
         p.inst.advance(p._accum);
         p._accum=0;
         // 同行者错开视线，转弯和避让时优先看路。

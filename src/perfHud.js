@@ -55,12 +55,13 @@ export class PerfMonitor {
   }
 
   _statsFromFrameTimes(arr) {
-    if (!arr.length) return { medianFps: 0, low1Fps: 0, avgMs: 0 };
+    if (!arr.length) return { medianFps: 0, p95Ms:0, low1Fps: 0, avgMs: 0 };
     const sorted = [...arr].sort((a, b) => a - b);
     const medMs = sorted[Math.floor(sorted.length * 0.5)] || 16.67;
     const p99Ms = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.99))] || medMs;
     const avgMs = sorted.reduce((s, v) => s + v, 0) / sorted.length;
     return {
+      p95Ms:Number(sorted[Math.floor((sorted.length-1)*.95)].toFixed(1)),
       medianFps: Math.round(1000 / Math.max(1, medMs)),
       low1Fps: Math.round(1000 / Math.max(1, p99Ms)),
       avgMs: Number(avgMs.toFixed(1)),
@@ -258,9 +259,9 @@ export class PerfMonitor {
           const targetFps = this.isMobile || q.id === 'low' ? 30 : q.id === 'high' ? 50 : 45;
           const curDpr = this.renderer.getPixelRatio();
           let nextDpr = curDpr;
-          if (stats.medianFps < targetFps * 0.86 && curDpr > minDpr + 0.02) {
+          if ((stats.medianFps < targetFps * 0.86 || stats.p95Ms>1750/targetFps) && curDpr > minDpr + 0.02) {
             nextDpr = Math.max(minDpr, Number((curDpr - 0.1).toFixed(2)));
-          } else if (stats.medianFps > targetFps * 1.18 && curDpr < maxDpr - 0.02) {
+          } else if (stats.medianFps > targetFps * 1.18 && stats.p95Ms<1200/targetFps && curDpr < maxDpr - 0.02) {
             nextDpr = Math.min(maxDpr, Number((curDpr + 0.08).toFixed(2)));
           }
           if (Math.abs(nextDpr - curDpr) >= 0.05) {
@@ -284,7 +285,7 @@ export class PerfMonitor {
         const dpr = this.renderer.getPixelRatio().toFixed(2);
         const fpsCls = stats.medianFps >= 30 ? 'ok' : stats.medianFps >= 20 ? 'warn' : 'bad';
         this.hudEl.innerHTML =
-          `<div class="perf-row"><span class="perf-fps ${fpsCls}">${stats.medianFps} FPS</span><span>1%低 ${stats.low1Fps}</span><span>${stats.avgMs}ms</span></div>` +
+          `<div class="perf-row"><span class="perf-fps ${fpsCls}">${stats.medianFps} FPS</span><span>1%低 ${stats.low1Fps}</span><span>P95 ${stats.p95Ms}ms</span><span>${stats.avgMs}ms</span></div>` +
           `<div class="perf-row"><span>DC ${info.calls}</span><span>${(info.triangles / 10000).toFixed(1)}万面</span><span>DPR ${dpr}${this.dynamicDprEnabled ? ' ↻' : ''}</span></div>` +
           `<div class="perf-sub">${q.id} · ${env.weather} · ${this.gpuName}</div>`;
       }

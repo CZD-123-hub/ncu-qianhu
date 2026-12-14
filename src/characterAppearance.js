@@ -3,6 +3,12 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const profiles = [
+  {hair:'#392620',skin:'#f0cfb7',shoes:'#e6d9bf',smile:.08,glance:.18,pace:.98},
+  {hair:'#251c1b',skin:'#d3b398',shoes:'#464c51',smile:.13,glance:.24,pace:1.03,glasses:true},
+  {hair:'#46332d',skin:'#f2dcc6',shoes:'#8b6351',smile:.05,glance:.15,pace:.94},
+  {hair:'#141414',skin:'#d8b498',shoes:'#ced5d1',smile:.18,glance:.22,pace:1.06},
+  {hair:'#251f1d',skin:'#edd4bd',shoes:'#3d4f61',smile:.09,glance:.16,pace:1,glasses:true},
+  {hair:'#312523',skin:'#f2d5bd',shoes:'#a29e91',smile:.1,glance:.21,pace:.92},
   {hair: '#211a18', skin: '#f6e9df', shoes: '#f6f4ef', smile: .11, glance: .13, pace: .97},
   {hair: '#30221c', skin: '#d4b49c', shoes: '#a5aab1', smile: .06, glance: .23, pace: .91, glasses: true},
   {hair: '#171718', skin: '#ecceb8', shoes: '#e7d5ba', smile: .19, glance: .17, pace: 1.08},

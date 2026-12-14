@@ -181,10 +181,17 @@ export function buildAnnex(room,id){
       box(.28,.035,.2,x-.46,.86,z+.27,paper);
       for(const dx of [-1.02,1.02])for(const side of [-1,1]){
         const sx=x+dx,sz=z+side*.99;
-        box(.49,.08,.48,sx,.412,sz,fabric);
-        box(.49,.52,.065,sx,.68,sz+side*.22,wood);
-        for(const leg of [-1,1])box(.048,.42,.4,sx+leg*.18,.21,sz,metal);
-        room.seats.push({x:sx,z:sz,y:0,yaw:side===1?0:Math.PI,study:true,top:.79,deskEdge:.44,indoor:true,name:'自习座位'});
+        // 仅将通勤者可用的末排座椅从静态批次分离。
+        const chair=side===1&&z===6?new THREE.Group():null;
+        if(chair)room.root.add(chair);
+        const piece=(...args)=>{
+          const mesh=box(...args);
+          if(chair){mesh.userData.roomBox=false;chair.add(mesh);}
+        };
+        piece(.49,.08,.48,sx,.412,sz,fabric);
+        piece(.49,.52,.065,sx,.68,sz+side*.22,wood);
+        for(const leg of [-1,1])piece(.048,.42,.4,sx+leg*.18,.21,sz,metal);
+        room.seats.push({chair,x:sx,z:sz,y:0,yaw:side===1?0:Math.PI,study:true,top:.79,deskEdge:.44,indoor:true,name:'自习座位'});
       }
     }
     for(const [x,z] of [[4.02,-5.01],[7.98,2.99],[1.98,6.99]]){

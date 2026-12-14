@@ -77,7 +77,7 @@ export const LANDMARKS = [
   },
   {
     id: 'peace_plaza',
-    name: '中心广场',
+    name: '树人广场',
     tag: '核心地标',
     x: 190,
     z: -266,
@@ -243,7 +243,7 @@ export const CAM_PRESETS = {
   century: { id: 'century', label: '世纪广场步道', x:123, z:-258, yaw:1.54, pitch:0.08 },
   gate_detail: { id:'gate_detail', label:'校名与门柱', x:191, z:-76, yaw:0, pitch:0.21, minAspect:0.70 },
   gate_front: { id: 'gate_front', label: '正校门', x: 191, z: -64, yaw: 0, pitch: -0.04 },
-  peace_plaza: { id: 'peace_plaza', label: '中心广场', x: 205.0, z: -237.0, yaw: 0.48, pitch: 0.08 },
+  peace_plaza: { id: 'peace_plaza', label: '树人广场', x: 205.0, z: -237.0, yaw: 0.48, pitch: 0.08 },
   motto_wall: { id: 'motto_wall', label: '校训文化墙', x: 197.5, z: -318.0, yaw: 0.25, pitch: 0.02 },
   motto_close: { id: 'motto_close', label: '校训文化墙近景', x: 190.0, z: -327.5, yaw: 0.0, pitch: 0.05 },
   library_front: { id: 'library_front', label: '前湖图书馆全景', x: -24.0, z: -251.0, yaw: 1.45, pitch: 0.22 },
