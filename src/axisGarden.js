@@ -32,23 +32,60 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
     new THREE.CylinderGeometry(.008, .014, .22, 5).translate(0, .11, 0),
     ...[0, 2.1, 4.2].map(a => foliageBlade(.032,.11,.039).rotateX(-.38).translate(0,.11,.018).rotateY(a)),
   ]);
-  const rosette = compose(Array.from({length: 9}, (_, i) =>
-    foliageBlade(.073,.19,.084).rotateX(-.26).translate(0,.027+(i%3)*.024,.01).rotateY(i*2.4)));
+  // 外层叶片舒展，内层短叶上举。叶脉两侧错高，避免整株连成平面星形。
+  const rosette=compose(Array.from({length:9},(_,i)=>{
+    const layer=i%3, length=.178-layer*.028+.016*Math.sin(i*7);
+    const width=.042-.004*layer+.005*Math.cos(i*3);
+    const leaf=foliageBlade(width,length,.037);
+    if(!low){
+      leaf.setAttribute('position',new THREE.Float32BufferAttribute([
+        0,0,0,
+        -width*.69,.016,length*.32, 0,.028,length*.32, width*.66,.013,length*.32,
+        -width,.026,length*.64, .004,.043,length*.64, width*.93,.021,length*.64,
+        .011,.012,length
+      ],3));
+      leaf.setAttribute('uv',new THREE.Float32BufferAttribute([
+        .5,0,0,.32,.5,.32,1,.32,0,.64,.5,.64,1,.64,.5,1
+      ],2));
+      leaf.setIndex([0,1,2,0,2,3,1,4,2,2,4,5,2,5,3,3,5,6,4,7,5,5,7,6]);
+      leaf.deleteAttribute('normal');
+      leaf.computeVertexNormals();
+    }
+    return leaf.rotateX(-.19-layer*.29-.1*Math.cos(i)).translate(0,.012,.005).rotateY(i*2.4);
+  }));
   const petals = compose(Array.from({length: 5}, (_, i) => foliageBlade(.034,.082,.022)
     .translate(0,.233,.008).rotateY(i * Math.PI * .4)));
   const centres = new THREE.SphereGeometry(.025, 7, 4).scale(1, .63, 1).translate(0, .242, 0);
   const grass = new THREE.BufferGeometry();
   const blades = [];
-  for (const a of [0, 2.09, 4.18, 1.04]) {
-    const s = Math.sin(a), c = Math.cos(a), x = s * .041, z = c * .041;
-    blades.push(x - c * .018, 0, z + s * .018, x + c * .018, 0, z - s * .018, x * 2.1, .14, z * 2.1);
+  // 草叶高低错落，近景在叶腰向外弯折。低档仍为每丛四个三角形。
+  for (const [i,a] of [0, 2.09, 4.18, 1.04].entries()) {
+    const s = Math.sin(a), c = Math.cos(a), h=[.116,.169,.095,.143][i];
+    const point=(r,y,w)=>[s*r+c*w,y*h,c*r-s*w];
+    const l=point(.021,0,-.014),r=point(.021,0,.014),tip=point(.082+i*.008,1,.017-i*.009);
+    if(low)blades.push(...l,...r,...tip);
+    else{
+      const mid=point(.039,.65,-.008),b=point(.039,.65,.008);
+      blades.push(...l,...r,...mid,...mid,...r,...b,...mid,...b,...tip);
+    }
   }
   grass.setAttribute('position', new THREE.Float32BufferAttribute(blades, 3));
   grass.computeVertexNormals();
+  // 顶点色与每株的实例色相乘，保留根部遮蔽和嫩叶的黄绿色。
+  for(const geo of [plant,rosette,grass]){
+    const pos=geo.attributes.position,values=[];
+    geo.computeBoundingBox();
+    const {min,max}=geo.boundingBox;
+    for(let i=0;i<pos.count;i++){
+      const t=(pos.getY(i)-min.y)/(max.y-min.y);
+      values.push(.44+.93*t,.53+.73*t,.43+.53*t);
+    }
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(values,3));
+  }
 
   const ground = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const leafLitter = new THREE.CircleGeometry(.055, 5).rotateX(-Math.PI / 2);
-  const green = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: .94, side: THREE.DoubleSide});
+  const green = new THREE.MeshStandardMaterial({vertexColors:true, color: '#ffffff', roughness: .94, side: THREE.DoubleSide});
   const blossom = new THREE.MeshStandardMaterial({color: '#fffaf4', roughness: .76, side: THREE.DoubleSide});
   const stamen = new THREE.MeshStandardMaterial({color: '#dfad42', roughness: .9});
   const litterMat = new THREE.MeshStandardMaterial({color: '#e8c9a8', roughness: 1});
@@ -99,7 +136,9 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
         s: .78 + random() * .75, rot: random() * Math.PI * 2};
       area.flowers.push({...point, color: palette[(cluster + Math.floor(x / 18) + tone + 500) % palette.length]});
       area.stems.push({...point, color: greens[i % greens.length]});
-      const s = 1.6 + random() * 1.25;
+      const clearance=Math.min(w*.5-Math.abs(localX),d*.5-Math.abs(localZ));
+      const s=Math.min(1.6+random()*1.25,Math.max(0,clearance-.11)/.21);
+      if(s<.4)continue;
       area.rosettes.push({...point,width:s,length:s,s:s*.52,rot:point.rot + .51,color:greens[(i+1) % greens.length]});
     }
     if (tree) area.lichen.push({x,z,y: y+.008,width: 2.3,length: 2.05});
@@ -107,7 +146,8 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
       const lx = (random() - .5) * (w - .76);
       const lz = (random() - .5) * (d - .73);
       if (Math.hypot(lx,lz) < .68 || Math.sin(lx * 2.6)*Math.cos(lz*3.7) < -.42) continue;
-      const width = 1.2 + random()*1.4;
+      const clearance=Math.min(w*.5-Math.abs(lx),d*.5-Math.abs(lz));
+      const width=Math.min(1.2+random()*1.4,(clearance-.11)/.21);
       area.rosettes.push({x:x+lx*c+lz*sine,z:z-lx*sine+lz*c,y,width,length:width,
         s:width*.56,rot:random()*6.28,color:greens[i%greens.length]});
     }
