@@ -236,7 +236,8 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
       const wx = x + dx, wz = z + dz;
       const edge = Math.min(w / 2 - Math.abs(dx), d / 2 - Math.abs(dz));
       const u=Math.abs(wx-origin.x),v=Math.abs(wz-origin.z);
-      const ring=[.84,1.71,2.65].some(gap=>Math.abs(Math.max(u-10.4,v-14.4)-gap)<.29);
+      const radius=Math.max(u-10.4,v-14.4);
+      const ring=Math.abs(radius-.84)<.41||Math.abs(radius-1.71)<.32||Math.abs(radius-2.65)<.27;
       const nearStone=ring||(w<d?[17,21,25].some(n=>Math.abs(u-n)<.27):[19,22,25].some(n=>Math.abs(v-n)<.27));
       if (nearStone || onWalk(wx,wz,.09) || Math.sin(wx*.83)*Math.cos(wz*.62) < -.42) continue;
       area.tufts.push({x:wx,z:wz,y,s:(.38 + random() * .75)*Math.min(1, .45+edge*.38),
@@ -287,7 +288,7 @@ export function plazaHedge(width,length,height,red,low,seed){
   const g=new THREE.BoxGeometry(width,height,length,low?8:16,2,Math.ceil(length*(low?1.5:3)));
   const {position:p,uv}=g.attributes,colors=[];
   const border=new THREE.Color('#bade45'),core=new THREE.Color(red?'#b43249':'#52822d');
-  const c=new THREE.Color();
+  const c=new THREE.Color(),tips=new THREE.Color(red?'#dc7275':'#93ac39');
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=p.getZ(i),t=p.getY(i)/height+.5;
     const edge=Math.min(width*.5-Math.abs(x),length*.5-Math.abs(z));
@@ -296,7 +297,12 @@ export function plazaHedge(width,length,height,red,low,seed){
     const patch=Math.sin(z*1.13+seed)+.56*Math.sin(x*3+z);
     const mix=THREE.MathUtils.smoothstep(edge+.09*noise+.13*patch,.12,.46);
     p.setXYZ(i,x*(1-.026*t*t),height*t+(.046*noise+.08*rim-.057)*t*t,z*(1-.058*t*t/length));
-    c.copy(border).lerp(core,mix).multiplyScalar((.38+.76*t)*(.98+.12*noise+.09*patch));
+    // 00:24 红叶群块边缘露出黄绿底层，内侧新梢随枝团起伏。
+    const wave=Math.sin(z*.78+seed)*.63;
+    const shoot=THREE.MathUtils.smoothstep(patch+.34*noise,.24,1.38);
+    const inset=red?.68*THREE.MathUtils.smoothstep(Math.abs(x-wave),.58,1.76)*shoot:0;
+    c.copy(border).lerp(core,mix*(1-inset)).lerp(tips,.36*shoot*rim)
+      .multiplyScalar((.38+.76*t)*(.98+.12*noise+.09*patch));
     colors.push(c.r,c.g,c.b);
     uv.setXY(i,(x+.5*width)*.78,(z+.5*length+t*.17)*.78);
   }

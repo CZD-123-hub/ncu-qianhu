@@ -1,3 +1,13 @@
+# v155 · 2026-12-15 19:24 北京时间
+
+电脑 Codex，codex/v155-campus，基线 origin/main@17d45bd。目标为树人广场实景、人物避让和承接 v154 手机优化。
+
+- src/landmarks.js、axisGarden.js 调整旗杆、池沿、石带和低篱，依据见 CAMPUS_REFERENCE。src/campusLife.js、perfOptimizer.js 按距离同步筛选低档电动车车架、轮组与车漆。
+- src/roomMap.js、interiors.js、routines.js 增加普通访客临时绕路、座位久占跳站、端盘减速和避障。src/motion.js 修正阅读手腕角度。tools/verify-crowd.mjs 逐座验证释放并插入挡路玩家，tools/verify-v155.mjs 检查三人挡路、长占用解除及实例往返。同步更新任务、风险、路线和版本记录。
+- 构建退出 0，index-DqMwjlbF.js。19 项离线检查、8 组浏览器回归、桌面及模拟手机各 12 个机位通过。端盘最近中心距 0.92 米、侧移 1.21 米，4 个餐位完成释放。修正前食指末节最低低于表面约 2.2 厘米，复测书、键盘、手机最小间距约 4、12、11 毫米。
+- 模拟手机图书馆前 188→185 次绘制，354056→322184 三角形。正门岗亭 243→241 次，446376→414720 三角形。尚未测真机。接手注意不要把指骨测量当作皮肤接触，后续检查移动人群交会与塔楼地面参照。
+- fetch 核实 main@17d45bd，目标开发分支和 main 推送、部署编号及线上复测待核验。
+
 # v154 正式发布 · 2026-12-15 11:49 北京时间
 
 电脑 Codex，codex/v154-release-notes，基线 main@8ec2fc2。仅更新 HANDOFF、TASKS、CHANGELOG 的发布记录，跳过重复部署。开发明细和测试边界见下条。

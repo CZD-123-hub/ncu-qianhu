@@ -782,7 +782,25 @@ export class InteriorManager {
     if(!actor) return;
     const pace=id==='gym'?2.85:1.28;
     let next=1, wait=0, speed=0, seated=0,attending=false;
+    let retry=0,diversion=[],turn=0;
     actor.visitor=true;
+    // 重规划只替换当前路段的转角，保留实际停留点、朝向及座位。
+    const stops=new Set(route.filter(p=>p===route[0]||p[2]>0));
+    const reroute=(skipSeat=false)=>{
+      const people=[this.playerPos,...this.interiorNpcs.filter(n=>n.inst!==actor&&n.inst.root.visible).map(n=>n.inst.root.position)];
+      let end=next;
+      while(end<route.length-1&&!stops.has(route[end]))end++;
+      if(skipSeat){
+        end=(end+1)%route.length;
+        while(end<route.length-1&&!stops.has(route[end]))end++;
+      }
+      const goal=route[end];
+      const path=navigation.detour(actor.root.position,goal,people,this.physics.mobileSeats||[]);
+      if(!path.length)return false;
+      const turns=path.slice(0,-1).filter(([x,z],i)=>!i||path[i-1][0]!==path[i+1][0]&&path[i-1][1]!==path[i+1][1]);
+      diversion=turns.map(point=>[...point,0,0]);turn=0;next=end;
+      return true;
+    };
     if(targetSeat?.study){
       studyDesk(actor,targetSeat,'phone');
       actor.studyKit.visible=false;
@@ -790,7 +808,7 @@ export class InteriorManager {
     }
     this.interiorAnimators.push(dt=>{
       const pos=actor.root.position;
-      const [x,z,pause,yaw,seat]=route[next];
+      const [x,z,pause,yaw,seat]=diversion[turn]||route[next];
       if(seat && wait>0){
         if(attending&&pause-wait>1&&!inLesson(this.hour??10.2)){
           attending=false;
@@ -815,8 +833,10 @@ export class InteriorManager {
         }
         return;
       }
-      if(seat && !wait && (seat.reserved||this.playerPos && Math.hypot(this.playerPos.x-seat.x,this.playerPos.z-seat.z)<.68)){
+      if(seat && wait<=0 && (seat.reserved||this.playerPos && Math.hypot(this.playerPos.x-seat.x,this.playerPos.z-seat.z)<.68)){
         speed=0;
+        retry+=dt;
+        if(retry>=3){reroute(true);retry=0;}
         actor.setState('Idle',.18);
         return;
       }
@@ -826,7 +846,13 @@ export class InteriorManager {
       actor.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-9*dt));
       const blocked=q=>q&&Math.hypot(pos.x-q.x,pos.z-q.z)<.74 && dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
       const yieldWay=blocked(this.playerPos)||this.interiorNpcs.some(n=>n.inst!==actor&&blocked(n.inst.root.position));
+      retry=yieldWay&&wait<=0&&d>=.055?retry+dt:0;
+      if(retry>=.85){
+        retry=0;
+        if(reroute()){actor.setState('Idle',.18);speed=0;return;}
+      }
       speed= THREE.MathUtils.damp(speed,wait>0||yieldWay?0:pause?Math.min(pace,d*5):pace,10,dt);
+      if(diversion[turn]&&d<.055){turn++;return;}
       if(wait>0 || d<.055){
         if(wait<=0){
           wait=pause;

@@ -343,6 +343,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   // ---------------------------------------------------------
   // 1. 正校门（严格对照实景照 ref/wiki_0.jpg：纯白方格石材巨柱 + 双层镂空连贯弧梁 + 凹嵌金色“南昌大学” + 单旗杆/棕榈树阵/暖色广场）
   // ---------------------------------------------------------
+  let plazaFlag;
   if (byId.main_gate) {
     const lm = byId.main_gate;
     const g = new THREE.Group();
@@ -702,6 +703,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     mainFlag.castShadow = true;
     g.add(singlePole, poleTip, mainFlag);
     mainFlag.userData.noBatch = true;
+    plazaFlag=[singlePole,poleTip,mainFlag].map(part=>part.clone());
     animators.push((t) => {
       const pos = mainFlagGeo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
@@ -1266,7 +1268,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       raisedBed(court.x+24*Math.sin(a),court.z+sign*24*Math.cos(a),5.6,2.6,sign*a);
     }
     // 00:24、05:02 中心广场为矩形水池，草坪由细石带分隔。
-    const inlay=new THREE.MeshStandardMaterial({color:'#eee2c4',emissive:'#635c4d',roughness:.82});
+    const inlay=new THREE.MeshStandardMaterial({color:'#ded6c2',roughness:.82});
     for(const [x,z,w,d] of [[-19,0,16,54],[19,0,16,54],[0,-21,22,12],[0,21,22,12]]) {
       floor(lm.x+x,lm.z+z,w,d,0.19,turf);
       lawns.push({x:lm.x+x,z:lm.z+z,w,d,y:.195});
@@ -1275,6 +1277,18 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(g,inlay,x+(vertical?i*4+2*Math.sign(x):0),0.196,z+(vertical?0:i*3+Math.sign(z)),
           vertical?.31:w,.024,vertical?d:.31);
       }
+    }
+    // 05:02 草坪朝正门一端。共享旗面顶点动画，旗座避开池边石带及中线。
+    if(plazaFlag){
+      const x=-3.5,z=26;
+      for(const part of plazaFlag){
+        part.position.set(x,part.position.y+.53,z);
+        g.add(part);
+      }
+      addBuildingBox(g,paleGranite,x,.31,z,2.2,.24,1.6,true);
+      addBuildingBox(g,darkGranite,x,.48,z,1.64,.1,1.18,true);
+      addLocalBoxCollider(lm,gy,0,x,.36,z,2.2,.34,1.6);
+      addLocalBoxCollider(lm,gy,0,x,6.7,z,.29,12.6,.29);
     }
     // 池边保留三圈完整嵌条。角部绿篱从最外侧石带之外开始。
     for(const side of [-1,1])for(const end of [-1,1]){
@@ -1319,10 +1333,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     addLocalBoxCollider(lm,gy,0,0,1.12,0,6,1.24,6);
     g.add(plazaFold(isLow));
     // 00:24 池边浅色嵌条平行转角，石带之间留草缝。
-    for(const gap of [.84,1.71,2.65]){
+    // 外圈较窄，内圈宽铺石。池唇下的深色压边与铺石分离。
+    for(const side of [-1,1]){
+      addBuildingBox(g,darkGranite,side*10.32,.345,0,.055,.07,28.7);
+      addBuildingBox(g,darkGranite,0,.345,side*14.32,20.59,.07,.055);
+    }
+    for(const [gap,width] of [[.84,.54],[1.71,.36],[2.65,.26]]){
       for(const side of [-1,1]){
-        addBuildingBox(g,inlay,side*(10.4+gap),.229,0,.32,.029,28.8+2*gap);
-        addBuildingBox(g,inlay,0,.229,side*(14.4+gap),20.48+2*gap,.029,.32);
+        addBuildingBox(g,inlay,side*(10.4+gap),.229,0,width,.029,28.8+2*gap+width);
+        addBuildingBox(g,inlay,0,.229,side*(14.4+gap),20.8+2*gap-width,.029,width);
       }
     }
     root.add(g);

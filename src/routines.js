@@ -483,6 +483,7 @@ export function followDiner(room){
   bowl.position.y=.055;
   tray.add(base,bowl);room.root.add(tray);tray.visible=false;
   const route=mealPath(meal);
+  let bypass=[],cursor=0;
   meal.index??=0;meal.time??=0;
   let seat;
   function release(){
@@ -506,20 +507,29 @@ export function followDiner(room){
       seat.reserved=true;
     }
     const entering=i===0&&p.z>8.765;
-    const [x,z]=entering?[.62,8.74]:route[i],dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
-    const ahead=q=>q&&Math.hypot(q.x-p.x,q.z-p.z)<.83&&dx*(q.x-p.x)+dz*(q.z-p.z)>.001;
-    const obstruction=room.interiorNpcs.find(n=>n!==entry&&ahead(n.inst.root.position));
+    const goal=entering?[.62,8.74]:route[i];
+    while(cursor<bypass.length&&Math.hypot(bypass[cursor][0]-p.x,bypass[cursor][1]-p.z)<.025)cursor++;
+    const waypoint=bypass[cursor];
+    const [x,z]=waypoint||goal,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+    // 端盘留出前臂空间。短暂交会先让行，持续阻塞才搜索，不能跳过取餐和回收点。
+    const carrying=i>=3&&i<=9;
+    const ahead=q=>q&&Math.abs((q.y??0)-p.y)<1&&Math.hypot(q.x-p.x,q.z-p.z)<(carrying?.94:.81)
+      &&dx*(q.x-p.x)+dz*(q.z-p.z)>.001;
+    const obstruction=ahead(room.playerPos)||room.interiorNpcs.some(n=>n!==entry&&n.inst.root.visible&&ahead(n.inst.root.position));
     meal.blocked=obstruction?(meal.blocked||0)+dt:0;
-    // 回收区双向会车时，沿靠门一侧让行，不能互相站住。
-    const yielding=meal.blocked>.45&&i===8&&p.z<7.83;
-    const walk=d>.02&&!ahead(room.playerPos)&&(!obstruction||yielding);
-    const seated=i===6&&d<=.02;
+    if(meal.blocked>=.55&&!entering&&i!==6){
+      const people=[room.playerPos,...room.interiorNpcs.filter(n=>n!==entry&&n.inst.root.visible).map(n=>n.inst.root.position)];
+      const next=room.map.detour(p,goal,people,room.physics.mobileSeats||[],carrying?1.02:.89);
+      if(next.length){bypass=next;cursor=0;}
+      meal.blocked=0;
+    }
+    const walk=d>.02&&!obstruction;
+    const seated=i===6&&!waypoint&&d<=.02;
     if(walk){
-      const vx=yielding?0:dx,vz=yielding?7.84-p.z:dz;
-      steer(root,Math.atan2(-vx,-vz),dt);
-      const step=Math.min(1,dt*(yielding?.74:1.26)/Math.hypot(vx,vz));
-      p.x+=vx*step;p.z+=vz*step;
-    }else if(d<=.02){
+      steer(root,Math.atan2(-dx,-dz),dt);
+      const step=Math.min(1,dt*(carrying?1.08:1.26)/d);
+      p.x+=dx*step;p.z+=dz*step;
+    }else if(!waypoint&&d<=.02){
       meal.time+=dt;
       if(i===2||i===6||i===9)steer(root,i===9?Math.PI:0,dt);
     }
@@ -536,7 +546,7 @@ export function followDiner(room){
       tray.position.z+=(8.34-tray.position.z)*deposit;
       carryPose(inst,tray.position,'tray',seated,seated?meal.time:0);
     }
-    if(!entering&&d<=.02&&meal.time>dwell(i)){
+    if(!waypoint&&!entering&&d<=.02&&meal.time>dwell(i)){
       if(i===7)release();
       if(i===9)meal.returned=true;
       meal.time=0;meal.index++;
