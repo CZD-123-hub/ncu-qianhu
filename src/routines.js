@@ -396,7 +396,7 @@ export function advanceVisitor(v,dt){
   }
   if(m.back&&!m.route.length)v.finished=true;
 }
-function mountVisitor(room,actor,i){
+export function mountVisitor(room,actor,i){
   const {inst,visit}=actor,{root}=inst,door=room.exitDoor;
   const entry={inst,lookDown:false},parent=root.parent;
   const outside=root.position.clone(),yaw=root.rotation.y;
@@ -406,7 +406,8 @@ function mountVisitor(room,actor,i){
   const [x,z]=visit.saved||start;
   const path=out=>room.map.path(p.x,p.z,room.map.field(...(out?start:area)));
   p.set(x,0,z);
-  let exiting=visit.leaving,route=path(exiting),j=0;
+  let exiting=visit.leaving,route=path(exiting),j=0,aside=null;
+  entry.order=i;
   if(visit.elapsed&&!exiting){
     visit.saved=[x,z,door.yaw+Math.PI];
     visit.motion={route:route.slice(),history:[start]};
@@ -418,20 +419,47 @@ function mountVisitor(room,actor,i){
   root.rotation.y=visit.saved?.[2]??door.yaw+Math.PI;
   room.root.add(root);
   room.interiorNpcs.push(entry);
-  visit.mounted=root.visible=true;
+  visit.mounted=true;
+  // 房间重新挂载时，两位访客可能在相同的入口格。先到者离开后第二人才显现。
+  const taken=()=>room.interiorNpcs.some(n=>n!==entry&&n.inst.root.visible&&n.inst.root.position.distanceToSquared(p)<.75**2);
+  root.visible=!taken();
   if(inst.umbrella)inst.umbrella.visible=false;
   visit.release=()=>{
     visit.saved=[p.x,p.z,root.rotation.y];
     const back=path(true);
-    visit.motion={route:route.slice(j),history:[...back.slice().reverse(),[p.x,p.z]],back:exiting};
+    visit.motion={route:aside?path(exiting):route.slice(j),history:[...back.slice().reverse(),[p.x,p.z]],back:exiting};
     visit.mounted=false;
     room.interiorNpcs.splice(room.interiorNpcs.indexOf(entry),1);
     parent.add(root);
     p.copy(outside);root.rotation.y=yaw;root.visible=false;
     visit.release=visit.tick=null;
   };
+  // 停留点紧贴窄道时，已到达的访客也能让出转弯空间，再回到原停留点。
+  entry.clearFor=peer=>{
+    if(exiting||aside||j<route.length)return;
+    const q=peer.inst.root.position;
+    const people=[room.playerPos,...room.interiorNpcs.filter(n=>n!==entry&&n.inst.root.visible).map(n=>n.inst.root.position)];
+    const retreat=room.map.pullAside(p,q.x-p.x,q.z-p.z,people,room.physics.mobileSeats||[]);
+    if(!retreat.length)return;
+    aside={peer,resting:true,time:0};
+    route=retreat;j=0;
+  };
   visit.tick=dt=>{
-    if(exiting!==visit.leaving){exiting=visit.leaving;route=path(exiting);j=0;}
+    if(!root.visible){
+      if(taken())return;
+      root.visible=true;
+    }
+    if(exiting!==visit.leaving){exiting=visit.leaving;route=path(exiting);j=0;aside=null;}
+    entry.dx=entry.dz=0;
+    if(aside&&j>=route.length){
+      const q=aside.peer.inst.root.position;
+      const along=aside.resting?0:(q.x-p.x)*aside.ux+(q.z-p.z)*aside.uz;
+      const wait=aside.resting?p.distanceToSquared(q)<2.1**2:along>-.85&&along<4;
+      if(room.interiorNpcs.includes(aside.peer)&&wait&&aside.time<4){
+        aside.time+=dt;inst.setState('Idle',.18);return;
+      }
+      aside=null;route=path(exiting);j=0;
+    }
     if(j>=route.length){
       inst.setState('Idle',.22);
       if(exiting&&Math.hypot(p.x-start[0],p.z-start[1])<.48){
@@ -440,19 +468,31 @@ function mountVisitor(room,actor,i){
       return;
     }
     const [u,v]=route[j],dx=u-p.x,dz=v-p.z,d=Math.hypot(dx,dz);
-    const blocked=q=>q&&Math.hypot(q.x-p.x,q.z-p.z)<.78&&(q.x-p.x)*dx+(q.z-p.z)*dz>.001;
+    if(!aside&&d>.001){entry.dx=dx/d;entry.dz=dz/d;}
+
+    const blocked=q=>q&&Math.abs((q.y??0)-p.y)<1&&Math.hypot(q.x-p.x,q.z-p.z)<.78&&(q.x-p.x)*dx+(q.z-p.z)*dz>.001;
     const other=room.interiorNpcs.find(n=>n!==entry&&n.inst.root.visible&&blocked(n.inst.root.position));
     if(blocked(room.playerPos)||other){
       visit.wait=(visit.wait||0)+dt;
       if(visit.wait>.7+.22*i){
         const people=[room.playerPos,...room.interiorNpcs.filter(n=>n!==entry&&n.inst.root.visible).map(n=>n.inst.root.position)];
         const detour=room.map.detour(p,exiting?start:area,people,room.physics.mobileSeats||[]);
-        if(detour.length){route=detour;j=0;}
+        if(detour.length){route=detour;j=0;aside=null;}
+        else if(!aside&&other?.clearFor&&!other.dx&&!other.dz)other.clearFor(entry);
+        else if(!aside&&other&&(i>other.order||entry.defer===other)&&entry.dx*other.dx+entry.dz*other.dz<-.65){
+          const retreat=room.map.pullAside(p,dx,dz,people,room.physics.mobileSeats||[]);
+          if(!retreat.length)other.defer=entry;
+          else{
+            entry.defer=null;
+            aside={peer:other,ux:entry.dx,uz:entry.dz,time:0};
+            route=retreat;j=0;
+          }
+        }
         visit.wait=0;
       }
       inst.setState('Idle',.16);return;
     }
-    visit.wait=0;
+    entry.defer=null;visit.wait=0;
     const step=Math.min(d,dt*1.25);
     if(d>.001){
       steer(root,Math.atan2(-dx,-dz),dt);

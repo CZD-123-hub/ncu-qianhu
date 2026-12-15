@@ -618,10 +618,17 @@ export class EnvironmentSystem {
   }
   registerLampPoolMaterial(mat) {
     if (mat?.userData) mat.userData.noAoClone = true;
+    mat.visible=mat.opacity>0;
+    mat.forceSinglePass=true;
     this.lampPoolMaterials.push(mat);
   }
   registerParallaxMaterial(_mat, nightUniform) { this.parallaxUniforms.push(nightUniform); }
-  registerVolumetricBeam(mat) { this.volumetricBeams.push(mat); }
+  registerVolumetricBeam(mat) {
+    // 仅用于单层平面光束，背面无需额外一次透明绘制。
+    mat.visible=mat.opacity>0;
+    mat.forceSinglePass=true;
+    this.volumetricBeams.push(mat);
+  }
   registerLampAnchor(x, y, z) { this.lampAnchors.push([x, y, z]); }
 
   /**
@@ -858,6 +865,7 @@ export class EnvironmentSystem {
     const beamOp = (this.weather === 'clear' || this.weather === 'after_rain') ? Math.max(0, (golden * 0.85 + dusk * 0.95) * (1 - night * 2.5)) : 0;
     for (const bm of this.volumetricBeams) {
       bm.opacity = beamOp * 0.13;
+      bm.visible=bm.opacity>0;
       bm.color.copy(this.sunColor);
     }
     this._lastShadowSx = 1e9;
