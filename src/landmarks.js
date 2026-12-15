@@ -6,7 +6,7 @@ import {finishSurface} from './surfaceFinish.js';
 import { paveConnections } from './pavement.js';
 import {gymExit,dormLink,dormTrees} from './districtPaths.js';
 import { straight, radius, laneWidth } from './athletics.js';
-import { bedSurface,buildAxisGarden,exposedRoot } from './axisGarden.js';
+import { plazaHedge,bedSurface,buildAxisGarden,exposedRoot } from './axisGarden.js';
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { axisKerbs, runxiHeight } from './roadApproaches.js';
 import {buildRedBend} from './redBend.js';
@@ -1155,8 +1155,6 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     groundCover.color.set('#65913d');
     const rootBark = new THREE.MeshStandardMaterial({map:textures.barkPbr.map,normalMap:textures.barkPbr.normalMap,color:'#473a30',roughness:.95});
     // 04:49 三排花坛有红褐色地被和浅绿内圈。土面高于压顶，避免两面共面闪烁。
-    const russet=groundCover.clone();
-    russet.color.set('#ae4336');
     const plantedSurface=new THREE.MeshStandardMaterial({
       map:textures.grassPbr.map,vertexColors:true,roughness:.94
     });
@@ -1269,30 +1267,25 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     // 00:24、05:02 中心广场为矩形水池，草坪由细石带分隔。
     const inlay=new THREE.MeshStandardMaterial({color:'#eee2c4',emissive:'#635c4d',roughness:.82});
-    const edging=groundCover.clone();
-    edging.color.set('#a3bf39');
     for(const [x,z,w,d] of [[-19,0,16,54],[19,0,16,54],[0,-21,22,12],[0,21,22,12]]) {
       floor(lm.x+x,lm.z+z,w,d,0.19,turf);
       lawns.push({x:lm.x+x,z:lm.z+z,w,d,y:.195});
       for(let i=-1;i<=1;i++){
         const vertical=!!x;
-        addBuildingBox(g,inlay,x+(vertical?i*4:0),0.196,z+(vertical?0:i*3),
+        addBuildingBox(g,inlay,x+(vertical?i*4+2*Math.sign(x):0),0.196,z+(vertical?0:i*3+Math.sign(z)),
           vertical?.31:w,.024,vertical?d:.31);
       }
     }
-    // 中心广场四角的红绿地被位于现有草坪内，石带之间留空。
+    // 池边保留三圈完整嵌条。角部绿篱从最外侧石带之外开始。
     for(const side of [-1,1])for(const end of [-1,1]){
       for(const [offset,length] of [[0,8.6],[4,13],[8,6.8]]){
-        const x=side*(13+offset),z=end*(26-length/2);
+        const x=side*(15+offset),z=end*(26-length/2);
         const h=offset===4?.46:.33;
-        addBuildingBox(g,edging,x,.33,z,3.36,.29,length,true);
-        addBuildingBox(g,offset===4?russet:groundCover,x,.45+h*.5-.12,z,2.92,h-.2,length-.46,true);
+        const hedgeMesh=new THREE.Mesh(plazaHedge(3.36,length,h,offset===4,isLow,x+z),plantedSurface);
+        hedgeMesh.position.set(x,.19,z);
+        hedgeMesh.castShadow=hedgeMesh.receiveShadow=true;
+        g.add(hedgeMesh);
         addLocalBoxCollider(lm,gy,0,x,.19+h/2,z,3.36,h,length);
-        if(!isLow)for(let j=0;j<length-1;j++){
-          const u=Math.sin(j*17+end*offset);
-          addBuildingBox(g,offset===4?russet:groundCover,x+.29*u,.23+h,z+j+.85-length/2,
-            2.24+.09*u,.07+.045*u,.97);
-        }
       }
     }
     buildAxisGarden(g, lm, plantingBeds, lawns, terrain, isLow);

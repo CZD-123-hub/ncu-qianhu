@@ -226,7 +226,7 @@ export class CharacterSystem {
         else if (bn === 'Head') bones.head = obj;
         else if (bn === 'LeftEye') bones.leftEye = obj;
         else if (bn === 'RightEye') bones.rightEye = obj;
-        else if (/^(Left|Right)Hand(Index|Middle|Ring|Pinky)[23]$/.test(bn)) bones[bn] = obj;
+        else if (/^(Left|Right)Hand(Index|Middle|Ring|Pinky|Thumb)[123]$/.test(bn)) bones[bn] = obj;
         else if (bn === 'LeftUpLeg') bones.lUpLeg = obj;
         else if (bn === 'LeftLeg') bones.lLeg = obj;
         else if (bn === 'LeftFoot') bones.lFoot = obj;

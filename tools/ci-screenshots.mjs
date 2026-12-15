@@ -122,6 +122,7 @@ const SHOTS = [
   { file:'east_upper',interior:'library',annex:'library5',eye:[0,-8.4,0,-.13],time:9 },
   { file:'west_night',interior:'library',eye:[0,-5.1,0,-.12],time:21 },
   { file:'west_rain',interior:'library',eye:[0,-5.1,0,-.12],time:15,weather:'rain' },
+  { file:'study_sip',time:10.2,interior:'library',eye:[5.63,-6.24,1.9,-.51] },
   { file:'study_keys', time:10.2,interior:'library',eye:[5.63,-6.24,1.9,-.51] },
   { file:'study_phone',interior:'library',eye:[-1.43,-3.54,1.9,-.49] },
   { file:'study_book',interior:'library',eye:[-5.41,-6.76,-1.24,-.49] },
@@ -223,14 +224,20 @@ try {
     }
     if (!shot.interior) await page.evaluate(() => window.__prepareDetail());
     // 竖屏从读者局部坐标取侧前方，确保手和学习用品都在画面里。
-    if(mobile&&shot.file.startsWith('study_')){
-      const kind={study_keys:'laptop',study_phone:'phone',study_book:'book',study_upper:'laptop'}[shot.file];
-      shot.aerial=await page.evaluate(kind=>{
+    if(shot.file==='study_sip'||mobile&&shot.file.startsWith('study_')){
+      const kind={study_sip:'laptop',study_keys:'laptop',study_phone:'phone',study_book:'book',study_upper:'laptop'}[shot.file];
+      shot.aerial=await page.evaluate(({kind,sip})=>{
         const actor=__gta.interiors.interiorNpcs.find(n=>n.inst.studyKind===kind&&!n.inst.visitor)?.inst;
         if(!actor)throw Error('缺少目标读者 '+kind);
+        if(sip){
+          const r=__gta.interiors;
+          for(let i=0;i<700&&actor.cup.rotation.x<.979;i++)r.update(.04,i*.04);
+          if(actor.cup.rotation.x<.979)throw Error('未举杯');
+        }
         const point=(x,y,z)=>actor.root.localToWorld(actor.root.position.clone().set(x,y,z)).toArray();
+        if(sip)return [...point(-1.15,1.48,-1.05),...point(0,1.2,-.27)];
         return [...point(1.35,1.4,-.95),...point(0,1.02,-.32)];
-      },kind);
+      },{kind,sip:shot.file==='study_sip'});
     }
     if(shot.pair){
       shot.aerial=await page.evaluate(mobile=>{

@@ -72,12 +72,23 @@ try{
    for(let j=0;j<1600;j++)journeys.update(.05,10.4,{x:0,z:0},false);
    if(a.visit?.id!=='library5'||a.visit.sit!==2)throw Error('未观察期间活动未推进');
    r.enter('library5');r.playerPos=null;
-   let height=0,rest=false;
+   let height=0,rest=false,held=0,worst=0;
    for(let j=0;j<720;j++){
      r.update(.05,j*.05);
      const cup=a.inst.cup;
+     if(cup?.position.y>.12){
+       const radii=['Index','Middle','Ring','Pinky'].map(name=>{
+         const joint=a.inst.bones['LeftHand'+name+'3'];
+         const point=cup.worldToLocal(joint.getWorldPosition(root.position.clone()));
+         return Math.hypot(point.x,point.z);
+       });
+       if(!radii.every(Number.isFinite))throw Error('握杯手指坐标异常');
+       held++;worst=Math.max(worst,...radii.map(d=>Math.abs(d-.046)));
+     }
      if(cup){height=Math.max(height,cup.position.y);if(height>.16&&cup.position.y<.001)rest=true;}
    }
+   report.push(['握杯帧数、指节半径最大偏差',held,worst]);
+   if(held<20||worst>.012)throw Error('握杯偏差 '+[held,worst]);
    if(!rest||!a.inst.studyKit.visible||a.inst.backpack?.parent!==root)throw Error('饮水或背包异常 '+height);
    r.exit();
    if(a.inst.backpack.parent!==a.inst.bones.spine2)throw Error('背包未恢复');

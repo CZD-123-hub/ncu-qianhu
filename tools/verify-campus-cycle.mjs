@@ -1,3 +1,4 @@
+import {plazaHedge} from '../src/axisGarden.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {duration,away} from '../src/readerClock.js';
@@ -9,6 +10,15 @@ for(const [t,,label,eye] of views){
   assert.ok(t>=0&&t<320&&label&&eye.length===6&&eye.every(Number.isFinite));
 }
 for(const low of [true,false]){
+  for(const [length,h] of [[8.6,.33],[13,.46],[6.8,.33]]){
+    const geo=plazaHedge(3.36,length,h,h>.4,low,15);
+    geo.computeBoundingBox();
+    const {min,max}=geo.boundingBox;
+    assert.ok(min.y>=-.001&&max.y<=h+.08&&max.y>=h);
+    assert.ok(max.x<=1.681&&min.x>=-1.681&&max.z<=length/2+.001&&min.z>=-length/2-.001);
+    assert.ok(15+min.x>10.4+2.65+.16);
+    for(const attr of Object.values(geo.attributes))assert.ok(attr.array.every(Number.isFinite));
+  }
   for(const mesh of plazaFold(low).children){
     const g=mesh.geometry;
     g.computeBoundingBox();
