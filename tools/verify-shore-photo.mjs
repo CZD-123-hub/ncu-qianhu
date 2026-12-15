@@ -20,7 +20,8 @@ try{
     const top=p.pos.clone().set(-117.2,75.45,-246).project(camera);
     const values={safe:c.paths.safe(p.pos.x,p.pos.z),fov:camera.getEffectiveFOV(),eye:camera.position.toArray(),
       pixel:[(top.x+1)*508.5,(1-top.y)*264.5]};
-    p.yaw+=.4;
+    // 和鼠标转向一致，驱动目标角，避免平滑器把单帧偏转抵消。
+    p.targetYaw+=.4;
     return values;
   });
   console.log(stats);

@@ -1,3 +1,11 @@
+# v156 正式发布 · 2026-12-15 20:59 北京时间
+
+电脑 Codex，codex/v156-release-notes，基线 main@1d64a22。更新 HANDOFF、TASKS、CHANGELOG 发布记录和 tools/verify-shore-photo.mjs 的转向输入，不改网站，不重复部署。
+
+- ls-remote 核实 codex/v156-campus@5a0b940、main@1d64a22，文件树一致。构建退出 0，[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49541177325)成功，Cloudflare d32e67ec。正式首页和 index-DON3ZSzR.js 返回 HTTP 200，脚本 SHA-256 与本地一致。
+- 线上双端共 30 段路线、食堂绕行、阅览往返通过。湖岸转头首次超时，改用 targetYaw 驱动平滑转向后本地及线上复测均通过。[截图检查](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49541177369)无控制台错误或失败请求，fetch 核实 ci-shots@ce3cb52 的 shots/main-1d64a22 含 222 张图片和 222 份统计。
+- 记录提交后核对 main。接手先拉取远端，保留照片与旧机位。八人交会为模拟，塔楼尺寸为估计。下一步关注多方向窄道、真机性能与低档绘制预算。
+
 # v156 · 2026-12-15 20:34 北京时间
 
 电脑 Codex，codex/v156-campus，基线 origin/main@9a96875。目标为塔楼地面视角、密集移动人群和低档性能。
