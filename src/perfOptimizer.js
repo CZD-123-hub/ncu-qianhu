@@ -230,14 +230,17 @@ export function nearbyInstances(group,pts,radius){
     obj.frustumCulled=false;
     meshes.push([obj,obj.instanceMatrix.array.slice(),obj.instanceColor?.array.slice()]);
   });
-  const selected=[];
+  const selected=[],active=new Uint8Array(pts.length);
   let lastX=Infinity,lastZ=Infinity;
   group.updateDistanceDetail=(x,z,reset)=>{
     if(!reset&&(x-lastX)**2+(z-lastZ)**2<16)return;
     lastX=x;lastZ=z;
     let count=0,changed=false;
     for(let i=0;i<pts.length;i++){
-      if((pts[i][0]-x)**2+(pts[i][2]-z)**2>radius**2)continue;
+      // 正常行走在边界保留 6 米缓冲，传送或固定机位清除上一视角的历史。
+      const limit=radius+(!reset&&active[i]?6:0);
+      active[i]=Number((pts[i][0]-x)**2+(pts[i][2]-z)**2<=limit*limit);
+      if(!active[i])continue;
       if(selected[count]!==i)changed=true;
       selected[count++]=i;
     }

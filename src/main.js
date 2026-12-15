@@ -368,7 +368,10 @@ async function boot() {
     if (!inspection && camera.zoom===1) return;
     if (inspection && (Math.hypot(player.pos.x-inspection.x,player.pos.z-inspection.z)>0.5 ||
         Math.abs(player.yaw-inspection.yaw)>0.16 || Math.abs(player.pitch-inspection.pitch)>0.16)) inspection=null;
-    const target=inspection ? Math.min(1, camera.aspect/inspection.minAspect) : 1;
+    // 湖岸照片仅在定点观察时使用校准焦距，沿用走动、转头后的平滑复位。
+    const zoom=inspection?.photoFov
+      ? Math.tan(camera.fov*Math.PI/360)/Math.tan(inspection.photoFov*Math.PI/360) : 1;
+    const target=inspection ? zoom*Math.min(1, camera.aspect/inspection.minAspect) : 1;
     const next=dt ? THREE.MathUtils.damp(camera.zoom,target,6,dt) : target;
     if (target!==camera.zoom) {
       camera.zoom=Math.abs(next-target)<0.001 ? target : next;
@@ -676,6 +679,7 @@ async function boot() {
     const saved=aerial?camera.clone(false):null;
     try{
       if(aerial){
+        if(inspection?.photoFov){camera.zoom=1;camera.updateProjectionMatrix();}
         if(fov>=35&&fov<=90){camera.fov=fov;camera.updateProjectionMatrix();}
         camera.position.set(...aerial.slice(0,3));
         camera.lookAt(...aerial.slice(3));

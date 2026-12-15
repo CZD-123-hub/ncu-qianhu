@@ -224,6 +224,7 @@ export const INTERIORS_META = {
  * Used by mobile/desktop visual regression tests and GitHub Actions CI screenshots.
  */
 export const CAM_PRESETS = {
+  library_shore_photo:{id:'library_shore_photo',label:'图书馆 · 湖岸实拍视角',x:92,z:-115,yaw:1.05414,pitch:.05766,minAspect:.77,photoFov:38.53},
   library_lakeside:{id:'library_lakeside',label:'隔水望图书馆',x:-14,z:-35,yaw:.49,pitch:.095},
   library_slope:{id:'library_slope',label:'图书馆南岸草坡',x:-54,z:-170,yaw:-2.55,pitch:-.17},
   gate_arc: {id:'gate_arc',label:'红廊与棕榈树池',x:153,z:-42,yaw:0.98,pitch:0.12,minAspect:1.12},

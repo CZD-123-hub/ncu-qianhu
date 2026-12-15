@@ -1,4 +1,4 @@
-import {nearbyLamps} from './perfOptimizer.js';
+import {nearbyLamps,nearbyInstances} from './perfOptimizer.js';
 import {photoWindows,stoneCourses} from './facadeFinish.js';
 import {apronShade} from './apronShade.js';
 import {finAxes} from './roomFronts.js';
@@ -1243,7 +1243,10 @@ function _buildCampusProps(root, terrain, textures, propLib, physics, quality = 
   bollardAoInst.instanceMatrix.needsUpdate = true;
   bollardInst.computeBoundingBox(); bollardInst.computeBoundingSphere();
   bollardAoInst.computeBoundingBox(); bollardAoInst.computeBoundingSphere();
-  root.add(bollardInst, bollardAoInst);
+  const stones=new THREE.Group();
+  stones.add(bollardInst,bollardAoInst);
+  if(isLow)nearbyInstances(stones,bollardSpots.map(([x,z])=>[x,0,z]),108);
+  root.add(stones);
 
   // 3b. Subtle Golden-Amber Fallen Camphor Leaves along Core Plazas & Boulevards (1 Draw Call, lived-in campus atmosphere!)
   const leafSpots = [];

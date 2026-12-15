@@ -50,6 +50,16 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
     box(steel,-18.77,41.64,-16.25+i*5.7,.13,54.95,.16);
   }
   for(const z of [-17.16,13.16])box(stone,-18.67,41.64,z,.4,55.1,1.55,true);
+  // 湖岸斜视时，东面白色竖板遮住一部分玻璃。分层留缝，保留原有窗格和夜间透光。
+  for(let bay=0;bay<5;bay++){
+    const x=-15.5+bay*3.2;
+    box(stone,x,41.4,14.12,.43,54.2,1.76,true);
+    for(const y of [18.7,32.3,45.9,59.5]){
+      box(stone,x+1.6,y,14.12,2.78,.32,1.75,true);
+    }
+    box(stone,-18.69,69.84,-13.4+bay*5.7,.38,1.35,.31,true);
+    box(metal,-18.9,69.82,-13.4+bay*5.7,.044,1.13,5.31);
+  }
   // 塔顶透空层及正面玻璃竖梃。背后的实际楼板仍可见。
   for(let i=0;i<6;i++){
     const x=-15.5+i*3.2;
