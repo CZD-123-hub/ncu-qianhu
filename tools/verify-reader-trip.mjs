@@ -33,13 +33,26 @@ try{
    const a=journeys.actors[0],v=a.visit={id:'library',reader:true};
    a.inside='library';
    const root=a.inst.root;
-   let chairTravel=0,reaches=0;
+   let chairTravel=0,reaches=0,diversions=0;
+   const hallway=r.map.detour;
+   r.map.detour=(...args)=>{
+     const path=hallway(...args);
+     if(args[2]?.includes(r.playerPos)&&r.playerPos&&path.length)diversions++;
+     return path;
+   };
    for(const id of ['library','stairs','library5','stairs','library']){
      if(v.id!==id)throw Error('分区不一致 '+v.id);
      if(r.activeId!==id)r.enter(id);
      r.playerPos=null;
      let frames=0,read=false;
      for(;frames<2100;frames++){
+       // 首次走入大厅后，模拟玩家在其正前方停留，检查真实路径重算。
+       if(id==='library'&&!v.returning&&frames===12){
+         const points=r.map.path(root.position.x,root.position.z,r.map.field(11,9.45));
+         const [x,z]=points[5];
+         r.playerPos=root.position.clone().set(x,0,z);
+       }
+       if(frames===110)r.playerPos=null;
        r.update(.05,frames*.05);
        if(v.finished||v.id!==id)break;
        if(root!==a.inst.root||!root.visible||!Number.isFinite(root.position.y))throw Error('角色异常');
@@ -63,6 +76,8 @@ try{
      if(frames===2100||id==='library5'&&!read)throw Error('路线中断 '+id+' '+root.position.toArray()+' '+v.sit);
      report.push([id,frames]);
    }
+   if(!diversions)throw Error('大厅遇阻未绕行');
+   report.push(['大厅绕行',diversions]);
    if(chairTravel<.189||reaches<5||a.inst.reaching||__gta.physics.mobileSeats.length)throw Error('拉椅或收手异常 '+[chairTravel,reaches]);
    report.push(['椅子行程与伸手帧数',chairTravel,reaches]);
    if(!v.finished||a.inst.studyKit.visible||r.rooms.get('library5').seats.some(s=>s.reserved))throw Error('离席状态残留');

@@ -2055,6 +2055,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const finB = finF.clone(); finB.position.z = -17.1;
       libFallback.add(finF, finB);
     }
+    // 从广场斜看时保持顶框、外侧白柱和暗窗之间的层次。压顶和窗洞收边尺寸估算。
+    for(const side of [-1,1]){
+      const z=side>0?14.14:-18.14;
+      addBuildingBox(libFallback,libMullionMat,7.7,63.04,z,6.2,.32,.34);
+      addBuildingBox(libFallback,pureWhiteLib,7.7,52.47,z,6.8,.19,.52,true);
+      addBuildingBox(libFallback,libMullionMat,-7.5,68.47,side>0?13.33:-17.33,18.3,.26,.46);
+      addBuildingBox(libFallback,pureWhiteLib,.64,41,z,1.12,58,.55,true);
+      addBuildingBox(libFallback,libMullionMat,.02,41,z-.24*side,.18,58,.25);
+    }
+    addBuildingBox(libFallback,libMullionMat,.5,73.16,-2,37.14,.12,33.72);
     // 湖侧可见的白框塔楼，后立面窗距按正面同层估算。
     for(let level=5;level<=19;level++){
       addBuildingBox(libFallback,libMullionMat,-7.5,level*3.4,-17.09,16,.135,.23);

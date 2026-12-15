@@ -456,7 +456,7 @@ export class CampusTerrain {
           pos.setY(k, h);
           uv.setXY(k, (x - x0) / tileMeters, (z - z0) / tileMeters);
         }
-        refineBanks(geo,segX,segZ,(x,z)=>this.getHeight(x,z),tileMeters,x0,z0);
+        refineBanks(geo,segX,segZ,(x,z)=>this.getHeight(x,z),tileMeters,x0,z0,quality?.id==='low');
         geo.computeVertexNormals();
         geo.computeBoundingBox();
         geo.computeBoundingSphere();

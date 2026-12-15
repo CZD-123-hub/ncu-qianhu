@@ -846,7 +846,11 @@ export class EnvironmentSystem {
       THREE.MathUtils.clamp((night+dusk*.55)*1.35,0,1.5);
     for (const m of this.emissiveMaterials) m.emissiveIntensity = lampStrength * 1.48;
     for (const m of this.lampLightMeshes) m.emissiveIntensity = lampStrength * 3.35;
-    for (const m of this.lampPoolMaterials) m.opacity = lampStrength > 0 ? THREE.MathUtils.clamp(lampStrength * 0.56, 0, 0.70) : 0;
+    // 白天完全透明的灯晕不提交绘制，黄昏随原曲线恢复。
+    for(const m of this.lampPoolMaterials){
+      m.opacity=THREE.MathUtils.clamp(lampStrength*.56,0,.70);
+      m.visible=m.opacity>0;
+    }
     if (lampStrength <= 0.01 && this.nearLampLights?.length) {
       for (const pl of this.nearLampLights) pl.intensity = 0;
     }

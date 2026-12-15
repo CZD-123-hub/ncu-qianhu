@@ -1,4 +1,3 @@
-import {roomMap} from './roomMap.js';
 import {away,duration} from './readerClock.js';
 import {studyDesk} from './study.js';
 import { mealRush, dinerSeat } from './campusRhythm.js';
@@ -270,8 +269,9 @@ function mountReader(room,actor){
     if(inst.footShadow)inst.footShadow.visible=true;
     seat=null;
   }
+  let target,stalled=0;
   function plan(){
-    index=0;
+    index=0;stalled=0;
     if(upper&&!v.returning){
       const available=s=>s.study&&!s.reserved&&s.yaw===0&&s.z>6&&
         ![room.playerPos,...room.interiorNpcs.filter(n=>n!==entry).map(n=>n.inst.root.position)]
@@ -281,8 +281,8 @@ function mountReader(room,actor){
       seat.reserved=true;
       v.desk=[seat.x,seat.z+.64,seat.yaw];
     }
-    const goal=seat?[seat.x,seat.z+.64]:upper||!v.returning?stairDoor:lowerDoor;
-    route=room.map.path(p.x,p.z,room.map.field(...goal));
+    const goal=target=seat?[seat.x,seat.z+.64]:upper||!v.returning?stairDoor:lowerDoor;
+    route=upper?room.map.detour(p,goal,[],room.physics.mobileSeats):room.map.path(p.x,p.z,room.map.field(...goal));
     if(route.length)route.push(goal);
   }
   plan();
@@ -349,9 +349,18 @@ function mountReader(room,actor){
     }
     const [x,z]=route[index],dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
     const blocked=q=>q&&Math.abs(q.y-p.y)<1&&Math.hypot(q.x-p.x,q.z-p.z)<.71&&dx*(q.x-p.x)+dz*(q.z-p.z)>.001;
-    if(blocked(room.playerPos)||room.interiorNpcs.some(n=>n!==entry&&blocked(n.inst.root.position))){
+    const obstruction=room.interiorNpcs.some(n=>n!==entry&&n.inst.root.visible&&blocked(n.inst.root.position));
+    if(blocked(room.playerPos)||obstruction){
+      stalled+=dt;
+      if(stalled>=.6){
+        const people=[room.playerPos,...room.interiorNpcs.filter(n=>n!==entry&&n.inst.root.visible).map(n=>n.inst.root.position)];
+        const next=room.map.detour(p,target,people,room.physics.mobileSeats||[]);
+        if(next.length){route=next;route.push(target);index=0;}
+        stalled=0;
+      }
       inst.setState('Idle',.18);return;
     }
+    stalled=0;
     const pace=stairs?.96:1.29,step=Math.min(d,dt*pace);
     if(d>.001){
       steer(root,Math.atan2(-dx,-dz),dt);
@@ -435,12 +444,9 @@ function mountVisitor(room,actor,i){
     const other=room.interiorNpcs.find(n=>n!==entry&&n.inst.root.visible&&blocked(n.inst.root.position));
     if(blocked(room.playerPos)||other){
       visit.wait=(visit.wait||0)+dt;
-      if(other&&visit.wait>1.15+.22*i){
-        // 从当前点重新寻路，给交会者错开重算时间。
-        const block=other.inst.root.position;
-        const nav=roomMap(room.floorSize,[...room.physics.interiorBoxes,
-          {cx:block.x,cz:block.z,cos:1,sin:0,hx:.43,hz:.43,minY:0,maxY:1.7}],door);
-        const detour=nav.path(p.x,p.z,nav.field(...(exiting?start:area)));
+      if(visit.wait>.7+.22*i){
+        const people=[room.playerPos,...room.interiorNpcs.filter(n=>n!==entry&&n.inst.root.visible).map(n=>n.inst.root.position)];
+        const detour=room.map.detour(p,exiting?start:area,people,room.physics.mobileSeats||[]);
         if(detour.length){route=detour;j=0;}
         visit.wait=0;
       }

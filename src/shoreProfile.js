@@ -51,7 +51,7 @@ export function shoreProfile(polygons){
 }
 
 // 将近岸网格细分为约 2 米。相邻粗网格边界仍在线性边上，地块间共用世界坐标。
-export function refineBanks(geo,segX,segZ,height,uvSize,x0,z0){
+export function refineBanks(geo,segX,segZ,height,uvSize,x0,z0,compact=false){
   const pos=geo.attributes.position;
   // 校训墙东侧原有大三角形盖住弯道。只增加地面几何采样，不套用岸线高程。
   const near=(x,z)=>(x>179&&x<334&&z> -392&&z< -291)||reaches.some(([l,r,n,s])=>x>l-26&&x<r+26&&z>n-26&&z<s+26);
@@ -96,9 +96,18 @@ export function refineBanks(geo,segX,segZ,height,uvSize,x0,z0){
         }
         row.push(lookup.get(key));
       }
-      if(j)for(let i=1;i<=N;i++)quad(rows[j-1][i-1],rows[j-1][i],row[i-1],row[i]);
       rows.push(row);
     }
+    // 低档只简化完全平坦的细分块。保留每个边缘采样点，与相邻斜坡共享顶点。
+    const flat=compact&&rows.every(row=>row.every(index=>Math.abs(xyz[index*3+1]-xyz[a*3+1])<.0001));
+    if(flat){
+      const center=rows[N/2][N/2];
+      for(let i=0;i<N;i++){
+        indices.push(center,rows[0][i+1],rows[0][i],center,rows[N][i],rows[N][i+1],
+          center,rows[i][0],rows[i+1][0],center,rows[i+1][N],rows[i][N]);
+      }
+    }else for(let j=1;j<=N;j++)for(let i=1;i<=N;i++)
+      quad(rows[j-1][i-1],rows[j-1][i],rows[j][i-1],rows[j][i]);
   }
   for(const [name,data] of [['position',xyz],['uv',uv],['normal',new Float32Array(xyz.length)]]){
     const old=geo.attributes[name];

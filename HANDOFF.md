@@ -1,3 +1,14 @@
+# v154 · 2026-12-15 11:21 北京时间
+
+电脑 Codex，codex/v154-campus，基线 origin/main@0605d3b。目标为塔楼透视、植被、室内绕行和手机性能。
+
+- src/landmarks.js、foliage.js、worldBuilder.js 细化窗洞、暗缝与屋顶，调整树冠枝团和林缘，新增树干碰撞。tools/survey-views.json、compare-campus.html 联合校准 05:02 水池及塔楼。只改对照镜头，保留地标位置。依据和误差见 CAMPUS_REFERENCE。
+- src/roomMap.js、routines.js 对静态网格叠加临时障碍，通勤访客和读者遇阻等待后按可通行路径绕行。五楼规划计入活动椅。tools/verify-reader-trip.mjs 新增大厅挡路复测。
+- src/environment.js、main.js、perfOptimizer.js、shoreProfile.js、terrain.js、worldBuilder.js 跳过无光灯晕，低档合批、补充包围盒筛选、按距离压缩灯具实例、保留边界简化平地。tools/verify-v154.mjs 回归投影、路径和剔除恢复。更新任务、风险、路线和变更记录。
+- npm run build 退出 0，入口 index-CMPHRz_a.js。18 项离线、7 组浏览器检查通过，含 155304 帧鞋底、双端 30 段行程、7 区行人、大厅绕行及 89 对图片。桌面 6、模拟手机 7 个重点机位无控制台错误和失败请求。
+- 同机位 390×844 低档 SwiftShader，v153 → v154 绘制次数及三角形数。岗亭 260 → 243、464838 → 446376。图书馆前 221 → 188、390960 → 354056。axis_302 为 189 → 174、418761 → 376911。survey_24_42 为 217 → 206、373375 → 335513。未达 150 次目标，未实测真机。下一步检查长时间占位、密集交会、实景比例和设备帧时，详见 KNOWN_ISSUES。
+- fetch 核实 origin/main@0605d3b。开发分支推送、main 发布和部署 ID 待核验。接手先检查远端和顶部更新。
+
 # v153 正式发布 · 2026-12-15 10:53 北京时间
 
 电脑 Codex，codex/v153-release-notes，基线 main@7fc6c7d。仅更新 HANDOFF、TASKS、CHANGELOG 的发布记录，跳过重复部署。开发明细和测试边界见下条。

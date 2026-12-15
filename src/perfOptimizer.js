@@ -19,7 +19,7 @@ function toFloat32Attr(attr) {
  * Respects `userData.noBatch` (animated meshes / AI GLBs) and `userData.batchBoundary` (swappable
  * fallbackGroups or independent distance-culled containers, which are batched independently inside).
  */
-export function batchStaticContainer(container) {
+export function batchStaticContainer(container, compact=false) {
   if (!container || container.userData?.noBatch) return;
   container.updateMatrixWorld(true);
   const invContainer = new THREE.Matrix4().copy(container.matrixWorld).invert();
@@ -40,12 +40,15 @@ export function batchStaticContainer(container) {
         const hasNorm = Boolean(geo.attributes.normal);
         const hasUv = Boolean(geo.attributes.uv);
         const hasCol = Boolean(geo.attributes.color);
-        const key = `${node.material.uuid}|${node.castShadow ? 1 : 0}|${node.receiveShadow ? 1 : 0}|${hasNorm ? 1 : 0}|${hasUv ? 1 : 0}|${hasCol ? 1 : 0}`;
+        const combine=compact&&node.material.isMeshStandardMaterial&&!node.material.transparent;
+        const key = `${node.material.uuid}|${!combine&&node.castShadow ? 1 : 0}|${!combine&&node.receiveShadow ? 1 : 0}|${hasNorm ? 1 : 0}|${hasUv ? 1 : 0}|${hasCol ? 1 : 0}`;
         let b = buckets.get(key);
         if (!b) {
           b = { mat: node.material, castShadow: node.castShadow, receiveShadow: node.receiveShadow, hasNorm, hasUv, hasCol, meshes: [] };
           buckets.set(key, b);
         }
+        b.castShadow ||= node.castShadow;
+        b.receiveShadow ||= node.receiveShadow;
         b.meshes.push(node);
       }
       return;
@@ -94,7 +97,7 @@ export function batchStaticContainer(container) {
     if (m.parent) m.parent.remove(m);
   }
   for (const sub of subBoundaries) {
-    batchStaticContainer(sub);
+    batchStaticContainer(sub,compact);
   }
 }
 
@@ -164,14 +167,14 @@ export class DistanceCuller {
 export function assignDetailRanges(group, quality) {
   group.updateMatrixWorld(true);
   const centre = new THREE.Vector3();
-  const factor = quality.id === 'low' ? .78 : quality.id === 'medium' ? 1.24 : 2;
+  const factor = quality.id === 'low' ? .64 : quality.id === 'medium' ? 1.24 : 2;
   function visit(node) {
     if (!node.visible || node.userData.noBatch || node.isSkinnedMesh || node.isInstancedMesh) return;
     if (node.isMesh && !node.userData.cullDist && node.material?.isMeshStandardMaterial) {
       const geo = node.geometry;
       if (!geo.boundingSphere) geo.computeBoundingSphere();
       const radius = geo.boundingSphere.radius * node.matrixWorld.getMaxScaleOnAxis();
-      if (radius < 14) {
+      if (radius < (quality.id==='low'?23:14)) {
         centre.copy(geo.boundingSphere.center).applyMatrix4(node.matrixWorld);
         node.userData.cullCenter = [centre.x,centre.z];
         node.userData.cullDist = factor * Math.max(quality.id==='low'&&radius<.65?42:65, radius * 20);
@@ -180,4 +183,70 @@ export function assignDetailRanges(group, quality) {
     node.children.forEach(visit);
   }
   visit(group);
+}
+
+// 狭长合批物体和地形瓦片的包围球远大于实际轮廓。低档主视图用静态世界包围盒二次筛选。
+// 仅处理静态叶节点，视图结束即恢复，避免影响门内预览、反射与下一帧。
+export function staticViewFilter(root){
+  const frustum=new THREE.Frustum(),matrix=new THREE.Matrix4(),items=[],hidden=[];
+  root.updateMatrixWorld(true);
+  function collect(node){
+    if(node.userData.noBatch||node.isSkinnedMesh||node.isInstancedMesh)return;
+    if(node.isMesh&&node.children.length===0&&node.frustumCulled&&
+       (node.name.startsWith('batched-')||node.parent?.name==='campus-terrain'||node.parent?.name==='campus-world')){
+      if(!node.geometry.boundingBox)node.geometry.computeBoundingBox();
+      const box=node.geometry.boundingBox.clone().applyMatrix4(node.matrixWorld).expandByScalar(1);
+      items.push({node,box});
+    }
+    node.children.forEach(collect);
+  }
+  collect(root);
+  return (camera,draw)=>{
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    try{
+      for(const {node,box} of items){
+        if(!node.visible||!node.parent?.visible||frustum.intersectsBox(box))continue;
+        node.visible=false;hidden.push(node);
+      }
+      draw();
+    }finally{
+      for(const node of hidden)node.visible=true;
+      hidden.length=0;
+    }
+  };
+}
+
+// 同一盏灯的灯柱、灯泡和光斑一起切换，位置直接取原始实例矩阵。
+export function nearbyLamps(group,pts){
+  const meshes=[];
+  group.traverse(obj=>{
+    if(!obj.isInstancedMesh||obj.count!==pts.length)return;
+    obj.frustumCulled=false;
+    meshes.push([obj,obj.instanceMatrix.array.slice()]);
+  });
+  const selected=[];
+  let lastX=Infinity,lastZ=Infinity;
+  group.updateDistanceDetail=(x,z,reset)=>{
+    if(!reset&&(x-lastX)**2+(z-lastZ)**2<16)return;
+    lastX=x;lastZ=z;
+    let count=0,changed=false;
+    for(let i=0;i<pts.length;i++){
+      if((pts[i][0]-x)**2+(pts[i][2]-z)**2>190**2)continue;
+      if(selected[count]!==i)changed=true;
+      selected[count++]=i;
+    }
+    if(!changed&&selected.length===count&&meshes.every(([mesh])=>mesh.count===count))return;
+    selected.length=count;
+    for(const [mesh,src] of meshes){
+      const matrix=mesh.instanceMatrix;
+      for(let i=0;i<count;i++){
+        const offset=selected[i]*16;
+        matrix.array.set(src.subarray(offset,offset+16),i*16);
+      }
+      mesh.count=count;
+      matrix.clearUpdateRanges();
+      if(count){matrix.addUpdateRange(0,count*16);matrix.needsUpdate=true;}
+    }
+  };
 }

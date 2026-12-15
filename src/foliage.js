@@ -510,8 +510,16 @@ export function buildTreeTemplates(species = 'camphor') {
     const cy = crownCenterY + Math.cos(phi) * 2.12;
     const cz = Math.sin(phi) * Math.sin(theta) * rad * (0.56 + ((i + 1) % 3) * 0.18);
 
-    const cardSize=4.88+jitter()*.94;
+    // 下层外展，上层收尖。内层枝团保留体积，外围枝叶交错透光。
+    const upper=Math.cos(phi);
+    const cardSize=(4.78+jitter()*1.12)*(1-.12*Math.max(0,upper));
+    const arch=.24+.18*Math.sin(i*2.37);
     const card = new THREE.PlaneGeometry(cardSize, cardSize*(.97+jitter()*.22), 1, 1);
+    const tips=card.attributes.position;
+    for(let j=0;j<tips.count;j++){
+      const x=tips.getX(j),y=tips.getY(j);
+      tips.setXYZ(j,x*(y>0?.83:1.06),y+arch*x*.46,arch*x*(y>0?.45:-.31));
+    }
     card.rotateX(jitter()*.85);
     card.rotateY(theta+jitter()*.8);
     card.rotateZ(jitter()*.55);
@@ -529,7 +537,7 @@ export function buildTreeTemplates(species = 'camphor') {
       const heightAO = THREE.MathUtils.clamp((vy - 2.4) / 5.4, 0.45, 0.96);
       const radialAO = THREE.MathUtils.clamp(0.55 + Math.hypot(vx, vz) / 4.6, 0.55, 0.98);
       const tip=THREE.MathUtils.smoothstep(vy,4.3,8.6);
-      const shade=heightAO*radialAO*(.97+.095*Math.cos(theta*2.1)+.08*tip);
+      const shade=heightAO*radialAO*(.95+.12*Math.cos(theta*2.1)+.17*tip+.055*Math.sin(vx*1.8+vz));
       cols[k*3]=shade*(.86+.21*tip);
       cols[k*3+1]=shade*(1.02+.07*tip);
       cols[k*3+2]=shade*(1.02-.21*tip);
@@ -555,7 +563,7 @@ export function leafSunlight(env){
   return cover*(1-env.nightFactor)*THREE.MathUtils.smoothstep(sun.y,0,.23);
 }
 
-export function buildRealisticTrees(world, terrain, targetCount, exclusions, textures, env, quality = null) {
+export function buildRealisticTrees(world, terrain, targetCount, exclusions, textures, env, quality = null, physics=null) {
   const isLow = quality?.id === 'low';
   const group = new THREE.Group();
   group.name = 'realistic-trees';
@@ -940,7 +948,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     speciesMaterials[species] = leafMat;
 
     // Partition trees into coarse spatial grid cells (slashes tree chunk DCs by 60% while keeping smooth culling!)
-    const cellSize = isLow ? 310 : 360;
+    const cellSize = isLow ? 470 : 360;
     const cells = new Map();
     for (const p of list) {
       const k = `${Math.floor(p.x / cellSize)},${Math.floor(p.z / cellSize)}`;
@@ -972,7 +980,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         dummy.rotation.set(0, p.rot, 0);
         // 林带内成组变化，树冠和树干沿用同一个变换，保持远近轮廓一致。
         const grove=Math.sin(p.x*.083+p.z*.044)*Math.cos(p.z*.13);
-        const width=1+.14*grove;
+        const width=1+.14*grove+.064*Math.sin(p.x*.73+p.z*.17);
         dummy.scale.set(p.scale*width,p.scale*(.88+rand()*.28-.09*grove),p.scale*(1-.09*grove));
         dummy.updateMatrix();
         trunks.setMatrixAt(i, dummy.matrix);
@@ -1061,6 +1069,18 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     const y=terrain.getHeight(x,z);
     if(y<.72||nearRoad(x,z)||nearObstacle(x,z,true)||inWalk({x,z}))continue;
     (isWillow?willows:camphors).push({x,y,z,scale,rot:x*.45,noPit:true,axis:true});
+  }
+  // 05:02 广场两翼林缘分前后两层。主桥及图书馆轴线不布树。
+  for(const side of [-1,1])for(let i=0;i<36;i++){
+    const row=i%2,x=190+side*(47+4.7*Math.floor(i/2)+2.1*row);
+    const z=-207+row*9+3.8*Math.sin(i*2.41+side);
+    const y=terrain.getHeight(x,z);
+    if(y<.85||nearRoad(x,z)||nearObstacle(x,z,true)||inWalk({x,z})||
+       Math.abs(terrain.getWalkHeight(x,z)-y)>.1||Number.isFinite(terrain.street.height(x,z,-Infinity))||
+       camphors.some(t=>(x-t.x)**2+(z-t.z)**2<14))continue;
+    const scale=1.08+.37*row+.19*Math.cos(i*5.3);
+    camphors.push({x,z,y,axis:true,scale,rot:i*2.37,noPit:true});
+    physics?.addBox(x,y+1.7,z,.25*scale,1.7,.25*scale,0,'exterior');
   }
   addSpecies(camphors, 'camphor');
   addSpecies(willows, 'willow');
