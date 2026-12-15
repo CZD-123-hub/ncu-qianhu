@@ -75,6 +75,25 @@ function alignPalm(hand,middle,b,model,side,grip){
   const roll=Math.atan2(axis.dot(cross.crossVectors(radial,desired)),radial.dot(desired));
   hand.quaternion.premultiply(q.setFromAxisAngle(axis,roll));
 }
+// 在杯子自身坐标系内求握持方向。抬杯时腕和指节随杯轴倾斜，放回时渐退到动画。
+const gripPoint=new THREE.Vector3(),gripDir=new THREE.Vector3(),original=new THREE.Quaternion();
+function wrapCup(b,cup,weight){
+  for(const name of ['Index','Middle','Ring','Pinky','Thumb']){
+    const thumb=name==='Thumb';
+    for(let j=1;j<=2;j++){
+      const joint=b['LeftHand'+name+j]||(j===1&&name==='Middle'?b.lFinger:null);
+      const next=b['LeftHand'+name+(j+1)];
+      if(!joint||!next)continue;
+      cup.worldToLocal(joint.getWorldPosition(gripPoint));
+      const angle=Math.atan2(gripPoint.z,gripPoint.x)+(thumb?-1:1)*(j===1?.82:.62);
+      gripDir.set(.046*Math.cos(angle)-gripPoint.x,thumb?.007:0,.046*Math.sin(angle)-gripPoint.z);
+      gripDir.transformDirection(cup.matrixWorld);
+      original.copy(joint.quaternion);
+      aim(joint,next,gripDir);
+      joint.quaternion.slerp(original,1-weight);
+    }
+  }
+}
 const shoe=new THREE.Quaternion();
 const shoulder=new THREE.Vector3(),elbow=new THREE.Vector3(),goal=new THREE.Vector3();
 const reach=new THREE.Vector3(),pole=new THREE.Vector3();
@@ -132,14 +151,8 @@ export function activityPose(inst,mode,turn=0,talk=0){
     const sip=drink?ramp(11.7,12.8,13.5,14.6):0;
     if(inst.cup){
       inst.cup.position.copy(inst.cup.userData.rest);
-      inst.cup.rotation.x=-.74*sip;
-      if(sip){
-        b.head.getWorldPosition(goal);
-        inst.studyKit.worldToLocal(goal);
-        goal.x-=.042;goal.y-=.055;goal.z-=.27;
-        inst.cup.position.lerp(goal,sip);
-        b.head.rotation.x-=.25*sip;
-      }
+      inst.cup.rotation.x=.98*sip;
+      b.head.rotation.x-=.25*sip;
     }
     b.head.rotation.x+=reading?(phone?.43:book?.34:.24):mode==='phone_walk'?.32:mode==='photo_pose'?.04:.1;
     b.head.rotation.y+=.045*Math.sin(t*1.7);
@@ -153,6 +166,22 @@ export function activityPose(inst,mode,turn=0,talk=0){
       if(b.spine)b.spine.rotation.x+=lean*.62;
       if(b.spine1)b.spine1.rotation.x+=lean*.38;
       b.head.rotation.x-=lean*.48;
+    }
+    if(sip){
+      // 先求前倾之后的面部位置，再用近侧杯沿反推杯底。眼骨缺失时回退到头骨。
+      if(b.leftEye&&b.rightEye){
+        b.leftEye.getWorldPosition(goal);
+        goal.lerp(b.rightEye.getWorldPosition(gripPoint),.5);
+        inst.studyKit.worldToLocal(goal);
+        goal.y-=.078;goal.z-=.024;
+      }else{
+        b.head.getWorldPosition(goal);
+        inst.studyKit.worldToLocal(goal);
+        goal.y+=.046;goal.z-=.132;
+      }
+      goal.sub(gripPoint.set(0,.162,.038).applyQuaternion(inst.cup.quaternion));
+      inst.cup.position.lerp(goal,sip);
+      inst.cup.position.y+=.055*Math.sin(sip*Math.PI);
     }
     if(!prop)return;
     prop.getWorldPosition(goal);
@@ -172,8 +201,8 @@ export function activityPose(inst,mode,turn=0,talk=0){
         z-(reading?(phone?(side>0?.126+.038*(1-pause)*Math.sin(3*t):.171):book?.104:.129):.045),false,reading?.42:0);
       const hand=side>0?b.rHand:b.lHand;
       if(side<0&&grasp){
-        inst.cup.getWorldPosition(goal);model.worldToLocal(goal);
-        const cx=goal.x+.059,cy=goal.y+.079,cz=goal.z-.086;
+        inst.cup.localToWorld(goal.set(-.059,.079,.086));model.worldToLocal(goal);
+        const {x:cx,y:cy,z:cz}=goal;
         b.lHand.getWorldPosition(goal);model.worldToLocal(goal);
         poseLimb(b.lArm,b.lForeArm,b.lHand,model,-1,
           THREE.MathUtils.lerp(goal.x,cx,grasp),THREE.MathUtils.lerp(goal.y,cy,grasp),
@@ -182,9 +211,10 @@ export function activityPose(inst,mode,turn=0,talk=0){
       const middle=side>0?b.rFinger:b.lFinger;
       if(hand&&middle){
         pole.set(side*(reading&&inst.studyKind==='laptop'?.075:.3),reading?-.2:.6,1).transformDirection(model.matrixWorld);
-        if(side<0&&grasp)pole.lerp(reach.set(-.19,.02,1).transformDirection(model.matrixWorld),grasp).normalize();
+        if(side<0&&grasp)pole.lerp(reach.set(.19,0,-1).transformDirection(inst.cup.matrixWorld),grasp).normalize();
         aim(hand,middle,pole);
         if(reading)alignPalm(hand,middle,b,model,side,side<0?grasp:0);
+        if(side<0&&grasp)wrapCup(b,inst.cup,grasp);
       }
     }
   } else {

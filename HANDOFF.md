@@ -1,3 +1,12 @@
+# v153 · 2026-12-15 10:17 北京时间
+
+电脑 Codex，codex/v153-plaza-grip，基线 origin/main@c1b67b1。目标为树人广场地被与读者握杯。
+
+- src/axisGarden.js、landmarks.js 按本地原片 00:24 和 05:02 调整石带与四角 12 块低篱。起伏网格共用原材质，碰撞跟随，分带尺寸估算。characters.js、motion.js 跟踪五指骨节，按杯轴弯指，按眼骨估计嘴部并反推杯底，保留无眼骨回退。
+- tools/verify-campus-cycle.mjs 检查网格边界，verify-reader-trip.mjs 测四指第三节半径，ci-screenshots.mjs 增加 study_sip。同步 TASKS、KNOWN_ISSUES、ROADMAP、CHANGELOG、CAMPUS_REFERENCE。
+- npm run build 退出 0，index-B-A8WObj.js。17 项离线检查通过，后续调整杯子倾角，最终构建通过读者往返、双端桌面接触、30 段步行、人群通行、桌面 5 个及模拟手机 3 个机位检查。五楼读者 33 帧举杯，杯底抬高 18.3 厘米，指节相对目标半径最大偏差 3.53 毫米。
+- 风险和下一步见 KNOWN_ISSUES。接手先核对远端，新建独立分支。fetch 核实 origin/main@c1b67b1，功能分支推送、main 发布及部署 ID 待核验。
+
 # v152 正式发布 · 2026-12-14 22:58 北京时间
 
 电脑 Codex，codex/v152-release-notes，基线 main@d59dc0a。本轮仅更新 HANDOFF、TASKS、CHANGELOG 的发布验收记录，跳过重复部署。完整开发说明见下条。

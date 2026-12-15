@@ -235,7 +235,9 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
       const dx = (random() - .5) * (w - .42), dz = (random() - .5) * (d - .42);
       const wx = x + dx, wz = z + dz;
       const edge = Math.min(w / 2 - Math.abs(dx), d / 2 - Math.abs(dz));
-      const nearStone = w < d ? Math.abs(dx - 4 * Math.round(dx / 4)) < .27 : Math.abs(dz - 3 * Math.round(dz / 3)) < .27;
+      const u=Math.abs(wx-origin.x),v=Math.abs(wz-origin.z);
+      const ring=[.84,1.71,2.65].some(gap=>Math.abs(Math.max(u-10.4,v-14.4)-gap)<.29);
+      const nearStone=ring||(w<d?[17,21,25].some(n=>Math.abs(u-n)<.27):[19,22,25].some(n=>Math.abs(v-n)<.27));
       if (nearStone || onWalk(wx,wz,.09) || Math.sin(wx*.83)*Math.cos(wz*.62) < -.42) continue;
       area.tufts.push({x:wx,z:wz,y,s:(.38 + random() * .75)*Math.min(1, .45+edge*.38),
         rot:random()*Math.PI*2,color:greens[i % greens.length]});
@@ -278,4 +280,27 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
     emit(patch, leafLitter, litterMat, leaves);
     group.add(patch);
   }
+}
+
+// 00:24、05:02 池畔低篱。截面收圆，黄绿镶边和红叶斑块共用一个顶点色网格。
+export function plazaHedge(width,length,height,red,low,seed){
+  const g=new THREE.BoxGeometry(width,height,length,low?8:16,2,Math.ceil(length*(low?1.5:3)));
+  const {position:p,uv}=g.attributes,colors=[];
+  const border=new THREE.Color('#bade45'),core=new THREE.Color(red?'#b43249':'#52822d');
+  const c=new THREE.Color();
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),z=p.getZ(i),t=p.getY(i)/height+.5;
+    const edge=Math.min(width*.5-Math.abs(x),length*.5-Math.abs(z));
+    const noise=Math.sin(x*7+seed+z*5)*Math.cos(z*3.2-x);
+    const rim=THREE.MathUtils.smoothstep(edge,.01,.32);
+    const patch=Math.sin(z*1.13+seed)+.56*Math.sin(x*3+z);
+    const mix=THREE.MathUtils.smoothstep(edge+.09*noise+.13*patch,.12,.46);
+    p.setXYZ(i,x*(1-.026*t*t),height*t+(.046*noise+.08*rim-.057)*t*t,z*(1-.058*t*t/length));
+    c.copy(border).lerp(core,mix).multiplyScalar((.38+.76*t)*(.98+.12*noise+.09*patch));
+    colors.push(c.r,c.g,c.b);
+    uv.setXY(i,(x+.5*width)*.78,(z+.5*length+t*.17)*.78);
+  }
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  g.computeVertexNormals();
+  return g;
 }
