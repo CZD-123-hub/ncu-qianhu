@@ -1,3 +1,4 @@
+import { nearbyInstances } from './perfOptimizer.js';
 import { buildAxisGarden } from './axisGarden.js';
 import { distantCycle, makeParkedBicycleParts } from './campusTransport.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -820,7 +821,10 @@ function _buildCampusBikesAndScooters(root, terrain, physics, quality) {
     dInst.computeBoundingBox(); dInst.computeBoundingSphere();
     cInst.computeBoundingBox(); cInst.computeBoundingSphere();
     pInst.computeBoundingBox(); pInst.computeBoundingSphere();
-    root.add(dInst, cInst, pInst);
+    const fleet=new THREE.Group();
+    fleet.add(dInst,cInst,pInst);
+    if(isLow)nearbyInstances(fleet,items.map(it=>[it.x,it.y,it.z]),110);
+    root.add(fleet);
   };
 
   const bicycleParts = makeParkedBicycleParts();

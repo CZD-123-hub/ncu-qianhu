@@ -6,7 +6,7 @@ try {
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
  const page=await browser.newPage({viewport:{width:960,height:540}});
  page.on('pageerror',e=>console.error(e.message));
- await page.goto('http://127.0.0.1:4297/?quality=medium&cam=gate_front');
+ await page.goto((process.env.QA_LIVE_URL||'http://127.0.0.1:4297/')+'?quality=medium&cam=gate_front');
  await page.waitForFunction(()=>window.__gta,undefined,{timeout:180000});
  console.log(await page.evaluate(()=>{
    __setPaused(true);
@@ -53,6 +53,8 @@ try {
      const preferred=id==='canteen'&&r.seats.find(s=>Math.abs(s.x+3.42)<.02&&Math.abs(s.z-5.58)<.02);
      if(preferred)preferred.reserved=true;
      const moved=new Set();
+     let offset=0,gap=Infinity,passed=false;
+     const occupied=new Set(),released=new Set();
      const last=person.root.position.clone();
      for(let t=0;t<2200;t++){
        if(preferred&&t===900){
@@ -61,8 +63,22 @@ try {
        }
        if(id==='classroom')r.hour=t<1650?8.3:8.8;
        if(id==='classroom'&&t===1649&&!r.seats.some(s=>s.reserved))throw Error('上课中提前离座');
+       if(id==='canteen'){
+         const diner=__gta.journeys.actors[0],q=diner.inst.root.position;
+         if(diner.meal.index===4&&!passed){
+           p.pos.set(5.04,0,0);
+           gap=Math.min(gap,Math.hypot(q.x-5.04,q.z));
+           if(Math.abs(q.z)<.4)offset=Math.max(offset,Math.abs(q.x-5.04));
+           if(q.z>1.2)passed=true;
+         }else p.pos.set(100,0,100);
+       }
        r.update(.05,t*.05);
        for(const n of queued)if(n.inst.root.position.z>4)moved.add(n);
+       for(const s of r.seats){
+         if(s===preferred&&t<=900)continue;
+         if(s.reserved)occupied.add(s);
+         else if(occupied.has(s))released.add(s);
+       }
        if(r.seats.some(s=>s.reserved))seated=true;
        else if(seated)freed=true;
        walked+=last.distanceTo(person.root.position);
@@ -70,10 +86,15 @@ try {
      }
      if(id==='canteen'){
        const meal=__gta.journeys.actors[0].meal;
+       const used=r.seats.find(s=>Math.abs(s.x-meal.seatX)<.01&&Math.abs(s.z-5.58)<.01);
+       if(!released.has(used)||released.size<3)throw Error('未释放用餐位 '+released.size);
+       freed=released.has(used);
+
+       if(!passed||gap<.82||offset<.9)throw Error('端盘绕行异常 '+JSON.stringify({gap,offset,passed,index:meal.index,pos:__gta.journeys.actors[0].inst.root.position}));
        if(!meal.returned||!meal.done)throw Error('就餐回收未完成 '+meal.index+' '+JSON.stringify(r.interiorNpcs.map(n=>n.inst.root.position.toArray())));
      }
      if(queued.length!==moved.size||queued.some(n=>!n.inst.meals))throw Error('取餐队列停滞');
-     result.push({id,seated,freed,walked:Math.round(walked)});
+     result.push({id,seated,freed,walked:Math.round(walked),...(preferred?{gap,offset,released:released.size}:{})});
    }
    r.exit();
    const commuter=__gta.journeys.actors[0];

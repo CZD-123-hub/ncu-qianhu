@@ -219,11 +219,16 @@ export function staticViewFilter(root){
 
 // 同一盏灯的灯柱、灯泡和光斑一起切换，位置直接取原始实例矩阵。
 export function nearbyLamps(group,pts){
+  nearbyInstances(group,pts,190);
+}
+
+// 保持同一行中车架、轮组和车漆索引一致。使用原始快照，往返移动不累积误差。
+export function nearbyInstances(group,pts,radius){
   const meshes=[];
   group.traverse(obj=>{
     if(!obj.isInstancedMesh||obj.count!==pts.length)return;
     obj.frustumCulled=false;
-    meshes.push([obj,obj.instanceMatrix.array.slice()]);
+    meshes.push([obj,obj.instanceMatrix.array.slice(),obj.instanceColor?.array.slice()]);
   });
   const selected=[];
   let lastX=Infinity,lastZ=Infinity;
@@ -232,13 +237,19 @@ export function nearbyLamps(group,pts){
     lastX=x;lastZ=z;
     let count=0,changed=false;
     for(let i=0;i<pts.length;i++){
-      if((pts[i][0]-x)**2+(pts[i][2]-z)**2>190**2)continue;
+      if((pts[i][0]-x)**2+(pts[i][2]-z)**2>radius**2)continue;
       if(selected[count]!==i)changed=true;
       selected[count++]=i;
     }
     if(!changed&&selected.length===count&&meshes.every(([mesh])=>mesh.count===count))return;
     selected.length=count;
-    for(const [mesh,src] of meshes){
+    for(const [mesh,src,colors] of meshes){
+      if(colors){
+        const attr=mesh.instanceColor;
+        for(let i=0;i<count;i++)attr.array.set(colors.subarray(selected[i]*3,selected[i]*3+3),i*3);
+        attr.clearUpdateRanges();
+        if(count){attr.addUpdateRange(0,count*3);attr.needsUpdate=true;}
+      }
       const matrix=mesh.instanceMatrix;
       for(let i=0;i<count;i++){
         const offset=selected[i]*16;

@@ -79,7 +79,7 @@ export function roomMap({width,depth},boxes,door) {
     ctx.restore();
   }
   // 临时覆盖行人与椅背附近的网格，复用静态碰撞栅格，避免会车时重建整间房。
-  function detour(from,goal,people=[],seats=[]){
+  function detour(from,goal,people=[],seats=[],clearance=.82){
     const mask=blocked.slice();
     function block(x,z,w,d,r){
       const cell=index(x,z);
@@ -92,7 +92,7 @@ export function roomMap({width,depth},boxes,door) {
         if(dx*dx+dz*dz<r*r)mask[i]=1;
       }
     }
-    for(const p of people)if(p&&Math.abs((p.y??0)-(from.y??0))<1)block(p.x,p.z,0,0,.82);
+    for(const p of people)if(p&&Math.abs((p.y??0)-(from.y??0))<1)block(p.x,p.z,0,0,clearance);
     for(const seat of seats)if(seat.chair)block(seat.x,seat.z+seat.chair.position.z,.245,.25,.38);
     const route=path(from.x,from.z,field(...goal,mask),mask);
     if(!route.length)return [];

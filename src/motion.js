@@ -210,7 +210,9 @@ export function activityPose(inst,mode,turn=0,talk=0){
       }
       const middle=side>0?b.rFinger:b.lFinger;
       if(hand&&middle){
-        pole.set(side*(reading&&inst.studyKind==='laptop'?.075:.3),reading?-.2:.6,1).transformDirection(model.matrixWorld);
+        // 保留翻页的抬腕轨迹，平放时让末节指骨停在读物表面上方。
+        const pitch=book?-.066:phone?.012:.016;
+        pole.set(side*(reading&&inst.studyKind==='laptop'?.075:.3),reading?pitch:.6,1).transformDirection(model.matrixWorld);
         if(side<0&&grasp)pole.lerp(reach.set(.19,0,-1).transformDirection(inst.cup.matrixWorld),grasp).normalize();
         aim(hand,middle,pole);
         if(reading)alignPalm(hand,middle,b,model,side,side<0?grasp:0);
