@@ -1,3 +1,13 @@
+# v157 · 2026-12-15 21:38 北京时间
+
+电脑 Codex，codex/v157-campus，基线 origin/main@fe78edf。接续图书馆南翼实景、室内窄道及移动端绘制优化。
+
+- src/libraryFacade.js、worldBuilder.js 按湖岸照片估算南翼楼梯间、廊带和阳台比例，同步更新碰撞。src/environment.js 跳过不可见的灯光面，单层光效只绘制一次。
+- src/roomMap.js、routines.js 为普通通勤访客增加入口排队、近距离侧面退让和停留者让位。tools/verify-v157.mjs 检查几何、两种通道长度、更新顺序和帧率、三人同点进入。同步维护实景依据、风险、路线、任务及更新记录。
+- npm run build 退出 0，index-BMrx6PDE.js。21 项离线检查、9 组浏览器回归、最终构建桌面与模拟手机各 10 个机位通过。合成窄道 8 组最小中心距 0.728 米。相同低档机位绘制次数图书馆前 185→166、湖岸 144→125、夜景 181→169、正门岗亭 241→240。
+- 实际手机帧时、楼梯和端盘者混行待测。接手请保留原机位，侧向搜索上限 4 米，无净空不强穿。下一步重点核实裙房侧面和正门开销。
+- fetch 核实 main@fe78edf。开发分支和 main 推送、正式入口及部署编号待核验。
+
 # v156 正式发布 · 2026-12-15 20:59 北京时间
 
 电脑 Codex，codex/v156-release-notes，基线 main@1d64a22。更新 HANDOFF、TASKS、CHANGELOG 发布记录和 tools/verify-shore-photo.mjs 的转向输入，不改网站，不重复部署。

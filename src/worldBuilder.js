@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildRealisticTrees } from './foliage.js';
 import { makeSignTexture } from './textures.js';
 import { applyGroundMacroShader, applyArchitectureWeatheringShader, applyArchitecturalGIShader, getSoftContactAoTexture } from './photoRealShader.js';
-import { readingWingBatch } from './libraryFacade.js';
+import { readingWingBatch,wingProfile } from './libraryFacade.js';
 import { resolveBuildingSpec, createBeveledBoxGeometry, createFacadeDetailBuilder } from './facadeGen.js';
 
 /**
@@ -567,8 +567,10 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
       const ck = bCell(cx, cz);
       // 只替换单独描绘的图书馆附翼，保留八角厅和主馆的既有建模。
       if(b.src==='traced'&&b.kind==='library'&&/^library (podium |east octagon annex|south )/.test(b.note||'')){
-        readingWings.add({cx,cz,w,d,baseY,H,rotY});
-        physics.addBox(cx,baseY+H/2,cz,w/2,H/2,d/2,rotY,'exterior');
+        const profile=wingProfile(b.note,H);
+        readingWings.add({cx,cz,w,d,baseY,rotY,...profile});
+        physics.addBox(cx,baseY+profile.H/2,cz,w/2,profile.H/2,d/2,rotY,'exterior');
+        if(profile.south)physics.addBox(cx+w/2-3.21,baseY+profile.H+.71,cz+d/2-6.2,3.19,.71,5.28,rotY,'exterior');
         // 阅读翼没有普通楼的散水平台，避免在地面上方半米悬挂阴影。
         continue;
       }

@@ -129,9 +129,17 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
 
 // 地图中独立描出的阅览翼与主塔共用建筑语言。保留每栋原轮廓，玻璃退到柱廊内部。
 // 白框不能进入只在中高档显示的通用装饰批次，否则竖屏远望时会只剩玻璃盒。
+// 沿用描图平面，按湖岸地面照片估算三层廊带与屋面高差。碰撞与外观共享高度。
+export function wingProfile(note,fallback){
+  if(note==='library south podium wing')return {H:16.2,south:true};
+  if(note==='library south projecting bay')return {H:12.7,balcony:true};
+  if(note==='library east octagon annex')return {H:12.4};
+  if(note==='library podium central cross wing')return {H:13.6};
+  return {H:fallback};
+}
 export function readingWingBatch(){
   const stone=[],panes=[];
-  function add({cx,cz,w,d,baseY,H,rotY}){
+  function add({cx,cz,w,d,baseY,H,rotY,south,balcony}){
     const put=(list,x,y,z,width,height,depth)=>{
       const geo=new THREE.BoxGeometry(width,height,depth);
       const pos=geo.attributes.position,uv=geo.attributes.uv;
@@ -146,7 +154,29 @@ export function readingWingBatch(){
       list.push(geo.toNonIndexed());
     };
     const level=H/3;
-    put(panes,0,H/2,0,w-2.4,H-.18,d-2.4);
+    const inset=south?2.15:balcony?1.48:1.2;
+    put(panes,0,H/2,0,w-2*inset,H-.18,d-2*inset);
+    if(south){
+      // 湖侧近角的浅色楼梯间高于连续檐口，旁边保留三层开敞廊道。
+      const face=w/2,corner=d/2-6.2;
+      put(stone,face-1.06,(H+1.42)/2,corner,2.1,H+1.42,10.4);
+      put(stone,face-3.21,H+1.2,corner,6.38,.46,10.56);
+      for(const y of [level,2*level,H]){
+        put(stone,face-.15,y-.22,corner,.26,.11,10.58);
+        put(stone,face-.49,y-.62,-5.8,.94,.32,19.86);
+      }
+      for(const z of [-13.2,-7.1,-1]){
+        put(stone,face-1.28,H/2,z,1.42,H,.38);
+      }
+    }
+    if(balcony){
+      for(let j=0;j<3;j++){
+        const y=level*j;
+        put(stone,0,y+.62,d/2-.15,w-.46,1.04,.26);
+        for(let i=-3;i<=3;i++)put(stone,i*1.38,y+1.59,d/2-.26,.075,.94,.075);
+        put(stone,0,y+2.05,d/2-.26,w-.74,.09,.11);
+      }
+    }
     put(stone,0,.54,0,w,1.08,d);
     for(let j=1;j<=3;j++)
       put(stone,0,j*level-.23,0,w+.16,j===3?1.06:.62,d+.16);

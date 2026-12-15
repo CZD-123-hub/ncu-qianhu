@@ -79,7 +79,7 @@ export function roomMap({width,depth},boxes,door) {
     ctx.restore();
   }
   // 临时覆盖行人与椅背附近的网格，复用静态碰撞栅格，避免会车时重建整间房。
-  function detour(from,goal,people=[],seats=[],clearance=.82){
+  function occupied(from,people,seats,clearance){
     const mask=blocked.slice();
     function block(x,z,w,d,r){
       const cell=index(x,z);
@@ -94,11 +94,43 @@ export function roomMap({width,depth},boxes,door) {
     }
     for(const p of people)if(p&&Math.abs((p.y??0)-(from.y??0))<1)block(p.x,p.z,0,0,clearance);
     for(const seat of seats)if(seat.chair)block(seat.x,seat.z+seat.chair.position.z,.245,.25,.38);
+    return mask;
+  }
+  // 单行窄道里无法绕过对方时，沿可走格退到最近的侧面空位。禁止穿墙抄近路。
+  function pullAside(from,dx,dz,people,seats=[]){
+    const norm=Math.hypot(dx,dz);
+    if(norm<.001)return [];
+    const ux=dx/norm,uz=dz/norm;
+    const mask=occupied(from,people,seats,.69);
+    const start=nearest(from.x,from.z,mask);
+    if(start<0)return [];
+    const [sx,sz]=point(start);
+    if(Math.hypot(sx-from.x,sz-from.z)>.35)return [];
+    const prev=new Map([[start,start]]),queue=[start];
+    for(let k=0;k<queue.length;k++){
+      const i=queue[k],[x,z]=point(i);
+      if(Math.abs((x-from.x)*uz-(z-from.z)*ux)>=1.02){
+        const route=[];
+        for(let j=i;j!==start;j=prev.get(j))route.push(point(j));
+        return route.reverse();
+      }
+      for(const j of [i-1,i+1,i-cols,i+cols]){
+        if(j<0||j>=size||mask[j]||prev.has(j))continue;
+        const [a,b]=point(j);
+        if(Math.hypot(a-x,b-z)>step+.001||Math.hypot(a-from.x,b-from.z)>4)continue;
+        if((a-from.x)*ux+(b-from.z)*uz>.26)continue;
+        prev.set(j,i);queue.push(j);
+      }
+    }
+    return [];
+  }
+  function detour(from,goal,people=[],seats=[],clearance=.82){
+    const mask=occupied(from,people,seats,clearance);
     const route=path(from.x,from.z,field(...goal,mask),mask);
     if(!route.length)return [];
     const [x,z]=route[0],[u,v]=route.at(-1);
     if(Math.hypot(x-from.x,z-from.z)>.45||Math.hypot(u-goal[0],v-goal[1])>.24)return [];
     return route;
   }
-  return {draw,path,field,detour};
+  return {draw,path,field,detour,pullAside};
 }
