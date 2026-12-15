@@ -1,3 +1,4 @@
+import {nearbyLamps} from './perfOptimizer.js';
 import {photoWindows,stoneCourses} from './facadeFinish.js';
 import {apronShade} from './apronShade.js';
 import {finAxes} from './roomFronts.js';
@@ -35,13 +36,13 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
   _buildBuildings(root, world.buildings || [], terrain, textures, env, physics, inExclusion, quality, landmarks);
 
   // Outer 4260-mu forest + curated core photo-scanned CC0 3D hero broadleaf trees, conifers, shrubs & lakeside boulders!
-  const trees = buildRealisticTrees(world, terrain, quality.treeCount, exclusions, textures, env, quality);
+  const trees = buildRealisticTrees(world, terrain, quality.treeCount, exclusions, textures, env, quality, physics);
   root.add(trees.group);
   if (propLib) {
     _buildReal3DCoreNature(root, world, terrain, propLib, physics, quality);
   }
 
-  _buildStreetlights(root, world.roads || [], terrain, textures, env, propLib);
+  _buildStreetlights(root, world.roads || [], terrain, textures, env, propLib,quality.id==='low');
   _buildCampusProps(root, terrain, textures, propLib, physics, quality);
   _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, physics, quality);
 
@@ -1007,7 +1008,7 @@ function _buildReal3DCoreNature(root, world, terrain, propLib, physics, quality 
   }
 }
 
-function _buildStreetlights(root, roads, terrain, textures, env, propLib) {
+function _buildStreetlights(root, roads, terrain, textures, env, propLib,low) {
   const pts = [];
   const plazaLamps = [
     [-95, -242], [-95, -286], [-62, -242], [-62, -286], [-28, -235], [-28, -298], [8, -236], [56, -236], [105, -236], [105, -297],
@@ -1066,7 +1067,9 @@ function _buildStreetlights(root, roads, terrain, textures, env, propLib) {
   if (propLib?.has('street_lamp')) {
     // Use real photo-scanned CC0 3D streetlamp .glb spatially chunked for fast frustum culling!
     const lampItems = pts.slice(0, N).map(([px, py, pz, rot]) => ({ x: px, y: py, z: pz, rotY: rot, scale: 1.0 }));
-    root.add(propLib.createInstanced('street_lamp', lampItems, { castShadow: false, receiveShadow: true, chunkSize: 240, maxDist: 190 }));
+    const lights=new THREE.Group();
+    root.add(lights);
+    lights.add(propLib.createInstanced('street_lamp',lampItems,{castShadow:false,receiveShadow:true,chunkSize:low?0:240,maxDist:low?0:190}));
     const bulbGeo = new THREE.SphereGeometry(0.14, 8, 8);
     const bulbMat = new THREE.MeshStandardMaterial({
       color: '#aeb6c0', emissive: new THREE.Color('#ffca6b'), emissiveIntensity: 0, roughness: 0.35,
@@ -1092,7 +1095,8 @@ function _buildStreetlights(root, roads, terrain, textures, env, propLib) {
     }
     bulbs.instanceMatrix.needsUpdate = true;
     pools.instanceMatrix.needsUpdate = true;
-    root.add(bulbs, pools);
+    lights.add(bulbs,pools);
+    if(low)nearbyLamps(lights,pts.slice(0,N));
     return;
   }
 

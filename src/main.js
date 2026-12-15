@@ -31,7 +31,7 @@ import { InteriorManager } from './interiors.js';
 import { PlayerController } from './player.js';
 import { UIManager } from './ui.js';
 import { CharacterSystem } from './characters.js';
-import { batchStaticContainer, DistanceCuller, assignDetailRanges } from './perfOptimizer.js';
+import { staticViewFilter,batchStaticContainer, DistanceCuller, assignDetailRanges } from './perfOptimizer.js';
 import { bakeArchitecturalVertexAO } from './aoBaker.js';
 import { installPhotorealAtmosphereShader } from './photoRealShader.js';
 import { PerfMonitor } from './perfHud.js';
@@ -305,8 +305,8 @@ async function boot() {
   });
 
   // Batch static landmark & campus-life geometry by material (slashes ~650 draw calls -> ~65!)
-  batchStaticContainer(landmarkGroup.root);
-  batchStaticContainer(campusLife.root);
+  batchStaticContainer(landmarkGroup.root,quality.id==='low');
+  batchStaticContainer(campusLife.root,quality.id==='low');
   assignDetailRanges(landmarkGroup.root, quality);
   assignDetailRanges(campusLife.root, quality);
 
@@ -325,6 +325,8 @@ async function boot() {
 
   const culler = new DistanceCuller();
   culler.collectFromScene(exteriorRoot);
+  const filterStatic=quality.id==='low'?staticViewFilter(exteriorRoot):null;
+  const drawExterior=()=>renderer.render(scene,camera);
 
   const interiors = new InteriorManager(scene, textures, physics, worldBuilt.leafTexture, propLib, characters);
   const player = new PlayerController(scene, camera, canvas, physics);
@@ -495,6 +497,8 @@ async function boot() {
       filmicPass.uniforms.uNight.value = env.nightFactor;
       filmicPass.uniforms.uDusk.value = dusk;
       composer.render();
+    } else if(filterStatic&&quality.id==='low'){
+      filterStatic(camera,drawExterior);
     } else {
       renderer.render(scene, camera);
     }

@@ -14,19 +14,19 @@ export function roomMap({width,depth},boxes,door) {
       return u*u+v*v<.38*.38;
     });
   }
-  function nearest(x,z){
+  function nearest(x,z,mask=blocked){
     let best=-1,dist=1.6;
     const j=index(x,z);
     for(let r=-5;r<=5;r++) for(let c=-5;c<=5;c++){
       const i=j+r*cols+c;
-      if(i<0||i>=size||blocked[i])continue;
+      if(i<0||i>=size||mask[i])continue;
       const [a,b]=point(i),d=Math.hypot(x-a,z-b);
       if(d<dist){best=i;dist=d;}
     }
     return best;
   }
-  function field(x,z){
-    const target=nearest(x,z);
+  function field(x,z,mask=blocked){
+    const target=nearest(x,z,mask);
     const next=new Int32Array(size).fill(-1);
     if(target<0)return next;
     const queue=[target];
@@ -34,15 +34,17 @@ export function roomMap({width,depth},boxes,door) {
     for(let q=0;q<queue.length;q++){
       const i=queue[q];
       for(const j of [i-1,i+1,i-cols,i+cols]){
-        if(!blocked[j]&&next[j]===-1){next[j]=i;queue.push(j);}
+        if(j<0||j>=size||mask[j]||next[j]!==-1)continue;
+        if(Math.abs(i-j)===1&&Math.floor(i/cols)!==Math.floor(j/cols))continue;
+        next[j]=i;queue.push(j);
       }
     }
     return next;
   }
   const exit=field(door.x,door.z);
   const upstairs=door.upper?field(...door.upper):null;
-  function path(x,z,next=exit){
-    let i=nearest(x,z);
+  function path(x,z,next=exit,mask=blocked){
+    let i=nearest(x,z,mask);
     const route=[];
     while(i>=0&&next[i]>=0){
       route.push(point(i));
@@ -76,5 +78,27 @@ export function roomMap({width,depth},boxes,door) {
     ctx.fillStyle='#165cce';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke();
     ctx.restore();
   }
-  return {draw,path,field};
+  // 临时覆盖行人与椅背附近的网格，复用静态碰撞栅格，避免会车时重建整间房。
+  function detour(from,goal,people=[],seats=[]){
+    const mask=blocked.slice();
+    function block(x,z,w,d,r){
+      const cell=index(x,z);
+      const reach=Math.ceil((Math.max(w,d)+r)/step)+1;
+      for(let j=-reach;j<=reach;j++)for(let k=-reach;k<=reach;k++){
+        const i=cell+j*cols+k;
+        if(i<0||i>=size)continue;
+        const [a,b]=point(i);
+        const dx=Math.max(0,Math.abs(a-x)-w),dz=Math.max(0,Math.abs(b-z)-d);
+        if(dx*dx+dz*dz<r*r)mask[i]=1;
+      }
+    }
+    for(const p of people)if(p&&Math.abs((p.y??0)-(from.y??0))<1)block(p.x,p.z,0,0,.82);
+    for(const seat of seats)if(seat.chair)block(seat.x,seat.z+seat.chair.position.z,.245,.25,.38);
+    const route=path(from.x,from.z,field(...goal,mask),mask);
+    if(!route.length)return [];
+    const [x,z]=route[0],[u,v]=route.at(-1);
+    if(Math.hypot(x-from.x,z-from.z)>.45||Math.hypot(u-goal[0],v-goal[1])>.24)return [];
+    return route;
+  }
+  return {draw,path,field,detour};
 }
