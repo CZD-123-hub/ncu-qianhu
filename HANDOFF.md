@@ -1,3 +1,11 @@
+# v155 正式发布 · 2026-12-15 19:54 北京时间
+
+电脑 Codex，codex/v155-release-notes，基线 main@ac34504。仅更新 HANDOFF、TASKS、CHANGELOG 以交接发布结果，不重复部署。代码和测试细节见下条。
+
+- ls-remote 核实 codex/v155-campus@d7175ec 与 main@ac34504，文件树一致。构建退出 0，[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49529014198)成功，Cloudflare 5ea169b6。正式首页与 index-DqMwjlbF.js 返回 HTTP 200，脚本 SHA-256 与本地一致。
+- 正式站双端共 30 段路线、读者绕行与楼梯往返通过。人群复测首次导航 30 秒超时，临时改为等待 DOM 和场景就绪、延长导航时限后通过，食堂绕行及 4 个餐位释放与本地一致。[截图检查](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49529014420)零控制台错误、零请求失败。fetch 核实 ci-shots@b47e861 的 shots/main-ac34504 含 221 张图和 221 份统计。
+- 记录提交后核对 main。接手先拉取最新远端，继续验证真机负载、窄通道移动人群与塔楼尺度。部分低档视角仍超过 150 次绘制。
+
 # v155 · 2026-12-15 19:24 北京时间
 
 电脑 Codex，codex/v155-campus，基线 origin/main@17d45bd。目标为树人广场实景、人物避让和承接 v154 手机优化。
