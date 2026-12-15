@@ -1,3 +1,11 @@
+# v157 正式发布 · 2026-12-15 22:08 北京时间
+
+电脑 Codex，codex/v157-release-notes，基线 main@658a659。仅补 HANDOFF、TASKS、CHANGELOG 正式发布结果，不重复部署。具体改动、测试范围和风险见下条。
+
+- ls-remote 核实 codex/v157-campus@e1a5ea5 与 main@658a659，文件树一致。构建退出 0，[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49553319969)成功，Cloudflare 98865515。正式首页和 index-BMrx6PDE.js HTTP 200，脚本 SHA-256 与本地一致。
+- 湖岸相机复位、线上双端 30 段路线、读者上下楼、室内访客及端盘绕行复测通过。[截图检查](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49553320204)零控制台错误、零请求失败。fetch 核实 ci-shots@69983a7 的 shots/main-658a659 含 222 张图片及 222 份统计。
+- 记录提交后核对 main。接手先拉取最新远端。下一步核查真实窄门、楼梯混行以及正门绘制和真机负载，裙房尺寸仍为估算。
+
 # v157 · 2026-12-15 21:38 北京时间
 
 电脑 Codex，codex/v157-campus，基线 origin/main@fe78edf。接续图书馆南翼实景、室内窄道及移动端绘制优化。
