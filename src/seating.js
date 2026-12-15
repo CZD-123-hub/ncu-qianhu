@@ -1,3 +1,4 @@
+import {nearbyInstances} from './perfOptimizer.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as THREE from 'three';
@@ -56,6 +57,7 @@ export function buildSeats(root,terrain,physics,textures,quality){
     box(supports,.072,.042,.51,x,.68,-.042);
   }
   const dummy=new THREE.Object3D();
+  const furniture=new THREE.Group();
   for(const [pieces,mat] of [[boards,wood],[supports,iron]]){
     const mesh=new THREE.InstancedMesh(mergeGeometries(pieces),mat,items.length);
     mesh.castShadow=quality.id!=='low';
@@ -64,8 +66,10 @@ export function buildSeats(root,terrain,physics,textures,quality){
       dummy.position.set(x,y,z);dummy.rotation.y=rotY;dummy.updateMatrix();
       mesh.setMatrixAt(i,dummy.matrix);
     });
-    root.add(mesh);
+    furniture.add(mesh);
   }
+  if(quality.id==='low')nearbyInstances(furniture,items.map(b=>[b.x,b.y,b.z]),125);
+  root.add(furniture);
   // 亭内靠背沿半径向外，座面高出亭内地坪 0.52 m。
   const a=Math.PI/8;
   const pavilion={name:'润溪湖八角亭美人靠',x:390+3.56*Math.cos(a),z:-1218+3.56*Math.sin(a),rot:-a-Math.PI/2,lift:.07};

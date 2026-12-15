@@ -793,6 +793,10 @@ export class CharacterSystem {
       p._dx = b[0] - a[0];
       p._dz = b[1] - a[1];
       p._d2 = d2;
+      // 统一使用本帧开始时的位置和朝向，避免后更新的人提前看到前一个人的下一步。
+      p.oldX=p.wx;p.oldZ=p.wz;
+      const length=Math.hypot(p._dx,p._dz)||1;
+      p.dirX=p._dx/length;p.dirZ=p._dz/length;
       visiblePeds.push(p);
     }
 
@@ -802,8 +806,8 @@ export class CharacterSystem {
       const p = visiblePeds[i];
       let pushX = 0, pushZ = 0;
       // 提前判断前方行人，跟随时减速，迎面时各自靠右。
-      const norm=Math.hypot(p._dx,p._dz)||1;
-      const ux=p._dx/norm,uz=p._dz/norm;
+      const ux=p.dirX,uz=p.dirZ;
+      let keepRight=0;
       function anticipate(x,z){
         const dx=x-p.wx,dz=z-p.wz;
         const ahead=dx*ux+dz*uz,lateral=dx*uz-dz*ux;
@@ -829,9 +833,36 @@ export class CharacterSystem {
         if (i === j) continue;
         const q = visiblePeds[j];
         if(q.leader===p||p.leader===q)continue;
-        if(Math.abs(p.wx-q.wx)>2.2||Math.abs(p.wz-q.wz)>2.2)continue;
-        anticipate(q.wx,q.wz);
-        const ndx = p.wx - q.wx, ndz = p.wz - q.wz;
+        const ndx=p.oldX-q.oldX,ndz=p.oldZ-q.oldZ;
+        if(Math.abs(ndx)>4.6||Math.abs(ndz)>4.6)continue;
+        const facing=ux*q.dirX+uz*q.dirZ;
+        const ahead=-ndx*ux-ndz*uz;
+        const lateral=ndx*uz-ndz*ux;
+        const clearance=isRaining?1.32:.95;
+        if(facing<-.8){
+          // 对向人流按原路线横距选侧。多名来人取最大值，避免叠加后冲出步道。
+          const gap=(q._baseX-p._baseX)*uz-(q._baseZ-p._baseZ)*ux;
+          if(ahead>-.8&&ahead<4.4&&Math.abs(gap)<clearance){
+            const enter=1-THREE.MathUtils.smoothstep(ahead,1.45,4.4);
+            const leave=THREE.MathUtils.smoothstep(ahead,-.8,-.18);
+            const side=gap<-.12?-1:1;
+            const shift=side*(clearance-Math.abs(gap))*.56*enter*leave;
+            if(Math.abs(shift)>Math.abs(keepRight))keepRight=shift;
+          }
+        }else if(facing>.8){
+          // 跟队只收步，不因前方多人而反复横移。
+          if(ahead>0&&ahead<1.9&&Math.abs(lateral)<clearance*.7)
+            p.nextPace=Math.min(p.nextPace,THREE.MathUtils.smoothstep(ahead,clearance*.72,1.8));
+        }else{
+          // 交叉路线按到达交点的时间让行，同时到达时由固定行进方向决定先后。
+          const cross=ux*q.dirZ-uz*q.dirX;
+          const a=(ndz*q.dirX-ndx*q.dirZ)/cross,b=-lateral/cross;
+          const eta=a/(p.speed*p.tempo),other=b/(q.speed*q.tempo);
+          if(a>0&&a<3.6&&b>-.48&&b<3.6&&eta-other<1.12&&
+            (eta-other>.18||Math.abs(eta-other)<=.18&&cross>0))
+            p.nextPace=Math.min(p.nextPace,THREE.MathUtils.smoothstep(a,.97,2.55));
+          if(ahead<1.15)anticipate(q.oldX,q.oldZ);
+        }
         const nd2 = ndx * ndx + ndz * ndz;
         // 熟人迎面相遇时短暂侧目，雨天增大伞间距。
         if(!isRaining&&!p.cooldown&&!q.cooldown&&!p.leader&&!q.leader&&!p.pairLead&&!q.pairLead&&
@@ -847,6 +878,7 @@ export class CharacterSystem {
           pushZ += (ndz / nd) * f;
         }
       }
+      pushX-=uz*keepRight;pushZ+=ux*keepRight;
       p.avoidX = p.avoidX * steerDecay + pushX * (1 - steerDecay);
       p.avoidZ = p.avoidZ * steerDecay + pushZ * (1 - steerDecay);
       const avoidMag = Math.hypot(p.avoidX, p.avoidZ);

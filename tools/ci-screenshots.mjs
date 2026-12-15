@@ -70,6 +70,7 @@ const SHOTS = [
   { file: 'library_front', cam: 'library_front' },
   { file: 'library_door', cam: 'library_door' },
   // 对照 ncu_library.jpg 的斜向构图，并从门前抬头检查楼板与门楣净空。
+  { file: 'library_shore_photo', cam:'library_shore_photo' },
   { file: 'library_lakeside', cam:'library_lakeside' },
   { file: 'library_slope', cam:'library_slope' },
   { file: 'library_waterfront', cam:'library_front', aerial:[-20,2.4,-104,-127,23,-247] },

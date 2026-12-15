@@ -1,3 +1,13 @@
+# v156 · 2026-12-15 20:34 北京时间
+
+电脑 Codex，codex/v156-campus，基线 origin/main@9a96875。目标为塔楼地面视角、密集移动人群和低档性能。
+
+- src/config.js、main.js、libraryFacade.js 增加湖岸实拍对照机位和立面细节，离开时恢复焦距。src/characters.js 按帧初位置预测对向、同向和交叉通行。src/seating.js、worldBuilder.js、perfOptimizer.js 同步筛选低档长椅和石球，距离切换保留缓冲。
+- tools/ci-screenshots.mjs、verify-shore-photo.mjs、verify-v156.mjs 增加机位、浏览器复位、投影及移动交会回归。同步更新实景依据、任务、问题、路线及版本记录。
+- npm run build 退出 0，index-DON3ZSzR.js。20 项离线、9 组浏览器、桌面及模拟手机各 8 个机位通过。八人交会最小中心距约 0.85 米。低档岗亭 414720→368988、图书馆前 322184→288590、中轴 345079→299833 三角形，绘制次数分别仍为 241、185、172。
+- 七点投影误差和拍摄条件见 CAMPUS_REFERENCE。接手注意保留原机位，继续实测真机与室内窄门交汇，模型尺寸未经实地测量。
+- fetch 核实 main@9a96875。目标开发分支、main 推送及正式部署编号和线上复测待核验。
+
 # v155 正式发布 · 2026-12-15 19:54 北京时间
 
 电脑 Codex，codex/v155-release-notes，基线 main@ac34504。仅更新 HANDOFF、TASKS、CHANGELOG 以交接发布结果，不重复部署。代码和测试细节见下条。
