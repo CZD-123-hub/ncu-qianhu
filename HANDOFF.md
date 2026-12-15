@@ -1,3 +1,11 @@
+# v153 正式发布 · 2026-12-15 10:53 北京时间
+
+电脑 Codex，codex/v153-release-notes，基线 main@7fc6c7d。仅更新 HANDOFF、TASKS、CHANGELOG 的发布记录，跳过重复部署。开发明细和测试边界见下条。
+
+- ls-remote 核实 codex/v153-plaza-grip@04da056 与 main@7fc6c7d，文件树一致。构建退出 0，[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49445614464)成功，Cloudflare dda83bc0。正式首页和 index-B-A8WObj.js HTTP 200，入口 SHA-256 与本地一致。
+- 正式站桌面和模拟手机各 15 段路线、三栋建筑双视角、读者上下楼及握杯复测通过。[截图检查](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49445614457)无控制台错误或请求失败。fetch 核验 ci-shots@e427cb1 的 shots/main-7fc6c7d 含 221 张图片和 221 份统计。
+- 文档推送后核对 main。接手先拉取远端。下一步检查塔楼透视、动态椅绕行和真机负载，手部接触仍是骨骼近似。
+
 # v153 · 2026-12-15 10:17 北京时间
 
 电脑 Codex，codex/v153-plaza-grip，基线 origin/main@c1b67b1。目标为树人广场地被与读者握杯。
