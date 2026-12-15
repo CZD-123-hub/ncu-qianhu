@@ -1,3 +1,11 @@
+# v154 正式发布 · 2026-12-15 11:49 北京时间
+
+电脑 Codex，codex/v154-release-notes，基线 main@8ec2fc2。仅更新 HANDOFF、TASKS、CHANGELOG 的发布记录，跳过重复部署。开发明细和测试边界见下条。
+
+- ls-remote 核实 codex/v154-campus@d76f5b2 与 main@8ec2fc2，文件树一致。构建退出 0，[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49454345866)成功，Cloudflare 7151f344。正式首页和 index-CMPHRz_a.js HTTP 200，入口 SHA-256 与本地一致。
+- 正式站桌面和模拟手机各 15 段路线、读者大厅绕行及上下楼往返复测通过。[截图检查](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49454345810)无控制台错误或请求失败。fetch 核验 ci-shots@8830636 的 shots/main-8ec2fc2 含 221 张图片和 221 份统计。
+- 文档推送后核对 main。接手先拉取远端。下一步检查密集人群交会和真机负载，低档若干机位仍超过 150 次绘制，塔楼比例和绿化位置为估算。
+
 # v154 · 2026-12-15 11:21 北京时间
 
 电脑 Codex，codex/v154-campus，基线 origin/main@0605d3b。目标为塔楼透视、植被、室内绕行和手机性能。
