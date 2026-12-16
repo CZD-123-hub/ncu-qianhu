@@ -1,3 +1,11 @@
+# v158 正式发布 · 2026-12-16 15:54 北京时间
+
+电脑 Codex，codex/v158-release-notes，基线 main@38851b9。本轮仅更新 HANDOFF、TASKS、CHANGELOG，补记核验结果，跳过重复部署。开发范围、测试和局限见下条。
+
+- ls-remote 核实 codex/v158-campus@4153584 与 main@38851b9，文件树一致。构建退出 0，[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49743868792)成功，Cloudflare d736375b。正式首页及 index-DWwkQ2zn.js 均 HTTP 200，脚本 SHA-256 与本地一致。
+- 正式站模拟双端 30 段路线及图书馆读者往返复测通过。[截图检查](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/49743868744)零控制台错误、零请求失败。fetch 核实 ci-shots@236414a 的 shots/main-38851b9 含 222 张图片及 222 份统计。
+- 记录提交后核验 main。接手先 fetch，优先核查楼梯平台多人交会、塔楼地面实景比例和真机性能。
+
 # v158 开发 · 2026-12-16 15:26 北京时间
 
 电脑 Codex，codex/v158-campus，fetch 核对基线 origin/main@0bfdb07。本轮改进正门近景、楼梯交会及手机负载。
