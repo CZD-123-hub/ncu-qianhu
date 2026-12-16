@@ -44,7 +44,8 @@ try{
      if(v.id!==id)throw Error('分区不一致 '+v.id);
      if(r.activeId!==id)r.enter(id);
      r.playerPos=null;
-     let frames=0,read=false;
+     let frames=0,read=false,held=0,clearance=Infinity;
+     const stairs=id==='stairs',lane=v.returning?4.25:-3.25;
      for(;frames<2100;frames++){
        // 首次走入大厅后，模拟玩家在其正前方停留，检查真实路径重算。
        if(id==='library'&&!v.returning&&frames===12){
@@ -53,7 +54,18 @@ try{
          r.playerPos=root.position.clone().set(x,0,z);
        }
        if(frames===110)r.playerPos=null;
+       // 两个方向分别模拟同侧挡路、移到另一侧后迎面通过。
+       if(stairs&&frames>=30&&frames<134){
+         const x=frames<96?lane:lane-1;
+         const z=frames<96?1.25:1.25+(frames-96)*.072;
+         r.playerPos=root.position.clone().set(x,r.physics.getInteriorFloorY(x,z),z);
+       }else if(stairs)r.playerPos=null;
+       const previous=stairs?root.position.clone():null;
        r.update(.05,frames*.05);
+       if(stairs&&r.playerPos){
+         if(frames>=74&&frames<96&&root.position.distanceTo(previous)<.001)held++;
+         clearance=Math.min(clearance,Math.hypot(root.position.x-r.playerPos.x,root.position.z-r.playerPos.z));
+       }
        if(v.finished||v.id!==id)break;
        if(root!==a.inst.root||!root.visible||!Number.isFinite(root.position.y))throw Error('角色异常');
        if(id==='library5'&&v.sit>0&&v.sit<1.2){
@@ -74,6 +86,10 @@ try{
        if(v.sit===2){read=true;v.leaving=true;}
      }
      if(frames===2100||id==='library5'&&!read)throw Error('路线中断 '+id+' '+root.position.toArray()+' '+v.sit);
+     if(stairs){
+       if(held<8||clearance<.64)throw Error('楼梯让行异常 '+[held,clearance]);
+       report.push(['楼梯等候帧数与最近水平间距',held,clearance]);
+     }
      report.push([id,frames]);
    }
    if(!diversions)throw Error('大厅遇阻未绕行');

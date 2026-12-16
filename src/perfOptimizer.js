@@ -86,6 +86,19 @@ export function batchStaticContainer(container, compact=false) {
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
     const batchMesh = new THREE.Mesh(merged, b.mat);
+    // 跨街区的合批常在中间留下大块空白。保留分区包围盒，无需拆开同材质绘制。
+    if(compact&&merged.boundingSphere.radius>18){
+      const cells=new Map(),centre=new THREE.Vector3();
+      for(const source of b.meshes){
+        if(!source.geometry.boundingBox)source.geometry.computeBoundingBox();
+        const bounds=source.geometry.boundingBox.clone().applyMatrix4(source.matrixWorld);
+        bounds.getCenter(centre);
+        const key=Math.floor(centre.x/18)+','+Math.floor(centre.z/18);
+        if(cells.has(key))cells.get(key).union(bounds);
+        else cells.set(key,bounds);
+      }
+      if(cells.size>1)batchMesh.userData.parts=[...cells.values()].map(box=>box.expandByScalar(.4));
+    }
     batchMesh.castShadow = b.castShadow;
     batchMesh.receiveShadow = b.receiveShadow;
     batchMesh.name = `batched-${b.meshes.length}`;
@@ -196,7 +209,7 @@ export function staticViewFilter(root){
        (node.name.startsWith('batched-')||node.parent?.name==='campus-terrain'||node.parent?.name==='campus-world')){
       if(!node.geometry.boundingBox)node.geometry.computeBoundingBox();
       const box=node.geometry.boundingBox.clone().applyMatrix4(node.matrixWorld).expandByScalar(1);
-      items.push({node,box});
+      items.push({node,box,parts:node.userData.parts});
     }
     node.children.forEach(collect);
   }
@@ -205,8 +218,9 @@ export function staticViewFilter(root){
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     try{
-      for(const {node,box} of items){
-        if(!node.visible||!node.parent?.visible||frustum.intersectsBox(box))continue;
+      for(const {node,box,parts} of items){
+        if(!node.visible||!node.parent?.visible)continue;
+        if(frustum.intersectsBox(box)&&(!parts||parts.some(part=>frustum.intersectsBox(part))))continue;
         node.visible=false;hidden.push(node);
       }
       draw();
