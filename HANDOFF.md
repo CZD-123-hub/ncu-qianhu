@@ -1,3 +1,13 @@
+# v158 开发 · 2026-12-16 15:26 北京时间
+
+电脑 Codex，codex/v158-campus，fetch 核对基线 origin/main@0bfdb07。本轮改进正门近景、楼梯交会及手机负载。
+
+- src/landmarks.js 补岗亭分缝和收边。src/stairRoute.js 和 src/routines.js 按现有楼梯布置让图书馆读者靠右通行，平台转弯，遇阻等待，保留大厅绕行。src/perfOptimizer.js 为低画质大型静态合批增加 18 米分区包围盒，全部不可见才跳过。
+- tools/verify-reader-trip.mjs、tools/verify-v158.mjs 验证上行及下行挡路恢复、路线间距和视野恢复。同步 CAMPUS_REFERENCE、TASKS、ROADMAP、KNOWN_ISSUES、CHANGELOG 记录依据和限制。
+- npm run build 退出 0，index-DWwkQ2zn.js。22 项离线检查、9 组浏览器测试通过。电脑及模拟手机各 8 个机位零控制台错误和请求失败。模拟手机主轴三角形 299817 → 262393，湖岸 240370 → 200918。
+- 岗亭细节为估算，四跑为游戏模型。下一轮复核多人堵住平台、塔楼地面视角与真机帧耗，勿将单读者测试外推到全部人群。
+- GitHub 开发分支及 main 推送核验待执行，正式部署和部署 ID 待确认。
+
 # v157 正式发布 · 2026-12-15 22:08 北京时间
 
 电脑 Codex，codex/v157-release-notes，基线 main@658a659。仅补 HANDOFF、TASKS、CHANGELOG 正式发布结果，不重复部署。具体改动、测试范围和风险见下条。

@@ -1,3 +1,4 @@
+import {stairRoute} from './stairRoute.js';
 import {away,duration} from './readerClock.js';
 import {studyDesk} from './study.js';
 import { mealRush, dinerSeat } from './campusRhythm.js';
@@ -282,6 +283,7 @@ function mountReader(room,actor){
       v.desk=[seat.x,seat.z+.64,seat.yaw];
     }
     const goal=target=seat?[seat.x,seat.z+.64]:upper||!v.returning?stairDoor:lowerDoor;
+    if(stairs){route=stairRoute(p,v.returning);return;}
     route=upper?room.map.detour(p,goal,[],room.physics.mobileSeats):room.map.path(p.x,p.z,room.map.field(...goal));
     if(route.length)route.push(goal);
   }
@@ -352,7 +354,8 @@ function mountReader(room,actor){
     const obstruction=room.interiorNpcs.some(n=>n!==entry&&n.inst.root.visible&&blocked(n.inst.root.position));
     if(blocked(room.playerPos)||obstruction){
       stalled+=dt;
-      if(stalled>=.6){
+      // 台阶上保持本侧，不用平面网格横切到另一跑。
+      if(!stairs&&stalled>=.6){
         const people=[room.playerPos,...room.interiorNpcs.filter(n=>n!==entry&&n.inst.root.visible).map(n=>n.inst.root.position)];
         const next=room.map.detour(p,target,people,room.physics.mobileSeats||[]);
         if(next.length){route=next;route.push(target);index=0;}

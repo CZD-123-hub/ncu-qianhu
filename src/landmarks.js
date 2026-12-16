@@ -936,6 +936,17 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(g,mat,x,y,postZ,width,height,depth,true);
       box(darkGranite,0.31,w,0.24,d);
       box(whitePierMat,0.82,w,0.82,d);
+      // 岗亭勒脚石缝、窗下滴水线和檐口包边，沿用已有材质。
+      for(const edge of [-1,1]){
+        const front=postZ+edge*(d/2+.006);
+        const count=Math.ceil(w/1.15);
+        for(let i=1;i<count;i++)addBuildingBox(g,innerWall,x+w*(i/count-.5),.812,front,.014,.75,.013);
+        addBuildingBox(g,portalFrameMat,x,1.148,front,w,.026,.023);
+        addBuildingBox(g,brushedSteel,x,2.84,postZ+edge*(d/2+.29),w+.56,.047,.13);
+        for(const side of [-1,1]){
+          addBuildingBox(g,portalFrameMat,x+side*(w/2-.085),1.91,front,.048,1.33,.046);
+        }
+      }
       addBuildingBox(g,windowGlass,x,2,postZ,w-.14,1.6,d-.14);
       box(innerWall,2,w-.23,1.6,.14);
       for(const edge of [-1,1]){
