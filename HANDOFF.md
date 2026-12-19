@@ -1,3 +1,12 @@
+# v160 开发 · 2026-12-19 14:41 北京时间
+
+电脑 Codex，codex/v160-campus，fetch 核实基线 origin/main@d6f1b37。本轮校准图书馆多角度立面、改善密集交会、减少低档绘制。
+
+- src/libraryFacade.js、landmarks.js 依 04:42–04:44 航拍重做西侧分组窗及北侧幕墙，src/config.js 加红道仰望机位。src/characters.js 让持续等候四秒的行人优先，保留路口内先行。src/perfOptimizer.js 在可见区间中跳过大段不可见几何，复用索引并在绘制后还原。
+- tools/ci-screenshots.mjs 新增四机位，tools/verify-tower-corner.mjs 验证竖屏塔顶及转头复位，tools/verify-v160.mjs 检查窗带、索引还原与 17 人长队。更新 CAMPUS_REFERENCE、TASKS、ROADMAP、KNOWN_ISSUES、CHANGELOG。
+- npm run build 退出 0，index-D_sCXejK.js。24 项离线检查和 10 组浏览器回归通过。双端各 12 机位检查后调整红道取景，重新构建复测湖岸、竖屏和双端各 6 个图书馆机位，零控制台错误和请求失败。横穿者起步到通过从 25.5–25.7 秒降至 11.1–11.3 秒。低档正门细节三角形 345712 → 338704，主轴持平。
+- 接手需核对西侧相邻楼、错峰双向长队与手机真机帧耗。尺寸按图估算，实测待补。GitHub 开发分支与 main 推送核验待执行，部署状态与 ID 待确认。
+
 # v159 正式发布 · 2026-12-19 13:40 北京时间
 
 电脑 Codex，codex/v159-release-notes，基线 main@caeceed。仅补 HANDOFF、TASKS、CHANGELOG 的核验结果，跳过重复部署。开发范围、测试和风险见下条。

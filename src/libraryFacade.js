@@ -22,6 +22,45 @@ export const readingWindows=Array.from({length:42},(_,i)=>({
   x:1.89+i%6*1.36,y:26.8+Math.floor(i/6)*3.05
 }));
 
+// 04:42 西面：按白墙左右边缘归一化。西侧观察者画面向右为局部 -X。
+export function westWindows(){
+  const panes=[];
+  for(let row=0;row<14;row++){
+    const y=65.8-row*3.35;
+    panes.push([14.15,y,2.25,2.77]);
+    const small=row>=4&&row<10;
+    for(let i=0;i<(small?7:4);i++)
+      panes.push([6.65-(i+.5)*(16.8/(small?7:4)),y,small?1.19:3.73,small?1.56:2.61]);
+  }
+  return panes;
+}
+
+// 西面与北面交界沿用塔楼局部坐标。玻璃放在窗台后，窗楣略挑出。
+export function buildTowerReturn(box,stone,metal,glass,curtain=glass){
+  box(stone,1.38,45.32,-18.66,40.2,54.36,.62,true);
+  for(const [x,y,w,h] of westWindows()){
+    box(glass,x,y,-19.02,w,h,.12);
+    box(stone,x,y-h/2-.07,-19.12,w+.18,.14,.45,true);
+    if(w>3)box(metal,x,y,-19.12,.078,h,.13);
+  }
+  // 04:43 转角与 04:44 北面。柱廊上部是深色幕墙，层间横带仅在两边连续。
+  box(curtain,21.68,44.78,-2.26,.28,53.12,32.65);
+  for(const side of [-1,1]){
+    box(stone,21.67,45.32,-2.26+side*16.61,.92,54.36,.75,true);
+    for(let row=0;row<15;row++)
+      box(stone,21.98,18.42+row*3.52,-2.26+side*14.65,.52,.42,3.21,true);
+    box(metal,21.89,44.78,-2.26+side*12.98,.23,53.12,.17);
+  }
+  // 04:44 幕墙下方的横向挑檐及退后玻璃带。
+  box(glass,19.76,16.02,-2.26,.16,4.16,31.5);
+  box(stone,21.34,18.19,-2.26,1.44,.28,33.36,true);
+  box(stone,21.64,71.96,-2.26,.97,1.08,33.95,true);
+  for(let i=0;i<=7;i++){
+    box(stone,20.95,16.02,13.5-i*4.5,1.18,4.16,.65,true);
+    box(stone,20.58-i*5.5,16.02,-18.27,.77,4.16,1.2,true);
+  }
+}
+
 export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,curtain=glass){
   const box=(mat,x,y,z,w,h,d,shadow=false)=>addBox(group,mat,x,y,z,w,h,d,shadow);
   // 右侧竖窗贯穿楼层，玻璃在白墙外侧、棱边内侧。顶部机房凸出女儿墙。

@@ -735,6 +735,7 @@ export class CharacterSystem {
     const paceMult = isLateNight ? 0.86 : isPeak ? 1.12 : 1.0;
 
     // Pass 1: advance path coordinates & compute visibility
+    this.walkClock=(this.walkClock||0)+cdt;
     const visiblePeds = [];
     for (const p of this.pedestrians) {
       // 近处保持人物连续，离开视野范围后再根据课表调整密度。
@@ -742,6 +743,7 @@ export class CharacterSystem {
       if (p.priority > density[p.zone] && !nearby) {
         p.dist=p.leader?p.leader.dist:(p.dist+p.speed*paceMult*cdt)%p.total;
         p.previousDist=p.dist;
+        p.crossTicket=p.waitTime=0;
         p.headingReady=false;
         p.inst.root.visible = false;
         continue;
@@ -784,6 +786,7 @@ export class CharacterSystem {
       const vis = d2 < (radius+(p.inst.root.visible?5:0))**2;
       p.inst.root.visible = vis;
       if (!vis) {
+        p.crossTicket=p.waitTime=0;
         p.headingReady=false;
         p.wx = baseX; p.wz = baseZ;
         continue;
@@ -797,6 +800,9 @@ export class CharacterSystem {
       p.oldX=p.wx;p.oldZ=p.wz;
       const length=Math.hypot(p._dx,p._dz)||1;
       p.dirX=p._dx/length;p.dirZ=p._dz/length;
+      // 等候超过四秒后保留先行顺序，直到走出本路口。每帧开始时统一快照。
+      if(p.crossTicket&&Math.hypot(baseX-p.waitX,baseZ-p.waitZ)>4.4)p.crossTicket=0;
+      p.priorityTime=p.crossTicket||Infinity;
       visiblePeds.push(p);
     }
 
@@ -807,7 +813,7 @@ export class CharacterSystem {
       let pushX = 0, pushZ = 0;
       // 提前判断前方行人，跟随时减速，迎面时各自靠右。
       const ux=p.dirX,uz=p.dirZ;
-      let keepRight=0;
+      let keepRight=0,waiting=false;
       function anticipate(x,z){
         const dx=x-p.wx,dz=z-p.wz;
         const ahead=dx*ux+dz*uz,lateral=dx*uz-dz*ux;
@@ -859,12 +865,16 @@ export class CharacterSystem {
           const bx=p._baseX-q._baseX,bz=p._baseZ-q._baseZ;
           const a=(bz*q.dirX-bx*q.dirZ)/cross,b=(bz*ux-bx*uz)/cross;
           // 按道路方向决定同时到达的先后，临时侧移不改变路口位置。
-          const yieldFirst=Math.abs(uz)>Math.abs(q.dirZ)||
+          const yieldFirst=p.priorityTime!==q.priorityTime?p.priorityTime>q.priorityTime:
+            Math.abs(uz)>Math.abs(q.dirZ)||
             (Math.abs(uz)===Math.abs(q.dirZ)&&ux*uz>q.dirX*q.dirZ);
           const stop=isRaining?2.04:1.92;
           if(a>stop-.55&&a<3.8&&b>-stop+.1&&b<3.45&&
-            (b<stop-.55||yieldFirst))
-            p.nextPace=Math.min(p.nextPace,THREE.MathUtils.smoothstep(a,stop,stop+1.18));
+            (b<stop-.55||yieldFirst)){
+            const pace=THREE.MathUtils.smoothstep(a,stop,stop+1.18);
+            if(pace<.3)waiting=true;
+            p.nextPace=Math.min(p.nextPace,pace);
+          }
           if(ahead<1.15)anticipate(q.oldX,q.oldZ);
         }
         const nd2 = ndx * ndx + ndz * ndz;
@@ -881,6 +891,11 @@ export class CharacterSystem {
           pushX += (ndx / nd) * f;
           pushZ += (ndz / nd) * f;
         }
+      }
+      p.waitTime=waiting?(p.waitTime||0)+cdt:0;
+      if(!p.crossTicket&&p.waitTime>=4){
+        p.crossTicket=this.walkClock;
+        p.waitX=p._baseX;p.waitZ=p._baseZ;
       }
       pushX-=uz*keepRight;pushZ+=ux*keepRight;
       p.avoidX = p.avoidX * steerDecay + pushX * (1 - steerDecay);
