@@ -10,7 +10,7 @@ import { plazaHedge,bedSurface,buildAxisGarden,exposedRoot } from './axisGarden.
 import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { axisKerbs, runxiHeight } from './roadApproaches.js';
 import {buildRedBend} from './redBend.js';
-import {courtArc,wallGrove} from './axisSurvey.js';
+import {courtArc,wallGrove,bendGrove} from './axisSurvey.js';
 import { redEdge, shoreGrove, roadCentre, walks, beds, court, axisBedTrees, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { libraryEntrance, readingSlabs, readingWindows, galleryOffset, plaqueX, buildTowerReturn, buildLibraryEnvelope } from './libraryFacade.js';
@@ -829,7 +829,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     // 00:12 弧形树池独立于穿门后的纵向绿化带。
     const turf = new THREE.MeshStandardMaterial({
-      map: textures.grassPbr.map, color: '#91ae5b', roughness: 0.95,
+      map: textures.grassPbr.map, normalMap:textures.grassPbr.normalMap, normalScale:new THREE.Vector2(.56,.56),
+      color: '#85a54e', roughness: 0.95,
     });
     for (const {x,z,w,d,angle} of palmBeds) {
       wingBox(copingMat,x,0.35,z,w,0.40,d,-angle);
@@ -1071,7 +1072,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       { pavingCells:6, cutStone:true,macroScale:0.048, colorStrength:0.15, roughMin:0.48, roughMax:0.91, puddleStrength:0.48},
     );
     // 04:46–04:52 图书馆东侧的圆形前庭、三排绿岛和双通道。
-    const redTrack = applyGroundMacroShader(new THREE.MeshStandardMaterial({color:'#bb3939',roughness:0.91}), {
+    const redTrack = applyGroundMacroShader(new THREE.MeshStandardMaterial({color:'#a72e29',roughness:0.94}), {
       track:true, puddleStrength:.17, colorStrength:.12, roughMin:.74, roughMax:.96,
     });
     // 与 worldBuilder 的沥青和其他过街线使用同一深度偏移顺序。
@@ -1109,7 +1110,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // 卫星图西端入口铺装接红道，留在跑道外，不覆盖红面。
     floor(148,-331,17.6,19,.15,promenade);
     for(const x of [142,154])floor(x,-331,.21,19,.154,darkGranite);
-    buildRedBend(g,lm,gy,terrain,redTrack,chalk);
+    buildRedBend(g,lm,gy,terrain,redTrack,chalk,kerbStone);
     for(const w of walks) {
       if(w.kind==='bend')continue;
       if (w.kind==='crossing') {
@@ -1204,7 +1205,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       topiary.castShadow=topiary.receiveShadow=true;
       g.add(topiary);
     }
-    for(const {x,y,z} of [...shoreGrove(terrain),...wallGrove(terrain)])
+    for(const {x,y,z} of [...shoreGrove(terrain),...wallGrove(terrain),...bendGrove(terrain)])
       physics.addBox(x,y+1.6,z,.2,1.6,.2,0,'exterior');
     for(const {x,z} of [...northVerge,...plazaTrees]){
       const y=terrain.getWalkHeight(x,z);
@@ -2091,8 +2092,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     const towerFrameTop = new THREE.Mesh(new THREE.BoxGeometry(37.0, 2.6, 33.6), pureWhiteLib);
     towerFrameTop.position.set(0.5, 71.8, -2); towerFrameTop.castShadow = true;
-    const towerFrameSide = new THREE.Mesh(new THREE.BoxGeometry(2.4, 73.0, 33.6), pureWhiteLib);
-    towerFrameSide.position.set(-17.4, 36.4, -2); towerFrameSide.castShadow = true;
+    const towerFrameSide = new THREE.Mesh(new THREE.BoxGeometry(2.4, 69.2, 33.6), pureWhiteLib);
+    towerFrameSide.position.set(-17.4, 34.5, -2); towerFrameSide.castShadow = true;
     // Sleek dark-bronze vertical curtain-wall mullions on the glass tower + white rooftop crown & red aviation beacon!
     const libMullionMat = new THREE.MeshStandardMaterial({ color: '#26303d', metalness: 0.65, roughness: 0.32 });
     for (let mx = -15.5; mx <= 0.5; mx += 3.2) {

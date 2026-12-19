@@ -1,4 +1,4 @@
-import {court,wallAnchor,onWalk} from './campusAxis.js';
+import {court,wallAnchor,onWalk,bendPoints} from './campusAxis.js';
 
 // 视频秒数对应对照镜头。286、292、296 沿用旧机位，新增点以可见地物估算，不作航测坐标。
 export const axisViews=[
@@ -29,6 +29,25 @@ export function wallGrove(terrain){
     if(y<.8||onWalk(x,z,1)||terrain.street.height(x,z,-Infinity)>-Infinity||
        Math.abs(terrain.getHeight(x,z+1)-y)>.6)continue;
     trees.push({x,y,z,scale:1.27+.19*Math.sin(i*2.2)+.08*Math.cos(i*.63),rot:i*1.73,noPit:true});
+  }
+  return trees;
+}
+
+export function bendGrove(terrain){
+  const trees=[];
+  // 04:56 红道外侧林带过渡，树干避开转弯处，和地标共用碰撞点。
+  for(let i=3;i<bendPoints.length-1;i++){
+    const [x,z]=bendPoints[i], [u,v]=bendPoints[i+1];
+    const d=Math.hypot(u-x,v-z);
+    for(let row=0;row<2;row++){
+      const offset=6.7+row*5.8+1.4*Math.sin(i*4.12);
+      const a=x+(v-z)/d*offset+row*2.6,b=z-(u-x)/d*offset;
+      const y=terrain.getHeight(a,b);
+      if(y<.8||onWalk(a,b,1.4)||Number.isFinite(terrain.street.height(a,b,-Infinity))||
+        Math.abs(terrain.getHeight(a,b+1)-y)>.48||
+        trees.some(t=>Math.hypot(t.x-a,t.z-b)<4.6))continue;
+      trees.push({x:a,y,z:b,scale:.85+row*.36+.15*Math.sin(i*5),rot:i*2.31+row,noPit:true});
+    }
   }
   return trees;
 }

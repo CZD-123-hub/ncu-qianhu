@@ -112,7 +112,8 @@ export function faceController(model, bones, profile, seed) {
     const active = mode === 'jog' || mode === 'Run';
     const looking = mode === 'passenger' || mode === 'photo_pose';
     const expression = .5 + .5 * Math.sin(phase * .75);
-    const blinkTime = phase % period;
+    const beat=((phase%period)+period)%period;
+    const blinkTime=beat>.29&&Math.sin(Math.floor(phase/period)*7.11)>.84?beat-.29:beat;
     const blink = blinkTime < .18 ? Math.sin(Math.PI * blinkTime / .18) ** 1.3 : 0;
     const smile = (profile?.smile ?? .12) * (.5 + .5 * expression) + (looking ? .055 : 0) + .13*Math.abs(talk);
     const mouth = active ? .095 + .055 * expression : .012 + .024 * expression

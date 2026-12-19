@@ -74,6 +74,7 @@ export function studyDesk(inst,seat,kind){
     Object.assign(inst,inst.kits[key]);
     inst.root.add(inst.studyKit);
     inst.studyKit.position.set(0,seat.top,-reach);
+    inst.studyKit.rotation.x=0;
     inst.studyKit.visible=true;
     return;
   }
@@ -121,6 +122,7 @@ export function studyDesk(inst,seat,kind){
     surface(hinge,'page',.152,.21,.081,.001,0);
     inst.page=hinge;
   }else if(kind==='phone'){
+    kit.userData.contactShade=shade;
     inst.prop=box(.081,.009,.158,0,.0045,0,0x192330);
     box(.073,.001,.144,0,.0096,0,0xc5e2f3);
     surface(kit,'mobile',.071,.142,0,.0105,0);

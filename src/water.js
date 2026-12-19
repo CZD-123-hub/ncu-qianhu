@@ -412,7 +412,10 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
         vec3 col = mix(waterBody*(1.-.21*contact), skyRefl, fresnel);
         col*=1.-.10*contact;
         float shoreFade = 1.0 - smoothstep(37.0, 160.0, dist);
-        col=mix(col,uSkyHorizon,clamp(crest*edge*detailDamp*.17*uBgIntensity*shoreFade,0.0,.23));
+        // 水线反光沿岸破碎，次级波前在主波后散去。
+        float echo=smoothstep(.91,1.,sin(shoreProximity*47.+uTime*1.6+h0*4.1+drift*.68));
+        float glint=(crest*.155+echo*.07)*smoothstep(-.85,.3,bed+h0);
+        col=mix(col,uSkyHorizon,clamp(glint*edge*detailDamp*uBgIntensity*shoreFade,0.0,.23));
 
         vec3 H = normalize(normalize(uSunDir) + V);
         float sparkle = smoothstep(0.02,0.17,uSunDir.y);

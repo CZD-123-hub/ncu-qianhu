@@ -25,6 +25,24 @@ export function batchStaticContainer(container, compact=false) {
   const invContainer = new THREE.Matrix4().copy(container.matrixWorld).invert();
 
   const buckets = new Map();
+  // 低档只合并纯色、无贴图、无自定义着色器的静态不透明表面。
+  // 在线性空间写入顶点色，保留金属度、双面设置及粗糙度分档。
+  const paints=new Map();
+  function staticPaint(mat){
+    if(!compact||mat.type!=='MeshStandardMaterial'||mat.transparent||mat.vertexColors||
+      mat.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile||mat.emissive.getHex()||
+      mat.opacity!==1||mat.alphaTest||mat.polygonOffset||mat.flatShading||!mat.depthWrite||
+      !mat.depthTest||mat.wireframe||mat.clippingPlanes||mat.envMap||
+      Object.values(mat).some(v=>v?.isTexture))return null;
+    const rough=Math.round(mat.roughness*8)/8;
+    const key=[rough,mat.metalness,mat.side,mat.envMapIntensity,mat.toneMapped,mat.fog,mat.shadowSide].join('|');
+    if(!paints.has(key)){
+      const paint=mat.clone();
+      paint.color.set(0xffffff);paint.vertexColors=true;paint.roughness=rough;
+      paints.set(key,paint);
+    }
+    return paints.get(key);
+  }
   const toRemove = [];
   const subBoundaries = [];
 
@@ -41,10 +59,11 @@ export function batchStaticContainer(container, compact=false) {
         const hasUv = Boolean(geo.attributes.uv);
         const hasCol = Boolean(geo.attributes.color);
         const combine=compact&&node.material.isMeshStandardMaterial&&!node.material.transparent;
-        const key = `${node.material.uuid}|${!combine&&node.castShadow ? 1 : 0}|${!combine&&node.receiveShadow ? 1 : 0}|${hasNorm ? 1 : 0}|${hasUv ? 1 : 0}|${hasCol ? 1 : 0}`;
+        const paint=!hasCol&&staticPaint(node.material);
+        const key = `${(paint||node.material).uuid}|${!combine&&node.castShadow ? 1 : 0}|${!combine&&node.receiveShadow ? 1 : 0}|${hasNorm ? 1 : 0}|${hasUv ? 1 : 0}|${hasCol ? 1 : 0}`;
         let b = buckets.get(key);
         if (!b) {
-          b = { mat: node.material, castShadow: node.castShadow, receiveShadow: node.receiveShadow, hasNorm, hasUv, hasCol, meshes: [] };
+          b = { paint,mat: paint||node.material, castShadow: node.castShadow, receiveShadow: node.receiveShadow, hasNorm, hasUv, hasCol, meshes: [] };
           buckets.set(key, b);
         }
         b.castShadow ||= node.castShadow;
@@ -75,6 +94,11 @@ export function batchStaticContainer(container, compact=false) {
       if (g.attributes.uv) g.setAttribute('uv', toFloat32Attr(g.attributes.uv));
       if (g.attributes.color) g.setAttribute('color', toFloat32Attr(g.attributes.color));
       if (b.hasNorm && !g.attributes.normal) g.computeVertexNormals();
+      if(b.paint){
+        const values=new Float32Array(g.attributes.position.count*3);
+        for(let k=0;k<values.length;k+=3)m.material.color.toArray(values,k);
+        g.setAttribute('color',new THREE.BufferAttribute(values,3));
+      }
       const relMat = new THREE.Matrix4().multiplyMatrices(invContainer, m.matrixWorld);
       g.applyMatrix4(relMat);
       geos.push(g);
@@ -90,19 +114,22 @@ export function batchStaticContainer(container, compact=false) {
         bounds.getCenter(centre);
         // 细碎铺装与跨区大件分开计算包围盒，避免一条长路把周围小件一起带入视锥。
         const span=Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z);
-        const pitch=span>18?36:span>4?16:9;
+        const size=Math.max(span,bounds.max.y-bounds.min.y);
+        const pitch=size>18?36:size>4?16:9;
         const key=pitch+':'+Math.floor(centre.x/pitch)+','+Math.floor(centre.z/pitch);
-        if(!cells.has(key))cells.set(key,{box:new THREE.Box3(),list:[]});
+        if(!cells.has(key))cells.set(key,{box:new THREE.Box3(),list:[],span:0});
         const cell=cells.get(key);
-        cell.box.union(bounds);
+        cell.span=Math.max(cell.span,size);cell.box.union(bounds);
         cell.list.push(geo);
       }
       let offset=0;
       geos.length=0;
-      for(const {box,list} of cells.values()){
+      for(const {box,list,span} of cells.values()){
         const start=offset;
         for(const geo of list){geos.push(geo);offset+=geo.attributes.position.count;}
-        parts.push({box:box.expandByScalar(.4),start,end:offset});
+        parts.push({box:box.expandByScalar(.4),start,end:offset,
+          // 立面上一整排小窗不能按单窗大小剔除。仅收回远处亚米级纯色配件。
+          limit:b.paint&&span<.8?72:Infinity});
       }
     }
     const merged = mergeGeometries(geos, false);
@@ -111,7 +138,7 @@ export function batchStaticContainer(container, compact=false) {
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
     const batchMesh = new THREE.Mesh(merged, b.mat);
-    if(parts.length>1&&merged.boundingSphere.radius>18)batchMesh.userData.parts=parts;
+    if(parts.length)batchMesh.userData.parts=parts;
     batchMesh.castShadow = b.castShadow;
     batchMesh.receiveShadow = b.receiveShadow;
     batchMesh.name = `batched-${b.meshes.length}`;
@@ -218,12 +245,19 @@ export function staticViewFilter(root){
   root.updateMatrixWorld(true);
   // 大合批首尾都可见时，中间仍可能跨过整片不可见区域。
   // 仅在节省足够多顶点时上传索引，固定视角复用上次结果。
+  const eye=new THREE.Vector3();
+  function inView(part){
+    if(!frustum.intersectsBox(part.box))return false;
+    if(!Number.isFinite(part.limit))return true;
+    const d=part.box.distanceToPoint(eye);
+    return part.inRange=d<part.limit+(part.inRange?5:0);
+  }
   function compactRange(item,first,last){
     const {node,parts}=item,geo=node.geometry;
     if(last-first<2||parts[last].end-parts[first].start<3072)return false;
     let skipped=0,dirty=item.first!==first||item.last!==last;
     for(let i=first+1;i<last;i++){
-      const part=parts[i],visible=frustum.intersectsBox(part.box);
+      const part=parts[i],visible=inView(part);
       if(!visible)skipped+=part.end-part.start;
       if(part.visible!==visible)dirty=true;
       part.visible=visible;
@@ -264,19 +298,32 @@ export function staticViewFilter(root){
     node.children.forEach(collect);
   }
   collect(root);
+  // 移动物件以本次镜头而非玩家为中心。只临时隐藏整个对象，不停掉行为和碰撞。
+  const mobile=[],centre=new THREE.Vector3();
+  root.traverse(node=>{
+    if(node.userData.viewRadius)mobile.push({node,radius:node.userData.viewRadius,near:false});
+  });
   return (camera,draw)=>{
     camera.updateMatrixWorld();
+    eye.setFromMatrixPosition(camera.matrixWorld);
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     try{
+      for(const item of mobile){
+        const {node,radius}=item;
+        if(!node.visible)continue;
+        node.getWorldPosition(centre);
+        item.near=centre.distanceToSquared(eye)<(radius+(item.near?7:0))**2;
+        if(!item.near){node.visible=false;hidden.push(node);}
+      }
       for(const item of items){
         const {node,box,parts,range}=item;
         if(!node.visible||!node.parent?.visible)continue;
         if(frustum.intersectsBox(box)){
           if(!parts)continue;
           let first=0,last=parts.length-1;
-          while(first<=last&&!frustum.intersectsBox(parts[first].box))first++;
+          while(first<=last&&!inView(parts[first]))first++;
           if(first<=last){
-            while(last>first&&!frustum.intersectsBox(parts[last].box))last--;
+            while(last>first&&!inView(parts[last]))last--;
             Object.assign(range,node.geometry.drawRange);
             if(compactRange(item,first,last)){
               trimmed.push(item);

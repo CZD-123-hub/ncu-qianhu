@@ -30,9 +30,9 @@ for(let row=0;row<14;row++){
   baseline.push([14.15,y]);
   for(let i=0;i<n;i++)baseline.push([6.65-(i+.5)*16.8/n,y]);
 }
-function rmse(w,points){
+function rmse(w,points,projection=map){
   const sum=points.reduce((s,[i,x,y])=>{
-    const [u,v]=map(...w[i]);
+    const [u,v]=projection(...w[i]);
     return s+(x-u)**2+(y-v)**2;
   },0);
   return Math.sqrt(sum/points.length);
@@ -42,3 +42,10 @@ for(const points of [checks,holdout]){
   console.log(points===checks?'校准窗心':'复核窗心',{before,after});
   assert(after<before&&after<3);
 }
+// 04:43 转角帧，独立标记西立面四角及窗心，不回调几何或沿用上一帧相机。
+const oblique=homography([[422,46],[548,131],[557,315],[410,317]]);
+const angledPoints=[[0,452,86],[1,491,111],[4,530,135],[10,451,115],
+  [20,450,145],[36,449,176],[68,447,239],[83,449,285],[87,537,292]];
+const obliqueError=rmse(windows,angledPoints,(x,y)=>oblique(.5+(cx-x)/width,.5+(cy-y)/height));
+console.log('04:43 转角复核',obliqueError);
+assert(obliqueError<10);
