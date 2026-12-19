@@ -1,3 +1,13 @@
+# 高清实景资料第二阶段 · 2026-12-19 15:47 北京时间
+
+电脑 Codex，网站 v160，codex/campus-reference-library，基线 fetch 核实 origin/main@0ee9de4。目标为双端复用校方图、高清航拍线索与原无人机视频。
+
+- catalog/README.md 与 0–9、flight、high 分类页提供手机入口，index.json 供 AI 读取，view.html 离线检索、选本机视频定位，prepare.py 校验及按需恢复图片。AGENTS 增加资料入口，TASKS、KNOWN_ISSUES、CHANGELOG 记录验收和风险。
+- 58 个校方网站页面筛得 306 张图，15 张长边至少 1920；10 张旧参考与 22 条外部线索单列。原片 320 个秒级样本与旧帧核对，分 87 段。公开同步元数据，原片和缓存留在本机。商业平台仅记录链接与标称规格。
+- 校验原片及 306 张缓存均一致，空目录恢复 P33-04 通过。Chromium 390 和 1366 宽度下 425 条检索、高清筛选、图片读取、原片第 8880 帧跳转通过。本地链接和机位键检查通过。npm run build 退出 0，入口 index-D_sCXejK.js。
+- 尚待核实手机真机、平台授权及地面机位。先查 catalog/README.md，重点补门岗、校训墙至图书馆和塔楼。05:12 不用于桥面推断。手机无原片时只读时间轴，不声称验片。
+- GitHub 开发分支与 main 待推送后比对远端引用。仅资料工具，跳过 CI，未发布；上次正式部署 db027eb6。
+
 # 双端 AI 技能第一阶段 · 2026-12-19 15:23 北京时间
 
 电脑 Codex，网站版本 v160，codex/dual-ai-skills，基线 fetch 核实 origin/main@8cd2a7a。目标为六套技能审查安装和三项前湖专属技能共享。
