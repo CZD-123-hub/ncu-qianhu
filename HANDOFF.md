@@ -1,3 +1,12 @@
+# v159 开发 · 2026-12-19 13:15 北京时间
+
+电脑 Codex，codex/v159-campus，fetch 核对 origin/main@acd3b8c。目标为塔楼地面视角、室外密集交会和手机绘制优化。
+
+- src/libraryFacade.js、src/landmarks.js 按湖岸照片调整高空连廊、六列窗格、题字墙及突出方窗。tools/landmark-details.mjs 与 public/models/library-gallery.glb 去掉重复窗框，近远景共用立面。src/characters.js 改用原路线交点及稳定方向优先级，已进入路口的先过。src/perfOptimizer.js 对低档不透明合批按分区排列并收窄绘制区间，结束后恢复。
+- tools/verify-v159.mjs 覆盖五点投影、绘制中断还原和 16 人四向交会。更新 CAMPUS_REFERENCE、TASKS、KNOWN_ISSUES、ROADMAP、CHANGELOG 记录依据与风险。
+- npm run build 退出 0，index-dQa-l8Rg.js。23 项离线检查和 9 组浏览器回归通过，修正近景模型后重复构建，电脑及模拟手机各 8 机位零控制台错误和失败请求。低档岗亭三角形 356574 → 320732，主轴 262393 → 247801，主轴绘制调用 158 → 161。
+- 下一步用其他地面实拍核验立面，测持续人流饥饿、室内平台和真机帧耗。勿将估算比例当实测。GitHub 开发分支和 main 待推送核对，正式部署及 ID 待确认。
+
 # v158 正式发布 · 2026-12-16 15:54 北京时间
 
 电脑 Codex，codex/v158-release-notes，基线 main@38851b9。本轮仅更新 HANDOFF、TASKS、CHANGELOG，补记核验结果，跳过重复部署。开发范围、测试和局限见下条。

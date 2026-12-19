@@ -80,25 +80,35 @@ export function batchStaticContainer(container, compact=false) {
       geos.push(g);
     }
     if (!ok || geos.length < 2) continue;
+    // 低档不透明合批按空间排列，保持单次绘制，并记录各区的连续顶点范围。
+    const parts=[];
+    if(compact&&!b.mat.transparent){
+      const cells=new Map(),centre=new THREE.Vector3();
+      for(const geo of geos){
+        geo.computeBoundingBox();
+        const bounds=geo.boundingBox.clone().applyMatrix4(container.matrixWorld);
+        bounds.getCenter(centre);
+        const key=Math.floor(centre.x/18)+','+Math.floor(centre.z/18);
+        if(!cells.has(key))cells.set(key,{box:new THREE.Box3(),list:[]});
+        const cell=cells.get(key);
+        cell.box.union(bounds);
+        cell.list.push(geo);
+      }
+      let offset=0;
+      geos.length=0;
+      for(const {box,list} of cells.values()){
+        const start=offset;
+        for(const geo of list){geos.push(geo);offset+=geo.attributes.position.count;}
+        parts.push({box:box.expandByScalar(.4),start,end:offset});
+      }
+    }
     const merged = mergeGeometries(geos, false);
     for (const g of geos) g.dispose();
     if (!merged) continue;
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
     const batchMesh = new THREE.Mesh(merged, b.mat);
-    // 跨街区的合批常在中间留下大块空白。保留分区包围盒，无需拆开同材质绘制。
-    if(compact&&merged.boundingSphere.radius>18){
-      const cells=new Map(),centre=new THREE.Vector3();
-      for(const source of b.meshes){
-        if(!source.geometry.boundingBox)source.geometry.computeBoundingBox();
-        const bounds=source.geometry.boundingBox.clone().applyMatrix4(source.matrixWorld);
-        bounds.getCenter(centre);
-        const key=Math.floor(centre.x/18)+','+Math.floor(centre.z/18);
-        if(cells.has(key))cells.get(key).union(bounds);
-        else cells.set(key,bounds);
-      }
-      if(cells.size>1)batchMesh.userData.parts=[...cells.values()].map(box=>box.expandByScalar(.4));
-    }
+    if(parts.length>1&&merged.boundingSphere.radius>18)batchMesh.userData.parts=parts;
     batchMesh.castShadow = b.castShadow;
     batchMesh.receiveShadow = b.receiveShadow;
     batchMesh.name = `batched-${b.meshes.length}`;
@@ -201,7 +211,7 @@ export function assignDetailRanges(group, quality) {
 // 狭长合批物体和地形瓦片的包围球远大于实际轮廓。低档主视图用静态世界包围盒二次筛选。
 // 仅处理静态叶节点，视图结束即恢复，避免影响门内预览、反射与下一帧。
 export function staticViewFilter(root){
-  const frustum=new THREE.Frustum(),matrix=new THREE.Matrix4(),items=[],hidden=[];
+  const frustum=new THREE.Frustum(),matrix=new THREE.Matrix4(),items=[],hidden=[],trimmed=[];
   root.updateMatrixWorld(true);
   function collect(node){
     if(node.userData.noBatch||node.isSkinnedMesh||node.isInstancedMesh)return;
@@ -209,7 +219,7 @@ export function staticViewFilter(root){
        (node.name.startsWith('batched-')||node.parent?.name==='campus-terrain'||node.parent?.name==='campus-world')){
       if(!node.geometry.boundingBox)node.geometry.computeBoundingBox();
       const box=node.geometry.boundingBox.clone().applyMatrix4(node.matrixWorld).expandByScalar(1);
-      items.push({node,box,parts:node.userData.parts});
+      items.push({node,box,parts:node.userData.parts,range:{...node.geometry.drawRange}});
     }
     node.children.forEach(collect);
   }
@@ -218,14 +228,30 @@ export function staticViewFilter(root){
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     try{
-      for(const {node,box,parts} of items){
+      for(const item of items){
+        const {node,box,parts,range}=item;
         if(!node.visible||!node.parent?.visible)continue;
-        if(frustum.intersectsBox(box)&&(!parts||parts.some(part=>frustum.intersectsBox(part))))continue;
+        if(frustum.intersectsBox(box)){
+          if(!parts)continue;
+          let first=0,last=parts.length-1;
+          while(first<=last&&!frustum.intersectsBox(parts[first].box))first++;
+          if(first<=last){
+            while(last>first&&!frustum.intersectsBox(parts[last].box))last--;
+            if(first||last<parts.length-1){
+              Object.assign(range,node.geometry.drawRange);
+              node.geometry.setDrawRange(parts[first].start,parts[last].end-parts[first].start);
+              trimmed.push(item);
+            }
+            continue;
+          }
+        }
         node.visible=false;hidden.push(node);
       }
       draw();
     }finally{
       for(const node of hidden)node.visible=true;
+      for(const {node,range} of trimmed)node.geometry.setDrawRange(range.start,range.count);
+      trimmed.length=0;
       hidden.length=0;
     }
   };

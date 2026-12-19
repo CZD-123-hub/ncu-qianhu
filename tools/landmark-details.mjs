@@ -9,6 +9,7 @@ import {MeshoptEncoder} from 'meshoptimizer';
 await MeshoptEncoder.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder});
 async function asset(name, build) {
+  if(process.argv[2]&&name!==process.argv[2])return;
   const doc=new Document(), buf=doc.createBuffer(), scene=doc.createScene();
   const batches={stone:[],metal:[]};
   build((key,x,y,z,w,h,d,a=0)=>{
@@ -39,12 +40,7 @@ await asset('library-gallery',box=>{
     box('metal',7.7,54.91+(side===1?0:5.4),z,7.86,.21,1.6,side*.764);
   }
   box('stone',10.64,57.68,6.5,.75,.24,5.3);
-  for(let row=0;row<7;row++)for(let col=0;col<6;col++){
-    const x=3.25+col*1.65,y=19.2+row*4.55;
-    for(const s of [-1,1])box('stone',x+s*.57,y,14.27,.105,1.86,.54);
-    box('metal',x,y+.34,14.31,1,.052,.07);
-  }
-  for(let n=0;n<16;n++)box('metal',-7.5,15+n*3.46,13.13,16,.13,.22);
+  // 窗框及幕墙横梃统一由建筑立面生成，此模型只包含连廊。
 });
 await asset('wisdom-oculus',box=>{
   for(let i=0;i<48;i++){
