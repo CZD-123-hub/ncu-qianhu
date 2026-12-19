@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import {duration,away} from '../src/readerClock.js';
 import {plazaFold} from '../src/plazaFold.js';
 const views=JSON.parse(readFileSync(new URL('./survey-views.json',import.meta.url)));
-assert.equal(views.length,80);
-assert.equal(new Set(views.map(v=>String(v[3]))).size,80);
+assert.equal(views.length,120);
+assert.equal(new Set(views.map(v=>String(v[3]))).size,120);
 for(const [t,,label,eye] of views){
   assert.ok((t===null||Number.isInteger(t)&&t>=0&&t<320)&&label&&eye.length===6&&eye.every(Number.isFinite));
 }

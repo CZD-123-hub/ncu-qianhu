@@ -24,7 +24,7 @@ export function buildCampusLife({ world, terrain, textures, env, propLib, physic
   root.name = 'campus-life';
 
   const shuttles = _buildShuttleBuses(root, world.roads || [], terrain, env, characters);
-  const busStops = _buildBusStopsAndWayfinding(root, terrain, textures, propLib);
+  const busStops = _buildBusStopsAndWayfinding(root, terrain, textures, propLib, quality);
   _buildCampusBikesAndScooters(root, terrain, physics, quality);
   const bannerAnim = _buildCampusLifeStructures(root, terrain, textures, env, physics);
   _buildStreetMicroProps(root, terrain, textures, env, physics, quality);
@@ -285,6 +285,7 @@ function _buildShuttleBuses(root, roads, terrain, env, characters) {
     g.add(bumperF, bumperR, wind, roof, signL, signR);
     batchStaticContainer(g);
     g.userData.noBatch = true;
+    g.userData.viewRadius=185;
     return {g, wheels, steering, riderSeat, passengers};
   }
 
@@ -442,7 +443,7 @@ function _buildShuttleBuses(root, roads, terrain, env, characters) {
   return runners;
 }
 
-function _buildBusStopsAndWayfinding(root, terrain, textures, propLib) {
+function _buildBusStopsAndWayfinding(root, terrain, textures, propLib, quality) {
   const steel = new THREE.MeshStandardMaterial({ color: '#2b3440', metalness: 0.72, roughness: 0.3, envMapIntensity: 1.4 });
   const glass = new THREE.MeshStandardMaterial({ color: '#bae6fd', transparent: true, opacity: 0.38, roughness: 0.06, metalness: 0.25, envMapIntensity: 2.0 });
   const wood = new THREE.MeshStandardMaterial({
@@ -498,6 +499,7 @@ function _buildBusStopsAndWayfinding(root, terrain, textures, propLib) {
     );
     mapFace.position.set(1.95, 1.48, 0.14);
     g.add(canopy, backGlass, header, mapBox, mapFace);
+    if(quality.id==='low'){g.userData.batchBoundary=true;g.userData.viewRadius=154;}
     root.add(g);
   }
 
@@ -523,6 +525,7 @@ function _buildBusStopsAndWayfinding(root, terrain, textures, propLib) {
     faceB.rotation.y = Math.PI;
     faceB.position.z = -0.11;
     g.add(body, face, faceB);
+    if(quality.id==='low'){g.userData.batchBoundary=true;g.userData.viewRadius=108;}
     root.add(g);
   }
   return stops;
@@ -559,6 +562,7 @@ function _buildSwansAndBirds(root) {
     bill.rotation.x = Math.PI / 2; bill.position.set(0, 0.73, 0.56);
     const wake = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.58, 18), rippleMat);
     wake.rotation.x = -Math.PI / 2; wake.position.y = 0.03;
+    g.userData.viewRadius=95;
     g.add(body, neck, head, bill, wake);
     root.add(g);
     swans.push({ g, ...sc, phase: i * 1.1 });
@@ -574,6 +578,7 @@ function _buildSwansAndBirds(root) {
     const wingR = new THREE.Mesh(wGeo, white);
     const wingL = new THREE.Mesh(wGeo, white);
     wingL.rotation.y = Math.PI;
+    g.userData.viewRadius=145;
     g.add(wingL, wingR);
     root.add(g);
     const zone = i % 3;

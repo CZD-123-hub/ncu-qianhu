@@ -77,30 +77,40 @@ export function plantBeds(group, radius, low, foliage) {
       Math.abs(j-10)<4?'#d92e43':'#ffd552');
   }
   // 00:18 中央带为修剪过的绿色图案，两侧棕榈花带仍保留。
-  // 连续的弧线与两枚回钩共用同一放样，顶叶与灌木实体贴合。
+  // 依照 00:18 岛头与中段的留白分开放样。每条曲线用切线的垂线控制剪口宽度。
   const hedgeMat=foliage.clone();
   hedgeMat.vertexColors=true;
-  hedgeMat.color.set('#8eae5b');
-  for(const [from,to,side] of [[0,1,0],[.06,.39,1],[.61,.94,-1]]){
-    const n=low?32:68,coords=[],indices=[],colors=[],uv=[];
+  hedgeMat.color.set('#769747');
+  const ribbons=[
+    [[-1,-138.8],[-2.55,-136.4],[-2,-134],[1,-132.6],[2.5,-130],[1.4,-127.5]],
+    [[1.3,-137.6],[2.6,-136.6],[2.3,-134.6]],
+    [[-.6,-130.5],[-2.65,-127],[-2,-124],[-.3,-122.2],[2.5,-120.1],[2.7,-117.6]],
+    [[.35,-126.5],[2.35,-125.4],[2.36,-123]],
+    [[-2.6,-120.4],[-2.75,-117.1],[-1,-115.1],[1,-113.9],[1.9,-111.7],[1.2,-109.3]],
+    [[-2.5,-114],[-2.8,-112.6],[-2.47,-111.5]]
+  ];
+  for(const points of ribbons){
+    const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,0,z)));
+    const n=Math.ceil(curve.getLength()*(low?2:4)),coords=[],indices=[],colors=[],uv=[];
     for(let i=0;i<=n;i++){
-      const u=i/n,t=from+u*(to-from);
-      const x=2.13*Math.sin(2*Math.PI*t-.32)+side*1.83*Math.sin(u*Math.PI);
-      const z=-138.6+t*29.2;
-      const h=.91+.055*Math.cos(t*17)+.024*Math.sin(t*202);
-      const w=side?.33:.61+.08*Math.cos(t*26);
+      const u=i/n,{x,z}=curve.getPointAt(u),dir=curve.getTangentAt(u);
+      const h=1.07+.047*Math.cos(z*1.4)+.024*Math.sin(z*12);
+      const w=(points.length>3?.56:.38)*(.74+.26*Math.sin(Math.PI*u));
       for(const [dx,y,k] of [[-w,.49,.32],[-w*.9,h-.05,.88],[0,h,1.22],[w*.9,h-.05,.89],[w,.49,.32]]){
-        coords.push(x+dx,y,z);
-        uv.push((x+dx)*.72,(z+y)*.72);
-        const tone=k*(.97+.09*Math.sin(73*t));
+        coords.push(x+dx*dir.z,y,z-dx*dir.x);
+        uv.push((x+dx*dir.z)*.72,(z-dx*dir.x+y)*.72);
+        const tone=k*(.97+.09*Math.sin(4*z));
         colors.push(tone,tone,tone*.9);
       }
       if(i)for(let j=0;j<4;j++){
         const k=i*5+j;
         indices.push(k-5,k,k-4,k-4,k,k+1);
       }
-      const count=low?2:5;
-      for(let j=0;j<count;j++)plant(x+w*((j+random())/count*1.8-.9),h-.06,z+.08*random(),null);
+      const count=low?5:9;
+      for(let j=0;j<count;j++){
+        const d=w*((j+random())/count*1.94-.97);
+        plant(x+d*dir.z,h-.09,z-d*dir.x+.09*random(),null);
+      }
     }
     for(const k of [0,n*5]){
       const cap=[k,k+1,k+2,k,k+2,k+3,k,k+3,k+4];
@@ -114,6 +124,13 @@ export function plantBeds(group, radius, low, foliage) {
     const relief=new THREE.Mesh(geo,hedgeMat);
     relief.castShadow=relief.receiveShadow=true;
     group.add(relief);
+  }
+  // 草坪基部的短草集中在边缘，不向石材压边和步行侧道扩散。
+  for(let k=0;k<(low?360:1150);k++){
+    const z=-139.5+random()*31;
+    const x=(k%2?1:-1)*(3.36+random()*.99);
+    const tone=.21+.064*Math.sin(z*1.45)+.042*random();
+    leaves.push([x,.512,z,.24+random()*.23,random()*6.28,new THREE.Color().setHSL(.211,.52,tone)]);
   }
   function scatter(items,flower){
     const pos=[],indices=[],colors=[];

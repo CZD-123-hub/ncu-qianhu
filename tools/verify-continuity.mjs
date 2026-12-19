@@ -21,7 +21,9 @@ try{
     await page.evaluate(async()=>{__setPaused(true);await __gta.passages.preload()});
     // 每条路线只在起点定位一次，之后逐帧使用前进输入和转向，不改写物理位置。
     const routes=libraryOnly ? [[-31,-264,'library']] : [[191,-64,'library'],[185,-318,'library'],[-524,-128,'canteen'],
-      [-435,-254,'dorm'],[1007,-460,'stadium'],[339,-1218,'runxi_lake'],[-31,-264,'library'],[-110.8,-264,'library'],[-454,-253.8,'canteen'],[-535.15,-155.45,'dorm'],[191,-165,'library'],[141,-264,'library'],[55,-264,'library'],[-460,-225,'canteen'],[-520,-155,'dorm']];
+      [-435,-254,'dorm'],[1007,-460,'stadium'],[339,-1218,'runxi_lake'],[-31,-264,'library'],[-110.8,-264,'library'],[-454,-253.8,'canteen'],[-535.15,-155.45,'dorm'],[191,-165,'library'],[141,-264,'library'],[55,-264,'library'],[-460,-225,'canteen'],[-520,-155,'dorm'],
+      ...[[-15,-264],[-45,-264],[-70,-264],[-94,-264],[25,-264],[80,-264],[122,-264],[191,-104],[191,-122],[191,-199],[191,-214],[190,-308],[160,-318],[236,-321],[215,-318]]
+        .map(([x,z])=>[x,z,'library'])];
     for(const route of routes){
       const {images,...report}=await page.evaluate(({route:[x,z,id],record,libraryOnly})=>{
         const images=[];
@@ -57,6 +59,12 @@ try{
             }
             if(r.activeId)break;
             const step=Math.hypot(p.pos.x-u,p.pos.z-v);
+            // 快速回放默认暂停非玩家角色。被行人挡住时恢复相同时间步的真实避让，
+            // 保留推挤、静态碰撞和卡住超时，不能把同一个行人冻结成永久路障。
+            if(step<.016&&n>4){
+              const {characters,env}=__gta;
+              characters.update(.04,p.pos,false,env.timeHours,env.weather);
+            }
             peak=Math.max(peak,step);metres+=step;
           }
         }

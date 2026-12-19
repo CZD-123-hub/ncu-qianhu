@@ -2,19 +2,22 @@ import * as THREE from 'three';
 import {bendPoints,walks} from './campusAxis.js';
 
 // 共用断面，转弯处路缘、涂线和步行三角面不会各走一条折线。
-export function buildRedBend(group,lm,gy,terrain,surface,paint){
+export function buildRedBend(group,lm,gy,terrain,surface,paint,kerb){
   const wall=walks.find(w=>w.id==='red_wall');
+  // 保留卫星图控制点，弧长约一米一段，边线、路肩与行走面共用法向。
+  const curve=new THREE.CatmullRomCurve3(bendPoints.map(([x,z])=>new THREE.Vector3(x,0,z)));
+  const samples=curve.getPoints(8*(bendPoints.length-1)).map(p=>[p.x,p.z]);
   const sections=[];
   let length=0;
   const angle=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
-  for(let i=0;i<bendPoints.length;i++){
-    const p=bendPoints[i],q=bendPoints[i+1];
-    const incoming=i?angle(bendPoints[i-1],p):Math.PI/2-wall.angle;
+  for(let i=0;i<samples.length;i++){
+    const p=samples[i],q=samples[i+1];
+    const incoming=i?angle(samples[i-1],p):Math.PI/2-wall.angle;
     const outgoing=q?angle(p,q):incoming;
     const a=i?(incoming+outgoing)/2:incoming;
     const m=1/Math.cos(a-incoming);
     const [x,z]=p;
-    if(i)length+=Math.hypot(x-bendPoints[i-1][0],z-bendPoints[i-1][1]);
+    if(i)length+=Math.hypot(x-samples[i-1][0],z-samples[i-1][1]);
     const dx=-m*Math.sin(a),dz=m*Math.cos(a);
     // 每两米采样两侧高程，涂线跟随同一个横坡。
     const prev=sections.at(-1);
@@ -31,7 +34,7 @@ export function buildRedBend(group,lm,gy,terrain,surface,paint){
     const coords=[],uv=[],faces=[],top=[];
     for(const {x,z,y,slope,dx,dz,length} of sections){
       const start=coords.length/3;
-      const profile=road?[[lo,-.36],[lo,0],[hi,0],[hi,-.36]]:[[lo,.006],[hi,.006]];
+      const profile=mat===kerb?(lo<0?[[lo,-.36],[lo,0],[hi,0]]:[[lo,0],[hi,0],[hi,-.36]]):road?[[lo,-.36],[lo,0],[hi,0],[hi,-.36]]:[[lo,.006],[hi,.006]];
       const stride=profile.length;
       for(const [u,v] of profile){
         coords.push(x+u*dx,y+v+slope*u,z+u*dz);
@@ -42,7 +45,7 @@ export function buildRedBend(group,lm,gy,terrain,surface,paint){
         const k=start+j;
         const tri=[k-stride,k-stride+1,k,k,k-stride+1,k+1];
         faces.push(...tri);
-        if(road&&j===1)top.push(...tri);
+        if(road&&j===(mat===kerb&&lo>0?0:1))top.push(...tri);
       }
     }
     if(road)terrain.street.add(coords,top);
@@ -58,5 +61,9 @@ export function buildRedBend(group,lm,gy,terrain,surface,paint){
     group.add(mesh);
   }
   strip(-2,2,surface,true);
+  if(kerb){
+    strip(-2.18,-2,kerb,true);
+    strip(2,2.18,kerb,true);
+  }
   for(const side of [-1,1])strip(side*1.84-.035,side*1.84+.035,paint,false);
 }

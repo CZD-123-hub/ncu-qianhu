@@ -996,7 +996,9 @@ export class PlayerController {
       const approach=frame?.5*(1-THREE.MathUtils.smootherstep(depth,.9,4.2)):0;
       const blend=indoor?1-approach:approach;
       const previous=this.indoorBlend??blend;
-      const eased=THREE.MathUtils.damp(previous,blend,4.2,clampedDt);
+      // 门边来回移动时保留镜头惯性，换向不直接改变拉近速度。
+      this.portalRate=THREE.MathUtils.damp(this.portalRate??0,THREE.MathUtils.clamp((blend-previous)*5,-1,1),12,clampedDt);
+      const eased=THREE.MathUtils.clamp(previous+this.portalRate*clampedDt,0,1);
       this.indoorBlend=previous+THREE.MathUtils.clamp(eased-previous,-clampedDt,clampedDt);
       const portrait=this.camera.aspect<.8;
       const shoulder = THREE.MathUtils.lerp(portrait?.28:.44,portrait?.12:.18,this.indoorBlend);

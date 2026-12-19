@@ -833,8 +833,10 @@ export class EnvironmentSystem {
       .lerp(new THREE.Color('#625965'),night);
     this.hemi.intensity = hemiInt;
     this.fillLight.intensity = balance.fill*(1+.085*(1-night)*(clearSky?1:.36));
-    this.fillLight.position.set(-solar.x,.65,-solar.z);
-    this.fillLight.color.copy(this.hemi.color).lerp(this.skyHorizon,.22);
+    // 低角度的暖色反射更多来自地面，正午保持天光主导。
+    const bounce=(1-night)*(clearSky?1:.32)*(1-THREE.MathUtils.smoothstep(solar.y,.14,.68));
+    this.fillLight.position.set(-solar.x,.65-.23*bounce,-solar.z);
+    this.fillLight.color.copy(this.hemi.color).lerp(this.skyHorizon,.22).lerp(this.hemi.groundColor,.21*bounce);
 
     this.scene.fog.color.copy(this.fogColor);
     this.scene.fog.density = fogDensity;

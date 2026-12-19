@@ -119,6 +119,10 @@ export function activityPose(inst,mode,turn=0,talk=0){
   const phone=inst.studyKind==='phone', book=inst.studyKind==='book';
   const writing=book&&inst.pen;
   const stroke=(t%4)/4;
+  const lineIndex=Math.floor(t/4)%6;
+  const resetLine=THREE.MathUtils.smoothstep(stroke,.82,.99);
+  const penRow=.011*THREE.MathUtils.lerp(lineIndex,(lineIndex+1)%6,resetLine);
+  const nib=writing?.0024*Math.sin(t*31)*Math.sin(t*13)*(1-resetLine):0;
   const sweep=writing?.062*(THREE.MathUtils.smoothstep(stroke,0,.79)-THREE.MathUtils.smoothstep(stroke,.85,1)-.5):0;
   const flip=book&&!writing?THREE.MathUtils.smoothstep(t%8,6.8,7.7):0;
   const release=book&&!writing?THREE.MathUtils.smoothstep(t%8,7.7,8):0;
@@ -143,6 +147,12 @@ export function activityPose(inst,mode,turn=0,talk=0){
         x+(goal.x-x)*grip,y+(goal.y-y)*grip,z+(goal.z-z)*grip);
     }
   }
+  if(mode==='Idle'&&!inst.reaching){
+    const glance=THREE.MathUtils.smoothstep(Math.sin(.48*t),.71,.97);
+    b.head.rotation.y+=.19*glance*Math.cos(.21*t);
+    b.head.rotation.x+=.027*Math.sin(1.31*t);
+    if(b.spine1)b.spine1.rotation.x+=.012*Math.sin(1.61*t);
+  }
   if(talk<0)b.head.rotation.x+=.085*talk*talk*Math.sin(t*8);
   if(mode==='photo_pose'||mode==='phone_walk'||mode==='parcel_walk'||mode==='sit_study'){
     const reading=mode==='sit_study';
@@ -164,7 +174,7 @@ export function activityPose(inst,mode,turn=0,talk=0){
       // 阅读时缓慢扫过一行，快速回到行首；翻页与低头喝水期间停止扫视。
       const beat=(t%8)%1.6/1.6;
       const line=THREE.MathUtils.smoothstep(beat,0,.86)-THREE.MathUtils.smoothstep(beat,.86,1);
-      const scan=book?.105*(2*line-1)*(1-flip):phone?.021*Math.sin(t*3):.053*Math.sin(t*1.2)*(1-sip);
+      const scan=writing?sweep*2.6:book?.105*(2*line-1)*(1-flip):phone?.021*Math.sin(t*3):.053*Math.sin(t*1.2)*(1-sip);
       b.head.rotation.y+=scan*(1-pause);
       b.head.rotation.x-=pause*.17;
       // 上身随桌沿距离前倾，留出屈肘余量，抬头时仍保持手腕稳定。
@@ -189,6 +199,15 @@ export function activityPose(inst,mode,turn=0,talk=0){
       inst.cup.position.lerp(goal,sip);
       inst.cup.position.y+=.055*Math.sin(sip*Math.PI);
     }
+    // 手机平放时轻划屏幕，偶尔抬起阅读再放回。只移动手机套件，桌面锚点不漂移。
+    const lift=reading&&phone&&inst.deskSeat?ramp(17.3,18.4,21.5,22.6):0;
+    if(reading&&phone&&inst.deskSeat){
+      const kit=inst.studyKit;
+      kit.position.y=inst.deskSeat.top+.147*lift;
+      kit.rotation.x=.37*lift;
+      if(kit.userData.contactShade)kit.userData.contactShade.visible=lift<.01;
+      b.head.rotation.x-=.16*lift;
+    }
     if(!prop)return;
     prop.getWorldPosition(goal);
     model.worldToLocal(goal);
@@ -202,9 +221,9 @@ export function activityPose(inst,mode,turn=0,talk=0){
       if(mode==='phone_walk'&&side===-1)continue;
       const span=reading?(phone?(side>0?.058:.19):book?.109:.105):mode==='parcel_walk'?.17:.05;
       poseLimb(side>0?b.rArm:b.lArm,side>0?b.rForeArm:b.lForeArm,side>0?b.rHand:b.lHand,
-        model,side,x-side*span+(writing&&side>0?sweep:0)+(side>0&&book ? .106*(1-Math.cos(flip*Math.PI))*(1-release):0),
+        model,side,x-side*span+(writing&&side>0?sweep+nib:0)+(side>0&&book ? .106*(1-Math.cos(flip*Math.PI))*(1-release):0),
         y+(reading?touchHeight+.005*(1-pause)*Math.sin((phone?3:8+side*.69)*t+side)+(side>0 ? .115*pageArc+.054*returnLift:0):-.03),
-        z-(reading?(phone?(side>0?.126+.038*(1-pause)*Math.sin(3*t):.171):book?.104:.129):.045),false,reading?.42:0);
+        z+(writing&&side>0?penRow-.0275:0)-(reading?(phone?(side>0?.126+.033*(1-pause)*(1-lift)*Math.sin(3*t)-.055*lift:.171):book?.104:.129):.045),false,reading?.42:0);
       const hand=side>0?b.rHand:b.lHand;
       if(side<0&&grasp){
         inst.cup.localToWorld(goal.set(-.059,.079,.086));model.worldToLocal(goal);
@@ -217,15 +236,15 @@ export function activityPose(inst,mode,turn=0,talk=0){
       const middle=side>0?b.rFinger:b.lFinger;
       if(hand&&middle){
         // 保留翻页的抬腕轨迹，平放时让末节指骨停在读物表面上方。
-        const pitch=book?-.066:phone?.012:.016;
+        const pitch=book?-.066:phone?.012+.28*lift:.016;
         pole.set(side*(reading&&inst.studyKind==='laptop'?.075:.3),reading?pitch:.6,1).transformDirection(model.matrixWorld);
         if(side<0&&grasp)pole.lerp(reach.set(.19,0,-1).transformDirection(inst.cup.matrixWorld),grasp).normalize();
         aim(hand,middle,pole);
         if(reading)alignPalm(hand,middle,b,model,side,side<0?grasp:0);
         if(writing&&side>0){
           const tip=inst.pen.position;
-          tip.set(.078+sweep,.028+.012*Math.sin(Math.PI*THREE.MathUtils.smoothstep(stroke,.82,.99)),
-            .016+.011*(Math.floor(t/4)%6)+.002*Math.sin(38*t));
+          tip.set(.078+sweep+nib,.028+.012*Math.sin(Math.PI*THREE.MathUtils.smoothstep(stroke,.82,.99)),
+            .016+penRow+.002*Math.sin(38*t));
           const joint=b.RightHandIndex2||middle;
           inst.studyKit.worldToLocal(joint.getWorldPosition(goal));
           goal.sub(tip);goal.y=Math.max(.018,goal.y);

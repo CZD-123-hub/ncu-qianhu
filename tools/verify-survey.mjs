@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {axisViews,courtArc,wallGrove} from '../src/axisSurvey.js';
+import {axisViews,courtArc,wallGrove,bendGrove} from '../src/axisSurvey.js';
 import {lon2px,lat2px,toLatLon} from './geo.mjs';
 import {bendPoints,beds,court,onWalk,walks,wallAnchor} from '../src/campusAxis.js';
 import {CAM_PRESETS} from '../src/config.js';
@@ -29,6 +29,10 @@ for(const [x,u,v] of [[233,3079,2574],[239,3091,2572],[251,3114,2561],
   assert.ok(Math.hypot(lon2px(lon,18)-215382*256-u,lat2px(lat,18)-109263*256-v)<4,'弯道偏离底图 '+x);
 }
 const terrain={getHeight:()=>2,street:{height:()=>-Infinity}};
+const edgeTrees=bendGrove(terrain);
+assert(edgeTrees.length&&edgeTrees.every(t=>!onWalk(t.x,t.z,1.4)));
+assert.equal(bendGrove({...terrain,getHeight:()=>0}).length,0);
+assert.equal(bendGrove({...terrain,street:{height:()=>2}}).length,0);
 const grove=wallGrove(terrain);
 assert.ok(grove.length&&grove.every(t=>t.z<wallAnchor.z-5&&!onWalk(t.x,t.z,1)));
 assert.equal(wallGrove({...terrain,getHeight:()=>0}).length,0);

@@ -29,6 +29,10 @@ assertDistFileSizes(DIST_DIR);
 
 // 2. Exterior landmarks, seasonal lighting and public interiors.
 const survey=JSON.parse(fs.readFileSync(new URL('./survey-views.json',import.meta.url),'utf8'));
+// 相同视线下检查曝光、积水与材质变化。每组明示天气，防止沿用上一帧。
+const conditions=['gate_guard','motto_front','red_bend','library_corner','library_front','lake_west']
+  .flatMap(cam=>[[6.4,'clear'],[12,'clear'],[17.6,'clear'],[21,'clear'],[13,'rain'],[15,'after_rain']]
+    .map(([time,weather],i)=>({cam,time,weather,file:'light_'+cam+'_'+i})));
 const SHOTS = [
   ...survey.map(([second,cam,label,aerial,fov],i)=>({fov,file:'survey_'+(second??'site')+'_'+i,cam,aerial})),
   {file:'west_plinth',cam:'library_front',aerial:[-250,30,-251,-164,18,-264]},
@@ -37,6 +41,7 @@ const SHOTS = [
   { file: 'gate_island', cam: 'gate_island' },
   { file: 'gate_wings', cam: 'gate_wings' },
   { file: 'motto_front', cam: 'motto_front' },
+  ...conditions,
   { file:'gate_golden',cam:'gate_front',time:17.5,weather:'clear',season:'summer' },
   { file:'court_overcast',cam:'court_arc',time:14,weather:'overcast' },
   { file:'glass_after_rain',cam:'library_front',aerial:[-38,9,-148,-132,29,-252],time:15.5,weather:'after_rain' },

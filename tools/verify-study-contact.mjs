@@ -30,9 +30,14 @@ try{
         const people=r.interiorNpcs.map(n=>n.inst).filter(n=>n.studyKind&&!n.visitor);
         if(id==='library'&&!people.some(n=>n.pen))throw Error('缺少书写读者');
         const ranges=people.map(n=>[n.studyKind,Infinity,-Infinity]);
-        for(let j=0;j<210;j++){
+        for(let j=0;j<700;j++){
           r.update(.04,j*.04);
           people.forEach((n,i)=>{
+            if(n.studyKind==='phone'){
+              const h=n.studyKit.position.y-n.deskSeat.top;
+              if(h<0||h>.148||h<.079*Math.abs(Math.sin(n.studyKit.rotation.x))-1e-5)
+                throw Error('手机穿过桌面');
+            }
             if(n.pen){
               const {x,y,z}=n.pen.position;
               if(!(x>.005&&x<.162&&y>=.0275&&y<.042&&Math.abs(z)<.11&&

@@ -1,3 +1,15 @@
+# v171–v180 · 2026-12-19 22:00 北京时间
+
+电脑 Codex，分支 codex/v171-v180-campus，基线 origin/main@2a742cf。本轮目标为深化前湖实景、人物连续行为和低档性能，复核 v170 遗留项。
+
+- src/axisSurvey、foliage、redBend、gateGarden、landmarks、libraryFacade、water、environment（均为 JS）处理门区、红道树列、曲线断面、塔楼窗洞与透空层、水线及补光。证据与估算范围见 [实景核对](CAMPUS_REFERENCE.md)。
+- src/characters、characterAppearance、motion、study、player 改进巡岗、等候、步态、眨眼、握笔换行、抬手机及镜头缓动。src/campusLife、perfOptimizer 按当前视角裁剪远处动态物件，保留行为模拟，合批纯色静态表面。校正了会误隐藏窗带的早期距离筛选。
+- tools 下更新 survey-views、ci-screenshots、verify-campus-cycle、verify-continuity、verify-landing、verify-study-contact、verify-survey、verify-west-photo，新增 verify-surge、verify-v180。同步任务、问题、路线和发布记录。
+- npm run build 退出 0，入口 index-PLlieVw9.js。30 个离线脚本通过。四向预先排队 200 人均完成，晴天/雨天最长连续静止 5.95/6.30 秒。百人错峰最长 6.25 秒，v170 为 8.20 秒。不同测试场景不可混比。楼梯 12/24/36 人分批双向测试通过。
+- 12 项浏览器回归通过（转角脚本端口冲突后独立重跑）。连续步行两端各 30 次。快速回放遇阻时推进原本暂停的行人，保留碰撞。桌面中档 800×450 和模拟手机低档 360×640 各完成 60 分钟 SwiftShader 长测，分别 679 和 13359 帧，无上下文丢失。结果仅表示持续更新，不代表真机帧率。
+- 后续优先补地面与室内证据、真实手机帧耗、窄门拥堵、低档绘制调用。尚未全面重建全校道路、日程和资源流送，保持已有五栋可进入建筑。接手以最新 main 为准，勿将私人原片上传。
+- GitHub 同步与发布待核验。提交前 fetch 确认 origin/main@2a742cf，目标为开发分支和 main，正式站部署 ID 待确认。
+
 # v161–v170 · 前湖实景与校园人物 · 2026-12-19 19:26 北京时间
 
 电脑 Codex，codex/v161-v170-campus，基线 origin/main@a363fb6。目标为利用第二阶段资料库优化校园实景、人物交会、室内行程与近景性能。

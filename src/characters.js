@@ -606,7 +606,7 @@ export class CharacterSystem {
         inst.footShadow.scale.set(.83,1,.56);
       }
       this.pedGroup.add(inst.root);
-      this.staticNpcs.push({ inst, guard:s.guard, x: s.x, z: s.z, mode:s.mode, groundY });
+      this.staticNpcs.push({ inst, guard:s.guard, homeZ:s.z, yaw:s.yaw, x: s.x, z: s.z, mode:s.mode, groundY });
     }
 
     // Spawn 10 dynamic campus avenue e-scooter & shared-bike students right along key visible campus boulevards (v35!)
@@ -652,6 +652,7 @@ export class CharacterSystem {
       inst.root.position.set(0, veh.saddleY - .482, .154);
       const riderRoot = new THREE.Group();
       riderRoot.userData.noBatch = true;
+      riderRoot.userData.viewRadius=88;
       const proxy=new THREE.Mesh(distantCycle(r.scooter),veh.paint);
       proxy.visible=false;
       riderRoot.add(veh.group, inst.root,proxy);
@@ -947,7 +948,7 @@ export class CharacterSystem {
         }
       }
       p.waitTime=waiting?(p.waitTime||0)+cdt:0;
-      if(!p.crossTicket&&p.waitTime>=4){
+      if(!p.crossTicket&&p.waitTime>=(visiblePeds.length>=12?3:4)){
         p.crossTicket=this.walkClock;
         p.waitX=p._baseX;p.waitZ=p._baseZ;
       }
@@ -974,7 +975,7 @@ export class CharacterSystem {
       p.vz=measure?dz/cdt:0;
       const bearing=p.headingReady&&dx*dx+dz*dz>1e-7?Math.atan2(-dx,-dz):Math.atan2(-p._dx,-p._dz);
       const turn=steer(p.inst.root,bearing,cdt,!p.headingReady);
-      const speedRatio=p.headingReady?THREE.MathUtils.clamp(Math.hypot(dx,dz)/Math.max(.001,p.speed*p.tempo*cdt),.36,1.3):1;
+      const speedRatio=p.headingReady?THREE.MathUtils.clamp(Math.hypot(dx,dz)/Math.max(.001,p.speed*p.tempo*cdt),.21,1.3):1;
       p.stride=THREE.MathUtils.damp(p.stride??1,speedRatio,9,cdt);
       p.headingReady=true;
       p.wx=wx;p.wz=wz;
@@ -984,7 +985,8 @@ export class CharacterSystem {
       p.inst.root.rotation.z=THREE.MathUtils.damp(p.inst.root.rotation.z,THREE.MathUtils.clamp(turn*.045,-.08,.08),7,cdt);
       if (p.inst.umbrella) p.inst.umbrella.visible = isRaining;
 
-      const resting=p.leader ? dx*dx+dz*dz<(.12*cdt)**2 : p.pace<.13;
+      // 停步和重新迈步使用不同阈值，防止队尾在两种姿态间抖动。
+      const resting=p.leader ? dx*dx+dz*dz<((p.resting?.21:.12)*cdt)**2 : p.pace<(p.resting?.23:.13);
       if(resting!==p.resting){
         p.inst.setState(resting?'Idle':p.behavior==='jog'?'Run':'Walk',.22,resting?1:p.speed/((p.behavior==='jog'?3.55:1.55)*p.inst.model.scale.x));
         p.resting=resting;
@@ -1007,6 +1009,24 @@ export class CharacterSystem {
     }
 
     for (const s of this.staticNpcs || []) {
+      if(s.guard){
+        // 沿岗亭东侧边缘往返，玩家靠近时停步，雨天回到檐边。
+        const phase=this.walkClock%38;
+        const target=s.homeZ+(isRaining?0:phase>21&&phase<31?1.65:0);
+        const step=THREE.MathUtils.clamp(target-s.z,-cdt*.78,cdt*.78);
+        const blocked=Math.hypot(s.x-playerPos.x,s.z+step-playerPos.z)<1.22||
+          visiblePeds.some(p=>Math.hypot(p.wx-s.x,p.wz-s.z-step)<1.05);
+        const walking=!blocked&&Math.abs(step)>.0001;
+        const yaw=walking?(step>0?Math.PI:0):s.yaw;
+        steer(s.inst.root,yaw,cdt);
+        const move=walking&&Math.cos(s.inst.root.rotation.y-yaw)>.86;
+        if(move){
+          s.z+=step;
+          s.inst.root.position.set(s.x,s.groundY(s.x,s.z),s.z);
+        }
+        const mode=move?'Walk':'Idle';
+        if(s.mode!==mode){s.mode=mode;s.inst.setState(mode,.21,move?.54:1);}
+      }
       const d2 = (s.x - playerPos.x) ** 2 + (s.z - playerPos.z) ** 2;
       // 天气切换时镜头前的读者保留到离开近景，避免瞬间消失。
       const shelter=s.mode==='Sit'&&isRaining;
@@ -1020,7 +1040,8 @@ export class CharacterSystem {
         if(d2<32*32||s.acc>(d2<65*65?.1:.2)){
           s.inst.advance(s.acc);
           const scan=s.guard?Math.sin(this.walkClock*.63)*.45:0;
-          const look=s.guard&&d2<25?THREE.MathUtils.clamp(Math.atan2(playerPos.x-s.x,playerPos.z-s.z)-.25,-.72,.72):scan;
+          const look=s.guard&&d2<25&&s.mode==='Idle'&&this.walkClock%7<2.6?
+            THREE.MathUtils.clamp(Math.atan2(playerPos.x-s.x,playerPos.z-s.z)+.25,-.72,.72):scan;
           s.look=THREE.MathUtils.damp(s.look||0,look,4,s.acc);
           activityPose(s.inst,s.inst.propMode||s.mode,s.look);
           if(s.mode==='Idle'&&(d2<24**2||s.inst.feet))fitFeet(s.inst,s.groundY,s.acc,1-THREE.MathUtils.smoothstep(d2,14**2,24**2));

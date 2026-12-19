@@ -46,6 +46,13 @@ export function buildTowerReturn(box,stone,metal,glass,curtain=glass){
   for(const [x,y,w,h] of westWindows()){
     box(glass,x,y,-19.02,w,h,.12);
     box(stone,x,y-h/2-.07,-19.12,w+.18,.14,.45,true);
+    // 04:42 的白色窗洞侧壁和窗楣遮挡玻璃边缘，保留原窗心。
+    for(const edge of [-1,1]){
+      box(stone,x+edge*(w+.10)/2,y,-19.105,.10,h,.27,true);
+      box(metal,x+edge*(w-.047)/2,y,-19.102,.047,h,.072);
+    }
+    box(stone,x,y+h/2+.05,-19.11,w+.2,.10,.28,true);
+    box(metal,x,y-h/2+.032,-19.118,w,.064,.075);
     if(w>3)box(metal,x,y,-19.12,.078,h,.13);
   }
   // 04:43 转角与 04:44 北面。柱廊上部是深色幕墙，层间横带仅在两边连续。
@@ -56,6 +63,10 @@ export function buildTowerReturn(box,stone,metal,glass,curtain=glass){
       box(stone,21.98,18.42+row*3.52,-2.26+side*14.65,.52,.42,3.21,true);
     box(metal,21.89,44.78,-2.26+side*12.98,.23,53.12,.17);
   }
+  // 04:44 北幕墙下缘偏中的通风百叶，尺寸按柱跨估计。
+  box(metal,21.91,20.2,-2.26,.22,3.55,6.12);
+  for(let i=0;i<8;i++)box(stone,22.06,18.78+i*.41,-2.26,.20,.105,5.92,true);
+  for(const side of [-1,1])box(stone,22.05,20.2,-2.26+side*3.05,.23,3.65,.15,true);
   // 04:44 幕墙下方的横向挑檐及退后玻璃带。
   box(glass,19.76,16.02,-2.26,.16,4.16,31.5);
   box(stone,21.34,18.19,-2.26,1.44,.28,33.36,true);
@@ -106,9 +117,15 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
     for(const y of [18.7,32.3,45.9,59.5]){
       box(stone,x+1.6,y,14.12,2.78,.32,1.75,true);
     }
-    box(stone,-18.69,69.84,-13.4+bay*5.7,.38,1.35,.31,true);
-    box(metal,-18.9,69.82,-13.4+bay*5.7,.044,1.13,5.31);
+    // P18-15 湖侧逆光下可辨五跨透空顶架，取消原来堵住空隙的深色整板。
+    for(let rib=0;rib<5;rib++){
+      const z=left+bay*5.7+rib*1.14;
+      box(stone,-17.65,69.78,z,2.72,1.45,rib===0?.29:.14,true);
+    }
   }
+  for(const z of [-17.16,13.16])box(stone,-17.72,71.04,z,2.5,4,1.55,true);
+  box(stone,-18.52,71.8,-2,1.04,2.6,33.6,true);
+  box(metal,-18.57,73.16,-2,.94,.12,33.68);
   // 塔顶透空层及正面玻璃竖梃。背后的实际楼板仍可见。
   for(let i=0;i<6;i++){
     const x=-15.5+i*3.2;
