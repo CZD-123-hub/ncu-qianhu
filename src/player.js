@@ -992,9 +992,12 @@ export class PlayerController {
       // 在门两侧共用中间构图，折返时按距离反向松开，避免跨门后才开始缩臂。
       const frame=this.portalBehind;
       const depth=frame?Math.abs((this.pos.x-frame.x)*Math.sin(frame.yaw)+(this.pos.z-frame.z)*Math.cos(frame.yaw)):Infinity;
-      const approach=frame?.5*(1-THREE.MathUtils.smoothstep(depth,.58,5.65)):0;
+      // 门扇打开时才注册门框，权重在注册边界归零，越过门槛后保持同一构图。
+      const approach=frame?.5*(1-THREE.MathUtils.smootherstep(depth,.9,4.2)):0;
       const blend=indoor?1-approach:approach;
-      this.indoorBlend=THREE.MathUtils.damp(this.indoorBlend??blend,blend,4.2,clampedDt);
+      const previous=this.indoorBlend??blend;
+      const eased=THREE.MathUtils.damp(previous,blend,4.2,clampedDt);
+      this.indoorBlend=previous+THREE.MathUtils.clamp(eased-previous,-clampedDt,clampedDt);
       const portrait=this.camera.aspect<.8;
       const shoulder = THREE.MathUtils.lerp(portrait?.28:.44,portrait?.12:.18,this.indoorBlend);
       const shoulderX = this.pos.x + rightX * shoulder;

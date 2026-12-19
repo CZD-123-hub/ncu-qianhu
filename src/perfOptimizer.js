@@ -88,7 +88,10 @@ export function batchStaticContainer(container, compact=false) {
         geo.computeBoundingBox();
         const bounds=geo.boundingBox.clone().applyMatrix4(container.matrixWorld);
         bounds.getCenter(centre);
-        const key=Math.floor(centre.x/18)+','+Math.floor(centre.z/18);
+        // 细碎铺装与跨区大件分开计算包围盒，避免一条长路把周围小件一起带入视锥。
+        const span=Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z);
+        const pitch=span>18?36:span>4?16:9;
+        const key=pitch+':'+Math.floor(centre.x/pitch)+','+Math.floor(centre.z/pitch);
         if(!cells.has(key))cells.set(key,{box:new THREE.Box3(),list:[]});
         const cell=cells.get(key);
         cell.box.union(bounds);

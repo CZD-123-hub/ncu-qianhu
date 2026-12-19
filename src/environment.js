@@ -825,7 +825,12 @@ export class EnvironmentSystem {
     this.hemi.color.copy(this.skyTop).lerp(this.skyHorizon,clearSky ? .52 : .86);
     // 夜间天光与地面反弹光独立于天空背景，避免人物和路面一起陷入黑色。
     this.hemi.color.lerp(new THREE.Color('#89abdf'),night);
-    this.hemi.groundColor.set(clearSky?'#988862':'#838475').lerp(new THREE.Color('#625965'),night);
+    // 雨后路面反弹光较弱，低角度阳光只在晴天给向下的表面带来暖色。
+    const sunsetFill=clearSky?(1-night)*(1-THREE.MathUtils.smoothstep(elev,.06,.44)):0;
+    this.hemi.groundColor.set(clearSky?'#988862':'#838475')
+      .lerp(this.sunColor,.18*sunsetFill)
+      .multiplyScalar(this.weather==='rain'?.72:this.weather==='after_rain'?.86:1)
+      .lerp(new THREE.Color('#625965'),night);
     this.hemi.intensity = hemiInt;
     this.fillLight.intensity = balance.fill*(1+.085*(1-night)*(clearSky?1:.36));
     this.fillLight.position.set(-solar.x,.65,-solar.z);

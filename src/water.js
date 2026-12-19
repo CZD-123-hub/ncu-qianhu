@@ -406,7 +406,11 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
         float dusk=(1.-smoothstep(.02,.32,uSunDir.y))*smoothstep(-.08,.04,uSunDir.y);
         skyRefl=mix(skyRefl,uSunColor,dusk*.19*pow(max(0.,dot(R,uSunDir)),8.));
         float edge=smoothstep(0.62,0.92,shoreProximity)*smoothstep(-0.2,0.45,h0);
-        vec3 col = mix(waterBody, skyRefl, fresnel);
+        // 岸边植被和驳岸遮住一部分散射天光，窄带随水纹变化，远处自动退化。
+        float contact=smoothstep(.78,.99,shoreProximity+.018*bed)
+          *(1.-smoothstep(18.,84.,dist));
+        vec3 col = mix(waterBody*(1.-.21*contact), skyRefl, fresnel);
+        col*=1.-.10*contact;
         float shoreFade = 1.0 - smoothstep(37.0, 160.0, dist);
         col=mix(col,uSkyHorizon,clamp(crest*edge*detailDamp*.17*uBgIntensity*shoreFade,0.0,.23));
 

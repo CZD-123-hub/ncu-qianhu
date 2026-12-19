@@ -1068,7 +1068,7 @@ export class InteriorManager {
         state: 'Sit',
         lookDown:true,
       });
-      studyDesk(reader,{study:true,top:tblTopY},['book','laptop','phone','book'][index]);
+      studyDesk(reader,{study:true,top:tblTopY,notes:index===3},['book','laptop','phone','book'][index]);
     }
   }
 

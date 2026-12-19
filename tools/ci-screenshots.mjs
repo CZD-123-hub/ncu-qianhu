@@ -30,7 +30,9 @@ assertDistFileSizes(DIST_DIR);
 // 2. Exterior landmarks, seasonal lighting and public interiors.
 const survey=JSON.parse(fs.readFileSync(new URL('./survey-views.json',import.meta.url),'utf8'));
 const SHOTS = [
-  ...survey.map(([second,cam,label,aerial,fov],i)=>({fov,file:'survey_'+second+'_'+i,cam,aerial})),
+  ...survey.map(([second,cam,label,aerial,fov],i)=>({fov,file:'survey_'+(second??'site')+'_'+i,cam,aerial})),
+  {file:'west_plinth',cam:'library_front',aerial:[-250,30,-251,-164,18,-264]},
+  {file:'island_relief',cam:'gate_guard',aerial:[188,12,-124,191,.6,-159]},
   { file: 'gate_arc', cam: 'gate_arc' },
   { file: 'gate_island', cam: 'gate_island' },
   { file: 'gate_wings', cam: 'gate_wings' },
@@ -127,6 +129,7 @@ const SHOTS = [
   { file:'east_upper',interior:'library',annex:'library5',eye:[0,-8.4,0,-.13],time:9 },
   { file:'west_night',interior:'library',eye:[0,-5.1,0,-.12],time:21 },
   { file:'west_rain',interior:'library',eye:[0,-5.1,0,-.12],time:15,weather:'rain' },
+  { file:'study_notes',interior:'library',eye:[1.3,.32,-1.24,-.49] },
   { file:'study_sip',time:10.2,interior:'library',eye:[5.63,-6.24,1.9,-.51] },
   { file:'study_keys', time:10.2,interior:'library',eye:[5.63,-6.24,1.9,-.51] },
   { file:'study_phone',interior:'library',eye:[-1.43,-3.54,1.9,-.49] },
@@ -229,10 +232,10 @@ try {
     }
     if (!shot.interior) await page.evaluate(() => window.__prepareDetail());
     // 竖屏从读者局部坐标取侧前方，确保手和学习用品都在画面里。
-    if(shot.file==='study_sip'||mobile&&shot.file.startsWith('study_')){
-      const kind={study_sip:'laptop',study_keys:'laptop',study_phone:'phone',study_book:'book',study_upper:'laptop'}[shot.file];
+    if(shot.file==='study_notes'||shot.file==='study_sip'||mobile&&shot.file.startsWith('study_')){
+      const kind={study_notes:'notes',study_sip:'laptop',study_keys:'laptop',study_phone:'phone',study_book:'book',study_upper:'laptop'}[shot.file];
       shot.aerial=await page.evaluate(({kind,sip})=>{
-        const actor=__gta.interiors.interiorNpcs.find(n=>n.inst.studyKind===kind&&!n.inst.visitor)?.inst;
+        const actor=__gta.interiors.interiorNpcs.find(n=>(kind==='notes'?n.inst.pen:n.inst.studyKind===kind)&&!n.inst.visitor)?.inst;
         if(!actor)throw Error('缺少目标读者 '+kind);
         if(sip){
           const r=__gta.interiors;

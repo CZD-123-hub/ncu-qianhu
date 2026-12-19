@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildRealisticTrees } from './foliage.js';
 import { makeSignTexture } from './textures.js';
 import { applyGroundMacroShader, applyArchitectureWeatheringShader, applyArchitecturalGIShader, getSoftContactAoTexture } from './photoRealShader.js';
-import { readingWingBatch,wingProfile } from './libraryFacade.js';
+import { readingWingBatch,wingProfile,isWestBlock } from './libraryFacade.js';
 import { resolveBuildingSpec, createBeveledBoxGeometry, createFacadeDetailBuilder } from './facadeGen.js';
 
 /**
@@ -565,6 +565,11 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     } else if (w > 2 && d > 2) {
       const rotY = -(rot * Math.PI) / 180;
       const ck = bCell(cx, cz);
+      if(isWestBlock(b)){
+        readingWings.add({cx,cz,w,d,baseY,H,rotY,west:true});
+        physics.addBox(cx,baseY+H/2,cz,w/2,H/2,d/2,rotY,'exterior');
+        continue;
+      }
       // 只替换单独描绘的图书馆附翼，保留八角厅和主馆的既有建模。
       if(b.src==='traced'&&b.kind==='library'&&/^library (podium |east octagon annex|south )/.test(b.note||'')){
         const profile=wingProfile(b.note,H);
