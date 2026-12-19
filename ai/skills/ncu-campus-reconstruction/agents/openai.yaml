@@ -1,0 +1,4 @@
+interface:
+  display_name: "前湖校园实景还原"
+  short_description: "对照航拍和地面照片校准前湖校区建筑、道路与地形（南昌大学）"
+  default_prompt: "用 $ncu-campus-reconstruction 核对前湖图书馆多视角比例并给出可复测的调整依据。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "前湖校园真实感验收"
+  short_description: "核对双端同机位画面、人物接触、碰撞和渲染性能证据（南昌大学）"
+  default_prompt: "用 $ncu-realism-audit 对照前湖校区改动前后的双端画面并标记未测风险。"

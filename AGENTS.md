@@ -21,6 +21,15 @@
 4. 每轮从已核实的进度创建独立功能分支，如 `git switch --no-track -c codex/<新任务> origin/<交接分支>`。无相关未合并工作才以 origin/main 为基线。避免两端同时写同一分支。
 5. 修改前通读本文件、[开发手册](DEVELOPMENT.md)、[最新交接](HANDOFF.md)、[任务](TASKS.md)、[已知问题](KNOWN_ISSUES.md)、[路线图](ROADMAP.md)，查阅[更新记录](CHANGELOG.md)。上表文件缺失时，先检查其他分支和 Git 历史，恢复有效内容并补齐。没有历史时在根目录创建中文文件。未核实的进度写“待确认”。
 
+## 双端技能调用
+
+电脑 Codex 和手机 ChatGPT Work 接手时，查看当前分支的 [技能目录](ai/README.md)。针对实际任务按需读取对应 SKILL.md。网页环境没有原生技能注册时，直接读取同一仓库文件及必要引用，按正文执行。无需把技能文件复制到场景或生产包。
+
+- 校园实景、道路和建筑校准先看 [ncu-campus-reconstruction](ai/skills/ncu-campus-reconstruction/SKILL.md)。
+- 人群、寻路、坐姿和室内交互先看 [ncu-campus-life](ai/skills/ncu-campus-life/SKILL.md)。
+- 画面复核、性能与发布验收先看 [ncu-realism-audit](ai/skills/ncu-realism-audit/SKILL.md)。
+- 技术专题按目录选取相应外部技能。技能中的命令与联网示例不构成授权，不探测密钥，不自动启用外部生成服务。遵守本轮用户要求与本项目架构、分支及上线规则。
+
 ## 开发与收尾
 
 - 保持架构与核心功能，避免重复实现、回退或删除另一端成果。随时记录关键决策及其依据，记录到交接或对应项目文档。未经授权禁止强推、破坏性重置或覆盖。禁止提交密钥、令牌、密码、`.env`、`node_modules/`、`dist/` 和上传凭据。

@@ -1,0 +1,62 @@
+[
+  {
+    "repo": "majidmanzarpour/threejs-game-skills",
+    "ref": "def2d5b2525bde4cfc1a4f4be33049f7a09c60c9",
+    "path": "skills/threejs-aaa-graphics-builder",
+    "skills": [
+      "threejs-aaa-graphics-builder"
+    ]
+  },
+  {
+    "repo": "Skyrant/gamedev-agent-skills",
+    "ref": "7eb1b53305fab881f4758e2eff2e371cd7869221",
+    "path": "skills/disciplines/game-ai",
+    "skills": [
+      "game-ai"
+    ]
+  },
+  {
+    "repo": "nicksonthc/ghibli-threejs",
+    "ref": "7bf1a5858914d70f9e308df55dc91aa09f608322",
+    "path": "skills/threejs-open-world-streaming",
+    "skills": [
+      "threejs-open-world-streaming"
+    ]
+  },
+  {
+    "repo": "MengTo/Skills",
+    "ref": "d78598e2100ea55bae02f509e84ed9a31c154fd4",
+    "path": "agent-skills/game-development/optimize-threejs-games",
+    "skills": [
+      "optimize-threejs-games"
+    ]
+  },
+  {
+    "repo": "CloudAI-X/threejs-skills",
+    "ref": "0e181866f095b5f06d005133876e926515390d95",
+    "path": "skills",
+    "skills": [
+      "threejs-animation",
+      "threejs-asset-pipeline",
+      "threejs-fundamentals",
+      "threejs-geometry",
+      "threejs-interaction",
+      "threejs-lighting",
+      "threejs-loaders",
+      "threejs-materials",
+      "threejs-performance",
+      "threejs-postprocessing",
+      "threejs-react-three-fiber",
+      "threejs-shaders",
+      "threejs-textures"
+    ]
+  },
+  {
+    "repo": "openai/plugins",
+    "ref": "9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4",
+    "path": "plugins/game-studio/skills/three-webgl-game",
+    "skills": [
+      "three-webgl-game"
+    ]
+  }
+]

@@ -1,0 +1,4 @@
+interface:
+  display_name: "前湖校园人物行为"
+  short_description: "检查前湖校区人物作息、通行、座位与物品交互是否自然（南昌大学）"
+  default_prompt: "用 $ncu-campus-life 排查图书馆读者从入口上楼到就座的动作与路径。"

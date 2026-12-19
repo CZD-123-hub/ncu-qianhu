@@ -1,3 +1,12 @@
+# 双端 AI 技能第一阶段 · 2026-12-19 15:23 北京时间
+
+电脑 Codex，网站版本 v160，codex/dual-ai-skills，基线 fetch 核实 origin/main@8cd2a7a。目标为六套技能审查安装和三项前湖专属技能共享。
+
+- ai/skills 收录 18 个上游入口及 3 个专属入口，ai/README.md、AGENTS.md 定义任务选择与手机直接读取方式。ai/sources.json 固定提交，ai/sha256.json 和 ai/check_skills.py 校验、按需安装且不覆盖不同内容。TASKS、CHANGELOG 更新协作状态。
+- 已移除画质技能的凭据探测要求。OpenAI 插件清单声明 MIT，八份配套参考已补齐。电脑用户目录 21 项安装及复核通过。模拟空目录安装、重复执行和冲突保护通过，21 项格式检查、三份 JS 语法检查通过。图书馆立面、17 人交会及地面接触用例通过。
+- 未改网站、未构建或部署。线上仍为 v160，入口 index-D_sCXejK.js，部署 db027eb6。仅同步协作文件，开发分支和 main 推送待核实，使用跳过 CI 标记。
+- 接手先同步远端并按目录选用。手机实际会话的自动识别未验证，网页可读仓库时可直接使用。下一步按需在 Work 对话中核对技能读取，保持 v160 后续任务不变。
+
 # v160 正式发布 · 2026-12-19 15:05 北京时间
 
 电脑 Codex，codex/v160-release-notes，基线 main@05d7b35。仅补 HANDOFF、TASKS、CHANGELOG 的核验结果，不重复部署。开发记录、构建与风险见下条。
