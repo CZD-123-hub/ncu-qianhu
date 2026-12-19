@@ -1,3 +1,11 @@
+# v160 正式发布 · 2026-12-19 15:05 北京时间
+
+电脑 Codex，codex/v160-release-notes，基线 main@05d7b35。仅补 HANDOFF、TASKS、CHANGELOG 的核验结果，不重复部署。开发记录、构建与风险见下条。
+
+- ls-remote 核实 codex/v160-campus@811dc4b 与 main@05d7b35，文件树一致。[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50455700853)成功，Cloudflare db027eb6。正式首页、index-D_sCXejK.js 和 library-gallery.glb 均 HTTP 200，脚本和模型 SHA-256 与本地一致。
+- 正式站红道竖屏、湖岸及双端 30 段路线通过。[截图检查](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50455700834)零控制台错误、零请求失败。fetch 核实 ci-shots@c52c667 的 shots/main-05d7b35 含 226 张图片及 226 份统计。
+- 记录提交后核验 main。接手先 fetch，继续核查西侧相邻楼、错峰长队与实际手机性能。
+
 # v160 开发 · 2026-12-19 14:41 北京时间
 
 电脑 Codex，codex/v160-campus，fetch 核实基线 origin/main@d6f1b37。本轮校准图书馆多角度立面、改善密集交会、减少低档绘制。
