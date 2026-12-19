@@ -13,7 +13,7 @@ import {buildRedBend} from './redBend.js';
 import {courtArc,wallGrove} from './axisSurvey.js';
 import { redEdge, shoreGrove, roadCentre, walks, beds, court, axisBedTrees, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
-import { libraryEntrance, readingSlabs, readingWindows, buildLibraryEnvelope } from './libraryFacade.js';
+import { libraryEntrance, readingSlabs, readingWindows, galleryOffset, plaqueX, buildLibraryEnvelope } from './libraryFacade.js';
 import { palmFactory, plantBeds } from './gateGarden.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -2025,7 +2025,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // Four volumes frame the open crown aperture.
     for (const [width, height, x, y] of [
       [16, 52.4, 8.5, 26.2], [16, 8.8, 8.5, 67.6],
-      [4.1, 10.8, 2.55, 57.8], [5.7, 10.8, 13.65, 57.8],
+      [4.1+galleryOffset, 10.8, 2.55+galleryOffset/2, 57.8], [5.7-galleryOffset, 10.8, 13.65+galleryOffset/2, 57.8],
     ]) {
       const panel = new THREE.Mesh(createBeveledBoxGeometry(width, height, 32, 0.06, { uTile: 15, vTile: 15 }), pureWhiteLib);
       panel.position.set(x, y, -2);
@@ -2065,8 +2065,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const skyRail = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.05, 0.12), portalFrameMat);
       skyRail.position.set(7.9, 58.3, 3.05);
       skyRail.rotation.z = 0.56;
-      libFallback.add(skyStair, skyRail);
-      detail(lm,libFallback,'library-gallery',pureWhiteLib,portalFrameMat,skyStair,skyRail);
+      const gallery=new THREE.Group();
+      gallery.position.x=galleryOffset;
+      gallery.add(skyStair, skyRail);
+      libFallback.add(gallery);
+      detail(lm,gallery,'library-gallery',pureWhiteLib,portalFrameMat,skyStair,skyRail);
     }
     // Deep reveals and rain ledges, one batched material for both sides.
     for(const {x,y} of readingWindows){
@@ -2088,8 +2091,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // 从广场斜看时保持顶框、外侧白柱和暗窗之间的层次。压顶和窗洞收边尺寸估算。
     for(const side of [-1,1]){
       const z=side>0?14.14:-18.14;
-      addBuildingBox(libFallback,libMullionMat,7.7,63.04,z,6.2,.32,.34);
-      addBuildingBox(libFallback,pureWhiteLib,7.7,52.47,z,6.8,.19,.52,true);
+      addBuildingBox(libFallback,libMullionMat,7.7+galleryOffset,63.04,z,6.2,.32,.34);
+      addBuildingBox(libFallback,pureWhiteLib,7.7+galleryOffset,52.47,z,6.8,.19,.52,true);
       addBuildingBox(libFallback,libMullionMat,-7.5,68.47,side>0?13.33:-17.33,18.3,.26,.46);
       addBuildingBox(libFallback,pureWhiteLib,.64,41,z,1.12,58,.55,true);
       addBuildingBox(libFallback,libMullionMat,.02,41,z-.24*side,.18,58,.25);
@@ -2194,7 +2197,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       new THREE.PlaneGeometry(3.12, 16.2),
       new THREE.MeshStandardMaterial({ map: vTex, transparent: true, alphaTest: 0.08, metalness: 0.72, roughness: 0.28 }),
     );
-    vPlaque.position.set(15.17, 46.1, 14.34);
+    vPlaque.position.set(plaqueX, 42.2, 14.04);
     libFallback.add(vPlaque);
 
     for (let st = 0; st < 5; st++) {

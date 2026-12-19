@@ -16,8 +16,10 @@ export function readingSlabs(level){
 }
 
 // 以实拍的六列窄窗和高处挑窗为依据，数值为现有塔身坐标系内的比例估算。
+export const galleryOffset=-2.25;
+export const plaqueX=19.85;
 export const readingWindows=Array.from({length:42},(_,i)=>({
-  x:2.05+i%6*1.54,y:19.2+Math.floor(i/6)*4.55
+  x:1.89+i%6*1.36,y:26.8+Math.floor(i/6)*3.05
 }));
 
 export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,curtain=glass){
@@ -31,12 +33,15 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
   for(let i=5;i<=20;i++)box(metal,12.32,i*3.4,14.91,2.29,.095,.1);
   box(metal,12.32,42.15,14.92,.085,55.8,.11);
   // 顶层突出方窗，向内退置深色玻璃，四面白色挑边形成真实遮挡。
-  box(stone,15.97,61.4,14.95,4.25,5.66,2.05,true);
-  box(glass,15.97,61.4,16.01,3.64,4.97,.13);
+  // 题字外墙与突出方窗同轴，底边止于裙房屋面。
+  box(stone,18.96,42.2,11.91,5.08,56,4.18,true);
+  box(stone,18.96,70.75,11.91,5.08,1.1,4.18,true);
+  box(stone,plaqueX,61.4,14.95,4.25,5.66,2.05,true);
+  box(glass,plaqueX,61.4,16.01,3.64,4.97,.13);
   for(const side of [-1,1]){
-    box(stone,15.97+side*1.98,61.4,16.35,.3,5.65,1.06,true);
-    box(stone,15.97,61.4+side*2.66,16.35,3.66,.33,1.06,true);
-    box(metal,15.97+side*.6,61.4,16.1,.055,4.98,.08);
+    box(stone,plaqueX+side*1.98,61.4,16.35,.3,5.65,1.06,true);
+    box(stone,plaqueX,61.4+side*2.66,16.35,3.66,.33,1.06,true);
+    box(metal,plaqueX+side*.6,61.4,16.1,.055,4.98,.08);
   }
   // 湖侧白色端框内为整面竖向深色幕墙，浅色收边保留在转角处。
   const {left,width,bottom,height,columns,rows}=lakeFace;

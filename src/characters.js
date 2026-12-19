@@ -854,13 +854,17 @@ export class CharacterSystem {
           if(ahead>0&&ahead<1.9&&Math.abs(lateral)<clearance*.7)
             p.nextPace=Math.min(p.nextPace,THREE.MathUtils.smoothstep(ahead,clearance*.72,1.8));
         }else{
-          // 交叉路线按到达交点的时间让行，同时到达时由固定行进方向决定先后。
+          // 已进入路口的人先走，后到的人在对向人流外侧等待。
           const cross=ux*q.dirZ-uz*q.dirX;
-          const a=(ndz*q.dirX-ndx*q.dirZ)/cross,b=-lateral/cross;
-          const eta=a/(p.speed*p.tempo),other=b/(q.speed*q.tempo);
-          if(a>0&&a<3.6&&b>-.48&&b<3.6&&eta-other<1.12&&
-            (eta-other>.18||Math.abs(eta-other)<=.18&&cross>0))
-            p.nextPace=Math.min(p.nextPace,THREE.MathUtils.smoothstep(a,.97,2.55));
+          const bx=p._baseX-q._baseX,bz=p._baseZ-q._baseZ;
+          const a=(bz*q.dirX-bx*q.dirZ)/cross,b=(bz*ux-bx*uz)/cross;
+          // 按道路方向决定同时到达的先后，临时侧移不改变路口位置。
+          const yieldFirst=Math.abs(uz)>Math.abs(q.dirZ)||
+            (Math.abs(uz)===Math.abs(q.dirZ)&&ux*uz>q.dirX*q.dirZ);
+          const stop=isRaining?2.04:1.92;
+          if(a>stop-.55&&a<3.8&&b>-stop+.1&&b<3.45&&
+            (b<stop-.55||yieldFirst))
+            p.nextPace=Math.min(p.nextPace,THREE.MathUtils.smoothstep(a,stop,stop+1.18));
           if(ahead<1.15)anticipate(q.oldX,q.oldZ);
         }
         const nd2 = ndx * ndx + ndz * ndz;
