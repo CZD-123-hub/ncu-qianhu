@@ -211,6 +211,7 @@ export class CharacterSystem {
     const topCol = topTint ? new THREE.Color(topTint) : null;
     const botCol = bottomTint ? new THREE.Color(bottomTint) : null;
     const bones = {};
+    const fineFace=[];
     let shoes;
     const profile = appearanceProfile(appearance);
     model.traverse((obj) => {
@@ -254,6 +255,7 @@ export class CharacterSystem {
       if (obj.material) {
         const m = obj.material.clone();
         const mn = `${m.name || ''} ${obj.name || ''}`;
+        if(/Wolf3D_(Eye|Teeth)/i.test(mn))fineFace.push(obj);
         if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
         if (/Hair/i.test(mn)) {
           // Natural dark Chinese university student hair (eliminates stylized neon purple anime hair!)
@@ -270,16 +272,19 @@ export class CharacterSystem {
             m.normalMap = getFabricNormalTex();
             m.normalScale = new THREE.Vector2(0.45, 0.45);
           }
+          // 原模型的光滑度贴图会把布料粗糙度乘到接近零，保留纹理细节并设下限。
           m.roughness = 0.92;
           m.metalness = 0.0;
           if ('envMapIntensity' in m) m.envMapIntensity = 0.22;
-          m.customProgramCacheKey = () => 'ncuClothSheenV35';
+          m.customProgramCacheKey = () => 'ncuClothSheenV170';
           m.onBeforeCompile = (shader) => {
+            shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
+              '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor, .68, .96);');
             shader.fragmentShader = shader.fragmentShader.replace(
               '#include <opaque_fragment>',
               `#include <opaque_fragment>
               float ncuClothRim = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 3.2);
-              gl_FragColor.rgb += gl_FragColor.rgb * (ncuClothRim * 0.20) + vec3(0.026) * ncuClothRim;`
+              gl_FragColor.rgb += gl_FragColor.rgb * (ncuClothRim * 0.13) + vec3(0.011) * ncuClothRim;`
             );
           };
         } else if (/Footwear/i.test(mn)) {
@@ -394,7 +399,15 @@ export class CharacterSystem {
 
     const {setState,advance}=motionController(mixer,actions,model,bones,variant,scale);
     setState('Idle',0);
-    return {root, model, mixer, actions, backpack:root.getObjectByName('student-pack'), shoes, footShadow, bones, umbrella, prop, propMode, setState, advance,
+    // 只对室外 NPC 调用；身体、头部、道具及碰撞不随细节级别切换。
+    let close=true;
+    function faceDetail(distance2){
+      const next=distance2<(close?34:29)**2;
+      if(next===close)return;
+      close=next;
+      for(const mesh of fineFace)mesh.visible=close;
+    }
+    return {root, model, mixer, actions, faceDetail, backpack:root.getObjectByName('student-pack'), shoes, footShadow, bones, umbrella, prop, propMode, setState, advance,
       studyKit:propMode==='sit_study'?prop?.parent:null,
       express: faceController(model, bones, profile, appearance), gesturePhase: (appearance ?? 0) * 1.619,
       glance: profile?.glance ?? .14, pace: profile?.pace ?? 1};
@@ -563,10 +576,12 @@ export class CharacterSystem {
       // Runxi Lake boardwalk wooden benches
       { ...seatPose(benches[readers[4]],terrain,-0.48), mode: 'Sit', propMode: 'sit_study', variant: 'female', topTint: '#d1fae5', bottomTint: '#334155' },
       // Motto Wall photo-taking student pair standing on lawn stepping-stone footpath!
-      { x: 182.2, z: -328.8, yaw: Math.PI - 0.16, mode: 'Idle', propMode: 'photo_pose', variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155' },
-      { x: 183.6, z: -328.4, yaw: Math.PI - 0.30, mode: 'Idle', propMode: null, variant: 'male', topTint: '#475569', bottomTint: '#1e293b' },
+      { x: 182.2, z: -328.8, yaw: Math.atan2(-1.4,3.6), mode: 'Idle', propMode: 'photo_pose', variant: 'female', topTint: '#f1f5f9', bottomTint: '#334155' },
+      { x: 183.6, z: -332.4, yaw: Math.atan2(1.4,-3.6), mode: 'Idle', propMode: null, variant: 'male', topTint: '#475569', bottomTint: '#1e293b' },
+      // 值守位置为模拟点，设在东侧岗亭外沿，避开车道和雨棚立柱。
+      { x:203,z:-175.2,yaw:Math.PI-.25,mode:'Idle',guard:true,variant:'male',topTint:'#283849',bottomTint:'#182332' },
       // Main Gate plaza photo-taking tourist/student pair!
-      { x: 186, z: -69, yaw: -0.14, mode: 'Idle', propMode: 'photo_pose', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
+      { x: 186, z: -69, yaw: Math.atan2(-2,4), mode: 'Idle', propMode: 'photo_pose', variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b' },
       { x: 188, z: -73, yaw: Math.PI - 0.46, mode: 'Idle', propMode: null, variant: 'female', topTint: '#fde68a', bottomTint: '#334155' },
     ];
     for (const [index, s] of sitSpots.entries()) {
@@ -591,7 +606,7 @@ export class CharacterSystem {
         inst.footShadow.scale.set(.83,1,.56);
       }
       this.pedGroup.add(inst.root);
-      this.staticNpcs.push({ inst, x: s.x, z: s.z, mode:s.mode, groundY });
+      this.staticNpcs.push({ inst, guard:s.guard, x: s.x, z: s.z, mode:s.mode, groundY });
     }
 
     // Spawn 10 dynamic campus avenue e-scooter & shared-bike students right along key visible campus boulevards (v35!)
@@ -791,6 +806,7 @@ export class CharacterSystem {
         p.wx = baseX; p.wz = baseZ;
         continue;
       }
+      p.inst.faceDetail?.(d2);
       p._baseX = baseX;
       p._baseZ = baseZ;
       p._dx = b[0] - a[0];
@@ -806,6 +822,30 @@ export class CharacterSystem {
       visiblePeds.push(p);
     }
 
+    // 候选仅来自相邻网格，网格只在高密度启用，小队沿用直接比较。
+    const crowded=visiblePeds.length>=24;
+    const cells=crowded?new Map():null;
+    const key=(x,z)=>x*65536+z;
+    if(crowded){
+      for(const p of visiblePeds){
+        p.cellX=Math.floor(p.oldX/5);p.cellZ=Math.floor(p.oldZ/5);
+        const id=key(p.cellX,p.cellZ);
+        if(!cells.has(id))cells.set(id,[]);
+        cells.get(id).push(p);
+      }
+    }
+    // 同一队头最多带两排紧随者。只继承原始票，避免逐帧向队尾无限传播。
+    for(const lead of visiblePeds){
+      if(!lead.crossTicket)continue;
+      for(const p of visiblePeds){
+        if(p===lead||p.dirX*lead.dirX+p.dirZ*lead.dirZ<.98)continue;
+        const x=lead._baseX-p._baseX,z=lead._baseZ-p._baseZ;
+        const behind=x*p.dirX+z*p.dirZ;
+        if(behind>0&&behind<4.25&&Math.abs(x*p.dirZ-z*p.dirX)<.6)
+          p.priorityTime=Math.min(p.priorityTime,lead.crossTicket);
+      }
+    }
+    const neighbors=[];
     // Pass 2: lightweight smooth lateral avoidance against nearby students & player (prevents walk-through ghosts!)
     const steerDecay = Math.exp(-5.0 * cdt);
     for (let i = 0; i < visiblePeds.length; i++) {
@@ -834,10 +874,21 @@ export class CharacterSystem {
         pushX += (pdx / pd) * f;
         pushZ += (pdz / pd) * f;
       }
+      for(const s of this.staticNpcs||[]){
+        if(s.inst.root.visible&&Math.abs(s.x-p.wx)<3&&Math.abs(s.z-p.wz)<3)
+          anticipate(s.x,s.z);
+      }
       // Avoid sibling students smoothly
-      for (let j = 0; j < visiblePeds.length; j++) {
-        if (i === j) continue;
-        const q = visiblePeds[j];
+      if(crowded){
+        neighbors.length=0;
+        for(let x=p.cellX-1;x<=p.cellX+1;x++)
+          for(let z=p.cellZ-1;z<=p.cellZ+1;z++){
+            const cell=cells.get(key(x,z));
+            if(cell)neighbors.push(...cell);
+          }
+      }
+      for(const q of crowded?neighbors:visiblePeds){
+        if(p===q)continue;
         if(q.leader===p||p.leader===q)continue;
         const ndx=p.oldX-q.oldX,ndz=p.oldZ-q.oldZ;
         if(Math.abs(ndx)>4.6||Math.abs(ndz)>4.6)continue;
@@ -865,7 +916,10 @@ export class CharacterSystem {
           const bx=p._baseX-q._baseX,bz=p._baseZ-q._baseZ;
           const a=(bz*q.dirX-bx*q.dirZ)/cross,b=(bz*ux-bx*uz)/cross;
           // 按道路方向决定同时到达的先后，临时侧移不改变路口位置。
-          const yieldFirst=p.priorityTime!==q.priorityTime?p.priorityTime>q.priorityTime:
+          // 同一路口等候者按队头时间成组通行，避免两个队头逐人抢占路口。
+          // 路口内的人仍优先；未拿到通行权的人不能跟着队头闯入。
+          const rankP=p.priorityTime,rankQ=q.priorityTime;
+          const yieldFirst=rankP!==rankQ?rankP>rankQ:
             Math.abs(uz)>Math.abs(q.dirZ)||
             (Math.abs(uz)===Math.abs(q.dirZ)&&ux*uz>q.dirX*q.dirZ);
           const stop=isRaining?2.04:1.92;
@@ -954,14 +1008,21 @@ export class CharacterSystem {
 
     for (const s of this.staticNpcs || []) {
       const d2 = (s.x - playerPos.x) ** 2 + (s.z - playerPos.z) ** 2;
-      const vis = !isLateNight && d2 < 110 * 110;
+      // 天气切换时镜头前的读者保留到离开近景，避免瞬间消失。
+      const shelter=s.mode==='Sit'&&isRaining;
+      const vis = (s.guard||(!isLateNight&&!shelter)||s.wasActive&&d2<32**2) && d2 < 110 * 110;
+      s.wasActive=vis;
       s.inst.root.visible = vis;
-      if (s.inst.umbrella) s.inst.umbrella.visible = vis && isRaining;
+      if (s.inst.umbrella) s.inst.umbrella.visible = vis && isRaining && !s.guard;
       if(vis){
+        s.inst.faceDetail?.(d2);
         s.acc=(s.acc||0)+cdt;
         if(d2<32*32||s.acc>(d2<65*65?.1:.2)){
           s.inst.advance(s.acc);
-          activityPose(s.inst,s.inst.propMode||s.mode);
+          const scan=s.guard?Math.sin(this.walkClock*.63)*.45:0;
+          const look=s.guard&&d2<25?THREE.MathUtils.clamp(Math.atan2(playerPos.x-s.x,playerPos.z-s.z)-.25,-.72,.72):scan;
+          s.look=THREE.MathUtils.damp(s.look||0,look,4,s.acc);
+          activityPose(s.inst,s.inst.propMode||s.mode,s.look);
           if(s.mode==='Idle'&&(d2<24**2||s.inst.feet))fitFeet(s.inst,s.groundY,s.acc,1-THREE.MathUtils.smoothstep(d2,14**2,24**2));
           s.acc=0;
         }
@@ -992,6 +1053,7 @@ export class CharacterSystem {
       }
       if (!vis) continue;
 
+      c.inst.faceDetail?.(d2);
       c.proxy.visible=d2>42*42;
       c.vehicle.group.visible=!c.proxy.visible;
       if(c.locker?.elapsed!=null){

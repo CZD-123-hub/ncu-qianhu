@@ -782,7 +782,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const parterreTurf = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.42, 4.4), hedgeMat);
     parterreTurf.position.set(0, 0.38, -R - 11.2); parterreTurf.receiveShadow = true;
     g.add(parterreCurb,parterreTurf);
-    plantBeds(g,R,isLow);
+    plantBeds(g,R,isLow,hedgeMat);
     addPierContactShadow(g, 0, -R - 11.2, 11.0, 6.4);
     addLocalBoxCollider(lm, gy, facing, 0, 0.55, -R - 11.2, 9.6, 1.1, 5.2);
     for (const [ox, oz] of [[-3.5, -1.0], [3.5, -1.0], [-3.5, 1.0], [3.5, 1.0]]) {
@@ -1416,31 +1416,27 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     lawnBed.receiveShadow = true;
     g.add(lawnBed);
 
-    // Flush inlaid grey slate/granite stepping-stone strips forming neat rectangular lawn bays
+    // Flush and diagonal inlaid grey slate/granite stepping-stone strips forming neat rectangular lawn bays
     const steppingMat = makeStoneMat(plazaPbr, 6, 1.2, '#b9b5ab', 0.80, 0.50);
-    const stepParts = [];
-    for (const sx of [-22.5, -15.0, -7.8, 7.8, 15.0, 22.5]) {
-      const strip = new THREE.BoxGeometry(0.39, 0.045, 16.4);
-      strip.translate(sx, 0.042, 9.8);
+    // 04:56–04:58 两条沿步道的长带与密排斜缝，靠花坛处逐段截短。
+    const stepParts=[];
+    function seam(x1,z1,x2,z2,width,y){
+      const strip=new THREE.BoxGeometry(width,.018,Math.hypot(x2-x1,z2-z1));
+      strip.rotateY(Math.atan2(x2-x1,z2-z1));
+      strip.translate((x1+x2)/2,y,(z1+z2)/2);
       stepParts.push(strip.toNonIndexed());
     }
-    for (const sz of [7.6, 13.4]) {
-      const cross = new THREE.BoxGeometry(54.0, 0.045, 0.38);
-      cross.translate(0, 0.040, sz);
-      stepParts.push(cross.toNonIndexed());
-    }
-    const stepGridMesh = new THREE.Mesh(mergeGeometries(stepParts, false), steppingMat);
-    stepGridMesh.receiveShadow = true;
-    g.add(stepGridMesh);
-    // 石带沿长向分段，端部留出花坛和横向通道。
-    const jointStone=new THREE.MeshStandardMaterial({color:'#807c6c',roughness:.89});
-    for(const x of [-22.5,-15,-7.8,7.8,15,22.5]){
-      for(let i=1;i<14;i++){
-        const z=1.6+i*1.17;
-        if(Math.abs(z-7.6)>.3&&Math.abs(z-13.4)>.3)
-          addBuildingBox(g,jointStone,x,.065,z,.386,.004,.018);
+    for(const side of [-1,1]){
+      for(let i=0;i<14;i++){
+        const x=side*(2.1+i*2.18);
+        const start=Math.abs(x)<10?7.7:2.3;
+        seam(x,start,x+side*(18-start)*.184,18,.113,.041);
       }
     }
+    for(const z of [9.8,16.4])seam(-32,z,32,z,.31,.046);
+    const stepGridMesh=new THREE.Mesh(mergeGeometries(stepParts,false),steppingMat);
+    stepGridMesh.receiveShadow=true;
+    g.add(stepGridMesh);
 
     // 车道由隆基路路网生成，禁止再叠一段独立断头路。
     addLocalDeck(lm,gy,0,0,9.2,66,18.8,0.03);
@@ -1991,6 +1987,23 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const podiumBasePlinth = new THREE.Mesh(createBeveledBoxGeometry(84, 0.85, 36.0, 0.06, { uTile: 10.0, vTile: 4.0 }), paleGranite);
     podiumBasePlinth.position.set(-14, 0.42, -2); podiumBasePlinth.receiveShadow = true;
     libFallback.add(podiumCore, podiumRoof, podiumBasePlinth);
+    // 04:42 背面白墙压住玻璃裙房，右侧阅览翼保留通透的柱网。
+    // 在原有碰撞范围内收口，不外推西侧独立楼栋的边界。
+    for(let i=0;i<5;i++){
+      const x=26-10*i;
+      if(i<4){
+        const mid=x-5;
+        for(let floor=0;floor<3;floor++){
+          const y=2.34+floor*4.4;
+          for(const sign of [-1,1])
+            addBuildingBox(libFallback,pureWhiteLib,mid,y+sign*1.17,-19.54,8.57,1.21,.76,true);
+          addBuildingBox(libFallback,podiumGlass,mid,y,-19.42,8.53,1.2,.23);
+          for(let j=-2;j<=2;j++)
+            addBuildingBox(libFallback,brushedSteel,mid+j*1.42,y,-19.59,.065,1.18,.13);
+        }
+      }
+      addBuildingBox(libFallback,pureWhiteLib,x,14.83,-18.9,.69,2.24,.84,true);
+    }
     // Bold pure-white cantilevered horizontal floor ribbons & crisp minimalist white bay piers (matching ref/ncu_library.jpg!)
     for (let fl = 1; fl <= 2; fl++) {
       for(const {x,y,z,w,d} of readingSlabs(fl)){

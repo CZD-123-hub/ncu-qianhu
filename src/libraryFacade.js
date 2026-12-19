@@ -26,11 +26,16 @@ export const readingWindows=Array.from({length:42},(_,i)=>({
 export function westWindows(){
   const panes=[];
   for(let row=0;row<14;row++){
-    const y=65.8-row*3.35;
-    panes.push([14.15,y,2.25,2.77]);
+    // 04:42 西墙四角作平面透视校正，首末排窗心约为 66.8、24.2。
+    const y=66.8-row*3.27;
+    panes.push([14.82,y,2.25,2.77]);
     const small=row>=4&&row<10;
-    for(let i=0;i<(small?7:4);i++)
-      panes.push([6.65-(i+.5)*(16.8/(small?7:4)),y,small?1.19:3.73,small?1.56:2.61]);
+    if(small){
+      for(let i=0;i<7;i++)panes.push([4.8-i*2.46,y,1.19,1.56]);
+    }else{
+      // 靠近左列的第一扇较窄，后面三扇宽窗在航拍中能看到双扇分格。
+      for(const x of [4.62,.58,-4.09,-8.82])panes.push([x,y,x>4?2.55:4.15,2.61]);
+    }
   }
   return panes;
 }
@@ -181,9 +186,49 @@ export function wingProfile(note,fallback){
   if(note==='library podium central cross wing')return {H:13.6};
   return {H:fallback};
 }
+// 04:40、04:42 横窗与中部楼梯间；04:43 北侧为竖向窄窗。
+// 仅按图中现有地块识别，保留四层高度和占地，不推断产权或与主楼连通。
+export function isWestBlock(b){
+  return b.src==='traced'&&b.kind==='teaching'&&b.cx===-177&&b.cz===-264.5&&
+    b.w===32&&b.d===57&&b.floors===4&&!b.rot;
+}
+function westBlock(put,stone,panes,w,d,H){
+  const floor=H/4,face=-w/2;
+  put(stone,0,H/2,0,w-.44,H,d-.44);
+  put(stone,0,H-.18,0,w,.36,d);
+  put(stone,0,.47,0,w,.94,d);
+  const core=-3.2;
+  for(let i=0;i<4;i++){
+    const y=(i+.55)*floor;
+    // 走廊横窗在楼梯间两侧分段，窗台始终收在原碰撞轮廓内。
+    for(const [a,b] of [[-d/2+3,core-3],[core+3,d/2-3]]){
+      const span=(b-a)/2;
+      for(let j=0;j<2;j++){
+        const z=a+(j+.5)*span;
+        put(panes,face+.16,y,z,.14,floor*.29,span-.53);
+        put(stone,face+.105,y-floor*.16,z,.21,.11,span-.36);
+        for(let k=-2;k<=2;k++)put(stone,face+.08,y,z+k*span/6,.1,floor*.29,.065);
+      }
+    }
+    put(panes,face+.145,y,core,.17,floor*.63,3.48);
+    put(stone,face+.08,y,core,.12,.1,3.52);
+    for(const side of [-1,1]){
+      for(let j=0;j<12;j++){
+        const x=(j-5.5)*2.32;
+        put(panes,x,y,side*(d/2-.145),side<0?.86:1.36,floor*(side<0?.68:.42),.17);
+      }
+    }
+    put(panes,w/2-.15,y,0,.16,floor*.46,d-4);
+  }
+  for(const side of [-1,1]){
+    put(stone,0,H+.21,side*(d/2-.26),w,.42,.45);
+    put(stone,side*(w/2-.26),H+.21,0,.45,.42,d-.98);
+    for(let i=0;i<3;i++)put(stone,-10+i*9,H+1.37,side*(d/2-1.73),.68,2.74,.68);
+  }
+}
 export function readingWingBatch(){
   const stone=[],panes=[];
-  function add({cx,cz,w,d,baseY,H,rotY,south,balcony}){
+  function add({cx,cz,w,d,baseY,H,rotY,south,balcony,west}){
     const put=(list,x,y,z,width,height,depth)=>{
       const geo=new THREE.BoxGeometry(width,height,depth);
       const pos=geo.attributes.position,uv=geo.attributes.uv;
@@ -197,6 +242,7 @@ export function readingWingBatch(){
       geo.translate(cx,baseY,cz);
       list.push(geo.toNonIndexed());
     };
+    if(west)return westBlock(put,stone,panes,w,d,H);
     const level=H/3;
     const inset=south?2.15:balcony?1.48:1.2;
     put(panes,0,H/2,0,w-2*inset,H-.18,d-2*inset);

@@ -7,7 +7,7 @@ const views=JSON.parse(readFileSync(new URL('./survey-views.json',import.meta.ur
 assert.equal(views.length,80);
 assert.equal(new Set(views.map(v=>String(v[3]))).size,80);
 for(const [t,,label,eye] of views){
-  assert.ok(t>=0&&t<320&&label&&eye.length===6&&eye.every(Number.isFinite));
+  assert.ok((t===null||Number.isInteger(t)&&t>=0&&t<320)&&label&&eye.length===6&&eye.every(Number.isFinite));
 }
 for(const low of [true,false]){
   for(const [length,h] of [[8.6,.33],[13,.46],[6.8,.33]]){

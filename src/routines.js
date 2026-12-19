@@ -270,9 +270,20 @@ function mountReader(room,actor){
     if(inst.footShadow)inst.footShadow.visible=true;
     seat=null;
   }
-  let target,stalled=0;
+  let target,stalled=0,routeLength=0,priorFraction=0;
+  function remaining(){
+    let length=0,x=p.x,z=p.z;
+    for(let i=index;i<route.length;i++){
+      const [u,v]=route[i];
+      length+=Math.hypot(u-x,v-z);x=u;z=v;
+    }
+    return length;
+  }
+  function progress(){
+    return routeLength ? THREE.MathUtils.clamp(1-(1-priorFraction)*remaining()/routeLength,0,1) : (seat&&v.sit?1:0);
+  }
   function plan(){
-    index=0;stalled=0;
+    index=0;stalled=0;routeLength=priorFraction=0;
     if(upper&&!v.returning){
       const available=s=>s.study&&!s.reserved&&s.yaw===0&&s.z>6&&
         ![room.playerPos,...room.interiorNpcs.filter(n=>n!==entry).map(n=>n.inst.root.position)]
@@ -283,9 +294,10 @@ function mountReader(room,actor){
       v.desk=[seat.x,seat.z+.64,seat.yaw];
     }
     const goal=target=seat?[seat.x,seat.z+.64]:upper||!v.returning?stairDoor:lowerDoor;
-    if(stairs){route=stairRoute(p,v.returning);return;}
+    if(stairs){route=stairRoute(p,v.returning);routeLength=remaining();return;}
     route=upper?room.map.detour(p,goal,[],room.physics.mobileSeats):room.map.path(p.x,p.z,room.map.field(...goal));
     if(route.length)route.push(goal);
+    routeLength=remaining();
   }
   plan();
   // 按路径弧长定位，避免直接插值穿过楼梯分隔墙。
@@ -302,7 +314,8 @@ function mountReader(room,actor){
   }
   v.release=()=>{
     v.saved=null;v.mounted=false;
-    v.elapsed=duration[v.id]*(route.length?index/route.length:0);
+    // 与重新挂载的弧长定位互逆，停在长走廊中间时也保留行程。
+    v.elapsed=duration[v.id]*progress();
     room.interiorNpcs.splice(room.interiorNpcs.indexOf(entry),1);
     releaseSeat();parent.add(root);root.visible=false;p.copy(outside);root.rotation.y=yaw;
     v.tick=v.release=null;
@@ -353,18 +366,23 @@ function mountReader(room,actor){
     const blocked=q=>q&&Math.abs(q.y-p.y)<1&&Math.hypot(q.x-p.x,q.z-p.z)<.71&&dx*(q.x-p.x)+dz*(q.z-p.z)>.001;
     const obstruction=room.interiorNpcs.some(n=>n!==entry&&n.inst.root.visible&&blocked(n.inst.root.position));
     if(blocked(room.playerPos)||obstruction){
-      stalled+=dt;
+      stalled+=dt;entry.speed=0;
       // 台阶上保持本侧，不用平面网格横切到另一跑。
       if(!stairs&&stalled>=.6){
         const people=[room.playerPos,...room.interiorNpcs.filter(n=>n!==entry&&n.inst.root.visible).map(n=>n.inst.root.position)];
         const next=room.map.detour(p,target,people,room.physics.mobileSeats||[]);
-        if(next.length){route=next;route.push(target);index=0;}
+        if(next.length){
+          priorFraction=progress();
+          route=next;route.push(target);index=0;routeLength=remaining();
+        }
         stalled=0;
       }
       inst.setState('Idle',.18);return;
     }
     stalled=0;
-    const pace=stairs?.96:1.29,step=Math.min(d,dt*pace);
+    // 从排队静止状态平滑起步，同行者沿同一跑保持距离。
+    entry.speed=THREE.MathUtils.damp(entry.speed??1,1,8,dt);
+    const pace=(stairs?.96:1.29)*entry.speed,step=Math.min(d,dt*pace);
     if(d>.001){
       steer(root,Math.atan2(-dx,-dz),dt);
       p.x+=step*dx/d;p.z+=step*dz/d;

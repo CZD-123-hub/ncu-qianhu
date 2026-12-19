@@ -8,7 +8,8 @@ import {batchStaticContainer,staticViewFilter} from '../src/perfOptimizer.js';
 const panes=westWindows();
 assert.equal(panes.length,88);
 for(let row=0;row<14;row++){
-  const windows=panes.filter(p=>Math.abs(p[1]-(65.8-row*3.35))<.01);
+  // 高度由 verify-west-photo 的透视校正验证，此处保留 v160 横轴、分组与总量约束。
+  const windows=panes.filter(p=>Math.abs(p[1]-(66.8-row*3.27))<.01);
   assert.equal(windows.length,row>=4&&row<10?8:5);
   const pixel=x=>395+(21.48-x)*151/40.2;
   assert.ok(Math.abs(pixel(windows[0][0])-418)<6);

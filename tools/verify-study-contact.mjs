@@ -28,10 +28,17 @@ try{
         if(margin<.0249||Math.abs(kit.position.y-seat.top)>.0001)throw Error('换座后越界 '+id);
         p.standUp();
         const people=r.interiorNpcs.map(n=>n.inst).filter(n=>n.studyKind&&!n.visitor);
+        if(id==='library'&&!people.some(n=>n.pen))throw Error('缺少书写读者');
         const ranges=people.map(n=>[n.studyKind,Infinity,-Infinity]);
         for(let j=0;j<210;j++){
           r.update(.04,j*.04);
           people.forEach((n,i)=>{
+            if(n.pen){
+              const {x,y,z}=n.pen.position;
+              if(!(x>.005&&x<.162&&y>=.0275&&y<.042&&Math.abs(z)<.11&&
+                 !n.page.visible&&Math.abs(n.pen.quaternion.length()-1)<.001))
+                throw Error('笔尖脱离纸面或与翻页冲突');
+            }
             n.root.updateMatrixWorld(true);
             const finger=n.bones.rFinger;
             const index=n.bones.RightHandIndex2?.parent;

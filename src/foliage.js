@@ -1039,6 +1039,18 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     const y=terrain.getWalkHeight(x,z);
     if(y>.72)camphors.push({x,z,y,axis:true,scale:.81+.1*Math.cos(i*2.4),rot:i*2.39,noPit:true});
   }
+  // 04:40 西翼端墙外是错列乔木，首层窗下留空。绕开已有道路、建筑和街面。
+  for(let i=0;i<13;i++){
+    const x=-218+5*Math.sin(i*1.76),z=-301+i*6.22;
+    const y=terrain.getHeight(x,z);
+    if(y<.75||inWalk({x,z})||nearRoad(x,z)||nearObstacle(x,z,true)||
+       Number.isFinite(terrain.street.height(x,z,-Infinity))||
+       Math.abs(terrain.getWalkHeight(x,z)-y)>.1||
+       camphors.some(t=>(x-t.x)**2+(z-t.z)**2<20))continue;
+    const scale=.86+.24*Math.cos(1.75*i);
+    camphors.push({x,y,z,scale,rot:i*2.37,noPit:true,axis:true});
+    physics?.addBox(x,y+1.7,z,.25*scale,1.7,.25*scale,0,'exterior');
+  }
   for(const t of wallGrove(terrain))camphors.push(t);
   for(const t of shoreGrove(terrain))camphors.push({...t,noPit:true});
   for(let x=-186;x< -100;x+=8) {

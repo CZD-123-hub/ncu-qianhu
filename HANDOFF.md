@@ -1,3 +1,15 @@
+# v161–v170 · 前湖实景与校园人物 · 2026-12-19 18:50 北京时间
+
+电脑 Codex，codex/v161-v170-campus，基线 origin/main@a363fb6。目标为利用第二阶段资料库优化校园实景、人物交会、室内行程与近景性能。
+
+- src/gateGarden、landmarks、libraryFacade、worldBuilder、foliage、bankPlanting、water、environment、glassLight（均为 .js）调整入口双弧绿篱、石带、塔楼西侧窗位与相邻楼、树列及水岸光照。保留已有建筑占地和道路连接。航拍依据、机位限制与误差见 [实景核对记录](CAMPUS_REFERENCE.md)。
+- src/characters、interiors、motion、study、routines、player、perfOptimizer（均为 .js）增加值守巡视与写笔记，优化排队、静态避让、楼梯恢复行走、离屏行程、第三人称镜头和远处细节。路口按队头等待时间有限让行，离屏按已走距离恢复。未改变步行玩法。
+- tools 下更新 survey-views、compare-campus、ci-screenshots、verify-campus-cycle、verify-soak、verify-v160 和 verify-study-contact，新增 verify-evidence、verify-west-photo、verify-flow、verify-landing。同步任务、更新记录、问题、路线图与参考依据。
+- npm run build 退出 0，入口 index-C4QY1llR.js。28 个离线脚本通过，含 480 组楼梯落脚。最终桌面与模拟手机各 12 景无控制台或请求错误，复跑 continuity、reader-trip、study-contact、thresholds、tower-corner、shore-photo、route 通过。百人四向错峰、晴雨各两种步长均通过，最长连续静止 8.20 秒，未模拟百人同时涌入。12 人楼梯平台模拟最小中心间距约 0.668 米。
+- SwiftShader 桌面中档首次并发长测一分钟帧数不变而失败，复测 1280×720 连续 30 分钟每分钟均有新帧，累计 492 帧，无上下文丢失。早期候选版模拟手机低档 360×640 连续 30 分钟 3932 帧。只验证持续运行，不能证明实机流畅。
+- 未完与风险：西侧窗位精度仅同帧复核。接手优先补地面多角度、门岗定位和极端拥堵。低档模拟手机绿篱近景 272 次绘制、366273 三角形，绘制调用超目标，需真机帧耗、发热复查。勿将模拟截图当实拍，不提交原片和本地测试产物。
+- GitHub 与正式站：提交前 fetch 核实 origin/main@a363fb6。目标开发分支 codex/v161-v170-campus 与 main，推送、Actions、正式入口及部署 ID 待核验。
+
 # 高清实景资料第二阶段 · 2026-12-19 15:47 北京时间
 
 电脑 Codex，网站 v160，codex/campus-reference-library，基线 fetch 核实 origin/main@0ee9de4。目标为双端复用校方图、高清航拍线索与原无人机视频。

@@ -52,7 +52,7 @@ export function palmFactory(bark, frond, low) {
 }
 
 // 树池内的小叶丛与杯状花冠分别实例化。固定种子使双端的种植位置可复查。
-export function plantBeds(group, radius, low) {
+export function plantBeds(group, radius, low, foliage) {
   let seed=103;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const leaves=[], petals=[];
@@ -76,11 +76,44 @@ export function plantBeds(group, radius, low) {
     plant((i+random()-21.5)*.2,.575+random()*.05,-radius-13.3+(j+random())*.2,
       Math.abs(j-10)<4?'#d92e43':'#ffd552');
   }
-  for(let i=0;i<184;i++)for(let j=-4;j<=4;j++){
-    const t=(i+random())/184;
-    const x=2.35*Math.sin(t*3*Math.PI)+.154*(j+random()-.5);
-    plant(x,.54+.16*(1-Math.abs(j)/4)+random()*.07,-138.6+t*29.2,
-      Math.abs(j)<3?(random()<.18?'#ffb159':'#df384b'):null);
+  // 00:18 中央带为修剪过的绿色图案，两侧棕榈花带仍保留。
+  // 连续的弧线与两枚回钩共用同一放样，顶叶与灌木实体贴合。
+  const hedgeMat=foliage.clone();
+  hedgeMat.vertexColors=true;
+  hedgeMat.color.set('#8eae5b');
+  for(const [from,to,side] of [[0,1,0],[.06,.39,1],[.61,.94,-1]]){
+    const n=low?32:68,coords=[],indices=[],colors=[],uv=[];
+    for(let i=0;i<=n;i++){
+      const u=i/n,t=from+u*(to-from);
+      const x=2.13*Math.sin(2*Math.PI*t-.32)+side*1.83*Math.sin(u*Math.PI);
+      const z=-138.6+t*29.2;
+      const h=.91+.055*Math.cos(t*17)+.024*Math.sin(t*202);
+      const w=side?.33:.61+.08*Math.cos(t*26);
+      for(const [dx,y,k] of [[-w,.49,.32],[-w*.9,h-.05,.88],[0,h,1.22],[w*.9,h-.05,.89],[w,.49,.32]]){
+        coords.push(x+dx,y,z);
+        uv.push((x+dx)*.72,(z+y)*.72);
+        const tone=k*(.97+.09*Math.sin(73*t));
+        colors.push(tone,tone,tone*.9);
+      }
+      if(i)for(let j=0;j<4;j++){
+        const k=i*5+j;
+        indices.push(k-5,k,k-4,k-4,k,k+1);
+      }
+      const count=low?2:5;
+      for(let j=0;j<count;j++)plant(x+w*((j+random())/count*1.8-.9),h-.06,z+.08*random(),null);
+    }
+    for(const k of [0,n*5]){
+      const cap=[k,k+1,k+2,k,k+2,k+3,k,k+3,k+4];
+      indices.push(...(k?cap.reverse():cap));
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.setIndex(indices);geo.computeVertexNormals();
+    const relief=new THREE.Mesh(geo,hedgeMat);
+    relief.castShadow=relief.receiveShadow=true;
+    group.add(relief);
   }
   function scatter(items,flower){
     const pos=[],indices=[],colors=[];

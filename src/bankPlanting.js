@@ -19,7 +19,11 @@ export function bankSamples(terrain,low){
       const rot=rnd()*Math.PI*2;
       if(y<.48){
         const s=.25+.75*rnd();
-        stones.push({x,y:y-.05,z,rot,s});
+        // 低处浸水石颜色偏冷，干燥上缘较浅，避免岸线成为等亮的白边。
+        const wet=1-THREE.MathUtils.smoothstep(y,-.06,.38);
+        const color=new THREE.Color('#c5bba2').lerp(new THREE.Color('#666e65'),wet)
+          .multiplyScalar(.88+.12*Math.cos(rot*3));
+        stones.push({x,y:y-.05,z,rot,s,color});
       }
       if(y<.07)continue;
       if(grove>1.06&&y>1.05&&rnd()>.45){
@@ -121,7 +125,13 @@ export function plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,seasonal){
   const shrubMat=new THREE.MeshStandardMaterial({map:twigTexture(),alphaTest:.32,
     side:THREE.DoubleSide,vertexColors:true,roughness:.88});
   shrubMat.onBeforeCompile=leafMat.onBeforeCompile;
-  const fallen=new THREE.OctahedronGeometry(1);
+  // 落叶用一对带中脊的薄面，避免近景石块形状。复用实例矩阵与颜色。
+  const fallen=new THREE.BufferGeometry();
+  fallen.setAttribute('position',new THREE.Float32BufferAttribute([
+    -1,0,0,-.15,0,.91,1,.29,0,-.12,.12,-.88,0,.78,0
+  ],3));
+  fallen.setIndex([0,1,4,1,2,4,2,3,4,3,0,4]);
+  fallen.computeVertexNormals();
   const litterMat=new THREE.MeshStandardMaterial({color:'#ad8042',roughness:.98});
   const o=new THREE.Object3D(),tint=new THREE.Color();
   for(const {cx,cz,grass,shrubs,stones,litter} of bankSamples(terrain,low)){
@@ -140,15 +150,15 @@ export function plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,seasonal){
       points.forEach(({x,y,z,rot,s,color},i)=>{
         o.position.set(x,y,z);
         o.rotation.set(0,rot,0);
-        if(points===litter){
+        if(points===litter||points===stones){
           const du=(terrain.getHeight(x+.2,z)-terrain.getHeight(x-.2,z))/.4;
           const dv=(terrain.getHeight(x,z+.2)-terrain.getHeight(x,z-.2))/.4;
           o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-du,1,-dv).normalize());
           o.rotateY(rot);
-          o.scale.set(s,.012,s*.42);
+          if(points===stones)o.scale.set((1.5+.37*Math.sin(rot))*s,.61*s,s);
+          else o.scale.set(s,.012,s*.42);
         }else if(points===grass)o.scale.set(2.3*s,s,2.3*s);
-        else if(points===stones)o.scale.set(1.79*s,.61*s,s);
-        else o.scale.set(s*1.18,s,s);
+        else o.scale.set(s*(1.18+.22*Math.cos(rot*3)),s,s*(1+.17*Math.sin(rot*2)));
         o.updateMatrix();
         mesh.setMatrixAt(i,o.matrix);
         mesh.setColorAt(i,color?tint.set(color):tint.setScalar(.51+.36*Math.abs(Math.cos(rot))));

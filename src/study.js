@@ -31,6 +31,16 @@ function surface(kit,type,width,depth,x,y,z){
       }
       ctx.fillStyle='#788995';
       for(let i=0;i<5;i++)ctx.fillRect(130,225+i*14,i===4?160:250,4);
+    }else if(type==='notes'){
+      ctx.fillStyle='#b8c9d3';
+      for(let j=0;j<18;j++)ctx.fillRect(12,24+j*20,232,1);
+      ctx.strokeStyle='#445970';ctx.lineWidth=2;
+      for(let row=0;row<10;row++){
+        ctx.beginPath();ctx.moveTo(15,21+20*row);
+        for(let i=1;i<70-row%4*6;i++)
+          ctx.lineTo(15+i*3,19+20*row-3*Math.sin(i*.82+row)-2*Math.cos(i*3));
+        ctx.stroke();
+      }
     }else if(keys){
       ctx.fillStyle='#233243';
       for(let j=0;j<6;j++)for(let i=0;i<14;i++)
@@ -59,14 +69,15 @@ export function studyDesk(inst,seat,kind){
   inst.deskSeat=seat;
   inst.kits??={};
   inst.studyKit?.removeFromParent();
-  if(inst.kits[kind]){
-    Object.assign(inst,inst.kits[kind]);
+  const key=kind==='book'&&seat.notes?'notes':kind;
+  if(inst.kits[key]){
+    Object.assign(inst,inst.kits[key]);
     inst.root.add(inst.studyKit);
     inst.studyKit.position.set(0,seat.top,-reach);
     inst.studyKit.visible=true;
     return;
   }
-  inst.page=inst.lid=inst.cup=null;
+  inst.page=inst.lid=inst.cup=inst.pen=null;
   const kit=inst.studyKit=new THREE.Group();
   inst.root.add(kit);
   kit.position.set(0,seat.top,-reach);
@@ -94,7 +105,15 @@ export function studyDesk(inst,seat,kind){
     inst.prop=box(.342,.012,.23,0,.006,0,0x305568);
     for(const sign of [-1,1]){
       box(.163,.015,.22,.083*sign,.0195,0,0xfff4d9);
-      surface(kit,'page',.153,.21,.083*sign,.0275,0);
+      surface(kit,key==='notes'&&sign>0?'notes':'page',.153,.21,.083*sign,.0275,0);
+    }
+    if(key==='notes'){
+      // P144-02、06 参考握笔与压纸。笔尖以纸面为原点，笔杆指向手指。
+      const pen=inst.pen=new THREE.Group();
+      kit.add(pen);
+      pen.position.set(.075,.028,.033);
+      part(pen,.007,.125,.007,0,.073,0,0x1b3950);
+      part(pen,.003,.011,.003,0,.0055,0,0x495667);
     }
     const hinge=new THREE.Group();
     hinge.position.y=.029;kit.add(hinge);
@@ -115,5 +134,5 @@ export function studyDesk(inst,seat,kind){
     part(lid,.302,.182,.002,0,.102,.006,0xa4cce6);
     surface(lid,'screen',.302,.182,0,.102,.0075);
   }
-  inst.kits[kind]={studyKit:kit,prop:inst.prop,studyKind:kind,page:inst.page,lid:inst.lid,cup:inst.cup};
+  inst.kits[key]={pen:inst.pen,studyKit:kit,prop:inst.prop,studyKind:kind,page:inst.page,lid:inst.lid,cup:inst.cup};
 }

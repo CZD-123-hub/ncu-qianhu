@@ -117,8 +117,11 @@ export function activityPose(inst,mode,turn=0,talk=0){
   const {bones:b,model,mixer,prop}=inst;
   const t=mixer.time+inst.gesturePhase;
   const phone=inst.studyKind==='phone', book=inst.studyKind==='book';
-  const flip=book?THREE.MathUtils.smoothstep(t%8,6.8,7.7):0;
-  const release=book?THREE.MathUtils.smoothstep(t%8,7.7,8):0;
+  const writing=book&&inst.pen;
+  const stroke=(t%4)/4;
+  const sweep=writing?.062*(THREE.MathUtils.smoothstep(stroke,0,.79)-THREE.MathUtils.smoothstep(stroke,.85,1)-.5):0;
+  const flip=book&&!writing?THREE.MathUtils.smoothstep(t%8,6.8,7.7):0;
+  const release=book&&!writing?THREE.MathUtils.smoothstep(t%8,7.7,8):0;
   if(inst.page){
     inst.page.rotation.z=Math.PI*flip;
     inst.page.visible=flip>0&&flip<1;
@@ -158,7 +161,10 @@ export function activityPose(inst,mode,turn=0,talk=0){
     b.head.rotation.y+=.045*Math.sin(t*1.7);
     if(reading&&inst.studyKind){
       const pause=THREE.MathUtils.smoothstep(Math.cos(t*.65),.68,1);
-      const scan=book?.115*Math.sin(t*2.5):phone?.021*Math.sin(t*3):.053*Math.sin(t*1.2);
+      // 阅读时缓慢扫过一行，快速回到行首；翻页与低头喝水期间停止扫视。
+      const beat=(t%8)%1.6/1.6;
+      const line=THREE.MathUtils.smoothstep(beat,0,.86)-THREE.MathUtils.smoothstep(beat,.86,1);
+      const scan=book?.105*(2*line-1)*(1-flip):phone?.021*Math.sin(t*3):.053*Math.sin(t*1.2)*(1-sip);
       b.head.rotation.y+=scan*(1-pause);
       b.head.rotation.x-=pause*.17;
       // 上身随桌沿距离前倾，留出屈肘余量，抬头时仍保持手腕稳定。
@@ -196,8 +202,8 @@ export function activityPose(inst,mode,turn=0,talk=0){
       if(mode==='phone_walk'&&side===-1)continue;
       const span=reading?(phone?(side>0?.058:.19):book?.109:.105):mode==='parcel_walk'?.17:.05;
       poseLimb(side>0?b.rArm:b.lArm,side>0?b.rForeArm:b.lForeArm,side>0?b.rHand:b.lHand,
-        model,side,x-side*span+(side>0&&book ? .106*(1-Math.cos(flip*Math.PI))*(1-release):0),
-        y+(reading?touchHeight+.005*(1-pause)*Math.sin((phone?3:8)*t+side)+(side>0 ? .115*pageArc+.054*returnLift:0):-.03),
+        model,side,x-side*span+(writing&&side>0?sweep:0)+(side>0&&book ? .106*(1-Math.cos(flip*Math.PI))*(1-release):0),
+        y+(reading?touchHeight+.005*(1-pause)*Math.sin((phone?3:8+side*.69)*t+side)+(side>0 ? .115*pageArc+.054*returnLift:0):-.03),
         z-(reading?(phone?(side>0?.126+.038*(1-pause)*Math.sin(3*t):.171):book?.104:.129):.045),false,reading?.42:0);
       const hand=side>0?b.rHand:b.lHand;
       if(side<0&&grasp){
@@ -216,6 +222,15 @@ export function activityPose(inst,mode,turn=0,talk=0){
         if(side<0&&grasp)pole.lerp(reach.set(.19,0,-1).transformDirection(inst.cup.matrixWorld),grasp).normalize();
         aim(hand,middle,pole);
         if(reading)alignPalm(hand,middle,b,model,side,side<0?grasp:0);
+        if(writing&&side>0){
+          const tip=inst.pen.position;
+          tip.set(.078+sweep,.028+.012*Math.sin(Math.PI*THREE.MathUtils.smoothstep(stroke,.82,.99)),
+            .016+.011*(Math.floor(t/4)%6)+.002*Math.sin(38*t));
+          const joint=b.RightHandIndex2||middle;
+          inst.studyKit.worldToLocal(joint.getWorldPosition(goal));
+          goal.sub(tip);goal.y=Math.max(.018,goal.y);
+          inst.pen.quaternion.setFromUnitVectors(axis.set(0,1,0),goal.normalize());
+        }
         if(side<0&&grasp)wrapCup(b,inst.cup,grasp);
       }
     }

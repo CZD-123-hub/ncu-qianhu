@@ -14,16 +14,22 @@ export function architecturalGlass(mat,env,masked=false){
       .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
         vec3 reflectedRay=transformDirectionByInverseViewMatrix(reflect(-geometryViewDir,geometryNormal),viewMatrix);
         // 长条玻璃轻微起伏，控制掠射高光，防止镜面变成单色亮板。
-        float paneFresnel=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);
+        float grazing=1.-saturate(dot(geometryNormal,geometryViewDir));
+        float glancing=grazing*grazing;
+        glancing*=glancing;
+        float paneFresnel=glancing*grazing;
         float skyPart=smoothstep(-.035,.12,reflectedRay.y);
-        float glancing=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),4.);
+
         float paneWeight=${masked?'paneMask':'1.'}*(1.-smoothstep(.18,.52,material.roughness));
         vec3 skyRadiance=mix(uGlassHorizon,uGlassZenith,smoothstep(.0,.75,reflectedRay.y));
         // 天际线以下由暗地面过渡至天光，斜视时保留局部环境贴图。
         float groundPart=1.-smoothstep(-.38,.025,reflectedRay.y);
         reflectedLight.indirectSpecular*=1.-.24*groundPart*paneWeight*(1.-glancing);
         reflectedLight.indirectSpecular+=paneWeight*groundPart*uGlassHorizon*vec3(.027,.036,.020);
-        reflectedLight.indirectSpecular*=1.+paneWeight*(.20+.35*glancing);
+        // 越靠近水平线，越多保留本地探针内的树冠和邻楼细节。
+        float horizonBand=1.-smoothstep(.015,.26,abs(reflectedRay.y));
+        reflectedLight.indirectSpecular*=1.+paneWeight*(.15+.26*glancing+.14*horizonBand);
+        skyPart*=1.-.45*horizonBand;
         reflectedLight.indirectSpecular+=paneWeight*skyPart*skyRadiance*(.041+.17*glancing+.084*paneFresnel);
       `);
   };
