@@ -213,6 +213,43 @@ export function assignDetailRanges(group, quality) {
 export function staticViewFilter(root){
   const frustum=new THREE.Frustum(),matrix=new THREE.Matrix4(),items=[],hidden=[],trimmed=[];
   root.updateMatrixWorld(true);
+  // 大合批首尾都可见时，中间仍可能跨过整片不可见区域。
+  // 仅在节省足够多顶点时上传索引，固定视角复用上次结果。
+  function compactRange(item,first,last){
+    const {node,parts}=item,geo=node.geometry;
+    if(last-first<2||parts[last].end-parts[first].start<3072)return false;
+    let skipped=0,dirty=item.first!==first||item.last!==last;
+    for(let i=first+1;i<last;i++){
+      const part=parts[i],visible=frustum.intersectsBox(part.box);
+      if(!visible)skipped+=part.end-part.start;
+      if(part.visible!==visible)dirty=true;
+      part.visible=visible;
+    }
+    if(skipped<1536){item.first=-1;return false;}
+    if(!item.index){
+      const n=geo.attributes.position.count;
+      const ArrayType=n<65535?Uint16Array:Uint32Array;
+      item.index=new THREE.BufferAttribute(new ArrayType(n),1).setUsage(THREE.DynamicDrawUsage);
+      geo.addEventListener('dispose',()=>{geo.index=item.index;});
+    }
+    if(dirty){
+      item.first=first;item.last=last;
+      const index=item.index;
+      let count=0;
+      for(let i=first;i<=last;i++){
+        const part=parts[i];
+        if(i!==first&&i!==last&&!part.visible)continue;
+        for(let j=part.start;j<part.end;j++)index.array[count++]=j;
+      }
+      index.clearUpdateRanges();
+      index.addUpdateRange(0,count);
+      index.needsUpdate=true;
+      item.count=count;
+    }
+    geo.setIndex(item.index);
+    geo.setDrawRange(0,item.count);
+    return true;
+  }
   function collect(node){
     if(node.userData.noBatch||node.isSkinnedMesh||node.isInstancedMesh)return;
     if(node.isMesh&&node.children.length===0&&node.frustumCulled&&
@@ -237,8 +274,10 @@ export function staticViewFilter(root){
           while(first<=last&&!frustum.intersectsBox(parts[first].box))first++;
           if(first<=last){
             while(last>first&&!frustum.intersectsBox(parts[last].box))last--;
-            if(first||last<parts.length-1){
-              Object.assign(range,node.geometry.drawRange);
+            Object.assign(range,node.geometry.drawRange);
+            if(compactRange(item,first,last)){
+              trimmed.push(item);
+            }else if(first||last<parts.length-1){
               node.geometry.setDrawRange(parts[first].start,parts[last].end-parts[first].start);
               trimmed.push(item);
             }
@@ -250,7 +289,10 @@ export function staticViewFilter(root){
       draw();
     }finally{
       for(const node of hidden)node.visible=true;
-      for(const {node,range} of trimmed)node.geometry.setDrawRange(range.start,range.count);
+      for(const {node,range,index} of trimmed){
+        if(index)node.geometry.setIndex(null);
+        node.geometry.setDrawRange(range.start,range.count);
+      }
       trimmed.length=0;
       hidden.length=0;
     }

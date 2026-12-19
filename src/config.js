@@ -235,6 +235,7 @@ export const CAM_PRESETS = {
   gate_entry: {id:'gate_entry',label:'一号门内侧',x:198,z:-106,yaw:0,pitch:0},
   gate_guard: {id:'gate_guard',label:'一号门岗亭',x:197.5,z:-154,yaw:-0.08,pitch:0.025,minAspect:0.88},
   causeway: { id: 'causeway', label: '迎宾步道', x:198, z:-142, yaw:0, pitch:0.015 },
+  library_corner:{id:'library_corner',label:'图书馆 · 红道仰望塔楼',x:-103,z:-322.5,yaw:2.668,pitch:.53,minAspect:.83,photoFov:69},
   library_crossing:{id:'library_crossing',label:'红道至图书馆过街口',x:-103,z:-322.5,yaw:Math.PI,pitch:-.14},
   red_path: {id:'red_path',label:'校训墙至图书馆红色步道',x:181,z:-318.23,yaw:1.55,pitch:0.01},
   red_bend: {id:'red_bend',label:'校训墙东侧弯道',x:236,z:-321.2,yaw:-1.03,pitch:-.07},

@@ -13,7 +13,7 @@ import {buildRedBend} from './redBend.js';
 import {courtArc,wallGrove} from './axisSurvey.js';
 import { redEdge, shoreGrove, roadCentre, walks, beds, court, axisBedTrees, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
-import { libraryEntrance, readingSlabs, readingWindows, galleryOffset, plaqueX, buildLibraryEnvelope } from './libraryFacade.js';
+import { libraryEntrance, readingSlabs, readingWindows, galleryOffset, plaqueX, buildTowerReturn, buildLibraryEnvelope } from './libraryFacade.js';
 import { palmFactory, plantBeds } from './gateGarden.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -2098,15 +2098,6 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addBuildingBox(libFallback,libMullionMat,.02,41,z-.24*side,.18,58,.25);
     }
     addBuildingBox(libFallback,libMullionMat,.5,73.16,-2,37.14,.12,33.72);
-    // 湖侧可见的白框塔楼，后立面窗距按正面同层估算。
-    for(let level=5;level<=19;level++){
-      addBuildingBox(libFallback,libMullionMat,-7.5,level*3.4,-17.09,16,.135,.23);
-      if(level<15)for(const x of [4,8,12]){
-        addBuildingBox(libFallback,towerGlass,x,level*3.4,-18.035,2.48,1.78,.075);
-        addBuildingBox(libFallback,pureWhiteLib,x,level*3.4-.93,-18.15,2.72,.135,.42);
-        addBuildingBox(libFallback,libMullionMat,x,level*3.4,-18.1,.062,1.78,.07);
-      }
-    }
     const libPenthouse = new THREE.Mesh(new THREE.BoxGeometry(18, 4.5, 16), pureWhiteLib);
     libPenthouse.position.set(2, 74.8, -2);
     const beacon = new THREE.Mesh(
@@ -2245,6 +2236,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     architecturalGlass(lakeGlass,env);
     architecturalGlass(ribbonGlass,env);
     env.registerBuildingMaterial(lakeGlass);
+    buildTowerReturn((mat,x,y,z,w,h,d,shadow)=>{
+      if(isLow&&z<-19){
+        // 西墙窗格紧贴石材。低档只绘制朝外的表面，仍保留窗台与玻璃的深度差。
+        const face=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
+        face.rotation.y=Math.PI;
+        face.position.set(x,y,z-d/2);
+        face.receiveShadow=true;
+        libFallback.add(face);
+      }else addBuildingBox(libFallback,mat,x,y,z,w,h,d,shadow);
+    },pureWhiteLib,libMullionMat,ribbonGlass,lakeGlass);
     buildLibraryEnvelope(libFallback,addBuildingBox,pureWhiteLib,libMullionMat,ribbonGlass,brushedSteel,entryGlow,lakeGlass);
     // Warm recessed portico ceiling downlights illuminating the monumental colonnade!
     const portDownMat = new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffcf7d', emissiveIntensity: 0.45, roughness: 0.2 });
