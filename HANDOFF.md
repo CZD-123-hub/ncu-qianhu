@@ -1,3 +1,11 @@
+# v159 正式发布 · 2026-12-19 13:40 北京时间
+
+电脑 Codex，codex/v159-release-notes，基线 main@caeceed。仅补 HANDOFF、TASKS、CHANGELOG 的核验结果，跳过重复部署。开发范围、测试和风险见下条。
+
+- ls-remote 核实 codex/v159-campus@5d94e22 与 main@caeceed，文件树一致。构建退出 0，[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50447951952)成功，Cloudflare f19cb819。正式首页、index-dQa-l8Rg.js 和 library-gallery.glb 均 HTTP 200，脚本和模型 SHA-256 与本地一致。
+- 近景修正后本地复测湖岸和人群，正式站复测湖岸镜头及双端 30 段路线通过。[截图检查](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50447951979)零控制台错误、零请求失败。fetch 核实 ci-shots@3701a15 的 shots/main-caeceed 含 222 张图片及 222 份统计。
+- 记录提交后核验 main。接手先 fetch，继续核查多角度实景、斜交长队及真机性能。
+
 # v159 开发 · 2026-12-19 13:15 北京时间
 
 电脑 Codex，codex/v159-campus，fetch 核对 origin/main@acd3b8c。目标为塔楼地面视角、室外密集交会和手机绘制优化。
