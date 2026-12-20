@@ -1,3 +1,12 @@
+# v211–v220 · 2026-12-20 20:36 北京时间
+
+电脑 Codex，codex/v211-v220-campus 基于 origin/main@6f5632f。目标为实景主轴、人物行为与 v210 遗留，按本轮授权先快验发布再后台长测。
+
+- CAMPUS_REFERENCE、tools/survey-views 和 verify-campus-cycle 扩至 250 机位。landmarks、glassLight、lakeFacade 调整门岗檐口、塔楼玻璃与步道分缝，shoreProfile、foliage、worldBuilder 补湖西坡岸和树灌层次。原片仅作对照。
+- travelLedger、routines、characters 共用分帧寻路和门到门里程，扩大通勤人数并补多人室内行为、门岗巡查和晴雨让行。interiors、audio、motion、player 同步球声、视线与过门镜头。perfOptimizer 减少低档透明物绘制。verify-v210、verify-v220、verify-landing 与 stability.yml 扩展回归。
+- npm run build 退出 0，入口 index-DWuQY49G.js。手机模拟 10 景无控制台及网络错误，双端 continuity、地标和岸线、七日合成绕障、百人晴雨与 120 人错峰楼梯通过。桌面 6 景与到店复核通过，共 16 景、24 次步行。原工作区 Git 写入审批超时，已在 .ci-shots/release-v220 独立工作区核对 26 个文件后发布，原区改动保留。
+- 未达到三处绘制预算，现场测量、全员实体跟随、真机温升待验证，详见 KNOWN_ISSUES。GitHub fetch 核实 main@6f5632f，开发分支待推送及 ls-remote 核验。正式站此前 v210，本轮部署 ID 待确认。下一步快验后核实正式入口，接手先查发布提交对应的截图和长测。
+
 # v210 发布核验 · 2026-12-20 20:18 北京时间
 
 电脑 Codex，codex/v210-release-notes 基于 main@b69e465。本轮仅补 HANDOFF、TASKS、CHANGELOG 的发布状态，跳过重复部署。ls-remote 核实开发 8291572、发布 b69e465。文档提交后快进并复核 main。

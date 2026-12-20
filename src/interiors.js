@@ -58,6 +58,11 @@ export class InteriorManager {
       const n = this.interiorNpcs[i];
       n.inst.advance(cdt);
       activityPose(n.inst, n.inst.propMode || (n.lookDown ? 'read' : 'Idle'));
+      if(n.dribble?.visible){
+        const point=n.dribble.position.clone();
+        point.y=Math.max(.62,point.y+.105);
+        carryPose(n.inst,point,'ball',false,0);
+      }
       if(n.floor)fitFeet(n.inst,n.floor,cdt);
     }
     for (let i = 0; i < this.interiorAnimators.length; i++) {

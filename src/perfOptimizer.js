@@ -308,7 +308,7 @@ export function staticViewFilter(root){
   }
   collect(root);
   // 移动物件以本次镜头而非玩家为中心。只临时隐藏整个对象，不停掉行为和碰撞。
-  const mobile=[],centre=new THREE.Vector3();
+  const dormant=[],mobile=[],centre=new THREE.Vector3();
   // 仅释放离开区域的独占合批 GPU 缓冲，保留 CPU 几何、纹理引用和碰撞。
   // 一次至多释放两组，复访时由 Three 按原材质重新上传。
   let cursor=0;
@@ -326,6 +326,8 @@ export function staticViewFilter(root){
   }
   let retired=0;
   root.traverse(node=>{
+    if(node.isMesh&&node.material?.transparent&&!node.material.depthWrite&&
+        node.material.isMeshBasicMaterial&&!node.children.length)dormant.push(node);
     // 低档中远景眼球与牙齿小于独立可辨尺度，保留完整头部、发型及身体。
     if(node.isSkinnedMesh&&/^(EyeLeft|EyeRight|Wolf3D_Teeth)/.test(node.name))
       mobile.push({node,radius:12,near:false});
@@ -341,9 +343,13 @@ export function staticViewFilter(root){
       frustum.setFromProjectionMatrix(matrix);
     }
     try{
+      // 熄灭的泛光片不写深度，昼间跳过提交。反射与室内预览仍恢复原状态。
+      for(const node of dormant)if(node.visible&&node.material.opacity===0){
+        node.visible=false;hidden.push(node);
+      }
       for(const item of mobile){
         const {node,radius}=item;
-        if(!node.visible)continue;
+        if(!node.visible||node.parent?.visible===false)continue;
         node.getWorldPosition(centre);
         item.near=centre.distanceToSquared(eye)<(radius+(item.near?7:0))**2;
         if(!item.near){node.visible=false;hidden.push(node);}

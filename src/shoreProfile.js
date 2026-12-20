@@ -45,7 +45,7 @@ export function shoreProfile(polygons){
     // 水线内留极浅的收口，水线外由湿滩逐渐过渡到缓坡，坡顶回接原高程。
     const roll=.19*Math.sin(x*.27+z*.1)+.13*Math.sin(z*.42-x*.19);
     const bank=lake?Math.max(-1.65,.08-d*.41):
-      .08+1.18*(1-Math.exp(-.38*d))+(1.02+roll)*smooth(d/11);
+      .08+1.18*(1-Math.exp(-.32*d))+(1.02+roll)*smooth(d/11)+.065*Math.sin(x*.8+z*.7)*smooth(d/2)*(1-smooth(d/8));
     return h+(bank-h)*blend*(1-smooth((d-9)/9));
   };
 }
