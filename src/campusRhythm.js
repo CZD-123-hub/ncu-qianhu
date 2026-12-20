@@ -43,8 +43,22 @@ export function followFriend(p,player,others,paths,dt,rain){
   if(obstructed()){
     p.singleFile=.92;
     lead.nextPace=0;
+    p.stuck=(p.stuck||0)+dt;
+    // 斜向让出同伴身后的通道。候选必须安全、未被占用且缩短到队尾的距离。
+    if(p.stuck>.46){
+      const tx=lead.wx-ux*span,tz=lead.wz-uz*span;
+      for(const side of [1,-1]){
+        const dist=Math.hypot(tx-p.wx,tz-p.wz);
+        if(dist<.01)break;
+        const f=Math.min(1,dt*1.24/dist),a=tx-p.wx,b=tz-p.wz;
+        u=p.wx+f*(a*.58-b*side*.8);
+        v=p.wz+f*(b*.58+a*side*.8);
+        if(!obstructed()&&Math.hypot(u-lead.wx,v-lead.wz)>.79&&Math.hypot(tx-u,tz-v)<dist)return [u,v];
+      }
+    }
     return [p.wx,p.wz];
   }
+  p.stuck=0;
   const gap=Math.hypot(u-lead.wx,v-lead.wz);
   if(gap>span+.38)lead.nextPace=Math.min(lead.nextPace,.38);
   if(gap<.76&&gap>.001){

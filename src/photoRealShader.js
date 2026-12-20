@@ -139,7 +139,9 @@ export function applyGroundMacroShader(mat, {
         float prJointAO = 1.0;
         ${finish==='rubber' ? `
         float rubber=smoothstep(.07,.24,diffuseColor.r-diffuseColor.g);
-        float scuff=rubber*smoothstep(.34,.74,prN3);
+        float grain=(_prNoise(vPrWPos.xz*16.7)-.5)*(1.-smoothstep(.022,.10,max(fwidth(vPrWPos.x),fwidth(vPrWPos.z))));
+        float scuff=rubber*smoothstep(.34,.74,prN3+grain*.25);
+        prSlabVar+=rubber*grain*.14;
         prSlabVar*=1.-.09*scuff;
         prWearRough=rubber*(.12-.09*scuff+.45*(prSlabVar-.97)*prFine);
         prDamp=max(prDamp,.36*prWet*rubber);` : ''}` : asphalt ? `

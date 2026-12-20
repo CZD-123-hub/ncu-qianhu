@@ -364,14 +364,16 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
         capillary+=.47*vec2(cos(p.y*18.7+driftUv.x*8.3-uTime*2.7),sin(p.x*19.3-driftUv.y*5.1+uTime*3.));
         N.xz+=capillary*(.022+.018*uGust)*detailDamp*(1.-smoothstep(18.,105.,dist));
         N=normalize(N);
-        if (uRainStrength > 0.0) {
+        if (uRainStrength > 0.005) {
           vec2 tile = p * 1.7;
           vec2 cell=floor(tile);
           vec2 jitter=fract(sin(vec2(dot(cell,vec2(1.43,83.11)),dot(cell,vec2(29.13,5.18))))*8271.6);
           vec2 delta=fract(tile)-0.5-(jitter-0.5)*0.40;
           float cycle = fract(uTime * 1.6 + fract(sin(dot(floor(tile),vec2(46.7,87.1)))*2178.3));
           float ring = length(delta) - cycle * 0.28;
-          N.xz += delta * exp(-ring*ring*650.0) * (1.0-cycle) * detailDamp * 0.44;
+          float trailing=ring+.065;
+          float waves=exp(-ring*ring*650.)-.46*exp(-trailing*trailing*900.);
+          N.xz += delta * waves * (1.-cycle) * detailDamp * .44*uRainStrength;
           N = normalize(N);
         }
         vec3 V = normalize(cameraPosition - vWorldPos);
@@ -468,7 +470,8 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
         uniforms.uSunDir.value.copy(env.sunDir);
         uniforms.uLakeNight.value=env.nightFactor;
         uniforms.uGust.value=breeze(env.weather,uniforms.uTime.value);
-        uniforms.uRainStrength.value = env.weather === 'rain' ? 1 : 0;
+        uniforms.uRainStrength.value=THREE.MathUtils.damp(uniforms.uRainStrength.value,
+          env.weather==='rain'?1:0,env.weather==='rain'?2.6:1.3,Math.min(dt,.12));
         uniforms.uSunColor.value.copy(env.sunColor).multiplyScalar((1 - env.nightFactor * 0.94) *
           (env.weather === 'clear' || env.weather === 'after_rain' ? 1 : 0.15));
         uniforms.uSkyTop.value.copy(env.skyTop);

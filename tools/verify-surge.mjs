@@ -10,22 +10,23 @@ function walker(x,z,dx,dz){
 }
 
 
-for(const count of [100,150,200])for(const reverse of [false,true])for(const rain of [false,true]){
+for(const count of [100,150,200,300])for(const reverse of [false,true])for(const rain of [false,true]){
   const dt=.05;
   const c=Object.create(CharacterSystem.prototype),list=c.pedestrians=[];
   // 四列同时到达，按每人 1.55 米沿四条来路排队。
   let min=Infinity,maxWait=0,done=0,time=0;
   const arrivals=[];
-  for(let t=0;t<220;t+=dt){
-    while(arrivals.length<count){
+  for(let t=0;t<(count===300?320:220);t+=dt){
+    // 300 人沿 74 米接近段持续补入，确保所有人都在模拟半径内。
+    while(arrivals.length<count&&(count!==300||t>=Math.floor(arrivals.length/4)*2.5)){
       const [u,v]=[[1,0],[-1,0],[0,1],[0,-1]][arrivals.length%4];
       // 路段须能容纳未放行的所有人，队尾不能与入口的新人重叠。
-      const start=4+1.55*Math.floor(arrivals.length/4);
+      const start=count===300?74:4+1.55*Math.floor(arrivals.length/4);
       const p=walker(-u*start,-v*start,u,v);
       p.start=start;
-      p.stopped=0;list.push(p);arrivals.push(p);
+      p.stopped=0;if(reverse&&count===300)list.unshift(p);else list.push(p);arrivals.push(p);
     }
-    if(!t&&reverse)list.reverse();
+    if(!t&&reverse&&count!==300)list.reverse();
     c.update(dt,{x:8,z:8},false,8,rain?'rain':'clear');
     // 远端离开测试段，避免折返重新加入队列。
     for(let j=list.length-1;j>=0;j--)if(list[j].dist>list[j].start+10)list.splice(j,1);

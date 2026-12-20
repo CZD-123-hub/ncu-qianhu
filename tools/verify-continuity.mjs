@@ -24,10 +24,18 @@ try{
       [-435,-254,'dorm'],[1007,-460,'stadium'],[339,-1218,'runxi_lake'],[-31,-264,'library'],[-110.8,-264,'library'],[-454,-253.8,'canteen'],[-535.15,-155.45,'dorm'],[191,-165,'library'],[141,-264,'library'],[55,-264,'library'],[-460,-225,'canteen'],[-520,-155,'dorm'],
       ...[[-15,-264],[-45,-264],[-70,-264],[-94,-264],[25,-264],[80,-264],[122,-264],[191,-104],[191,-122],[191,-199],[191,-214],[190,-308],[160,-318],[236,-321],[215,-318]]
         .map(([x,z])=>[x,z,'library'])];
+    if(!libraryOnly){
+      // 追加 5 座建筑正门及两侧近程走入，另复查五条主路的夜雨返程。
+      const approaches=await page.evaluate(()=>__gta.passages.portals.flatMap(p=>{
+        const s=Math.sin(p.yaw),c=Math.cos(p.yaw);
+        return [-.65,0,.65].map(side=>[p.x+4*s+side*c,p.z+4*c-side*s,p.id]);
+      }));
+      routes.push(...approaches,...routes.slice(0,4).map(([x,z,id])=>[x,z,id,'rain']),[-31,-264,'library','after_rain']);
+    }
     for(const route of routes){
-      const {images,...report}=await page.evaluate(({route:[x,z,id],record,libraryOnly})=>{
+      const {images,...report}=await page.evaluate(({route:[x,z,id,night],record,libraryOnly})=>{
         const images=[];
-        __setWeather(x===-31?'rain':x===-454?'after_rain':'clear');__setTime(x===-535.15?21:11);
+        __setWeather(night||(x===-31?'rain':x===-454?'after_rain':'clear'));__setTime(night||x===-535.15?21:11);
         let nextFrame=0;
         const {player:p,passages,ui,interiors:r}=__gta;
         __setCam('gate_front');

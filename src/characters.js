@@ -835,18 +835,28 @@ export class CharacterSystem {
         cells.get(id).push(p);
       }
     }
+    const neighbors=[];
+    function nearby(p){
+      if(!crowded)return visiblePeds;
+      neighbors.length=0;
+      for(let x=p.cellX-1;x<=p.cellX+1;x++)
+        for(let z=p.cellZ-1;z<=p.cellZ+1;z++){
+          const cell=cells.get(key(x,z));
+          if(cell)neighbors.push(...cell);
+        }
+      return neighbors;
+    }
     // 同一队头最多带两排紧随者。只继承原始票，避免逐帧向队尾无限传播。
     for(const lead of visiblePeds){
       if(!lead.crossTicket)continue;
-      for(const p of visiblePeds){
+      for(const p of nearby(lead)){
         if(p===lead||p.dirX*lead.dirX+p.dirZ*lead.dirZ<.98)continue;
         const x=lead._baseX-p._baseX,z=lead._baseZ-p._baseZ;
         const behind=x*p.dirX+z*p.dirZ;
-        if(behind>0&&behind<4.25&&Math.abs(x*p.dirZ-z*p.dirX)<.6)
+        if(behind>0&&behind<3.94&&Math.abs(x*p.dirZ-z*p.dirX)<.6)
           p.priorityTime=Math.min(p.priorityTime,lead.crossTicket);
       }
     }
-    const neighbors=[];
     // Pass 2: lightweight smooth lateral avoidance against nearby students & player (prevents walk-through ghosts!)
     const steerDecay = Math.exp(-5.0 * cdt);
     for (let i = 0; i < visiblePeds.length; i++) {
@@ -880,15 +890,7 @@ export class CharacterSystem {
           anticipate(s.x,s.z);
       }
       // Avoid sibling students smoothly
-      if(crowded){
-        neighbors.length=0;
-        for(let x=p.cellX-1;x<=p.cellX+1;x++)
-          for(let z=p.cellZ-1;z<=p.cellZ+1;z++){
-            const cell=cells.get(key(x,z));
-            if(cell)neighbors.push(...cell);
-          }
-      }
-      for(const q of crowded?neighbors:visiblePeds){
+      for(const q of nearby(p)){
         if(p===q)continue;
         if(q.leader===p||p.leader===q)continue;
         const ndx=p.oldX-q.oldX,ndz=p.oldZ-q.oldZ;
@@ -974,7 +976,11 @@ export class CharacterSystem {
       p.vx=measure?dx/cdt:0;
       p.vz=measure?dz/cdt:0;
       const bearing=p.headingReady&&dx*dx+dz*dz>1e-7?Math.atan2(-dx,-dz):Math.atan2(-p._dx,-p._dz);
-      const turn=steer(p.inst.root,bearing,cdt,!p.headingReady);
+      // 很低速时保持上一个朝向，恢复移动后再跟随步行切线。
+      const targetHeading=measure&&Math.hypot(dx,dz)<cdt*.09?p.inst.root.rotation.y:bearing;
+      const turn=steer(p.inst.root,targetHeading,cdt,!p.headingReady);
+      const rise=measure?p.groundY(wx,wz)-p.groundY(p.wx,p.wz):0;
+      p.inst.grade=THREE.MathUtils.damp(p.inst.grade||0,THREE.MathUtils.clamp(rise/Math.max(.025,Math.hypot(dx,dz)),-.32,.32),6,cdt);
       const speedRatio=p.headingReady?THREE.MathUtils.clamp(Math.hypot(dx,dz)/Math.max(.001,p.speed*p.tempo*cdt),.21,1.3):1;
       p.stride=THREE.MathUtils.damp(p.stride??1,speedRatio,9,cdt);
       p.headingReady=true;

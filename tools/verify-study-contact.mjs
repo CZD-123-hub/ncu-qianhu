@@ -40,6 +40,8 @@ try{
             }
             if(n.pen){
               const {x,y,z}=n.pen.position;
+              const ink=n.pen.ink.drawRange.count;
+              if(ink%2||ink<0||ink>960)throw Error('笔迹越界');
               if(!(x>.005&&x<.162&&y>=.0275&&y<.042&&Math.abs(z)<.11&&
                  !n.page.visible&&Math.abs(n.pen.quaternion.length()-1)<.001))
                 throw Error('笔尖脱离纸面或与翻页冲突');

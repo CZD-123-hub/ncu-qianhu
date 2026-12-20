@@ -103,7 +103,7 @@ export function faceController(model, bones, profile, seed) {
     });
   });
   const offset = (seed ?? 0) * 2.317;
-  const period = 3.7 + ((seed ?? 0) % 5) * .39;
+  const period = 3.45 + ((seed ?? 0) % 5) * .39;
   const eyes = [bones.leftEye, bones.rightEye].filter(Boolean).map(eye => [eye, eye.rotation.x, eye.rotation.y]);
   return (time, mode, turn = 0, talk = 0) => {
     const phase = time + offset;
@@ -112,7 +112,8 @@ export function faceController(model, bones, profile, seed) {
     const active = mode === 'jog' || mode === 'Run';
     const looking = mode === 'passenger' || mode === 'photo_pose';
     const expression = .5 + .5 * Math.sin(phase * .75);
-    const beat=((phase%period)+period)%period;
+    const blinkClock=phase+.21*Math.sin(phase*.68)+.17*Math.sin(phase*.23);
+    const beat=((blinkClock%period)+period)%period;
     const blinkTime=beat>.29&&Math.sin(Math.floor(phase/period)*7.11)>.84?beat-.29:beat;
     const blink = blinkTime < .18 ? Math.sin(Math.PI * blinkTime / .18) ** 1.3 : 0;
     const smile = (profile?.smile ?? .12) * (.5 + .5 * expression) + (looking ? .055 : 0) + .13*Math.abs(talk);
