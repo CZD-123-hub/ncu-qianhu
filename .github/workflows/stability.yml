@@ -30,7 +30,7 @@ jobs:
       - name: 双端完整步行与人群、读者、楼梯回归
         run: |
           failed=0
-          for test in continuity v200 v210 flow surge landing arrivals reader-trip crowd thresholds study-contact zone-return gate-light; do
+          for test in continuity v200 v210 v220 evidence campus-cycle stair-feet flow surge landing arrivals reader-trip crowd thresholds study-contact zone-return gate-light; do
             if node "tools/verify-$test.mjs"; then
               echo "- $test 通过" >> "$GITHUB_STEP_SUMMARY"
             else

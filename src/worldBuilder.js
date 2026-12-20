@@ -985,6 +985,13 @@ function _buildReal3DCoreNature(root, world, terrain, propLib, physics, quality 
       if (sx > 336 && sx < 400 && sz > -1227 && sz < -1209) continue;
       addShrub(sx, sz, 1.05);
     }
+    for(let i=0;i<58;i++){
+      const x=298+7*Math.sin(i*3.12)+4*Math.sin(i*.83),z=-1264+i*1.62;
+      if(Math.abs(z+1218)<8||Number.isFinite(terrain.street.height(x,z,-Infinity)))continue;
+      const y=terrain.getHeight(x,z);
+      if(y>.64&&Math.abs(terrain.getWalkHeight(x,z)-y)<.08)
+        shrubs.push({x,z,y:y-.04,rotY:i*2.4,scale:.48+.27*Math.cos(i*1.42)});
+    }
     root.add(propLib.createInstanced('shrub', shrubs, { castShadow: false, receiveShadow: true, chunkSize: 360, maxDist: 145 }));
   }
 

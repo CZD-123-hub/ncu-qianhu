@@ -1082,6 +1082,17 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     if(y<.72||nearRoad(x,z)||nearObstacle(x,z,true)||inWalk({x,z}))continue;
     (isWillow?willows:camphors).push({x,y,z,scale,rot:x*.45,noPit:true,axis:true});
   }
+  // 临湖林缘在桥头两侧退开，避让道路和建筑。位置为地形适配值。
+  for(let row=0;row<3;row++)for(let i=0;i<20;i++){
+    const x=281+row*9+4*Math.cos(i*2.27+row),z=-1275+i*5.8+2*Math.sin(i+row);
+    const y=terrain.getHeight(x,z);
+    if(Math.abs(z+1218)<7||y<.74||inWalk({x,z})||nearRoad(x,z)||nearObstacle(x,z,true)||
+       Number.isFinite(terrain.street.height(x,z,-Infinity))||Math.abs(terrain.getWalkHeight(x,z)-y)>.1||
+       [...camphors,...willows].some(t=>(t.x-x)**2+(t.z-z)**2<18))continue;
+    const scale=.79+.23*Math.sin(i*2.7+row)+.12*(2-row);
+    (row===2&&i%3===0?willows:camphors).push({x,z,y,scale,axis:true,noPit:true,rot:i*2.38+row});
+    physics?.addBox(x,y+1.6,z,.2*scale,1.6,.2*scale,0,'exterior');
+  }
   // 05:02 广场两翼林缘分前后两层。主桥及图书馆轴线不布树。
   for(const side of [-1,1])for(let i=0;i<36;i++){
     const row=i%2,x=190+side*(47+4.7*Math.floor(i/2)+2.1*row);

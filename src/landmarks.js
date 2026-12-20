@@ -485,6 +485,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const plinth = new THREE.Mesh(createBeveledBoxGeometry(mainPierW + 0.38, 0.52, mainPierD + 0.38, 0.05, { uTile: 3.0, vTile: 2.0 }), copingMat);
       plinth.position.set(px, 0.40, -R); plinth.castShadow = true; plinth.receiveShadow = true;
       gateModel.add(plinth);
+      // 00:16 白翼石材分板，包边在原有柱脚上方，不伸入门洞。
+      for(const side of [-1,1]){
+        const x=px+side*(mainPierW*.5+.002);
+        for(let j=1;j<8;j++){
+          addBuildingBox(gateModel,whiteRecessMat,x,.62+j*(clearH-.6)/8,-R,.009,.016,mainPierD-.08);
+        }
+      }
       // 柱脚收口和分板缝，沿原有碰撞边界布置。
       for(const sign of [-1,1]){
         const z=-R+sign*(mainPierD/2+.008);
@@ -1064,6 +1071,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     wingBox(whiteBeamMat,0,3.92,postZ,26.6,0.52,8.4,0);
     addBuildingBox(g,darkGranite,0,4.22,postZ,26.1,0.1,8);
+    // 00:20 门禁檐下连续窄缝与前后横梁，保持交通净空。
+    for(let k=-6;k<=6;k++)
+      addBuildingBox(g,brushedSteel,k*2,3.646,postZ,.023,.042,8.22);
+    for(const side of [-1,1]){
+      addBuildingBox(g,whiteBeamMat,0,4.32,postZ+side*4,26.46,.15,.13,true);
+      for(const edge of [-1,1]){
+        addBuildingBox(g,portalFrameMat,side*12.7,3.48,postZ+edge*3,.68,.26,.67);
+        addBuildingBox(g,brushedSteel,side*12.7,.57,postZ+edge*3,.48,.65,.48);
+      }
+    }
     // 雨棚下的线性灯槽与地面柔影，保留原通行净空。
     for(const side of [-1,1]){
       addBuildingBox(g,brushedSteel,0,3.625,postZ+side*2.8,25.8,.06,.17);
@@ -1216,6 +1233,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         for(let d=3;d<w.length-1;d+=3){
           const line=addBuildingBox(g,drainBar,w.x1-lm.x+d*s,w.level+.002,w.z1-lm.z+d*c,w.width-.46,.003,.012);
           line.rotation.y=w.angle;
+        }
+      }
+      // 04:48 步道横向分格。避开斜交过街段，沿两侧石边终止。
+      if(!track&&w.width<12&&w.length>18){
+        for(let d=1.8;d<w.length-.3;d+=1.8){
+          const joint=addBuildingBox(g,kerbStone,w.x1-lm.x+s*d,w.level+.002,w.z1-lm.z+c*d,w.width-.54,.004,.022);
+          joint.rotation.y=w.angle;
         }
       }
       if (track) for(let d=2;d<w.length;d+=6) {
@@ -2049,7 +2073,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
         seed=(Math.imul(seed,1664525)+1013904223)>>>0;
         const r=seed/4294967296;
-        if(r<.33)continue;
+        if(r<.26+.17*(1+Math.cos(row*1.5)))continue;
         const x=col*32,y=row*32;
         const light=ctx.createLinearGradient(0,y,0,y+32);
         light.addColorStop(0,r>.75?'#c2d8e8':'#ffdca8');
@@ -2066,8 +2090,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     const towerGlass = makeRealFacadeMat('glass_curtain', 1, 2.5, '#829eb9');
     towerGlass.roughness = 0.14;
-    towerGlass.metalness = 0.61;
-    towerGlass.envMapIntensity = 1.48;
+    towerGlass.metalness = 0.50;
+    towerGlass.envMapIntensity = 1.24;
     towerGlass.emissive.set('#ffd282');
     towerGlass.emissiveMap = readingLights(6,20,212109);
     env.registerBuildingMaterial(towerGlass);

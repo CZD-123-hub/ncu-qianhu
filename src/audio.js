@@ -290,6 +290,17 @@ export class CampusAudio {
     const pan=ctx.createStereoPanner();
     pan.pan.value=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,dist);
     pan.connect(this.master);
+    if(id==='gym'){
+      // 场地落球的短低音及墙面一次回声。共用空间声像和总音量。
+      for(const delay of [0,.089]){
+        const tone=ctx.createOscillator(),g=ctx.createGain(),at=t+delay;
+        tone.frequency.setValueAtTime(154,at);tone.frequency.exponentialRampToValueAtTime(61,at+.145);
+        g.gain.setValueAtTime((delay?.014:.048)/(1+.12*dist),at);
+        g.gain.exponentialRampToValueAtTime(.0001,at+.19);
+        tone.connect(g).connect(pan);tone.start(at);tone.stop(at+.2);
+      }
+      return;
+    }
     if(typing){
       let start=t;
       for(let i=0;i<4;i++){
@@ -329,6 +340,14 @@ export class CampusAudio {
     if (!this.ctx || !this.enabled) return;
     const now = this.ctx.currentTime;
 
+    if(isInterior&&roomId==='gym'){
+      for(const n of people||[])if(n.bounce){
+        n.bounce=false;
+        if(n.inst.root.visible&&now-(this.lastBounceAt??-1)>.16){
+          this.lastBounceAt=now;this._roomSound('gym',playerPos,yaw,n.inst);
+        }
+      }
+    }
     if(isInterior&&['library','library5','canteen','classroom'].includes(roomId)){
       this.roomTimer=(this.roomTimer??1.5)-dt;
       if(this.roomTimer<=0){

@@ -2,7 +2,7 @@
 export function architecturalGlass(mat,env,masked=false){
   if(!env?.skyHorizon)return mat;
   const original=mat.onBeforeCompile, key=mat.customProgramCacheKey();
-  mat.customProgramCacheKey=()=>key+'-skyReflection190-'+masked;
+  mat.customProgramCacheKey=()=>key+'-skyReflection220-'+masked;
   mat.onBeforeCompile=function(shader,renderer){
     original.call(this,shader,renderer);
     shader.uniforms.uGlassHorizon={value:env.skyHorizon};
@@ -31,6 +31,10 @@ export function architecturalGlass(mat,env,masked=false){
         reflectedLight.indirectSpecular*=1.+.095*sheet*paneWeight*(1.-smoothstep(70.,225.,length(vViewPosition)))-.24*groundPart*paneWeight*(1.-glancing);
         reflectedLight.indirectSpecular+=paneWeight*groundPart*uGlassHorizon*vec3(.027,.036,.020);
         // 越靠近水平线，越多保留本地探针内的树冠和邻楼细节。
+        // 近处保留探针，远处把孤立高亮窗格柔化为连续的天空反光。
+        float facadeDistance=smoothstep(25.,145.,length(vViewPosition));
+        reflectedLight.indirectDiffuse*=1.-paneWeight*(.09+.18*facadeDistance);
+        reflectedLight.indirectSpecular+=skyRadiance*paneWeight*(.045+.075*facadeDistance)*smoothstep(-.16,.4,reflectedRay.y);
         float horizonBand=1.-smoothstep(.015,.26,abs(reflectedRay.y));
         reflectedLight.indirectSpecular*=1.+paneWeight*(.15+.26*glancing+.14*horizonBand);
         skyPart*=1.-.45*horizonBand;

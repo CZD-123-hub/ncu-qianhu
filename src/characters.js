@@ -549,7 +549,7 @@ export class CharacterSystem {
       inst.root.userData.viewRadius=56;
       this.pedGroup.add(inst.root);
       this.pedestrians.push({
-        inst,studentId:"walker-"+idx,profile:this.pedestrians.length<this.dayPlan.students.length-(quality?.id==='low'?6:12)?this.dayPlan.students[this.pedestrians.length]:undefined,
+        inst,studentId:"walker-"+idx,profile:this.pedestrians.length<this.dayPlan.students.length-(quality?.id==='low'?10:24)?this.dayPlan.students[this.pedestrians.length]:undefined,
         pts,
         lens,
         total,
@@ -955,9 +955,9 @@ export class CharacterSystem {
             Math.abs(uz)>Math.abs(q.dirZ)||
             (Math.abs(uz)===Math.abs(q.dirZ)&&ux*uz>q.dirX*q.dirZ);
           const stop=isRaining?1.98:1.92;
-          if(a>stop-.55&&a<3.8&&b>-stop+(isRaining?.63:.76)&&b<3.45&&
+          if(a>stop-.55&&a<3.8&&b>-(isRaining?.92:.62)&&b<3.45&&
             (b<stop-.55||yieldFirst)){
-            const pace=THREE.MathUtils.smoothstep(a,stop,stop+1.36);
+            const pace=THREE.MathUtils.smoothstep(a,stop,stop+1.18);
             if(pace<.3)waiting=true;
             p.nextPace=Math.min(p.nextPace,pace);
           }

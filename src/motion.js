@@ -274,7 +274,10 @@ export function activityPose(inst,mode,turn=0,talk=0){
     if(walking&&b.spine){
       const lean=(inst.grade||0)*.21;
       b.spine.rotation.x+=lean;
-      b.spine.rotation.y+=THREE.MathUtils.clamp(turn*.22,-.145,.145);
+      const twist=THREE.MathUtils.clamp(turn*.2,-.14,.14);
+      b.spine.rotation.y+=twist;
+      if(b.spine2)b.spine2.rotation.y+=twist*.36;
+      b.head.rotation.y-=twist*.23;
       b.head.rotation.x-=lean*.64;
     }
     if (walking && b.spine) b.spine.rotation.z += THREE.MathUtils.clamp(turn * .08, -.10, .10);

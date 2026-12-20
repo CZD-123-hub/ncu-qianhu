@@ -6,8 +6,8 @@ const sites=['dorm','classroom','canteen','gym','library'];
 for(const low of [true,false]){
   const dayPlan=new DayPlan(low);
   const stops=dayPlan.students.map(()=>new Set());
-  for(let i=0;i<4320;i++){
-    dayPlan.update((i%1440)/60,i>=1440&&i<2880);
+  for(let i=0;i<=10080;i++){
+    dayPlan.update((i%1440)/60,Math.floor(i/1440)%2===1);
     for(const s of dayPlan.students){
       assert(sites.includes(s.destination));
       if(s.activity==='meal')assert.equal(s.destination,'canteen');
@@ -15,12 +15,13 @@ for(const low of [true,false]){
       stops[s.id].add(s.destination);
     }
   }
+  assert(dayPlan.students.every(p=>p.day===7));
   assert(stops.every(set=>set.size>=4));
   const characters={dayPlan,pedGroup:new THREE.Group(),pedestrians:[],
     createInstance:()=>({root:new THREE.Group(),setState(){},advance(){}})};
   const portals=sites.map((id,i)=>({id,x:i*20,z:0,y:0,yaw:0}));
   const system=commute(characters,{terrain:{getWalkHeight:()=>1,street:{height:()=>1}},_resolveHardBoxes:(x,y,z)=>[x,z]},portals,low);
-  assert.equal(system.actors.length,low?6:12);
+  assert.equal(system.actors.length,low?10:24);
   assert.equal(new Set(system.actors.map(a=>a.profile.id)).size,system.actors.length);
   assert(system.actors.every(a=>sites.includes(a.inside)));
   // 无障碍场地验证实际门槛排队、分帧路径与到达。校园路网另由浏览器步行检验。

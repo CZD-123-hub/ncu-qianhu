@@ -11,8 +11,8 @@ export function lakeWindows(){
   let seed=234821;
   for(let j=0;j<rows;j++)for(let i=0;i<columns;i++){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-    const shade=.74+(seed&31)*.01;
-    const blind=seed%5===0?10:19;
+    const shade=.85+(seed&31)*.004+.04*Math.sin(j*.67);
+    const blind=seed%7===0?12:19+(seed>>>12)%4;
     const lit=(seed>>>16)%10<4;
     for(let y=0;y<24;y++)for(let x=0;x<16;x++){
       const k=((24*j+y)*w+16*i+x)*4;
@@ -21,8 +21,8 @@ export function lakeWindows(){
       const seam=Math.min(x,16-x,y,24-y);
       const curtain=y>=blind;
       const fold=curtain?.08*Math.cos(x*1.42+seed%9):0;
-      const v=frame?.23:shade*(curtain?1.19+fold:.79+.24*y/24)*(seam<2?.72:1);
-      day.set([75*v,119*v,158*v,255],k);
+      const v=frame?.23:shade*(curtain?1.08+fold:.89+.14*y/24)*(seam<2?.72:1);
+      day.set([62*v,110*v,151*v,255],k);
       const glow=lit&&!frame?(y>=blind ? .22 : .36+.6*y/24):0;
       night.set([225*glow,195*glow,(seed%3?142:244)*glow,255],k);
     }
