@@ -2,7 +2,7 @@
 export function architecturalGlass(mat,env,masked=false){
   if(!env?.skyHorizon)return mat;
   const original=mat.onBeforeCompile, key=mat.customProgramCacheKey();
-  mat.customProgramCacheKey=()=>key+'-skyReflection-'+masked;
+  mat.customProgramCacheKey=()=>key+'-skyReflection190-'+masked;
   mat.onBeforeCompile=function(shader,renderer){
     original.call(this,shader,renderer);
     shader.uniforms.uGlassHorizon={value:env.skyHorizon};
@@ -18,13 +18,17 @@ export function architecturalGlass(mat,env,masked=false){
         float glancing=grazing*grazing;
         glancing*=glancing;
         float paneFresnel=glancing*grazing;
+        // 以世界坐标分隔玻璃板，压低远处的细小差异。
+        vec3 paneP=cameraPosition-transformDirectionByInverseViewMatrix(normalize(vViewPosition),viewMatrix)*length(vViewPosition);
+        vec2 paneCell=floor(vec2((paneP.x+paneP.z)/2.6,paneP.y/3.52));
+        float sheet=fract(sin(dot(paneCell,vec2(12.97,78.17)))*4368.5)-.5;
         float skyPart=smoothstep(-.035,.12,reflectedRay.y);
 
         float paneWeight=${masked?'paneMask':'1.'}*(1.-smoothstep(.18,.52,material.roughness));
         vec3 skyRadiance=mix(uGlassHorizon,uGlassZenith,smoothstep(.0,.75,reflectedRay.y));
         // 天际线以下由暗地面过渡至天光，斜视时保留局部环境贴图。
         float groundPart=1.-smoothstep(-.38,.025,reflectedRay.y);
-        reflectedLight.indirectSpecular*=1.-.24*groundPart*paneWeight*(1.-glancing);
+        reflectedLight.indirectSpecular*=1.+.095*sheet*paneWeight*(1.-smoothstep(70.,225.,length(vViewPosition)))-.24*groundPart*paneWeight*(1.-glancing);
         reflectedLight.indirectSpecular+=paneWeight*groundPart*uGlassHorizon*vec3(.027,.036,.020);
         // 越靠近水平线，越多保留本地探针内的树冠和邻楼细节。
         float horizonBand=1.-smoothstep(.015,.26,abs(reflectedRay.y));

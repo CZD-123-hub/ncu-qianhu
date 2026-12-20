@@ -17,7 +17,11 @@ export function lakeWindows(){
     for(let y=0;y<24;y++)for(let x=0;x<16;x++){
       const k=((24*j+y)*w+16*i+x)*4;
       const frame=x===0||y<3||y===17;
-      const v=frame ? .23 : shade*(y>=blind?1.25:.8+.2*y/24);
+      // 以跨为单位控制卷帘开度。沿边渐暗，灯光窗格与白天遮挡共用随机种子。
+      const seam=Math.min(x,16-x,y,24-y);
+      const curtain=y>=blind;
+      const fold=curtain?.08*Math.cos(x*1.42+seed%9):0;
+      const v=frame?.23:shade*(curtain?1.19+fold:.79+.24*y/24)*(seam<2?.72:1);
       day.set([75*v,119*v,158*v,255],k);
       const glow=lit&&!frame?(y>=blind ? .22 : .36+.6*y/24):0;
       night.set([225*glow,195*glow,(seed%3?142:244)*glow,255],k);

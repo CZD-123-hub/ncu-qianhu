@@ -10,6 +10,23 @@ function part(group,w,h,d,x,y,z,color){
   return mesh;
 }
 const prints=new Map();
+const inkMaterial=new THREE.LineBasicMaterial({color:0x364e6a});
+// 每个书写者只保存一页线段，换行和落笔均通过绘制范围控制。
+function notebook(kit){
+  const points=[];
+  for(let row=0;row<6;row++){
+    for(let i=0;i<80;i++){
+      for(const k of [i,i+1]){
+        points.push(.047+.062*k/80,.0279,.016+.011*row+.002*Math.sin(k*1.51+row));
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  geo.setDrawRange(0,0);
+  kit.add(new THREE.LineSegments(geo,inkMaterial));
+  return geo;
+}
 function surface(kit,type,width,depth,x,y,z){
   if(!prints.has(type)){
     const canvas=document.createElement('canvas');
@@ -112,6 +129,7 @@ export function studyDesk(inst,seat,kind){
       // P144-02、06 参考握笔与压纸。笔尖以纸面为原点，笔杆指向手指。
       const pen=inst.pen=new THREE.Group();
       kit.add(pen);
+      pen.ink=notebook(kit);
       pen.position.set(.075,.028,.033);
       part(pen,.007,.125,.007,0,.073,0,0x1b3950);
       part(pen,.003,.011,.003,0,.0055,0,0x495667);

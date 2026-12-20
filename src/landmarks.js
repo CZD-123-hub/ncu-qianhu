@@ -914,6 +914,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     // 用户航拍 00:19–00:21：桥面两侧车道、中央草坪、白色值班区。
     const postZ = guardZ - lm.z;
+    // 00:19 门内两侧道路延伸到岗亭。横向接缝和排水条贴在既有路面上。
+    const grate=new THREE.MeshStandardMaterial({color:'#464945',roughness:.8,metalness:.27});
     // 岗亭两侧 7 × 92 米车道。沿车道长边平铺，保留原标线和碰撞。
     const roadSurface = applyGroundMacroShader(
       makeStoneMat(textures.asphaltPbr,2,26,'#dedee1',.92,.64),
@@ -1016,6 +1018,17 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(g,crossingPaint,x+edge*3.22,0.221,-130,0.12,0.008,92);
       for(let i=0;i<6;i++)
         addBuildingBox(g,crossingPaint,x,0.221,-145+i*0.85,6,0.008,0.38);
+      for(const z of [-151,-136,-113,-92]){
+        const gx=x+side*2.92;
+        addBuildingBox(g,grate,gx,.218,z,.36,.004,.66);
+        for(let j=-4;j<=4;j++)
+          addBuildingBox(g,brushedSteel,gx,.221,z+j*.071,.33,.006,.028);
+      }
+      // 岛头收边，与两侧白线保持间隙。
+      for(const edge of [-1,1]){
+        for(let j=0;j<12;j++)
+          addBuildingBox(g,copingMat,x+edge*3.43,.228,-152+j*4.6,.12,.024,4.58);
+      }
       booth(side*23,4.3,7);
       booth(side*8,5.8,5);
       for(const dz of [-3,3]) wingBox(whitePierMat,side*12.7,1.95,postZ+dz,0.43,3.54,0.43,0);
@@ -1027,7 +1040,19 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addBuildingBox(g,brushedSteel,0,3.625,postZ+side*2.8,25.8,.06,.17);
       addBuildingBox(g,whiteBeamMat,0,3.59,postZ+side*2.8,25.6,.022,.094);
     }
-    const shade=new THREE.Mesh(new THREE.PlaneGeometry(36,14),footingMat.clone());
+    // 雨棚檐口为两层滴水边，阴影按门道与车道各自高度贴地。
+    for(const edge of [-1,1]){
+      addBuildingBox(g,brushedSteel,0,4.15,postZ+edge*4.23,26.65,.072,.14);
+      addBuildingBox(g,portalFrameMat,0,3.68,postZ+edge*4.22,26.65,.085,.12);
+    }
+    for(const side of [-1,1]){
+      const laneShade=new THREE.Mesh(new THREE.PlaneGeometry(6.98,10),footingMat.clone());
+      laneShade.material.opacity=.21;
+      laneShade.rotation.x=-Math.PI/2;
+      laneShade.position.set(side*17,.218,postZ+5.01);
+      g.add(laneShade);
+    }
+    const shade=new THREE.Mesh(new THREE.PlaneGeometry(26.8,14),footingMat.clone());
     shade.material.opacity=.44;
     shade.rotation.x=-Math.PI/2;
     shade.position.set(0,.195,postZ);
@@ -1073,7 +1098,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     );
     // 04:46–04:52 图书馆东侧的圆形前庭、三排绿岛和双通道。
     const redTrack = applyGroundMacroShader(new THREE.MeshStandardMaterial({color:'#a72e29',roughness:0.94}), {
-      track:true, puddleStrength:.17, colorStrength:.12, roughMin:.74, roughMax:.96,
+      track:true, finish:'rubber', puddleStrength:.17, colorStrength:.12, roughMin:.74, roughMax:.96,
     });
     // 与 worldBuilder 的沥青和其他过街线使用同一深度偏移顺序。
     const paint=new THREE.MeshStandardMaterial({color:'#eeeae0',roughness:.91,
@@ -2114,6 +2139,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     addBuildingBox(libFallback,libMullionMat,.5,73.16,-2,37.14,.12,33.72);
     const libPenthouse = new THREE.Mesh(new THREE.BoxGeometry(18, 4.5, 16), pureWhiteLib);
     libPenthouse.position.set(2, 74.8, -2);
+    // 04:42 屋面轮廓、设备层压顶与两侧细竖构件。留在已有屋顶投影内。
+    addBuildingBox(libFallback,pureWhiteLib,2,77.16,-2,18.42,.24,16.42,true);
+    for(const x of [-4.8,7.7]){
+      addBuildingBox(libFallback,libMullionMat,x,78.29,-5.3,.075,2.08,.075);
+      addBuildingBox(libFallback,pureWhiteLib,x,77.44,-5.3,.42,.36,.42);
+    }
     const beacon = new THREE.Mesh(
       new THREE.SphereGeometry(0.45, 8, 8),
       new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.8 }),
@@ -3794,6 +3825,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const depth = (stairCount - i) * stairRun;
       const top = 0.34 + (i + 1) * stairRise;
       addBuildingBox(gymFallback, paleGranite, 0, top / 2, landingFront + depth / 2, 2.2, top, depth);
+      // 两道扶手间同样有实体台阶。缺少中间这组台面会使导航误判为断崖。
+      addLocalDeck(lm,gy,0,0,landingFront+depth/2,2.2,depth,top);
     }
     const landing = new THREE.Mesh(createBeveledBoxGeometry(34, landingTop, 3.8, 0.04), paleGranite);
     landing.position.set(0, landingTop / 2, 34.7);

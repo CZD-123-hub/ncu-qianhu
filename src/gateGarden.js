@@ -80,7 +80,12 @@ export function plantBeds(group, radius, low, foliage) {
   // 依照 00:18 岛头与中段的留白分开放样。每条曲线用切线的垂线控制剪口宽度。
   const hedgeMat=foliage.clone();
   hedgeMat.vertexColors=true;
-  hedgeMat.color.set('#769747');
+  hedgeMat.color.set('#89aa53');
+  hedgeMat.roughness=.97;
+  const tufts=[];
+  // 00:19 顶部平剪，短枝伸出剪口，侧面按高度逐渐变暗。
+  const shoot=(x,y,z,tone)=>tufts.push([x,y,z,.48+.59*random(),random()*6.28,
+    new THREE.Color().setHSL(.208+random()*.052,.39+.28*random(),tone*(.84+.32*random()))]);
   const ribbons=[
     [[-1,-138.8],[-2.55,-136.4],[-2,-134],[1,-132.6],[2.5,-130],[1.4,-127.5]],
     [[1.3,-137.6],[2.6,-136.6],[2.3,-134.6]],
@@ -91,14 +96,14 @@ export function plantBeds(group, radius, low, foliage) {
   ];
   for(const points of ribbons){
     const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,0,z)));
-    const n=Math.ceil(curve.getLength()*(low?2:4)),coords=[],indices=[],colors=[],uv=[];
+    const n=Math.ceil(curve.getLength()*(low?4:7)),coords=[],indices=[],colors=[],uv=[];
     for(let i=0;i<=n;i++){
       const u=i/n,{x,z}=curve.getPointAt(u),dir=curve.getTangentAt(u);
-      const h=1.07+.047*Math.cos(z*1.4)+.024*Math.sin(z*12);
-      const w=(points.length>3?.56:.38)*(.74+.26*Math.sin(Math.PI*u));
-      for(const [dx,y,k] of [[-w,.49,.32],[-w*.9,h-.05,.88],[0,h,1.22],[w*.9,h-.05,.89],[w,.49,.32]]){
+      const h=1.15+.032*Math.cos(z*1.4)+.021*Math.sin(z*12);
+      const w=(points.length>3?.91:.55)*(.65+.35*Math.sin(Math.PI*u))+.025*Math.sin(42*u);
+      for(const [dx,y,k] of [[-w,.49,.45],[-w*.97,h-.018,1.09],[0,h,1.24],[w*.97,h-.018,1.09],[w,.49,.45]]){
         coords.push(x+dx*dir.z,y,z-dx*dir.x);
-        uv.push((x+dx*dir.z)*.72,(z-dx*dir.x+y)*.72);
+        uv.push(curve.getLength()*u*1.8,(dx+y)*1.8);
         const tone=k*(.97+.09*Math.sin(4*z));
         colors.push(tone,tone,tone*.9);
       }
@@ -106,10 +111,14 @@ export function plantBeds(group, radius, low, foliage) {
         const k=i*5+j;
         indices.push(k-5,k,k-4,k-4,k,k+1);
       }
-      const count=low?5:9;
+      const count=low?8:14;
       for(let j=0;j<count;j++){
-        const d=w*((j+random())/count*1.94-.97);
-        plant(x+d*dir.z,h-.09,z-d*dir.x+.09*random(),null);
+        const d=w*((j+random())/count*2-1),t=(random()-.5)*.23;
+        shoot(x+d*dir.z+t*dir.x,h-.063,z-d*dir.x+t*dir.z,.264);
+      }
+      for(const s of [-1,1])for(let j=0;j<(low?3:6);j++){
+        const r=random(),d=s*w*(.96+.06*random()),t=(random()-.5)*.19;
+        shoot(x+d*dir.z+t*dir.x,.54+r*(h-.61),z-d*dir.x+t*dir.z,.13+.12*r);
       }
     }
     for(const k of [0,n*5]){
@@ -120,8 +129,9 @@ export function plantBeds(group, radius, low, foliage) {
     geo.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
     geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
     geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-    geo.setIndex(indices);geo.computeVertexNormals();
-    const relief=new THREE.Mesh(geo,hedgeMat);
+    geo.setIndex(indices);
+    const clipped=geo.toNonIndexed();clipped.computeVertexNormals();geo.dispose();
+    const relief=new THREE.Mesh(clipped,hedgeMat);
     relief.castShadow=relief.receiveShadow=true;
     group.add(relief);
   }
@@ -132,7 +142,7 @@ export function plantBeds(group, radius, low, foliage) {
     const tone=.21+.064*Math.sin(z*1.45)+.042*random();
     leaves.push([x,.512,z,.24+random()*.23,random()*6.28,new THREE.Color().setHSL(.211,.52,tone)]);
   }
-  function scatter(items,flower){
+  function scatter(items,flower,hedge=false){
     const pos=[],indices=[],colors=[];
     const count=low?3:5;
     for(let i=0;i<count;i++){
@@ -150,7 +160,8 @@ export function plantBeds(group, radius, low, foliage) {
     geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
     geo.setIndex(indices);
     geo.computeVertexNormals();
-    const mat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.86});
+    const mat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,
+      roughness:hedge?1:.86,envMapIntensity:hedge?.25:1});
     const mesh=new THREE.InstancedMesh(geo,mat,items.length);
     const obj=new THREE.Object3D();
     items.forEach(([x,y,z,size,angle,color],i)=>{
@@ -163,10 +174,11 @@ export function plantBeds(group, radius, low, foliage) {
     });
     mesh.receiveShadow=true;
     mesh.userData.noBatch=true;
-    mesh.userData.cullDist=low?92:115;
+    mesh.userData.cullDist=hedge?(low?48:85):low?92:115;
     mesh.computeBoundingSphere();
     group.add(mesh);
   }
+  scatter(tufts,false,true);
   scatter(leaves,false);
   scatter(petals,true);
 }

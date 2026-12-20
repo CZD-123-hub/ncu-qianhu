@@ -1,3 +1,14 @@
+# v181–v190 · 2026-12-20 11:12 北京时间
+
+电脑 Codex，codex/v181-v190-campus，基线 origin/main@b2172e2。目标为校门至图书馆实景细化、人物行为和 v180 遗留回归。
+
+- src 下 landmarks、gateGarden、photoRealShader 调整门区排水、绿岛修剪、红道路面，补体育馆中央台阶行走面。libraryFacade、lakeFacade、glassLight、water 细化幕墙、窗帘与雨滴。参考及估算见 [核对记录](CAMPUS_REFERENCE.md)。
+- characters、campusRhythm、characterAppearance、motion、study 改进跟随、停步、侧让、眨眼、书写与键盘动作。doorQueue 与 routines 按门排队，轮换寻路计算顺序。保留原雨天间距阈值。perfOptimizer 只在静态相机矩阵相同时复用裁剪。
+- tools 的 survey-views、ci-screenshots、verify-campus-cycle、verify-continuity、verify-landing、verify-study-contact、verify-surge、verify-v190 扩大巡查、连续步行、笔迹、楼梯、人流和镜头回归。同步任务、问题、路线、版本记录。
+- npm run build 退出 0，入口 index-DZZx_B1v.js。31 项离线、12 项浏览器检查通过，含双端共 100 次步行。桌面与模拟手机各 20 景无控制台及请求错误。48 人楼梯模拟通过。300 人分批连续通过路口，晴雨最长停步分别 6.00 和 6.30 秒。
+- 长测多次因本地环境中断，单次最长约 57 分钟，两端未见上下文丢失。90 分钟复测待核实。真机帧耗、地面测绘、全校个人日程及分区资源释放待补，优先复测门岗、绿岛和西墙。仅使用资料编号，勿上传私人原片。
+- fetch 核实 origin/main@b2172e2。开发分支、main 推送及部署 ID 待核验，接手先查远端。
+
 # v171–v180 · 2026-12-19 22:34 北京时间
 
 电脑 Codex，分支 codex/v171-v180-campus，基线 origin/main@2a742cf。本轮目标为深化前湖实景、人物连续行为和低档性能，复核 v170 遗留项。

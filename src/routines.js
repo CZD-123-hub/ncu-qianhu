@@ -1,3 +1,4 @@
+import {doorQueue} from './doorQueue.js';
 import {stairRoute} from './stairRoute.js';
 import {away,duration} from './readerClock.js';
 import {studyDesk} from './study.js';
@@ -55,6 +56,7 @@ export function commute(characters,physics,portals,low){
     terrain:physics.terrain,
     _resolveHardBoxes:(x,y,z)=>physics._resolveHardBoxes(x,y,z,false)
   };
+  const queue=doorQueue();
   const doors=new Map(portals.map(p=>[p.id,p]));
   const stops=new Map(portals.map(p=>[p.id,[p.x+1.7*Math.sin(p.yaw),p.z+1.7*Math.cos(p.yaw)]]));
   const actors=(low?['dorm']:['dorm','library','canteen']).map((origin,i)=>{
@@ -70,11 +72,20 @@ export function commute(characters,physics,portals,low){
   function threshold(a,dt,player,rain){
     const t=a.transfer,p=doors.get(t.id),root=a.inst.root;
     const s=Math.sin(p.yaw),c=Math.cos(p.yaw);
+    if(!queue.request(a,t.id)){
+      // 入场者留在门外，离场者在房内等候，不挪动到同一点。
+      if(t.enter&&root.visible){a.inst.setState('Idle',.22,1);a.inst.advance(dt);}
+      return;
+    }
     p.passing=true;
     const dir=t.enter?-1:1;
+    if(t.fresh)root.position.set(p.x+t.depth*s,p.y,p.z+t.depth*c);
     const blocked=Math.hypot(player.x-root.position.x,player.z-root.position.z)<.76&&
       dir*((player.x-root.position.x)*s+(player.z-root.position.z)*c)>0;
-    if(!blocked)t.depth=THREE.MathUtils.clamp(t.depth+dir*dt*1.22,.04,1.7);
+    if(!blocked){
+      t.speed=THREE.MathUtils.damp(t.speed??1,1,9,dt);
+      t.depth=THREE.MathUtils.clamp(t.depth+dir*dt*1.22*t.speed,.04,1.7);
+    }else t.speed=0;
     root.position.set(p.x+t.depth*s,p.y,p.z+t.depth*c);
     root.position.y=THREE.MathUtils.lerp(p.y,physics.terrain.getWalkHeight(root.position.x,root.position.z),
       THREE.MathUtils.smoothstep(t.depth,.15,1.65));
@@ -85,6 +96,8 @@ export function commute(characters,physics,portals,low){
     a.inst.setState(blocked?'Idle':'Walk',.16,.8);
     a.inst.advance(dt);
     if(t.enter?t.depth>.04:t.depth<1.7)return;
+    queue.release(a);
+    a.lastPassage={id:t.id,enter:t.enter};
     a.transfer=null;
     if(t.enter){
       a.origin=t.id;
@@ -94,10 +107,14 @@ export function commute(characters,physics,portals,low){
       else a.visit={id:t.id,reader:t.id==='library'&&a===actors[0]};
     }
   }
+  let routeCursor=0;
   function update(dt,h,player,rain){
     for(const p of portals)p.passing=false;
     const until=performance.now()+.85;
-    for(const a of actors){
+    // 轮转寻路时间片，避免连续多个大范围搜索时末位学生得不到计算时间。
+    const startSlot=routeCursor++%actors.length;
+    for(let slot=0;slot<actors.length;slot++){
+      const a=actors[(startSlot+slot)%actors.length];
       const {inst}=a,pos=inst.root.position;
       const scheduled=timetable((h+a.offset)%24);
       if(a.transfer){threshold(a,dt,player,rain);continue;}
@@ -169,7 +186,7 @@ export function commute(characters,physics,portals,low){
       if(a.path){
         const [x,z]=a.path[a.index];
         const dx=x-pos.x,dz=z-pos.z,dist=Math.hypot(dx,dz);
-        const blocked=q=>Math.hypot(pos.x-q.x,pos.z-q.z)<.89&&dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
+        const blocked=q=> Math.hypot(pos.x-q.x,pos.z-q.z)<.89&&dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
         // 同行者跟随前方较慢的人，留出雨伞宽度。相向接近仍由原有绕行处理。
         let follow=1;
         for(const other of actors){
@@ -181,6 +198,7 @@ export function commute(characters,physics,portals,low){
         }
         const peer=actors.find(b=>b!==a&&!b.inside&&b.inst.root.visible&&blocked(b.inst.root.position));
         const wait=blocked(player)?player:peer?.inst.root.position??characters.pedestrians.find(p=>p.inst.root.visible&&blocked(p.inst.root.position))?.inst.root.position;
+        if(wait)a.startFactor=0;
         a.wait=wait?(a.wait||0)+dt:0;
         if(a.wait>2.2){
           a.avoid={x:wait.x,z:wait.z};
@@ -190,7 +208,8 @@ export function commute(characters,physics,portals,low){
         if(!wait&&dist>.001){
           const gap=Math.hypot(pos.x-player.x,pos.z-player.z);
           const approaching=dx*(player.x-pos.x)+dz*(player.z-pos.z)>0;
-          speed=follow*(rain?1.67:1.42)*(approaching?.52+.48*THREE.MathUtils.smoothstep(gap,.86,2.1):1);
+          a.startFactor=THREE.MathUtils.damp(a.startFactor??1,1,6,dt);
+          speed=a.startFactor*follow*(rain?1.67:1.42)*(approaching?.52+.48*THREE.MathUtils.smoothstep(gap,.86,2.1):1);
           const t=Math.min(1,speed*dt/dist);
           pos.x+=dx*t;pos.z+=dz*t;
           pos.y=physics.terrain.getWalkHeight(pos.x,pos.z);

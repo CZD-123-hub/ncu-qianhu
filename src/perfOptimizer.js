@@ -245,7 +245,8 @@ export function staticViewFilter(root){
   root.updateMatrixWorld(true);
   // 大合批首尾都可见时，中间仍可能跨过整片不可见区域。
   // 仅在节省足够多顶点时上传索引，固定视角复用上次结果。
-  const eye=new THREE.Vector3();
+  const eye=new THREE.Vector3(),previous=new THREE.Matrix4();
+  let revision=0;
   function inView(part){
     if(!frustum.intersectsBox(part.box))return false;
     if(!Number.isFinite(part.limit))return true;
@@ -306,7 +307,11 @@ export function staticViewFilter(root){
   return (camera,draw)=>{
     camera.updateMatrixWorld();
     eye.setFromMatrixPosition(camera.matrixWorld);
-    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    if(!revision||!matrix.equals(previous)){
+      previous.copy(matrix);revision++;
+      frustum.setFromProjectionMatrix(matrix);
+    }
     try{
       for(const item of mobile){
         const {node,radius}=item;
@@ -318,6 +323,18 @@ export function staticViewFilter(root){
       for(const item of items){
         const {node,box,parts,range}=item;
         if(!node.visible||!node.parent?.visible)continue;
+        // 相机静止时复用静态分块结果。动态人物、道具及父级显隐依然逐帧处理。
+        if(item.revision===revision){
+          if(item.hidden){node.visible=false;hidden.push(node);}
+          else if(item.clip){
+            Object.assign(range,node.geometry.drawRange);
+            if(item.clip.indexed)node.geometry.setIndex(item.index);
+            node.geometry.setDrawRange(item.clip.start,item.clip.count);
+            trimmed.push(item);
+          }
+          continue;
+        }
+        item.revision=revision;item.hidden=false;item.clip=null;
         if(frustum.intersectsBox(box)){
           if(!parts)continue;
           let first=0,last=parts.length-1;
@@ -331,9 +348,13 @@ export function staticViewFilter(root){
               node.geometry.setDrawRange(parts[first].start,parts[last].end-parts[first].start);
               trimmed.push(item);
             }
+            if(trimmed[trimmed.length-1]===item){
+              item.clip={...node.geometry.drawRange,indexed:!!node.geometry.index};
+            }
             continue;
           }
         }
+        item.hidden=true;
         node.visible=false;hidden.push(node);
       }
       draw();

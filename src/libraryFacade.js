@@ -63,6 +63,11 @@ export function buildTowerReturn(box,stone,metal,glass,curtain=glass){
       box(stone,21.98,18.42+row*3.52,-2.26+side*14.65,.52,.42,3.21,true);
     box(metal,21.89,44.78,-2.26+side*12.98,.23,53.12,.17);
   }
+  // 北侧大跨玻璃的竖缝与上下楼板保持独立进深，形成斜视遮挡。
+  for(let col=1;col<10;col++)
+    box(metal,21.87,44.78,-15.24+2.596*col,.11,52.96,col%2?.064:.10);
+  for(let level=1;level<15;level++)
+    box(metal,21.844,18.42+level*3.52,-2.26,.048,.075,25.92);
   // 04:44 北幕墙下缘偏中的通风百叶，尺寸按柱跨估计。
   box(metal,21.91,20.2,-2.26,.22,3.55,6.12);
   for(let i=0;i<8;i++)box(stone,22.06,18.78+i*.41,-2.26,.20,.105,5.92,true);
