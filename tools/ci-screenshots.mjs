@@ -270,8 +270,14 @@ try {
       shot.aerial=await page.evaluate(({close,mobile})=>{
         const {characters,player}=__gta;
         for(let i=0;i<12;i++)characters.update(1/60,player.pos,false,10,'clear');
-        const actor=characters.pedestrians.filter(p=>p.inst.root.visible&&Math.abs(p.wz+1218)<1.6&&p.wx>340&&p.wx<373)
-          .sort((a,b)=>Math.abs(a.wx-350)-Math.abs(b.wx-350))[0];
+        // 行人在栈道东端可能暂时走出桥面，按实时时间步等待同一批行人折返。
+        let actor;
+        for(let step=0;step<=600;step++){
+          actor=characters.pedestrians.filter(p=>p.inst.root.visible&&Math.abs(p.wz+1218)<1.6&&p.wx>340&&p.wx<373)
+            .sort((a,b)=>Math.abs(a.wx-350)-Math.abs(b.wx-350))[0];
+          if(actor)break;
+          characters.update(.04,player.pos,false,10,'clear');
+        }
         if(!actor?.inst.feet)throw Error('润溪湖缺少近景步行者');
         const {x,y,z}=actor.inst.root.position;
         const side=z>-1218?-1:1;

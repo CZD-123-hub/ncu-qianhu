@@ -10,16 +10,17 @@ function walker(x,z,dx,dz){
 }
 
 
-for(const count of [2,4,8,17,30,50,100])for(const dt of [.05,1/60])for(const rain of [false,true]){
+// 长流按每个方向独立连续补人，确保后到的人不会饿死早到者。
+for(const count of (process.env.QA_QUICK==='1'?[2,4,8,17,30,50,100]:[2,4,8,17,30,50,100,160]))for(const dt of [.05,1/60])for(const rain of [false,true]){
   const c=Object.create(CharacterSystem.prototype),list=c.pedestrians=[];
   // 四个方向错峰补人，控制路线长度，首人通过后不折返干扰。
   let min=Infinity,maxWait=0,done=0,time=0;
   const arrivals=[];
-  for(let t=0;t<(count===100?130:60);t+=dt){
-    while(arrivals.length<count&&t>=Math.floor(arrivals.length/4)*1.94+(arrivals.length%4)*.16){
+  for(let t=0;t<(count===160?220:count===100?130:60);t+=dt){
+    while(arrivals.length<count&&t>=Math.floor(arrivals.length/4)*(count===160?2.95:1.94)+(arrivals.length%4)*(count===160?.58:.16)){
       const [u,v]=[[1,0],[-1,0],[0,1],[0,-1]][arrivals.length%4];
       // 路段须能容纳未放行的所有人，队尾不能与入口的新人重叠。
-      const start=count===100?32:14;
+      const start=count>=100?32:14;
       const p=walker(-u*start,-v*start,u,v);
       p.start=start;
       p.stopped=0;list.push(p);arrivals.push(p);

@@ -15,9 +15,10 @@ export class DayPlan{
       const m=(time+1440+s.shift)%1440;
       const sport=(s.group+s.day)%2?'lake':'track';
       const free=rain?'library':sport;
-      const afternoon=(s.group+s.day)%3===0?'library':'class';
+      const weekend=s.day%7>=5;
+      const afternoon=weekend||(s.group+s.day)%3===0?'library':'class';
       const zone=m<380||m>=1335?'residence':m<413?free:m<461?'residence':
-        m<480?'plaza':m<686?'class':m<708?'plaza':m<818?'residence':
+        m<480?'plaza':m<686?(weekend?(s.study?'library':free):'class'):m<708?'plaza':m<818?'residence':
         m<840?'plaza':m<1005?afternoon:m<1055?free:m<1125?'residence':
         m<1280?(s.study?'library':free):'plaza';
       if(zone!==s.zone){s.from=s.zone;s.zone=zone;s.since=time;s.changes++;}
@@ -26,7 +27,7 @@ export class DayPlan{
         zone==='library'?(s.sheltering?'shelter':'read'):zone==='class'?'lesson':zone==='plaza'?'walk':'exercise';
       // 广场是沿途点，提前向下一站动身。休闲时按室内可达性选择运动馆或阅览室。
       const target=s.activity==='meal'?'canteen':zone==='residence'?'dorm':
-        zone==='plaza'?(m<480?'classroom':m<708?'canteen':m<840?
+        zone==='plaza'?(m<480?(weekend?(s.study||rain?'library':'gym'):'classroom'):m<708?'canteen':m<840?
           (afternoon==='class'?'classroom':'library'):'dorm'):
         zone==='class'?'classroom':zone==='library'?'library':'gym';
       if(s.destination!==target){

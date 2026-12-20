@@ -980,7 +980,10 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         dummy.rotation.set(0, p.rot, 0);
         // 林带内成组变化，树冠和树干沿用同一个变换，保持远近轮廓一致。
         const grove=Math.sin(p.x*.083+p.z*.044)*Math.cos(p.z*.13);
-        const width=1+.14*grove+.064*Math.sin(p.x*.73+p.z*.17);
+        const width=1.045+.14*grove+.08*Math.sin(p.x*.73+p.z*.17);
+        // 小幅自然倾斜，树根保持锚定，避免侵入道路。
+        dummy.rotation.z=.024*Math.sin(p.x*.67+p.z*.54);
+        dummy.rotation.x=.016*Math.cos(p.z*.81-p.x*.38);
         dummy.scale.set(p.scale*width,p.scale*(.88+rand()*.28-.09*grove),p.scale*(1-.09*grove));
         dummy.updateMatrix();
         trunks.setMatrixAt(i, dummy.matrix);

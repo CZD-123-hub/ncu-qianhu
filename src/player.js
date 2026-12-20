@@ -993,11 +993,11 @@ export class PlayerController {
       const frame=this.portalBehind;
       const depth=frame?Math.abs((this.pos.x-frame.x)*Math.sin(frame.yaw)+(this.pos.z-frame.z)*Math.cos(frame.yaw)):Infinity;
       // 门扇打开时才注册门框，权重在注册边界归零，越过门槛后保持同一构图。
-      const approach=frame?.5*(1-THREE.MathUtils.smootherstep(depth,.9,4.2)):0;
+      const approach=frame?.5*(1-THREE.MathUtils.smootherstep(depth,.82,4.65)):0;
       const blend=indoor?1-approach:approach;
       const previous=this.indoorBlend??blend;
       // 门边来回移动时保留镜头惯性，换向不直接改变拉近速度。
-      this.portalRate=THREE.MathUtils.damp(this.portalRate??0,THREE.MathUtils.clamp((blend-previous)*3.95,-.61,.61),13,clampedDt);
+      this.portalRate=THREE.MathUtils.damp(this.portalRate??0,THREE.MathUtils.clamp((blend-previous)*3.65,-.54,.54),11,clampedDt);
       const eased=THREE.MathUtils.clamp(previous+this.portalRate*clampedDt,0,1);
       this.indoorBlend=previous+THREE.MathUtils.clamp(eased-previous,-clampedDt,clampedDt);
       const portrait=this.camera.aspect<.8;

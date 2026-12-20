@@ -35,8 +35,8 @@ export function batchStaticContainer(container, compact=false) {
       !mat.depthTest||mat.wireframe||mat.clippingPlanes||mat.envMap||
       Object.values(mat).some(v=>v?.isTexture))return null;
     // 低档纯色配件归入同一组漫反射和金属档，保留镜面玻璃、纹理与自定义材质。
-    const rough=mat.roughness>=.78?.9:Math.round(mat.roughness*4)/4;
-    const metal=mat.metalness<.12?0:Math.round(mat.metalness*5)/5;
+    const rough=mat.roughness>=.65?.84:mat.roughness>.38?.5:Math.round(mat.roughness*4)/4;
+    const metal=mat.metalness<.2?0:Math.round(mat.metalness*3)/3;
     const key=[rough,metal,mat.side,mat.envMapIntensity,mat.toneMapped,mat.fog,mat.shadowSide].join('|');
     if(!paints.has(key)){
       const paint=mat.clone();
@@ -222,10 +222,10 @@ export class DistanceCuller {
 export function assignDetailRanges(group, quality) {
   group.updateMatrixWorld(true);
   const centre = new THREE.Vector3();
-  const factor = quality.id === 'low' ? .57 : quality.id === 'medium' ? 1.24 : 2;
+  const factor = quality.id === 'low' ? .43 : quality.id === 'medium' ? 1.24 : 2;
   function visit(node) {
     if (!node.visible || node.userData.noBatch || node.isSkinnedMesh || node.isInstancedMesh) return;
-    if (node.isMesh && !node.userData.cullDist && node.material?.isMeshStandardMaterial) {
+    if (node.isMesh && !node.userData.cullDist && (node.material?.isMeshStandardMaterial||quality.id==='low'&&node.material?.isMeshBasicMaterial&&node.material.depthWrite)) {
       const geo = node.geometry;
       if (!geo.boundingSphere) geo.computeBoundingSphere();
       const radius = geo.boundingSphere.radius * node.matrixWorld.getMaxScaleOnAxis();
@@ -299,7 +299,7 @@ export function staticViewFilter(root){
     }
     if(node.userData.noBatch||node.isSkinnedMesh||node.isInstancedMesh)return;
     if(node.isMesh&&node.children.length===0&&node.frustumCulled&&
-       (node.name.startsWith('batched-')||node.parent?.name==='campus-terrain'||node.parent?.name==='campus-world')){
+       (node.userData.cullCenter||node.name.startsWith('batched-')||node.parent?.name==='campus-terrain'||node.parent?.name==='campus-world')){
       if(!node.geometry.boundingBox)node.geometry.computeBoundingBox();
       const box=node.geometry.boundingBox.clone().applyMatrix4(node.matrixWorld).expandByScalar(1);
       items.push({node,box,parts:node.userData.parts,range:{...node.geometry.drawRange}});
@@ -309,6 +309,24 @@ export function staticViewFilter(root){
   collect(root);
   // 移动物件以本次镜头而非玩家为中心。只临时隐藏整个对象，不停掉行为和碰撞。
   const dormant=[],mobile=[],centre=new THREE.Vector3();
+  // 稀疏实例组的整体包围球会覆盖大片空地。仅复查中小组，矩阵变化时刷新。
+  const sparse=[],local=new THREE.Matrix4(),world=new THREE.Matrix4(),sphere=new THREE.Sphere();
+  function anyVisible(entry){
+    const {node}=entry;
+    if(!node.count)return false;
+    if(entry.rev===revision&&entry.version===node.instanceMatrix.version&&entry.count===node.count&&entry.transform.equals(node.matrixWorld))return entry.seen;
+    entry.rev=revision;entry.version=node.instanceMatrix.version;entry.count=node.count;
+    entry.transform.copy(node.matrixWorld);
+    if(!node.geometry.boundingSphere)node.geometry.computeBoundingSphere();
+    for(let i=0;i<node.count;i++){
+      node.getMatrixAt(i,local);
+      world.multiplyMatrices(node.matrixWorld,local);
+      sphere.copy(node.geometry.boundingSphere).applyMatrix4(world);
+      sphere.radius+=.5;
+      if(frustum.intersectsSphere(sphere))return entry.seen=true;
+    }
+    return entry.seen=false;
+  }
   // 仅释放离开区域的独占合批 GPU 缓冲，保留 CPU 几何、纹理引用和碰撞。
   // 一次至多释放两组，复访时由 Three 按原材质重新上传。
   let cursor=0;
@@ -326,11 +344,13 @@ export function staticViewFilter(root){
   }
   let retired=0;
   root.traverse(node=>{
+    if(node.isInstancedMesh&&node.frustumCulled&&!node.userData.noBatch&&node.instanceMatrix.count<=256&&
+       !node.material?.isShaderMaterial&&node.children.length===0)sparse.push({node,transform:new THREE.Matrix4()});
     if(node.isMesh&&node.material?.transparent&&!node.material.depthWrite&&
         node.material.isMeshBasicMaterial&&!node.children.length)dormant.push(node);
     // 低档中远景眼球与牙齿小于独立可辨尺度，保留完整头部、发型及身体。
     if(node.isSkinnedMesh&&/^(EyeLeft|EyeRight|Wolf3D_Teeth)/.test(node.name))
-      mobile.push({node,radius:12,near:false});
+      mobile.push({node,radius:7,near:false});
     else if(node.userData.viewRadius)mobile.push({node,radius:node.userData.viewRadius,near:false});
   });
   return (camera,draw)=>{
@@ -347,11 +367,17 @@ export function staticViewFilter(root){
       for(const node of dormant)if(node.visible&&node.material.opacity===0){
         node.visible=false;hidden.push(node);
       }
+      for(const entry of sparse){
+        const node=entry.node;
+        if(node.visible&&node.parent?.visible&&node.layers.test(camera.layers)&&!anyVisible(entry)){
+          node.visible=false;hidden.push(node);
+        }
+      }
       for(const item of mobile){
         const {node,radius}=item;
         if(!node.visible||node.parent?.visible===false)continue;
         node.getWorldPosition(centre);
-        item.near=centre.distanceToSquared(eye)<(radius+(item.near?7:0))**2;
+        item.near=centre.distanceToSquared(eye)<(radius+(item.near?3:0))**2;
         if(!item.near){node.visible=false;hidden.push(node);}
       }
       for(const item of items){

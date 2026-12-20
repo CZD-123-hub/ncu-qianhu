@@ -418,7 +418,10 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
         // 岸边浅滩底色顺水线破碎，避开远处水面和天空反射。
         float silt=smoothstep(.32,.89,.5+.26*bed+.22*sin(dot(p,vec2(.82,-.63))+bed*3.));
         col=mix(col,vec3(.24,.225,.123)*uBgIntensity,.21*silt*contact*(1.-fresnel));
-        col*=1.-.10*contact;
+        // 林带倒影在浅水区随局部水纹破碎，向湖心衰减。
+        float bankLight=.5+.5*sin(dot(p,vec2(.47,.66))+bed*2.3+drift*.45);
+        col*=1.-contact*(.09+.085*bankLight);
+        col+=vec3(.015,.022,.007)*uBgIntensity*contact*crest*(1.-fresnel);
         float shoreFade = 1.0 - smoothstep(37.0, 160.0, dist);
         // 水线反光沿岸破碎，次级波前在主波后散去。
         float echo=smoothstep(.91,1.,sin(shoreProximity*47.+uTime*1.6+h0*4.1+drift*.68));

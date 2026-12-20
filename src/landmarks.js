@@ -1020,6 +1020,18 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addBuildingBox(g,whiteBeamMat,jamb,1.37,postZ+0.34,0.17,0.51,0.05);
       box(whiteBeamMat,2.98,w+0.74,0.38,d+0.76);
       box(darkGranite,3.2,w+0.56,0.08,d+0.58);
+      // 00:20 门岗连续白色挑檐。上下双层压边，阴影缝藏在檐底。
+      for(const edge of [-1,1]){
+        const z=postZ+edge*(d*.5+.36);
+        addBuildingBox(g,whitePierMat,x,3.217,z,w+.79,.092,.12);
+        addBuildingBox(g,portalFrameMat,x,2.79,z-edge*.11,w+.46,.028,.037);
+        for(let n=1;n<Math.ceil(w/1.32);n++){
+          addBuildingBox(g,innerWall,x+w*(n/Math.ceil(w/1.32)-.5),2.984,z+edge*.023,.012,.33,.014);
+        }
+        // 背衬与工作台分离，前后两扇窗各有内凹的递件口。
+        addBuildingBox(g,brushedSteel,x,1.292,postZ+edge*d*.5,.94,.044,.40);
+        addBuildingBox(g,portalFrameMat,x,1.61,postZ+edge*(d*.5+.01),.90,.035,.064);
+      }
       // 岗亭背面也有挑檐、窗台与排水管，返程可以辨认。
       for(const side of [-1,1]){
         addBuildingBox(g,brushedSteel,x+side*(w*.5-.13),1.64,postZ-d/2-.05,.09,2.55,.09);
@@ -1229,6 +1241,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           const edge=side*(w.width*.5+.065);
           const curb=addBuildingBox(g,kerbStone,w.x-lm.x+c*edge,w.level-.026,w.z-lm.z-s*edge,.13,.055,w.length);
           curb.rotation.y=w.angle;
+        }
+        for(const side of [-1,1]){
+          const e=side*(w.width/2-.09);
+          const stripe=addBuildingBox(g,kerbStone,w.x-lm.x+c*e,w.level+.002,w.z-lm.z-s*e,.045,.004,w.length-.06);
+          stripe.rotation.y=w.angle;
         }
         for(let d=3;d<w.length-1;d+=3){
           const line=addBuildingBox(g,drainBar,w.x1-lm.x+d*s,w.level+.002,w.z1-lm.z+d*c,w.width-.46,.003,.012);
@@ -1522,9 +1539,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     for(const side of [-1,1]){
       for(let i=0;i<14;i++){
-        const x=side*(2.1+i*2.18);
+        const x=side*(1.76+i*2.11);
         const start=Math.abs(x)<10?7.7:2.3;
-        seam(x,start,x+side*(18-start)*.26,18,.19,.041);
+        // 04:58 花坛两侧斜带终止在草坪边缘，长条石间留伸缩缝。
+        const slope=.295, end=Math.min(18.38,start+(32.96-Math.abs(x))/slope);
+        for(let a=start;a<end-.04;a+=2.32){
+          const b=Math.min(end,a+2.29);
+          seam(x+side*(a-start)*slope,a,x+side*(b-start)*slope,b,.215,.041);
+        }
       }
     }
     for(const z of [9.8,16.4])seam(-32,z,32,z,.37,.046);

@@ -60,6 +60,17 @@ export function buildTowerReturn(box,stone,metal,glass,curtain=glass){
       box(metal,x,y-h/2-.045,-19.347,w+.14,.032,.042);
     }
   }
+  // 04:43 西侧架空层的梁底和柱后阴影。沿原有柱跨，保持通行净空。
+  box(stone,1.38,18.04,-18.44,40.38,.32,1.62,true);
+  box(metal,1.38,17.85,-19.08,40.06,.062,.075);
+  for(let i=0;i<7;i++){
+    const x=17.83-i*5.5;
+    box(metal,x,15.95,-17.77,.093,3.72,.14);
+    box(stone,x,17.62,-17.93,4.74,.17,.86,true);
+  }
+  // 屋顶收口沿白墙折回，深色压缝留在上沿以内。
+  box(stone,1.38,72.51,-18.69,40.42,.24,.97,true);
+  box(metal,1.38,72.31,-19.015,40.18,.065,.105);
   // 04:43 转角与 04:44 北面。柱廊上部是深色幕墙，层间横带仅在两边连续。
   box(curtain,21.68,44.78,-2.26,.28,53.12,32.65);
   for(const side of [-1,1]){
@@ -70,7 +81,7 @@ export function buildTowerReturn(box,stone,metal,glass,curtain=glass){
   }
   // 北侧大跨玻璃的竖缝与上下楼板保持独立进深，形成斜视遮挡。
   for(let col=1;col<10;col++)
-    box(metal,21.87,44.78,-15.24+2.596*col,.11,52.96,col%2?.064:.10);
+    box(metal,21.93,44.78,-15.24+2.596*col,.235,52.96,col%2?.078:.12);
   for(let level=1;level<15;level++)
     box(metal,21.844,18.42+level*3.52,-2.26,.048,.075,25.92);
   // 04:44 北幕墙下缘偏中的通风百叶，尺寸按柱跨估计。

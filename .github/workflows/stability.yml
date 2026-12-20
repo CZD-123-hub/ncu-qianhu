@@ -30,7 +30,7 @@ jobs:
       - name: 双端完整步行与人群、读者、楼梯回归
         run: |
           failed=0
-          for test in continuity v200 v210 v220 evidence campus-cycle stair-feet flow surge landing arrivals reader-trip crowd thresholds study-contact zone-return gate-light; do
+          for test in continuity v200 v210 v220 v230 evidence campus-cycle stair-feet flow surge landing arrivals reader-trip crowd thresholds study-contact zone-return gate-light; do
             if node "tools/verify-$test.mjs"; then
               echo "- $test 通过" >> "$GITHUB_STEP_SUMMARY"
             else
@@ -40,6 +40,44 @@ jobs:
             fi
           done
           exit "$failed"
+  phone-views:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tools/ci-screenshots.mjs
+        env:
+          QA_MOBILE: '1'
+          QA_VIEWS: island_relief,gate_guard,library_west,library_corner,bridge_shoes,gate_front,motto_close,study_notes,red_bend,lake_west,survey_20_252,survey_283_257,survey_298_262
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-views
+          path: .ci-shots/phone/
+          include-hidden-files: true
+          retention-days: 7
+  week:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tools/verify-campus-week.mjs
   soak:
     runs-on: ubuntu-24.04
     timeout-minutes: 145

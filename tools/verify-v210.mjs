@@ -21,13 +21,13 @@ for(const low of [true,false]){
     createInstance:()=>({root:new THREE.Group(),setState(){},advance(){}})};
   const portals=sites.map((id,i)=>({id,x:i*20,z:0,y:0,yaw:0}));
   const system=commute(characters,{terrain:{getWalkHeight:()=>1,street:{height:()=>1}},_resolveHardBoxes:(x,y,z)=>[x,z]},portals,low);
-  assert.equal(system.actors.length,low?10:24);
+  assert.equal(system.actors.length,low?24:60);
   assert.equal(new Set(system.actors.map(a=>a.profile.id)).size,system.actors.length);
   assert(system.actors.every(a=>sites.includes(a.inside)));
   // 无障碍场地验证实际门槛排队、分帧路径与到达。校园路网另由浏览器步行检验。
   const away={x:Infinity,z:Infinity};
   for(const [hour,destination] of [[9,'classroom'],[23,'dorm']]){
-    for(let i=0;i<3000;i++){
+    for(let i=0;i<6500;i++){
       system.update(.05,hour,away,false);
       if(system.actors.every(a=>a.inside===destination))break;
     }

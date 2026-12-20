@@ -58,7 +58,7 @@ try {
      const last=person.root.position.clone();
      for(let t=0;t<2200;t++){
        if(preferred&&t===900){
-         if(!queued[0].inst.meals||!preferred.reserved)throw Error('备用座位未生效');
+         if(!queued[0].inst.meals||!preferred.reserved)throw Error('备用座位未生效 '+JSON.stringify({preferred:preferred.reserved,meals:queued[0].inst.meals,positions:queued.map(n=>n.inst.root.position.toArray())}));
          preferred.reserved=false;
        }
        if(id==='classroom')r.hour=t<1650?8.3:8.8;
@@ -87,7 +87,7 @@ try {
      if(id==='canteen'){
        const meal=__gta.journeys.actors[0].meal;
        const used=r.seats.find(s=>Math.abs(s.x-meal.seatX)<.01&&Math.abs(s.z-5.58)<.01);
-       if(!released.has(used)||released.size<3)throw Error('未释放用餐位 '+released.size);
+       if(!released.has(used)||released.size<3)throw Error('未释放用餐位 '+JSON.stringify({released:released.size,seat:meal.seatX,index:meal.index,pos:__gta.journeys.actors[0].inst.root.position,blocked:meal.blocked}));
        freed=released.has(used);
 
        if(!passed||gap<.82||offset<.9)throw Error('端盘绕行异常 '+JSON.stringify({gap,offset,passed,index:meal.index,pos:__gta.journeys.actors[0].inst.root.position}));

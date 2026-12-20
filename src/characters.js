@@ -549,7 +549,7 @@ export class CharacterSystem {
       inst.root.userData.viewRadius=56;
       this.pedGroup.add(inst.root);
       this.pedestrians.push({
-        inst,studentId:"walker-"+idx,profile:this.pedestrians.length<this.dayPlan.students.length-(quality?.id==='low'?10:24)?this.dayPlan.students[this.pedestrians.length]:undefined,
+        inst,studentId:"walker-"+idx,profile:{id:idx,pace:.96+.02*(idx%5),zone:null}, // 本地散步者不重复绑定跨楼学生身份
         pts,
         lens,
         total,
@@ -568,6 +568,7 @@ export class CharacterSystem {
       });
     });
 
+    for(const p of this.pedestrians)p.profile.zone=p.zone;
     // Living Campus Sitters & Viewers (seated students with laptops/books + photo-taking pairs at Motto Wall & Main Gate!)
     for(const p of this.pedestrians||[])if(p.leader)p.leader.partner=p;
     this.staticNpcs = [];
@@ -763,8 +764,7 @@ export class CharacterSystem {
     for (const p of this.pedestrians) {
       // 近处保持人物连续，离开视野范围后再根据课表调整密度。
       const nearby=p.headingReady && Math.hypot(p.wx-playerPos.x,p.wz-playerPos.z)<38;
-      const inTransit=p.profile?.leg>1&&p.profile.remaining>0;
-      if ((p.priority > density[p.zone] || inTransit&&p.profile.zone!==p.zone&&!p.pair&&!p.leader) && !nearby) {
+      if (p.priority > density[p.zone] && !nearby) {
         p.dist=p.leader?p.leader.dist:(p.dist+p.speed*paceMult*cdt)%p.total;
         p.previousDist=p.dist;
         p.crossTicket=p.waitTime=0;
@@ -955,9 +955,9 @@ export class CharacterSystem {
             Math.abs(uz)>Math.abs(q.dirZ)||
             (Math.abs(uz)===Math.abs(q.dirZ)&&ux*uz>q.dirX*q.dirZ);
           const stop=isRaining?1.98:1.92;
-          if(a>stop-.55&&a<3.8&&b>-(isRaining?.92:.62)&&b<3.45&&
+          if(a>stop-.55&&a<3.8&&b>-(isRaining?.55:.435)&&b<3.45&&
             (b<stop-.55||yieldFirst)){
-            const pace=THREE.MathUtils.smoothstep(a,stop,stop+1.18);
+            const pace=THREE.MathUtils.smoothstep(a,stop,stop+1.12);
             if(pace<.3)waiting=true;
             p.nextPace=Math.min(p.nextPace,pace);
           }
