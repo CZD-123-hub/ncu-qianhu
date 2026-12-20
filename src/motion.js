@@ -182,6 +182,7 @@ export function activityPose(inst,mode,turn=0,talk=0){
       // 上身随桌沿距离前倾，留出屈肘余量，抬头时仍保持手腕稳定。
       // 笔尖停下后先抬眼，再缓慢放松肩膀。
       b.head.rotation.x-=.042*pause*(1-sip);
+      if(b.spine1)b.spine1.rotation.z+=.082*scan*(1-pause)*(1-sip);
       const lean=.113+Math.max(0,-inst.studyKit.position.z-.52)*1.24-.032*pause;
       if(b.spine)b.spine.rotation.x+=lean*.62;
       if(b.spine1)b.spine1.rotation.x+=lean*.38;

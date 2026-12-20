@@ -1,3 +1,12 @@
+# v221–v230 · 2026-12-20 21:35 北京时间
+
+电脑 Codex，codex/v221-v230-campus 基于 origin/main@4e1c440。目标为实景主轴、学生行程及 v220 遗留。按用户授权先快验，正式核验后立即通知，深度检查在后台执行。
+
+- CAMPUS_REFERENCE、survey-views、verify-campus-cycle 增补 30 个机位。landmarks、libraryFacade、foliage、water 按原片时码调整岗亭檐底、架空层、步道缝隙、树冠和浅滩光影，沿用现有主体碰撞。无现场复尺。
+- dayPlan、routines、characters、travelLedger 将 60 / 24 名日程学生各自绑定行程，区分本地散步者，延迟创建额外骨骼，共享同起点路径，增加周末安排、失败重试、到店与容量控制。motion、player、audio 调整阅读、过门及宿舍音效。perfOptimizer 优化低档实例组和细节筛选。
+- tools/verify-* 和 stability.yml 新增实例复测、周末、临时封路、持续人流、150 人楼梯、模拟手机截图和真实场景七日加速回归。ci-screenshots 处理 v210 润溪桥取景没人时等待折返。v220 的 crowd 曾报备用座位未生效，低档复测通过，中档复测见下。
+- npm run build 退出 0，入口 index-DTwHedLF.js。分阶段双端 24 次步行、到店、11 张手机模拟图、480 组脚步及 150 人错峰楼梯通过。桌面 6 景通过，两档共 17 景无控制台及请求错误。160 人持续补流晴雨双步长均通过。中档食堂测试发现新访客可能阻挡前一位端盘，改为窄口错峰放行后重新构建，中档原用例和低档手机专项均通过，释放 5 个用餐位，端盘避让间距 0.92 米。已知问题见 KNOWN_ISSUES。GitHub fetch 核实 main@4e1c440，开发分支待推送并以 ls-remote 验证，正式站此前 v220，部署 ID 待核。接手先查新提交整周、压力、双端长测和截图，不以合成场地代替实地结果。
+
 # v220 发布核验 · 2026-12-20 20:46 北京时间
 
 电脑 Codex，codex/v220-release-notes 基于 main@d49c9bb。仅更新 HANDOFF、TASKS、CHANGELOG，跳过重复部署。ls-remote 核实开发 4ec9949、发布 d49c9bb。文档提交后快进核验 main。

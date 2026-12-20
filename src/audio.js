@@ -348,7 +348,7 @@ export class CampusAudio {
         }
       }
     }
-    if(isInterior&&['library','library5','canteen','classroom'].includes(roomId)){
+    if(isInterior&&['library','library5','canteen','classroom','dorm'].includes(roomId)){
       this.roomTimer=(this.roomTimer??1.5)-dt;
       if(this.roomTimer<=0){
         if(roomId.startsWith('library')){
@@ -356,7 +356,7 @@ export class CampusAudio {
             (n.studyKind==='book'||n.studyKind==='laptop'));
           if(readers.length)this._roomSound(roomId,playerPos,yaw,readers[Math.floor(Math.random()*readers.length)]);
         }else this._roomSound(roomId,playerPos,yaw);
-        this.roomTimer=roomId==='canteen'?1+Math.random()*2:4+Math.random()*8;
+        this.roomTimer=roomId==='canteen'?1+Math.random()*2:roomId==='dorm'?12+Math.random()*14:4+Math.random()*8;
       }
     }
     // 楼梯间反射的短促鞋跟声与实际脚步相位对齐，沿用全局静音开关。

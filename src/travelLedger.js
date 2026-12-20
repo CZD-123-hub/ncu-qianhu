@@ -22,7 +22,7 @@ export function travelLedger(physics,stops,students){
         const [x,z]=stops.get(trip.from);
         trip.retry=true;trip.task=search(physics,stops.get(trip.to),{x,z},1.5);
         pending.push(trip);
-      }else{trip.failed=true;trip.task=null;}
+      }else{trip.failed=true;trip.delay=12;trip.task=null;}
       return;
     }
     const points=trip.points=next.value;
@@ -32,6 +32,10 @@ export function travelLedger(physics,stops,students){
     trip.length=length;
   }
   function update(dt){
+    for(const route of paths.values())if(route.failed&&(route.delay-=dt)<=0){
+      const [x,z]=stops.get(route.from);
+      route.failed=false;route.retry=false;route.task=search(physics,stops.get(route.to),{x,z},3.5);pending.push(route);
+    }
     pump();
     for(const p of students){
       if(p.embodied||!stops.has(p.destination))continue;
