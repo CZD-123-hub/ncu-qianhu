@@ -29,6 +29,7 @@ export class InteriorManager {
     this.root.visible = false;
     this.scene.add(this.root);
     this.rooms = new Map();
+    this.residentRooms = new Set();
     this.activeId = null;
     this.interiorNpcs = [];
     this.interiorAnimators = [];
@@ -439,6 +440,7 @@ export class InteriorManager {
         this.root.remove(m);
         m.geometry.dispose();
       });
+      batch.userData.roomBatch=true;
       batch.castShadow=items[0].castShadow;
       batch.receiveShadow=true;
       this.root.add(batch);
@@ -583,7 +585,22 @@ export class InteriorManager {
         const lz = -D * 0.34 + (r / Math.max(1, rows - 1)) * D * 0.68;
         this._box(1.57,.07,.72,lx,H-.035,lz,frameMat,false);
         this._box(1.43,.022,.58,lx,H-.076,lz,ledMat,false);
+        // 条形灯具与回风口只占天花板贴面，不改变净通行宽度。
+        for(const side of [-1,1])
+          this._box(1.43,.016,.018,lx,H-.092,lz+side*.117,frameMat,false);
+        if((r+c)%3===1){
+          const vent=lx+(lx>0?-1.23:1.23);
+          this._box(.54,.026,.56,vent,H-.014,lz,baseMat,false);
+          for(let j=-4;j<=4;j++)
+            this._box(.49,.034,.025,vent,H-.038,lz+j*.058,frameMat,false);
+        }
       }
+    }
+
+    if(!timber){
+      const pitch=this.activeId==='dorm'?1.6:1.2;
+      for(let i=1;i*pitch<W-.15;i++)this._box(.012,.008,D,-W/2+i*pitch,H-.005,0,frameMat);
+      for(let i=1;i*pitch<D-.15;i++)this._box(W,.008,.012,0,H-.006,-D/2+i*pitch,frameMat);
     }
 
     // Balanced warm interior lighting (crisp contrast, zero fog wash-out!)
@@ -672,6 +689,7 @@ export class InteriorManager {
       }
     }
     const room=this.rooms.get(id);
+    this._touchRoom(id);
     this.root.add(...room.nodes);
     this.root.visible=true;
     return room;
@@ -680,6 +698,21 @@ export class InteriorManager {
   hidePreview() {
     this.root.visible=false;
     this.root.clear();
+  }
+
+  // 只回收本房间独占的家具实例缓冲，保留全局材质、读者与座位状态。
+  _touchRoom(id){
+    const active=this.residentRooms;
+    active.delete(id);active.add(id);
+    const limit=this.characters?.dayPlan?.students.length===24?2:4;
+    while(active.size>limit){
+      const old=active.values().next().value;
+      active.delete(old);
+      for(const node of this.rooms.get(old)?.nodes||[]){
+        if(!node.userData.roomBatch)continue;
+        node.dispose();node.geometry.dispose();
+      }
+    }
   }
 
   _mount(id) {
@@ -717,6 +750,7 @@ export class InteriorManager {
 
   enter(id) {
     this._mount(id);
+    this._touchRoom(id);
     if(id==='canteen')this.releaseDiner=followDiner(this);
     if(this.link){
       Object.assign(this.link,{armed:true,elapsed:0,open:0});

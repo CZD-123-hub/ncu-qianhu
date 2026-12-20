@@ -53,7 +53,12 @@ export function buildTowerReturn(box,stone,metal,glass,curtain=glass){
     }
     box(stone,x,y+h/2+.05,-19.11,w+.2,.10,.28,true);
     box(metal,x,y-h/2+.032,-19.118,w,.064,.075);
-    if(w>3)box(metal,x,y,-19.12,.078,h,.13);
+    if(w>3){
+      box(metal,x,y,-19.12,.078,h,.13);
+      // 西侧双扇窗的上悬亮窗、窗台滴水唇。保留实拍校准的窗心与外框。
+      box(metal,x,y+h*.29,-19.115,w,.044,.075);
+      box(metal,x,y-h/2-.045,-19.347,w+.14,.032,.042);
+    }
   }
   // 04:43 转角与 04:44 北面。柱廊上部是深色幕墙，层间横带仅在两边连续。
   box(curtain,21.68,44.78,-2.26,.28,53.12,32.65);
@@ -219,6 +224,14 @@ function westBlock(put,stone,panes,w,d,H){
   put(stone,0,H/2,0,w-.44,H,d-.44);
   put(stone,0,H-.18,0,w,.36,d);
   put(stone,0,.47,0,w,.94,d);
+  // 04:42 裙房顶边与白色设备屏，轮廓收在原楼体投影内。
+  for(const sign of [-1,1]){
+    put(stone,sign*(w/2-.13),H+.28,0,.24,.56,d);
+    put(stone,0,H+.28,sign*(d/2-.13),w-.52,.56,.24);
+    put(stone,sign*(w/2-.15),H+.59,0,.30,.065,d);
+    for(let j=0;j<3;j++)
+      put(stone,sign*w*.28,H+.87,sign*d*.33+j*.86,.45,1.74,.22);
+  }
   const core=-3.2;
   for(let i=0;i<4;i++){
     const y=(i+.55)*floor;
@@ -229,6 +242,8 @@ function westBlock(put,stone,panes,w,d,H){
         const z=a+(j+.5)*span;
         put(panes,face+.16,y,z,.14,floor*.29,span-.53);
         put(stone,face+.105,y-floor*.16,z,.21,.11,span-.36);
+        put(stone,face+.075,y+floor*.16,z,.15,.115,span-.39);
+        put(stone,face+.071,y+.064*floor,z,.063,.047,span-.5);
         for(let k=-2;k<=2;k++)put(stone,face+.08,y,z+k*span/6,.1,floor*.29,.065);
       }
     }

@@ -34,7 +34,7 @@ export function batchStaticContainer(container, compact=false) {
       mat.opacity!==1||mat.alphaTest||mat.polygonOffset||mat.flatShading||!mat.depthWrite||
       !mat.depthTest||mat.wireframe||mat.clippingPlanes||mat.envMap||
       Object.values(mat).some(v=>v?.isTexture))return null;
-    const rough=Math.round(mat.roughness*8)/8;
+    const rough=Math.round(mat.roughness*5)/5;
     const key=[rough,mat.metalness,mat.side,mat.envMapIntensity,mat.toneMapped,mat.fog,mat.shadowSide].join('|');
     if(!paints.has(key)){
       const paint=mat.clone();
@@ -289,6 +289,12 @@ export function staticViewFilter(root){
     return true;
   }
   function collect(node){
+    if(node.isInstancedMesh&&node.parent?.name==='realistic-trees'&&node.boundingBox){
+      // 树种分块的包围球比实际树带宽，保留风摆余量后用世界包围盒复核。
+      const box=node.boundingBox.clone().applyMatrix4(node.matrixWorld).expandByScalar(2);
+      items.push({node,box});
+      return;
+    }
     if(node.userData.noBatch||node.isSkinnedMesh||node.isInstancedMesh)return;
     if(node.isMesh&&node.children.length===0&&node.frustumCulled&&
        (node.name.startsWith('batched-')||node.parent?.name==='campus-terrain'||node.parent?.name==='campus-world')){
@@ -301,11 +307,28 @@ export function staticViewFilter(root){
   collect(root);
   // 移动物件以本次镜头而非玩家为中心。只临时隐藏整个对象，不停掉行为和碰撞。
   const mobile=[],centre=new THREE.Vector3();
+  // 仅释放离开区域的独占合批 GPU 缓冲，保留 CPU 几何、纹理引用和碰撞。
+  // 一次至多释放两组，复访时由 Three 按原材质重新上传。
+  let cursor=0;
+  const disposable=items.filter(i=>i.parts&&i.node.name.startsWith('batched-')&&
+    i.node.geometry.attributes.position.count>=3072);
+  function retire(now){
+    for(let i=0;i<Math.min(disposable.length,12);i++){
+      const item=disposable[cursor++%disposable.length];
+      if(!item.lastSeen||now-item.lastSeen<30000||item.box.distanceToPoint(eye)<165)continue;
+      const geo=item.node.geometry;
+      geo.dispose();geo.setIndex(null);
+      item.lastSeen=0;item.revision=-1;
+      if(++retired===2)break;
+    }
+  }
+  let retired=0;
   root.traverse(node=>{
     if(node.userData.viewRadius)mobile.push({node,radius:node.userData.viewRadius,near:false});
   });
   return (camera,draw)=>{
     camera.updateMatrixWorld();
+    const now=performance.now();
     eye.setFromMatrixPosition(camera.matrixWorld);
     matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     if(!revision||!matrix.equals(previous)){
@@ -358,6 +381,8 @@ export function staticViewFilter(root){
         node.visible=false;hidden.push(node);
       }
       draw();
+      for(const item of disposable)if(item.node.visible&&item.node.parent?.visible&&!item.hidden)item.lastSeen=now;
+      retired=0;retire(now);
     }finally{
       for(const node of hidden)node.visible=true;
       for(const {node,range,index} of trimmed){

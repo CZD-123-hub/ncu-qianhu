@@ -31,7 +31,10 @@ assertDistFileSizes(DIST_DIR);
 const survey=JSON.parse(fs.readFileSync(new URL('./survey-views.json',import.meta.url),'utf8'));
 // 相同视线下检查曝光、积水与材质变化。每组明示天气，防止沿用上一帧。
 const conditions=['gate_guard','motto_front','red_bend','library_corner','library_front','lake_west',
-  'zhengqi','wisdom_eye','stadium','gym_front','runxi_bridge','canteen_front','dorm_zone','library_shore_photo','gate_island','library_door']
+  'zhengqi','wisdom_eye','stadium','gym_front','runxi_bridge','canteen_front','dorm_zone','library_shore_photo','gate_island','library_door',
+  'library_lakeside','library_slope','gate_arc','gate_wings','bench_study','gate_entry','causeway','library_crossing',
+  'red_path','court_arc','axis_beds','library_axis','century','gate_detail','gate_front','peace_plaza','motto_wall',
+  'motto_close','runxi_lake','humanities','gym_side','canteen_side','dorm_side','medical_campus']
   .flatMap(cam=>[[6.4,'clear'],[12,'clear'],[17.6,'clear'],[21,'clear'],[13,'rain'],[15,'after_rain']]
     .map(([time,weather],i)=>({cam,time,weather,file:'light_'+cam+'_'+i})));
 const SHOTS = [

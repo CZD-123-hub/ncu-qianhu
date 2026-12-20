@@ -997,7 +997,7 @@ export class PlayerController {
       const blend=indoor?1-approach:approach;
       const previous=this.indoorBlend??blend;
       // 门边来回移动时保留镜头惯性，换向不直接改变拉近速度。
-      this.portalRate=THREE.MathUtils.damp(this.portalRate??0,THREE.MathUtils.clamp((blend-previous)*5,-1,1),12,clampedDt);
+      this.portalRate=THREE.MathUtils.damp(this.portalRate??0,THREE.MathUtils.clamp((blend-previous)*4.6,-.86,.86),13,clampedDt);
       const eased=THREE.MathUtils.clamp(previous+this.portalRate*clampedDt,0,1);
       this.indoorBlend=previous+THREE.MathUtils.clamp(eased-previous,-clampedDt,clampedDt);
       const portrait=this.camera.aspect<.8;
@@ -1017,7 +1017,7 @@ export class PlayerController {
       const dirZ = Math.cos(this.yaw) * Math.cos(camPitch);
 
       // 冲刺松键与过门可能发生在同一帧，分别缓冲速度和室内构图。
-      this.runPullback=THREE.MathUtils.damp(this.runPullback??0,sprinting&&moving?.4:0,5.5,clampedDt);
+      this.runPullback=THREE.MathUtils.damp(this.runPullback??0,sprinting&&moving?.4*(1-approach*2):0,5.5,clampedDt);
       const desiredDist = THREE.MathUtils.lerp(3.45+this.runPullback,
         portrait?3.08:2.88,this.indoorBlend);
       const safeC = this.physics.raycastCamera(shoulderX, shoulderY, shoulderZ, dirX, dirY, dirZ, desiredDist);
