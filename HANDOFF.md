@@ -1,3 +1,13 @@
+# v201–v210 · 2026-12-20 20:11 北京时间
+
+电脑 Codex，codex/v201-v210-campus 基于 origin/main@89767de。目标为实景主轴、人物日程及 v200 遗留，按本轮授权快验后上线，完整测试在后台进行。
+
+- CAMPUS_REFERENCE 和 tools/survey-views 记录 12 个原片参照，landmarks、gateGarden、mottoGarden、libraryFacade、water 调整门岗、草坪、幕墙、红道和湖岸。素材只作参考，保留原有碰撞及路网。
+- dayPlan、routines、characters 接通日程目的地、远处行程估算与近景通勤；motion、player、interiors 调整动作、进门镜头与室内灯光。perfOptimizer 减少低档远景开销。tools/verify-* 增加快验和百人楼梯；stability.yml 让主分支后台执行完整检查。
+- npm run build 退出 0，index-BnPvV1xk.js。先前水面着色器变量冲突已修正，手机 10 景通过。分阶段双端步行 24 次、五栋门槛、到店、桌面道具接触、百人楼梯和投影检查通过。无障碍测试场上 12 / 6 人均到教室并返回宿舍，未逐人在真实路网跟随。百人错峰 50 毫秒步长晴雨最长停步 3.95 / 4.15 秒，总用时 107.95 / 112.95 秒。
+- 低档绿岛、岗亭、图书馆西侧绘制调用 133 / 124 / 128，v200 为 141 / 127 / 119，未达新目标。后续检查新增通勤者和建筑影响。真机温升、全员全程跟随、现场复尺和室内精确布局待确认，详见 KNOWN_ISSUES。
+- GitHub fetch 核实 main@89767de，开发分支待推送及 ls-remote 复核。正式站此前 v200，新部署 ID 待确认。桌面 6 景和手机 10 景最终均零控制台与请求错误，五室回访通过。下一步发布并核实脚本。接手时按发布提交查截图、压力及长测结果。
+
 # v200 发布收尾 · 2026-12-20 19:39 北京时间
 
 电脑 Codex，codex/v200-release-notes 基于 main@29948ee。目标为发布核验，仅更新 HANDOFF、TASKS、CHANGELOG，跳过重复部署。ls-remote 核对开发 ac9ddd7 和发布 29948ee，fetch 复核 main 一致。记录分支提交后快进 main 并核验。

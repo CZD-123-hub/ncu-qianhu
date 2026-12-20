@@ -604,10 +604,14 @@ export class InteriorManager {
     }
 
     // Balanced warm interior lighting (crisp contrast, zero fog wash-out!)
-    this.root.add(new THREE.HemisphereLight('#fff8eb', '#787166', 0.62));
-    const p1 = new THREE.PointLight('#fff0d4', 14, W * 1.3, 1.5);
+    // 阅读区漫射光较足，宿舍间接光偏暖，体育馆与教室偏中性。
+    const roomLight={library:[.71,13,0xfff1da],classroom:[.69,14,0xfff9ef],
+      canteen:[.64,14,0xffecd4],dorm:[.59,11,0xffdfb8],gym:[.74,15,0xf3f7ff]};
+    const [ambient,watts,tint]=roomLight[this.activeId]||[.62,14,0xfff0d4];
+    this.root.add(new THREE.HemisphereLight('#fff8eb', '#787166', ambient));
+    const p1 = new THREE.PointLight(tint, watts, W * 1.3, 1.5);
     p1.position.set(-W * 0.24, H - 1.1, -D * 0.16);
-    const p2 = new THREE.PointLight('#fff0d4', 14, W * 1.3, 1.5);
+    const p2 = new THREE.PointLight(tint, watts, W * 1.3, 1.5);
     p2.position.set(W * 0.24, H - 1.1, D * 0.16);
     const p3 = new THREE.PointLight('#dceeff', 8, W * 1.1, 1.6);
     p3.position.set(0, H - 1.6, -D * 0.38);
@@ -618,7 +622,7 @@ export class InteriorManager {
     let nearest=null, best=1.15;
     for(const seat of this.seats){
       const d=Math.hypot(pos.x-seat.x,pos.z-seat.z);
-      if(seat.reserved || d>=best || Math.abs(pos.y-seat.y)>.35 || (pos.z-seat.z)*Math.cos(seat.yaw)<-.15) continue;
+      if(seat.reserved || d>=best || Math.abs(pos.y-seat.y)>.35 || (pos.z-seat.z)*Math.cos(seat.yaw)+(pos.x-seat.x)*Math.sin(seat.yaw)<-.15) continue;
       if(this.interiorNpcs.some(({inst})=>Math.hypot(inst.root.position.x-seat.x,inst.root.position.z-seat.z)<.55)) continue;
       best=d;
       nearest={...seat,returnX:pos.x,returnZ:pos.z};

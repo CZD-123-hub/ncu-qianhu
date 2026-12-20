@@ -391,11 +391,14 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
 
 
         // 波纹扰动镜面方向，远处限制振幅，保留建筑轮廓。
-        vec3 mirrorRay=reflect(-V,normalize(mix(vec3(0.,1.,0.),N,.42)));
+        vec3 mirrorRay=reflect(-V,normalize(mix(vec3(0.,1.,0.),N,.29+.13*detailDamp)));
         skyRefl=libraryReflection(skyRefl,vWorldPos-uLibraryBase,mirrorRay);
         float shallowMargin = smoothstep(0.48, 0.99, shoreProximity);
         float bed = sin(p.x*.69 + h0*1.5) * cos(p.y*.82 - h0*.7);
-        vec3 bankTint = mix(uShallowColor, vec3(.20,.245,.162), shallowMargin*.68);
+        // 浅水带中不均匀的泥沙和水草，随距离衰减，风浪只改变表面。
+        float reedMask=smoothstep(-.38,.49,sin(p.x*.93+p.y*.45)+.68*cos(p.y*1.63-p.x*.32));
+        vec3 bottomTint=mix(vec3(.107,.186,.116),vec3(.265,.254,.157),reedMask);
+        vec3 bankTint=mix(uShallowColor,mix(vec3(.20,.245,.162),bottomTint,detailDamp),shallowMargin*.77);
         vec3 waterBody = mix(uDeepColor, bankTint, depthNoise*.94)
           * (.92 + h0*.10 + shallowMargin*bed*.12) * max(.28,uBgIntensity);
         // Subtle animated sunlit shallow-water caustic shimmer dancing beneath the surface (v22 #3!)

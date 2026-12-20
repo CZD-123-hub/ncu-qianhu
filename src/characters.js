@@ -549,7 +549,7 @@ export class CharacterSystem {
       inst.root.userData.viewRadius=56;
       this.pedGroup.add(inst.root);
       this.pedestrians.push({
-        inst,studentId:"walker-"+idx,profile:this.dayPlan.students[this.pedestrians.length],
+        inst,studentId:"walker-"+idx,profile:this.pedestrians.length<this.dayPlan.students.length-(quality?.id==='low'?6:12)?this.dayPlan.students[this.pedestrians.length]:undefined,
         pts,
         lens,
         total,
@@ -763,7 +763,8 @@ export class CharacterSystem {
     for (const p of this.pedestrians) {
       // 近处保持人物连续，离开视野范围后再根据课表调整密度。
       const nearby=p.headingReady && Math.hypot(p.wx-playerPos.x,p.wz-playerPos.z)<38;
-      if (p.priority > density[p.zone] && !nearby) {
+      const inTransit=p.profile?.leg>1&&p.profile.remaining>0;
+      if ((p.priority > density[p.zone] || inTransit&&p.profile.zone!==p.zone&&!p.pair&&!p.leader) && !nearby) {
         p.dist=p.leader?p.leader.dist:(p.dist+p.speed*paceMult*cdt)%p.total;
         p.previousDist=p.dist;
         p.crossTicket=p.waitTime=0;
@@ -954,9 +955,9 @@ export class CharacterSystem {
             Math.abs(uz)>Math.abs(q.dirZ)||
             (Math.abs(uz)===Math.abs(q.dirZ)&&ux*uz>q.dirX*q.dirZ);
           const stop=isRaining?1.98:1.92;
-          if(a>stop-.55&&a<3.8&&b>-stop+.1&&b<3.45&&
+          if(a>stop-.55&&a<3.8&&b>-stop+(isRaining?.63:.76)&&b<3.45&&
             (b<stop-.55||yieldFirst)){
-            const pace=THREE.MathUtils.smoothstep(a,stop,stop+1.18);
+            const pace=THREE.MathUtils.smoothstep(a,stop,stop+1.36);
             if(pace<.3)waiting=true;
             p.nextPace=Math.min(p.nextPace,pace);
           }
@@ -1010,7 +1011,7 @@ export class CharacterSystem {
       const rise=measure?p.groundY(wx,wz)-p.groundY(p.wx,p.wz):0;
       p.inst.grade=THREE.MathUtils.damp(p.inst.grade||0,THREE.MathUtils.clamp(rise/Math.max(.025,Math.hypot(dx,dz)),-.32,.32),6,cdt);
       const speedRatio=p.headingReady?THREE.MathUtils.clamp(Math.hypot(dx,dz)/Math.max(.001,p.speed*p.tempo*cdt),.21,1.3):1;
-      p.stride=THREE.MathUtils.damp(p.stride??1,speedRatio,9,cdt);
+      p.stride=THREE.MathUtils.damp(p.stride??1,speedRatio,speedRatio<.5?14:9,cdt);
       p.headingReady=true;
       p.wx=wx;p.wz=wz;
       const wy=p.groundY(wx,wz);

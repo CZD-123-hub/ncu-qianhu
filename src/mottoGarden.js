@@ -8,13 +8,13 @@ export function gardenFringe(parent,z0,low){
   for(const [a,b,y,N] of [[7.55,4.10,.88,900],[5.75,3.12,1.26,700],[4.28,2.24,1.60,520],[3.45,1.58,1.9,820]]){
     const red=y>1.8;
     for(let i=0;i<N;i++){
-      const t=rand()*Math.PI*2,r=red?.97*Math.sqrt(rand()):.86+.134*rand();
+      const t=rand()*Math.PI*2,r=red?.97*Math.sqrt(rand()):.78+.216*rand();
       const x=Math.sin(t)*a*r,z=z0-(red?.25:(7.55-a)*.08)+Math.cos(t)*b*r;
       if(z<.26)continue;
       const tint=new THREE.Color().setHSL(red?.972+.056*rand():.207+.076*rand(),
         red?.61+.24*rand():.38+.27*rand(),(red?.33:.182)+.112*rand()+.032*Math.sin(t*11)).convertSRGBToLinear();
-      const size=.045+.064*rand();
-      if(!low||i%2===0)data.push([x,y+.016*rand(),z,size,t,tint]);
+      const size=.046+.071*rand();
+      if(!low||i%2===0)data.push([x,y+.024*rand()+.012*Math.cos(17*t),z,size,t,tint]);
     }
   }
   const mesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
