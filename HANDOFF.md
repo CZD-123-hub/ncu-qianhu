@@ -1,3 +1,9 @@
+# v220 发布核验 · 2026-12-20 20:46 北京时间
+
+电脑 Codex，codex/v220-release-notes 基于 main@d49c9bb。仅更新 HANDOFF、TASKS、CHANGELOG，跳过重复部署。ls-remote 核实开发 4ec9949、发布 d49c9bb。文档提交后快进核验 main。
+
+v220 于北京时间 20:46 正式上线，部署 b5f824c4，入口 index-DWuQY49G.js。正式首页和脚本 HTTP 200，脚本 SHA-256 与本地一致。 构建退出 0，双端 16 景和 24 次步行通过。[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50626930896)成功。下一步复核[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50626930978)和[双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50626930906)，真机及绘制预算风险见下方。原工作区已核对内容并快进到发布提交。
+
 # v211–v220 · 2026-12-20 20:36 北京时间
 
 电脑 Codex，codex/v211-v220-campus 基于 origin/main@6f5632f。目标为实景主轴、人物行为与 v210 遗留，按本轮授权先快验发布再后台长测。
