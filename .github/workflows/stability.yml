@@ -1,0 +1,32 @@
+name: 校园漫游双端稳定性检查
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  soak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    strategy:
+      fail-fast: false
+      matrix:
+        desktop: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: 桌面中档或模拟手机低档连续运行 90 分钟
+        env:
+          SOAK_DESKTOP: ${{ matrix.desktop }}
+          SOAK_MINUTES: '90'
+          SOAK_WIDTH: '800'
+        run: node tools/verify-soak.mjs
