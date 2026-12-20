@@ -1,3 +1,11 @@
+# v210 发布核验 · 2026-12-20 20:18 北京时间
+
+电脑 Codex，codex/v210-release-notes 基于 main@b69e465。本轮仅补 HANDOFF、TASKS、CHANGELOG 的发布状态，跳过重复部署。ls-remote 核实开发 8291572、发布 b69e465。文档提交后快进并复核 main。
+
+v210 已于北京时间 20:17 部署到正式站，部署 ID 93c9890c，入口 index-BnPvV1xk.js。双端 16 景及分阶段 24 次步行通过，完整版回归仍在后台。 构建退出 0，[部署任务](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50623955066)成功，首页与脚本均 HTTP 200，脚本 SHA-256 与本地构建一致。
+
+接手先看[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50623954977)和[长测及完整回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50623955030)，结果待确认。跟进下方性能、实测和全员通勤遗留。
+
 # v201–v210 · 2026-12-20 20:11 北京时间
 
 电脑 Codex，codex/v201-v210-campus 基于 origin/main@89767de。目标为实景主轴、人物日程及 v200 遗留，按本轮授权快验后上线，完整测试在后台进行。
