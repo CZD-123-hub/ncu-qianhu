@@ -2,6 +2,8 @@
 
 ## v181–v190 · 2026-12-20
 
+[正式站 v190](https://ncu-qianhu.pages.dev/?v=190) 发布 09366bb，部署 e2765702，入口 index-DZZx_B1v.js。[405 景截图](https://github.com/CZD-123-hub/ncu-qianhu/tree/ci-shots/shots/main-09366bb) 和 [双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50576659897) 通过。
+
 优化门区绿篱、排水与红道，细化图书馆幕墙、湖侧窗帘和雨滴波纹。修复体育馆中央台阶行走面，增加通勤门口排队、让行恢复、笔迹与静态裁剪缓存。扩展入口、天气、楼梯和人群回归。
 
 ## v171–v180 · 2026-12-19
