@@ -8,7 +8,7 @@ permissions:
 jobs:
   soak:
     runs-on: ubuntu-24.04
-    timeout-minutes: 115
+    timeout-minutes: 145
     strategy:
       fail-fast: false
       matrix:
@@ -24,9 +24,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - name: 桌面中档或模拟手机低档连续运行 90 分钟
+      - name: 桌面中档或模拟手机低档连续运行 120 分钟
         env:
           SOAK_DESKTOP: ${{ matrix.desktop }}
-          SOAK_MINUTES: '90'
+          SOAK_MINUTES: '120'
           SOAK_WIDTH: '800'
         run: node tools/verify-soak.mjs

@@ -19,7 +19,7 @@ export function palmFactory(bark, frond, low) {
   const uv = trunkGeo.attributes.uv;
   for(let i=0;i<uv.count;i++) uv.setY(i,uv.getY(i)*3);
   const collar = new THREE.CylinderGeometry(.31,.24,.29,10);
-  const tiers = low ? [9,9,8,6] : [12,13,11,8];
+  const tiers = low ? [8,8,7,5] : [12,13,11,8];
   let serial=0;
   return () => {
     // 航拍入口两列棕榈冠幅和倾角不同，主干与原有树池同轴。
@@ -40,7 +40,9 @@ export function palmFactory(bark, frond, low) {
       for(let i=0;i<count;i++){
         const leaf=new THREE.Mesh(blade,frond);
         const angle=2*Math.PI*i/count+layer*2.4+seed+.11*Math.sin(i*34+seed);
-        leaf.position.y=5.96+.18*layer;
+        leaf.position.y=5.96+.18*layer+.058*Math.cos(seed+3*i);
+        leaf.position.x=.09*Math.sin(seed+angle);
+        leaf.position.z=.08*Math.cos(seed+angle);
         leaf.rotation.set(.59-.37*layer+.18*Math.sin(7*i+layer+seed),angle,.2*Math.cos(i*4),'YXZ');
         leaf.scale.setScalar([.76,1.02,.97,.77][layer]+.1*Math.cos(9*i+seed)+.055*Math.sin(seed));
         leaf.castShadow=leaf.receiveShadow=true;
@@ -59,15 +61,15 @@ export function plantBeds(group, radius, low, foliage) {
   function plant(x,y,z,bloom){
     const size=.72+random()*.62;
     if(low&&!bloom&&random()<.45)return;
-    leaves.push([x,y,z,size,random()*6.28,new THREE.Color().setHSL(.207+random()*.045,.55,.21+random()*.14)]);
+    leaves.push([x,y,z,size,random()*6.28,new THREE.Color().setHSL(.207+random()*.045,.61,.288+random()*.132).convertSRGBToLinear()]);
     if(bloom) petals.push([x,y+.136*size,z,size,random()*6.28,new THREE.Color(bloom).multiplyScalar(.72+random()*.46)]);
   }
   for(const side of [-1,1]){
     for(let i=0;i<209;i++)for(let j=0;j<17;j++){
       const z=-radius-21.93-(i+random())*.182;
       const x=side*(9.36+(j+random())*.193);
-      const flower=(j<3||j>12)&&random()>.23;
-      plant(x,1.015+random()*.06,z,flower?(Math.sin(z*.87+side)>.45?'#ffc13e':'#e94441'):null);
+      const flower=(j<2||j>14)&&random()>.59;
+      plant(x,1.015+random()*.06,z,flower?(Math.sin(z*.87+side)>.45?'#efa737':'#c33743'):null);
       if(j===0||j===16)for(let n=0;n<3;n++)
         plant(side*(10.98+Math.sign(j-1)*1.66),.54+.16*n+random()*.07,z,null);
     }
@@ -82,10 +84,11 @@ export function plantBeds(group, radius, low, foliage) {
   hedgeMat.vertexColors=true;
   hedgeMat.color.set('#89aa53');
   hedgeMat.roughness=.97;
+  hedgeMat.emissive.set('#17260d');
   const tufts=[];
   // 00:19 顶部平剪，短枝伸出剪口，侧面按高度逐渐变暗。
   const shoot=(x,y,z,tone)=>tufts.push([x,y,z,.48+.59*random(),random()*6.28,
-    new THREE.Color().setHSL(.208+random()*.052,.39+.28*random(),tone*(.84+.32*random()))]);
+    new THREE.Color().setHSL(.208+random()*.052,.39+.28*random(),tone*(.84+.32*random())).multiplyScalar(.56)]);
   const ribbons=[
     [[-1,-138.8],[-2.55,-136.4],[-2,-134],[1,-132.6],[2.5,-130],[1.4,-127.5]],
     [[1.3,-137.6],[2.6,-136.6],[2.3,-134.6]],
@@ -101,10 +104,10 @@ export function plantBeds(group, radius, low, foliage) {
       const u=i/n,{x,z}=curve.getPointAt(u),dir=curve.getTangentAt(u);
       const h=1.15+.032*Math.cos(z*1.4)+.021*Math.sin(z*12);
       const w=(points.length>3?.91:.55)*(.65+.35*Math.sin(Math.PI*u))+.025*Math.sin(42*u);
-      for(const [dx,y,k] of [[-w,.49,.45],[-w*.97,h-.018,1.09],[0,h,1.24],[w*.97,h-.018,1.09],[w,.49,.45]]){
+      for(const [dx,y,k] of [[-w,.49,.72],[-w*.97,h-.018,1.09],[0,h,1.24],[w*.97,h-.018,1.09],[w,.49,.72]]){
         coords.push(x+dx*dir.z,y,z-dx*dir.x);
         uv.push(curve.getLength()*u*1.8,(dx+y)*1.8);
-        const tone=k*(.97+.09*Math.sin(4*z));
+        const tone=k*(.98+.087*Math.sin(4*z)+.064*Math.cos(17*z+dx));
         colors.push(tone,tone,tone*.9);
       }
       if(i)for(let j=0;j<4;j++){

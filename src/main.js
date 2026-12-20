@@ -175,6 +175,10 @@ async function boot() {
       }
 
       bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.15, 0.36, 1.08);
+      // 半浮点异常高光不能进入多级辉光卷积，否则一个坏像素可能影响整帧。
+      const bright=bloomPass.materialHighPassFilter;
+      bright.fragmentShader=bright.fragmentShader.replace('float v = luminance( texel.xyz );',
+        'if(any(isnan(texel)) || any(isinf(texel))) texel=vec4(0.); texel.rgb=clamp(texel.rgb,0.,32.); float v=luminance(texel.xyz);');
       comp.addPass(bloomPass);
       comp.addPass(new OutputPass());
 

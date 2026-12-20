@@ -1,3 +1,12 @@
+# v191–v200 · 2026-12-20 16:04 北京时间
+
+电脑 Codex，codex/v191-v200-campus 基于 origin/main@19b462d。目标为前湖实景、人物行为与 v190 性能遗留。按技能和资料库复看原片，详见 CAMPUS_REFERENCE.md。只提交索引与模拟机位。
+
+- landmarks、libraryFacade、gateGarden、mottoGarden、water、photoRealShader 和 main 调整门岗、立面、绿化、水岸与高画质黑屏。现场尺度不足，保留路网和室内布局。
+- dayPlan、characters、routines、doorQueue、stairRoute、player、motion 分离日程与近景人物，处理让行、雨天、楼梯和转向。interiors、worldBuilder、perfOptimizer 控制室内实例缓存、标牌和静态批次。tools 和 stability.yml 扩展机位、人群、双端回访和长测。
+- 构建退出 0，index-DU-M8jg8.js。分阶段完成 200 次步行、500 人分批路口、72 人双向楼梯和五室回访。引导截图超时后独立复测通过，门柱黑屏修复后单景通过，全天候复核进行中。测试范围和耗时取舍见 KNOWN_ISSUES.md。
+- GitHub 最近核实 main@19b462d，开发分支待推送及 ls-remote 复核。线上仍按 v190 记录，v200 部署 ID 待确认。下一步先验证两端长测及回归，再合并和核验正式站。接手注意模拟机位和课表不能代替测量与全员实体通勤。
+
 # v190 发布收尾 · 2026-12-20 14:53 北京时间
 
 电脑 Codex，codex/v190-release-notes 基于 main@3b6ad37。仅更新交接、任务和更新记录，保留网站构建。ls-remote 已核实开发 fa6c346、发布 09366bb、长测流程 3b6ad37。收尾文档提交后快进 main 并核对远端。

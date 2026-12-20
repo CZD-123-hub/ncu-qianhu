@@ -1477,7 +1477,7 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
     const f2 = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 1.42), faceMat);
     f2.position.set(0, 2.15, -0.05); f2.rotation.y = Math.PI;
     sg.add(f1, f2);
-    sg.userData.cullDist = 175; sg.userData.cullCenter = [x, z];
+    sg.userData.cullDist = isLow ? 79 : 175; sg.userData.cullCenter = [x, z];
     physics?.addBox(x, sy + 1.4, z, 0.85, 1.4, 0.22, rotY, 'exterior');
     root.add(sg);
   };
@@ -1531,7 +1531,7 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
     );
     poster.position.set(0, 1.75, 0.08);
     ng.add(roof, frame, poster);
-    ng.userData.cullDist = 165; ng.userData.cullCenter = [x, z];
+    ng.userData.cullDist = isLow ? 74 : 165; ng.userData.cullCenter = [x, z];
     physics?.addBox(x, ny + 1.4, z, 2.2, 1.4, 0.35, rotY, 'exterior');
     root.add(ng);
   };

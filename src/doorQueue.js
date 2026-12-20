@@ -6,7 +6,18 @@ export function doorQueue(){
     const key=destinations.get(actor);
     if(key===undefined)return;
     const queue=lines.get(key);
+    const head=queue[0]===actor;
     queue.splice(queue.indexOf(actor),1);
+    // 同一方向最多连续放行三人。仅在上一人完全离开时轮换，禁止抢占门槛。
+    if(head&&actor.transfer&&queue.length){
+      const direction=actor.transfer.enter;
+      queue.run=queue.direction===direction?(queue.run||0)+1:1;
+      queue.direction=direction;
+      if(queue.run>=3&&queue[0].transfer?.enter===direction){
+        const next=queue.findIndex(a=>a.transfer&&a.transfer.enter!==direction);
+        if(next>0)queue.unshift(queue.splice(next,1)[0]);
+      }
+    }
     if(!queue.length)lines.delete(key);
     destinations.delete(actor);
   }

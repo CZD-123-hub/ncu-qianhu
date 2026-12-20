@@ -1,3 +1,5 @@
+import {gateAnchor,gateRadius} from './entranceProfile.js';
+import {DayPlan,waitForPartner} from './dayPlan.js';
 import {CampusRoster} from './campusRhythm.js';
 const shapes=new WeakMap();
 // 用躯干骨骼权重平滑调整服装和身体，四种截面共用原绑定、鞋底和动画。
@@ -494,6 +496,7 @@ export class CharacterSystem {
 
     this.maxActiveNpcs = quality?.id === 'low' ? 16 : routes.length;
     // Sample the full campus on phones, not just the first sixteen gate/library paths.
+    this.dayPlan=new DayPlan(quality?.id==='low');
     const activeRoutes = quality?.id === 'low'
       ? routes.filter((r,i) => i%2===0 && (r.priority??.5)<.78).slice(0,this.maxActiveNpcs) : routes;
     // 低档复用门外广场次要行人的预算，保持全校其余路线次序与外观。
@@ -543,9 +546,10 @@ export class CharacterSystem {
         total += l;
       }
 
+      inst.root.userData.viewRadius=56;
       this.pedGroup.add(inst.root);
       this.pedestrians.push({
-        inst,studentId:"walker-"+idx,
+        inst,studentId:"walker-"+idx,profile:this.dayPlan.students[this.pedestrians.length],
         pts,
         lens,
         total,
@@ -565,6 +569,7 @@ export class CharacterSystem {
     });
 
     // Living Campus Sitters & Viewers (seated students with laptops/books + photo-taking pairs at Motto Wall & Main Gate!)
+    for(const p of this.pedestrians||[])if(p.leader)p.leader.partner=p;
     this.staticNpcs = [];
     const sitSpots = [
       // Library plaza benches (reading / laptop self-study!)
@@ -605,6 +610,7 @@ export class CharacterSystem {
         inst.footShadow.position.z=-.55;
         inst.footShadow.scale.set(.83,1,.56);
       }
+      inst.root.userData.viewRadius=56;
       this.pedGroup.add(inst.root);
       this.staticNpcs.push({ inst, guard:s.guard, homeZ:s.z, yaw:s.yaw, x: s.x, z: s.z, mode:s.mode, groundY });
     }
@@ -745,6 +751,7 @@ export class CharacterSystem {
     };
     this.roster??=new CampusRoster();
     const census=this.roster.census(timeHours,isRaining);
+    this.dayPlan?.update(timeHours,isRaining);
     for(const zone in density){
       density[zone]=Math.min(1,density[zone]*(.84+.31*Math.min(1,census[zone]/100)));
     }
@@ -773,6 +780,27 @@ export class CharacterSystem {
       p.greeting=Math.max(0,(p.greeting||0)-cdt);
       p.cooldown=Math.max(0,(p.cooldown||0)-cdt);
       p.tempo=p.zone==='class'?1+.14*flow:paceMult;
+      const profile=p.leader?.profile||p.profile;
+      if(profile){
+        p.tempo*=profile.pace*(profile.zone===p.zone?1.025:.98);
+        if(p.partner)p.nextPace=Math.min(p.nextPace,waitForPartner(p));
+        // 从开阔地接近门廊时才收伞，离开遮挡再打开，错开开伞动作。
+        const covered=Math.abs(p.wx-gateAnchor.x)<10&&Math.abs(p.wz-gateAnchor.z+gateRadius)<1.4;
+        // 穿过门洞时部分行人短暂停留避雨。仅每轮降雨一次，玩家或队伍靠近就让开。
+        const shelter=covered&&isRaining&&Math.abs(p.wx-gateAnchor.x)>5.4&&!p.leader&&!p.partner;
+        if(!isRaining)p.sheltered=false;
+        if(shelter&&!p.sheltered){
+          p.sheltered=true;p.coverWait=2.4+profile.id%4;
+        }
+        if(p.coverWait>0){
+          const clear=shelter&&Math.hypot(p.wx-playerPos.x,p.wz-playerPos.z)>2.8&&
+            !this.pedestrians.some(q=>q!==p&&q.inst.root.visible&&Math.hypot(q.wx-p.wx,q.wz-p.wz)<2.35);
+          p.coverWait=clear?Math.max(0,p.coverWait-cdt):0;
+          if(p.coverWait>0)p.nextPace=0;
+        }
+        const wants=isRaining&&!covered;
+        p.canopy=THREE.MathUtils.damp(p.canopy??(wants?1:0),wants?1:0,3.8+profile.id%5,cdt);
+      }
       p.dist = (p.dist + p.speed * p.tempo * p.pace * cdt) % p.total;
       if(p.leader)p.dist=p.leader.dist;
       if(p.dist<(p.previousDist||0) && p.behavior!=='jog' && !isRaining){
@@ -846,14 +874,14 @@ export class CharacterSystem {
         }
       return neighbors;
     }
-    // 同一队头最多带两排紧随者。只继承原始票，避免逐帧向队尾无限传播。
+    // 缩短队头带行距离，避免两排以上紧随者挤占另一方向的时隙。只继承原始票，避免逐帧向队尾无限传播。
     for(const lead of visiblePeds){
       if(!lead.crossTicket)continue;
       for(const p of nearby(lead)){
         if(p===lead||p.dirX*lead.dirX+p.dirZ*lead.dirZ<.98)continue;
         const x=lead._baseX-p._baseX,z=lead._baseZ-p._baseZ;
         const behind=x*p.dirX+z*p.dirZ;
-        if(behind>0&&behind<3.94&&Math.abs(x*p.dirZ-z*p.dirX)<.6)
+        if(behind>0&&behind<2.85&&Math.abs(x*p.dirZ-z*p.dirX)<.6)
           p.priorityTime=Math.min(p.priorityTime,lead.crossTicket);
       }
     }
@@ -925,7 +953,7 @@ export class CharacterSystem {
           const yieldFirst=rankP!==rankQ?rankP>rankQ:
             Math.abs(uz)>Math.abs(q.dirZ)||
             (Math.abs(uz)===Math.abs(q.dirZ)&&ux*uz>q.dirX*q.dirZ);
-          const stop=isRaining?2.04:1.92;
+          const stop=isRaining?1.98:1.92;
           if(a>stop-.55&&a<3.8&&b>-stop+.1&&b<3.45&&
             (b<stop-.55||yieldFirst)){
             const pace=THREE.MathUtils.smoothstep(a,stop,stop+1.18);
@@ -989,7 +1017,14 @@ export class CharacterSystem {
       p.inst.root.position.set(wx,wy,wz);
       p.inst.root.rotation.order='YXZ';
       p.inst.root.rotation.z=THREE.MathUtils.damp(p.inst.root.rotation.z,THREE.MathUtils.clamp(turn*.045,-.08,.08),7,cdt);
-      if (p.inst.umbrella) p.inst.umbrella.visible = isRaining;
+      if (p.inst.umbrella){
+        const umbrella=p.inst.umbrella;
+        const open=p.canopy??Number(isRaining);
+        umbrella.visible=open>.08;
+        umbrella.userData.restScale??=umbrella.scale.clone();
+        umbrella.scale.copy(umbrella.userData.restScale);
+        umbrella.scale.x*=open;umbrella.scale.z*=open;
+      }
 
       // 停步和重新迈步使用不同阈值，防止队尾在两种姿态间抖动。
       const resting=p.leader ? dx*dx+dz*dz<((p.resting?.21:.12)*cdt)**2 : p.pace<(p.resting?.23:.13);

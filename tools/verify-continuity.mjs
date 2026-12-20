@@ -32,6 +32,10 @@ try{
       }));
       routes.push(...approaches,...routes.slice(0,4).map(([x,z,id])=>[x,z,id,'rain']),[-31,-264,'library','after_rain']);
     }
+    if(!libraryOnly){
+      // 原 50 条保留，第二轮改变照明、降雨。
+      routes.push(...routes.map(([x,z,id,w],i)=>[x,z,id,w==='rain'?'after_rain':i%2?'rain':'clear']));
+    }
     for(const route of routes){
       const {images,...report}=await page.evaluate(({route:[x,z,id,night],record,libraryOnly})=>{
         const images=[];

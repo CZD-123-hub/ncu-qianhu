@@ -171,7 +171,9 @@ export function applyGroundMacroShader(mat, {
         float prBlock=_prHash(floor(prTile))-.5;
         float prGrain=(_prNoise(vPrWPos.xz*49.0)-.5)*
           (1.0-smoothstep(.24,1.0,49.0*max(fwidth(vPrWPos.x),fwidth(vPrWPos.z))));
-        float prSlabVar=1.0+.17*prBlock*prVisible+.16*prGrain;
+        float prMineral=_prNoise(vPrWPos.xz*vec2(2.1,6.3)+prBlock*12.);
+        float prSlabVar=1.0+.21*prBlock*prVisible+.15*prGrain+.085*(prMineral-.5)*prVisible;
+        prSlabVar*=1.-prRim*prVisible*.12*smoothstep(.41,.72,prMineral);
         // 板边约 2 毫米落差。先滤掉不足一个像素的边，再由视空间导数求斜面法线。
         float prNearJoint=1.-smoothstep(.018,.085,max(prPixel.x,prPixel.y));
         float prBevel=1.-smoothstep(.003,.029+.009*prGrain,min(prInside.x,prInside.y));
@@ -333,7 +335,7 @@ export function applyArchitecturalGIShader(mat, {
         vec3 giSkyGrad = mix(vec3(0.93, 0.96, 1.02), vec3(1.03, 1.02, 1.00), smoothstep(1.5, 18.0, giH));
         // Subtle vertical architectural corner/edge grazing Fresnel sheen (breaks matte plastic flatness)
         vec3 giV = normalize(cameraPosition - vGiWPos);
-        float giFres = pow(1.0 - abs(dot(normalize(vGiWNrm), giV)), 3.2) * ${fresnelBoost.toFixed(3)};
+        float giFres = pow(max(0.,1.0 - abs(dot(normalize(vGiWNrm), giV))), 3.2) * ${fresnelBoost.toFixed(3)};
         float giCloud = _prCloudShade(vGiWPos.xz, uCloudTime, uCloudStrength * 0.72);
         diffuseColor.rgb = diffuseColor.rgb * (giBaseAO * giUnderAO * giCloud) * giSkyGrad + vec3(giFres * 0.72, giFres * 0.80, giFres * 0.92);`,
       );

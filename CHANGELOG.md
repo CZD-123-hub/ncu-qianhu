@@ -1,5 +1,9 @@
 # 更新记录
 
+## v191–v200 · 2026-12-20
+
+正门岗亭和铺装增加接缝层次，图书馆西面细分窗格和压顶，校训墙绿篱、水岸浅水和树形调整。增加跨日课表、同行等候、雨伞过渡、门口轮流通行与双向楼梯分流。改进房间缓存与远景裁剪，限制反射和辉光异常输入，修复高画质门柱机位黑屏。
+
 ## v181–v190 · 2026-12-20
 
 [正式站 v190](https://ncu-qianhu.pages.dev/?v=190) 发布 09366bb，部署 e2765702，入口 index-DZZx_B1v.js。[405 景截图](https://github.com/CZD-123-hub/ncu-qianhu/tree/ci-shots/shots/main-09366bb) 和 [双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50576659897) 通过。

@@ -1,3 +1,4 @@
+import {gardenFringe} from './mottoGarden.js';
 import {plazaFold} from './plazaFold.js';
 import {architecturalGlass} from './glassLight.js';
 import {condenserMaterial,roomIndex,roomMaterial,paneGeometry} from './roomFronts.js';
@@ -484,6 +485,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const plinth = new THREE.Mesh(createBeveledBoxGeometry(mainPierW + 0.38, 0.52, mainPierD + 0.38, 0.05, { uTile: 3.0, vTile: 2.0 }), copingMat);
       plinth.position.set(px, 0.40, -R); plinth.castShadow = true; plinth.receiveShadow = true;
       gateModel.add(plinth);
+      // 柱脚收口和分板缝，沿原有碰撞边界布置。
+      for(const sign of [-1,1]){
+        const z=-R+sign*(mainPierD/2+.008);
+        for(let j=1;j<4;j++)
+          addBuildingBox(gateModel,whiteRecessMat,px+mainPierW*(j/4-.5),clearH/2+.31,z,.014,clearH-.72,.014);
+        addBuildingBox(gateModel,revealDarkMat,px,.673,z,mainPierW-.14,.019,.037);
+      }
       addFooting(gateModel,px,-R,mainPierW+.38,mainPierD+.38);
 
       // Authentic upper rectangular shadow-reveal grooves matching the minimalist monolith in ref/wiki_0.jpg
@@ -938,6 +946,17 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const box = (mat,y,width,height,depth) =>
         addBuildingBox(g,mat,x,y,postZ,width,height,depth,true);
       box(darkGranite,0.31,w,0.24,d);
+      // 岗亭侧窗的窗台、斜向百叶和转角收边均贴在现有轮廓。
+      for(const side of [-1,1]){
+        const px=x+side*(w/2-.028);
+        addBuildingBox(g,brushedSteel,px,1.22,postZ,.13,.07,d-.03);
+        addBuildingBox(g,portalFrameMat,px,1.96,postZ,.058,1.41,.064);
+        for(let i=0;i<4;i++){
+          const slat=new THREE.Mesh(new THREE.BoxGeometry(.095,.018,d-.24),brushedSteel);
+          slat.position.set(px,2.64-i*.076,postZ);
+          slat.rotation.z=side*.34;g.add(slat);
+        }
+      }
       box(whitePierMat,0.82,w,0.82,d);
       // 岗亭勒脚石缝、窗下滴水线和檐口包边，沿用已有材质。
       for(const edge of [-1,1]){
@@ -1385,7 +1404,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   }
 
   // ---------------------------------------------------------
-  // 2b. 校训文化墙（严格 1:1 对照南大官方 360° 实景：54.5m 山峦起伏折线斜顶印度红干挂花岗岩长墙 + 突出墙顶的青花白底蓝樟树 1921 圆形校徽 + 华文行楷立体贴金八字校训 + 四层同心椭圆蘑菇石绿篱红花坛 + 青石汀步草坪 + 双车道黄虚线校道与现代 T 字双头路灯 + 背山密植铅笔柏阵）
+  // 2b. 校训文化墙。轮廓参考校方实景及 04:58，尺寸为估算。
   // ---------------------------------------------------------
   if (byId.motto_wall) {
     const lm = byId.motto_wall;
@@ -1456,11 +1475,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       for(let i=0;i<14;i++){
         const x=side*(2.1+i*2.18);
         const start=Math.abs(x)<10?7.7:2.3;
-        seam(x,start,x+side*(18-start)*.184,18,.113,.041);
+        seam(x,start,x+side*(18-start)*.184,18,.154,.041);
       }
     }
     for(const z of [9.8,16.4])seam(-32,z,32,z,.31,.046);
     const stepGridMesh=new THREE.Mesh(mergeGeometries(stepParts,false),steppingMat);
+    // 低档远处仍显示草坪，分格线随近景层一起切换。
     stepGridMesh.receiveShadow=true;
     g.add(stepGridMesh);
 
@@ -1630,9 +1650,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const goldCalligraphyMesh = new THREE.Mesh(mergeGeometries(goldParts, false), goldMat);
       goldCalligraphyMesh.castShadow = true;
       const shadowCalligraphyMesh = new THREE.Mesh(mergeGeometries(shadowParts, false), shadowMat);
+      shadowCalligraphyMesh.userData.viewRadius=105;
       g.add(shadowCalligraphyMesh, goldCalligraphyMesh);
     }
 
+    const gardenStart=g.children.length;
+    const fineWall=[crestDrum,crestBack,stepGridMesh];
     // 6. Four-Tier Concentric Elliptical Parterre (浅米白蘑菇石弧形矮墙 + 三层修剪绿篱台 + 顶层鲜红花带 + 黑色洗墙投光灯)
     const rusticCurbMat = v36.mottoCurb
       ? makeStoneMat(v36.mottoCurb, 9, 0.85, '#e8dfc9', 0.86, 1.35)
@@ -1678,6 +1701,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     curbCoping.receiveShadow = true;
     g.add(curbTier, curbCoping);
 
+    const ringFinish=trimmedHedgeTopMat.clone();
+    ringFinish.vertexColors=true;
     // Tiers 1, 2, 3: Concentric stepped trimmed boxwood hedge rings
     for (const [rx, rz, y0, th] of [
       [7.55, 4.10, 0.46, 0.42],
@@ -1692,6 +1717,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       hRing.position.set(0, y0 + th * 0.5, parterreZ - (7.55 - rx) * 0.08);
       hRing.castShadow = true;
       hRing.receiveShadow = true;
+      // 低档将三面材质改为同一纹理，用顶点色区分剪口和背光面，可与同材质构件合批。
+      if(isLow){
+        const attr=hRing.geometry.attributes.normal,tones=[];
+        for(let k=0;k<attr.count;k++){
+          const f=attr.getY(k)>.6?1.08:.72;
+          tones.push(f,f,f*.94);
+        }
+        hRing.geometry.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
+        hRing.material=ringFinish;
+      }
       g.add(hRing);
     }
 
@@ -1724,6 +1759,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     floralCrown.castShadow = true;
     floralCrown.receiveShadow = true;
     g.add(floralCrown);
+    gardenFringe(g,parterreZ,isLow);
 
     // 04:56 花坛外围浅色径向分格，贴地收边。
     for(let i=-5;i<=5;i++){
@@ -1794,6 +1830,19 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       g.add(pod, lens);
     }
 
+    if(isLow){
+      // 超过 125 米时保留墙身、校徽、字体、林冠与最低层绿篱。
+      const trim=new THREE.Group();
+      trim.userData.batchBoundary=true;trim.userData.viewRadius=125;
+      const details=g.children.slice(gardenStart);
+      trim.add(...fineWall);
+      for(const mesh of details){
+        if(mesh.material===ringFinish||mesh===flowerBase)continue;
+        trim.add(mesh);
+      }
+      g.add(trim);
+    }
+
     // 8. Dense Shoulder-to-Shoulder Columnar Pencil Cypress Phalanx + Wooded Green Hillside Berm Backdrop!
     // Gentle wooded earth berm rising behind the wall (`lz = -9.5m`) so background trees tower naturally like NCU's real wooded hill!
     const hillBerm = new THREE.Mesh(new THREE.CylinderGeometry(24, 32, 3.8, 24), lawnTurfMat);
@@ -1820,11 +1869,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const cypressCount = isLow ? 22 : 42;
     for (let idx = 0; idx < cypressCount; idx++) {
       const t = idx / (cypressCount - 1);
-      const cx = -25.5 + t * 50.0;
-      const rowOff = (idx % 2) * 0.72;
+      const cx = -25.5 + t * 50.0+.39*Math.sin(idx*2.61);
+      const rowOff = (idx % 2) * .91+.28*Math.cos(idx*4.7);
       const cz = -1.35 - rowOff;
       const crestH = wallCrestAt(cx);
-      const ch = Math.max(3.6, crestH + 2.15 + ((idx * 37) % 11) * 0.12);
+      const ch = Math.max(3.6, crestH + 2.35 + ((idx * 37) % 11) * .14+.74*Math.sin(idx*.86));
       const cw = 2.45 + ((idx * 17) % 5) * 0.14;
       for (let k = 0; k < (isLow ? 2 : 3); k++) {
         const rot = (k / (isLow ? 2 : 3)) * Math.PI + idx * 0.43;
@@ -1853,7 +1902,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       });
       const forestCards = [];
       for (let fx = -26; fx <= 22; fx += (isLow ? 6.0 : 3.8)) {
-        const fh = 8.4 + (Math.abs(fx * 1.9) % 2.6);
+        const fh = 8.84 + (Math.abs(fx * 1.9) % 2.6)+1.36*Math.cos(fx*.23);
         const fw = fh * 0.96;
         const fz = -6.8 - ((Math.abs(Math.round(fx)) % 3) * 2.1);
         const fy = 2.2 + (fx < 4 ? 1.15 : 0.45);

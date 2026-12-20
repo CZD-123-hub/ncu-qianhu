@@ -72,27 +72,38 @@ export function commute(characters,physics,portals,low){
   function threshold(a,dt,player,rain){
     const t=a.transfer,p=doors.get(t.id),root=a.inst.root;
     const s=Math.sin(p.yaw),c=Math.cos(p.yaw);
+    const dir=t.enter?-1:1;
+    // 外侧等待点与出门方向分开。队首和等候者共用同一条曲线。
+    const lane=dir*.49*THREE.MathUtils.smoothstep(t.depth,.04,.84);
     if(!queue.request(a,t.id)){
       // 入场者留在门外，离场者在房内等候，不挪动到同一点。
-      if(t.enter&&root.visible){a.inst.setState('Idle',.22,1);a.inst.advance(dt);}
+      if(t.enter&&root.visible){
+        const at=(root.position.x-p.x)*c-(root.position.z-p.z)*s;
+        const delta=THREE.MathUtils.clamp(lane-at,-.92*dt,.92*dt);
+        root.position.x+=delta*c;root.position.z-=delta*s;
+        a.inst.setState(Math.abs(delta)>.001?'Walk':'Idle',.22,.65);a.inst.advance(dt);
+      }
       return;
     }
     p.passing=true;
-    const dir=t.enter?-1:1;
-    if(t.fresh)root.position.set(p.x+t.depth*s,p.y,p.z+t.depth*c);
+    const side=lane;
+    if(t.fresh)root.position.set(p.x+t.depth*s+side*c,p.y,p.z+t.depth*c-side*s);
     const blocked=Math.hypot(player.x-root.position.x,player.z-root.position.z)<.76&&
       dir*((player.x-root.position.x)*s+(player.z-root.position.z)*c)>0;
     if(!blocked){
       t.speed=THREE.MathUtils.damp(t.speed??1,1,9,dt);
       t.depth=THREE.MathUtils.clamp(t.depth+dir*dt*1.22*t.speed,.04,1.7);
     }else t.speed=0;
-    root.position.set(p.x+t.depth*s,p.y,p.z+t.depth*c);
+    const at=(root.position.x-p.x)*c-(root.position.z-p.z)*s;
+    const target=dir*.49*THREE.MathUtils.smoothstep(t.depth,.04,.84);
+    const offset=at+THREE.MathUtils.clamp(target-at,-1.22*dt,1.22*dt);
+    root.position.set(p.x+t.depth*s+offset*c,p.y,p.z+t.depth*c-offset*s);
     root.position.y=THREE.MathUtils.lerp(p.y,physics.terrain.getWalkHeight(root.position.x,root.position.z),
       THREE.MathUtils.smoothstep(t.depth,.15,1.65));
     root.visible=true;
     steer(root,p.yaw+(t.enter?0:Math.PI),dt,t.fresh);
     t.fresh=false;
-    if(a.inst.umbrella)a.inst.umbrella.visible=rain&&t.depth>1.3;
+    if(a.inst.umbrella)a.inst.umbrella.visible=rain&&!t.enter&&t.depth>1.3;
     a.inst.setState(blocked?'Idle':'Walk',.16,.8);
     a.inst.advance(dt);
     if(t.enter?t.depth>.04:t.depth<1.7)return;
@@ -178,6 +189,7 @@ export function commute(characters,physics,portals,low){
         }
       }
       if(!a.path&&!a.task&&!a.failed){
+        if(queue.waiting(dest)&&actors.some(b=>b!==a&&b.transfer?.enter&&b.transfer.id===dest&&b.transfer.depth>1))continue;
         a.transfer={id:dest,enter:true,depth:1.7};
         continue;
       }
@@ -186,7 +198,7 @@ export function commute(characters,physics,portals,low){
       if(a.path){
         const [x,z]=a.path[a.index];
         const dx=x-pos.x,dz=z-pos.z,dist=Math.hypot(dx,dz);
-        const blocked=q=> Math.hypot(pos.x-q.x,pos.z-q.z)<.89&&dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
+        const blocked=q=> Math.hypot(pos.x-q.x,pos.z-q.z)<(rain?1.14:.89)&&dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
         // 同行者跟随前方较慢的人，留出雨伞宽度。相向接近仍由原有绕行处理。
         let follow=1;
         for(const other of actors){
@@ -223,7 +235,7 @@ export function commute(characters,physics,portals,low){
       }
       inst.root.visible=d<85&&(!!a.path||inst.root.visible&&d<35);
       if(inst.root.visible){
-        if(inst.umbrella)inst.umbrella.visible=rain;
+        if(inst.umbrella)inst.umbrella.visible=rain&&Math.hypot(pos.x-stops.get(dest)[0],pos.z-stops.get(dest)[1])>.85;
         inst.setState(speed?'Walk':'Idle',.23,speed?speed/1.55:1);
         inst.advance(dt);activityPose(inst,speed?'walk':'Idle');
         if(d<24||inst.feet)fitFeet(inst,ground,dt,1-THREE.MathUtils.smoothstep(d,14,24));
@@ -265,8 +277,8 @@ function mountReader(room,actor){
   const parent=root.parent, outside=p.clone(),yaw=root.rotation.y;
   const entry={inst},stairs=v.id==='stairs',upper=v.id==='library5';
   const ground=(x,z)=>room.physics.getInteriorFloorY(x,z);
-  const lowerDoor=stairs?[-3.75,4.65]:[room.exitDoor.x,room.exitDoor.z-.65];
-  const stairDoor=stairs?[3.75,4.65]:[11,9.45];
+  const lowerDoor=stairs?[-3.25,4.65]:[room.exitDoor.x,room.exitDoor.z-.65];
+  const stairDoor=stairs?[4.25,4.65]:[11,9.45];
   const pack=inst.backpack,strap=pack?.parent;
   const start=upper&&v.returning&&v.desk? v.desk : upper||v.returning?stairDoor:lowerDoor;
   p.set(start[0],0,start[1]);p.y=ground(p.x,p.z);
@@ -313,7 +325,7 @@ function mountReader(room,actor){
       v.desk=[seat.x,seat.z+.64,seat.yaw];
     }
     const goal=target=seat?[seat.x,seat.z+.64]:upper||!v.returning?stairDoor:lowerDoor;
-    if(stairs){route=stairRoute(p,v.returning);routeLength=remaining();return;}
+    if(stairs){route=stairRoute(p,v.returning,true);routeLength=remaining();return;}
     route=upper?room.map.detour(p,goal,[],room.physics.mobileSeats):room.map.path(p.x,p.z,room.map.field(...goal));
     if(route.length)route.push(goal);
     routeLength=remaining();
@@ -502,6 +514,15 @@ export function mountVisitor(room,actor,i){
     }
     if(j>=route.length){
       inst.setState('Idle',.22);
+      if(!exiting){
+        visit.dwell=(visit.dwell||0)+dt;
+        // 到达后先观察室内活动，再自然转向经过的同伴，避免一直对着墙。
+        const friend=room.interiorNpcs.find(n=>n!==entry&&n.inst.root.visible&&
+          n.inst.root.position.distanceToSquared(p)<2.65**2);
+        const focus=friend&&visit.dwell%9<2.6?friend.inst.root.position:{x:0,z:0};
+        if(Math.hypot(p.x-focus.x,p.z-focus.z)>.4)
+          steer(root,Math.atan2(p.x-focus.x,p.z-focus.z),dt*.26);
+      }
       if(exiting&&Math.hypot(p.x-start[0],p.z-start[1])<.48){
         visit.finished=true;visit.release();
       }
@@ -513,6 +534,7 @@ export function mountVisitor(room,actor,i){
     const blocked=q=>q&&Math.abs((q.y??0)-p.y)<1&&Math.hypot(q.x-p.x,q.z-p.z)<.78&&(q.x-p.x)*dx+(q.z-p.z)*dz>.001;
     const other=room.interiorNpcs.find(n=>n!==entry&&n.inst.root.visible&&blocked(n.inst.root.position));
     if(blocked(room.playerPos)||other){
+      visit.pace=0;
       visit.wait=(visit.wait||0)+dt;
       if(visit.wait>.7+.22*i){
         const people=[room.playerPos,...room.interiorNpcs.filter(n=>n!==entry&&n.inst.root.visible).map(n=>n.inst.root.position)];
@@ -533,11 +555,12 @@ export function mountVisitor(room,actor,i){
       inst.setState('Idle',.16);return;
     }
     entry.defer=null;visit.wait=0;
-    const step=Math.min(d,dt*1.25);
+    visit.pace=THREE.MathUtils.damp(visit.pace??0,1,8,dt);
+    const step=Math.min(d,dt*1.25*visit.pace);
     if(d>.001){
       steer(root,Math.atan2(-dx,-dz),dt);
       p.x+=dx*step/d;p.z+=dz*step/d;
-      inst.setState('Walk',.17,.81);
+      inst.setState('Walk',.17,.81*Math.max(.28,visit.pace));
     }
     if(d<=step+.001)j++;
   };

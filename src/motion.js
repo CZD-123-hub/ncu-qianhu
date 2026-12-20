@@ -215,7 +215,10 @@ export function activityPose(inst,mode,turn=0,talk=0){
     model.worldToLocal(goal);
     const {x,y,z}=goal;
     const pause=reading?THREE.MathUtils.smoothstep(Math.cos(t*.65),.68,1):0;
-    const keyBeat=reading&&inst.studyKind==='laptop'&&!sip?(1-pause)*Math.sin(t*2.3):0;
+    // 屏幕阅读、触控板与双手输入分开，拿杯时让出手腕。
+    const typing=reading&&inst.studyKind==='laptop'&&!inst.lid?.userData.opening;
+    const trackpad=typing?ramp(4.1,4.8,6.2,6.9):0;
+    const keyBeat=typing?(1-grasp)*(1-pause)*(1-trackpad)*Math.sin(t*2.3):0;
     // 右手随纸页绕书脊运动，翻过后抬手返回右页。
     const pageArc=book?Math.sin(flip*Math.PI):0;
     const returnLift=Math.sin(release*Math.PI);
@@ -224,9 +227,9 @@ export function activityPose(inst,mode,turn=0,talk=0){
       if(mode==='phone_walk'&&side===-1)continue;
       const span=reading?(phone?(side>0?.058:.19):book?.109:.105):mode==='parcel_walk'?.17:.05;
       poseLimb(side>0?b.rArm:b.lArm,side>0?b.rForeArm:b.lForeArm,side>0?b.rHand:b.lHand,
-        model,side,x-side*span+.012*keyBeat+(writing&&side>0?sweep+nib:0)+(side>0&&book ? .106*(1-Math.cos(flip*Math.PI))*(1-release):0),
+        model,side,x-side*span+.012*keyBeat+(side>0?trackpad*(.066+.012*Math.sin(t*5)):0)+(writing&&side>0?sweep+nib:0)+(side>0&&book ? .106*(1-Math.cos(flip*Math.PI))*(1-release):0),
         y+(reading?touchHeight+.005*(1-pause)*Math.sin((phone?3:8+side*.69)*t+side)+(side>0 ? .115*pageArc+.054*returnLift:0):-.03),
-        z+(writing&&side>0?penRow-.0275:0)-(reading?(phone?(side>0?.126+.033*(1-pause)*(1-lift)*Math.sin(3*t)-.055*lift:.171):book?.104:.129):.045),false,reading?.42:0);
+        z+(side>0?trackpad*(.052+.011*Math.cos(t*4)):0)+(writing&&side>0?penRow-.0275:0)-(reading?(phone?(side>0?.126+.033*(1-pause)*(1-lift)*Math.sin(3*t)-.055*lift:.171):book?.104:.129):.045),false,reading?.42:0);
       const hand=side>0?b.rHand:b.lHand;
       if(side<0&&grasp){
         inst.cup.localToWorld(goal.set(-.059,.079,.086));model.worldToLocal(goal);
