@@ -1,3 +1,9 @@
+# v230 发布核验 · 2026-12-20 21:36 北京时间
+
+电脑 Codex，codex/v230-release-notes 基于 main@dbd9600。仅更新 HANDOFF、TASKS、CHANGELOG，跳过重复部署。ls-remote 核实开发 a92e11c、发布 dbd9600。文档提交后快进核验 main。
+
+v230 于北京时间 21:36 正式上线，部署 2c38a345，入口 index-DTwHedLF.js。正式首页和脚本 HTTP 200，脚本 SHA-256 与本地一致。 构建退出 0，双端 17 景和 24 次步行通过。[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50632091073)成功。下一步复核[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50632091135)和[双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/50632091051)，真机及绘制预算风险见下方。接手按发布提交查询整周模拟和全量截图。
+
 # v221–v230 · 2026-12-20 21:35 北京时间
 
 电脑 Codex，codex/v221-v230-campus 基于 origin/main@4e1c440。目标为实景主轴、学生行程及 v220 遗留。按用户授权先快验，正式核验后立即通知，深度检查在后台执行。
