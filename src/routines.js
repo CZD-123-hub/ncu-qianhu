@@ -59,14 +59,35 @@ export function commute(characters,physics,portals,low){
   const queue=doorQueue();
   const doors=new Map(portals.map(p=>[p.id,p]));
   const stops=new Map(portals.map(p=>[p.id,[p.x+1.7*Math.sin(p.yaw),p.z+1.7*Math.cos(p.yaw)]]));
-  const actors=(low?['dorm']:['dorm','library','canteen']).map((origin,i)=>{
-    const inst=characters.createInstance({variant:i===1?'male':'female',scale:.96,appearance:30+i,
-      backpackColor:'#284861',umbrellaColor:'#963728',topTint:['#bfcadf','#e5ceab','#b2c3b7'][i]});
+  const plan=characters.dayPlan;
+  // 用已走过的路线长度估算离屏耗时。首次访问只知道门间直线距离。
+  const lengths=new Map();
+  function trackPlans(dt){
+    if(!plan)return;
+    for(const profile of plan.students){
+      if(profile.embodied)continue;
+      const from=stops.get(profile.departure),to=stops.get(profile.destination);
+      if(!from||!to)continue;
+      if(profile.routeLeg!==profile.leg){
+        profile.routeLeg=profile.leg;
+        profile.remaining=lengths.get(profile.departure+'>'+profile.destination)??Math.hypot(to[0]-from[0],to[1]-from[1]);
+      }
+      profile.remaining=Math.max(0,profile.remaining-dt*1.42*profile.pace);
+      profile.activeStop=profile.remaining>0?null:profile.destination;
+    }
+  }
+  const count=plan?(low?6:12):1;
+  const actors=Array.from({length:count},(_,i)=>{
+    const profile=plan?.students[plan.students.length-count+i];
+    if(profile)profile.embodied=true;
+    const origin=['dorm','library','canteen','classroom','gym'][i%5];
+    const inst=characters.createInstance({variant:i%2===1?'male':'female',scale:.96,appearance:30+i,
+      backpackColor:'#284861',umbrellaColor:'#963728',topTint:['#bfcadf','#e5ceab','#b2c3b7','#ca9982','#928bb2'][i%5]});
     const [x,z]=stops.get(origin);
     inst.root.position.set(x,physics.terrain.getWalkHeight(x,z),z);
     characters.pedGroup.add(inst.root);
     inst.root.visible=false;
-    return {inst,origin,studentId:'commuter-'+i,offset:i*.35,step:3.5,inside:origin};
+    return {inst,origin,profile,studentId:'commuter-'+i,offset:i*.35,step:3.5,inside:origin};
   });
   // 门内外共用一个角色，沿门法线走完最后一段。进入后将室外位置保留到离场。
   function threshold(a,dt,player,rain){
@@ -118,8 +139,32 @@ export function commute(characters,physics,portals,low){
       else a.visit={id:t.id,reader:t.id==='library'&&a===actors[0]};
     }
   }
+  // 岗亭内侧值守，远景不更新骨骼。位置使用门岗模型的室内半间。
+  let guard,watch=0;
+  function watchGate(dt,player,h){
+    const range=Math.hypot(player.x-199,player.z+175);
+    if(!plan||range>(low?18:48)||h<6||h>=23){
+      if(guard)guard.root.visible=false;
+      return;
+    }
+    if(!guard){
+      guard=characters.createInstance({variant:'male',appearance:77,topTint:'#314363',
+        bottomTint:'#1c2b3f',capColor:'#253048',scale:1.01});
+      characters.pedGroup.add(guard.root);
+      guard.root.position.set(199,ground(191,-175)+.22,-175.33);
+      guard.setState('Idle');
+    }
+    watch+=dt;
+    guard.root.visible=true; // 只更新可见岗亭
+    const look=range<7?Math.atan2(player.x-199,Math.max(1,player.z+175.33)):.6*Math.sin(watch*.63);
+    steer(guard.root,Math.PI+look*.6,dt);
+    guard.advance(dt);activityPose(guard,'Idle',look);
+  }
   let routeCursor=0;
   function update(dt,h,player,rain){
+    plan?.update(h,rain);
+    trackPlans(dt);
+    watchGate(dt,player,h);
     for(const p of portals)p.passing=false;
     const until=performance.now()+.85;
     // 轮转寻路时间片，避免连续多个大范围搜索时末位学生得不到计算时间。
@@ -127,7 +172,12 @@ export function commute(characters,physics,portals,low){
     for(let slot=0;slot<actors.length;slot++){
       const a=actors[(startSlot+slot)%actors.length];
       const {inst}=a,pos=inst.root.position;
-      const scheduled=timetable((h+a.offset)%24);
+      // 首名学生保留跨五层阅览、用餐归还餐盘的专用作息。
+      const scheduled=a===actors[0]||!a.profile?timetable((h+a.offset)%24):a.profile.destination;
+      if(a.profile){
+        a.profile.activeStop=a.inside;
+        a.profile.plannedStop=scheduled;
+      }
       if(a.transfer){threshold(a,dt,player,rain);continue;}
       if(a.meal){
         if(a.meal.mounted)continue;
@@ -182,7 +232,14 @@ export function commute(characters,physics,portals,low){
           const result=a.task.next();
           if(!result.done)continue;
           a.task=null;
-          if(result.value){a.path=result.value;a.index=1;}
+          if(result.value){
+            a.path=result.value;a.index=1;
+            const from=stops.get(a.origin);
+            if(!a.avoid&&from&&Math.hypot(pos.x-from[0],pos.z-from[1])<2){
+              const length=a.path.reduce((n,[x,z],i,p)=>i?n+Math.hypot(x-p[i-1][0],z-p[i-1][1]):0,0);
+              lengths.set(a.origin+'>'+dest,length);
+            }
+          }
           else if(a.step>2)a.step=1.5;
           else {a.failed=true;a.retry=4+a.offset;}
           break;
@@ -221,7 +278,7 @@ export function commute(characters,physics,portals,low){
           const gap=Math.hypot(pos.x-player.x,pos.z-player.z);
           const approaching=dx*(player.x-pos.x)+dz*(player.z-pos.z)>0;
           a.startFactor=THREE.MathUtils.damp(a.startFactor??1,1,6,dt);
-          speed=a.startFactor*follow*(rain?1.67:1.42)*(approaching?.52+.48*THREE.MathUtils.smoothstep(gap,.86,2.1):1);
+          speed=(a.profile&&a!==actors[0]?a.profile.pace:1)*a.startFactor*follow*(rain?1.67:1.42)*(approaching?.52+.48*THREE.MathUtils.smoothstep(gap,.86,2.1):1);
           const t=Math.min(1,speed*dt/dist);
           pos.x+=dx*t;pos.z+=dz*t;
           pos.y=physics.terrain.getWalkHeight(pos.x,pos.z);
@@ -233,11 +290,15 @@ export function commute(characters,physics,portals,low){
           doors.get(dest).passing=true;
         }
       }
-      inst.root.visible=d<85&&(!!a.path||inst.root.visible&&d<35);
+      inst.root.visible=d<(low?55:85)&&(!!a.path||inst.root.visible&&d<35);
       if(inst.root.visible){
         if(inst.umbrella)inst.umbrella.visible=rain&&Math.hypot(pos.x-stops.get(dest)[0],pos.z-stops.get(dest)[1])>.85;
         inst.setState(speed?'Walk':'Idle',.23,speed?speed/1.55:1);
-        inst.advance(dt);activityPose(inst,speed?'walk':'Idle');
+        a.animTime=(a.animTime||0)+dt;
+        if(d<22||a.animTime>=.085){
+          inst.advance(a.animTime);a.animTime=0;
+          activityPose(inst,speed?'walk':'Idle');
+        }
         if(d<24||inst.feet)fitFeet(inst,ground,dt,1-THREE.MathUtils.smoothstep(d,14,24));
       }
     }
@@ -454,7 +515,24 @@ export function mountVisitor(room,actor,i){
   const outside=root.position.clone(),yaw=root.rotation.y;
   const start=[door.x+.56*Math.sin(door.yaw),door.z+.56*Math.cos(door.yaw)];
   const p=root.position;
-  const area=destinations[visit.id][i];
+  // 同一房内按可达格分配停留点，避免多人争抢同一访客位。
+  const targets=destinations[visit.id],base=targets[i%targets.length];
+  let area=visit.area||base;
+  if(!visit.area){
+    const occupied=room.interiorNpcs.map(n=>n.goal||[n.inst.root.position.x,n.inst.root.position.z]);
+    const free=([u,v])=>occupied.every(([x,z])=>Math.hypot(x-u,z-v)>1);
+    if(!free(base))for(const [u,v] of targets){
+      const candidates=[[u,v],[u+1.25,v],[u-1.25,v],[u,v+1.25],[u,v-1.25]];
+      const available=candidates.find(g=>{
+        if(!free(g))return false;
+        const last=room.map.path(...start,room.map.field(...g)).at(-1);
+        return last&&Math.hypot(last[0]-g[0],last[1]-g[1])<.25;
+      });
+      if(available){area=available;break;}
+    }
+    visit.area=area;
+  }
+  entry.goal=area;
   const [x,z]=visit.saved||start;
   const path=out=>room.map.path(p.x,p.z,room.map.field(...(out?start:area)));
   p.set(x,0,z);
@@ -536,7 +614,7 @@ export function mountVisitor(room,actor,i){
     if(blocked(room.playerPos)||other){
       visit.pace=0;
       visit.wait=(visit.wait||0)+dt;
-      if(visit.wait>.7+.22*i){
+      if(visit.wait>.7+.18*(i%3)){
         const people=[room.playerPos,...room.interiorNpcs.filter(n=>n!==entry&&n.inst.root.visible).map(n=>n.inst.root.position)];
         const detour=room.map.detour(p,exiting?start:area,people,room.physics.mobileSeats||[]);
         if(detour.length){route=detour;j=0;aside=null;}

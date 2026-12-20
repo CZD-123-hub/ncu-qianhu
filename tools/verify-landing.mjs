@@ -30,7 +30,7 @@ function traveler(returning){
   assert(a.inst.root.position.distanceTo(start)<.001);
 }
 // 双向错峰，每侧六人，平台中途阻挡，再释放。高度由实际四跑方向近似。
-for(const size of [12,24,36,48,72])for(const dt of [.05,1/60])for(const reverse of [false,true]){
+for(const size of [12,24,36,48,72,100])for(const dt of [.05,1/60])for(const reverse of [false,true]){
   const room={activeId:'stairs',root:new THREE.Group(),interiorNpcs:[],
     physics:{getInteriorFloorY(x,z){
       const lane=THREE.MathUtils.clamp(Math.floor((x+5)/2.5),0,3);

@@ -1,11 +1,45 @@
 name: 校园漫游双端稳定性检查
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'tools/verify-*.mjs'
 
 permissions:
   contents: read
 
 jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: 双端完整步行与人群、读者、楼梯回归
+        run: |
+          failed=0
+          for test in continuity v200 v210 flow surge landing arrivals reader-trip crowd thresholds study-contact zone-return gate-light; do
+            if node "tools/verify-$test.mjs"; then
+              echo "- $test 通过" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::前湖回归失败 $test"
+              echo "- $test 失败" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+          done
+          exit "$failed"
   soak:
     runs-on: ubuntu-24.04
     timeout-minutes: 145

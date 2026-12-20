@@ -946,6 +946,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const box = (mat,y,width,height,depth) =>
         addBuildingBox(g,mat,x,y,postZ,width,height,depth,true);
       box(darkGranite,0.31,w,0.24,d);
+      // 岗亭前后沿窗框内缩，遮阳檐与侧墙之间分离出滴水槽。
+      for(const face of [-1,1]){
+        const z=postZ+face*(d/2+.035);
+        addBuildingBox(g,brushedSteel,x,1.242,z,w+.06,.026,.14);
+        addBuildingBox(g,portalFrameMat,x,2.742,z,w,.049,.095);
+        for(const edge of [-1,1]){
+          addBuildingBox(g,brushedSteel,x+edge*(w*.5-.16),1.76,z,.044,.92,.044);
+          addBuildingBox(g,portalFrameMat,x+edge*(w*.5-.17),.82,z,.024,.72,.022);
+        }
+      }
       // 岗亭侧窗的窗台、斜向百叶和转角收边均贴在现有轮廓。
       for(const side of [-1,1]){
         const px=x+side*(w/2-.028);
@@ -1196,6 +1206,18 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           w.level-0.019,w.z-lm.z-offset*s,track?0.07:0.21,0.05,w.length);
         trim.rotation.y=w.angle;
       }
+      // 04:46、04:58 红道靠草坪一侧的浅色收边和分段接缝。与原路共用切线。
+      if(track){
+        for(const side of [-1,1]){
+          const edge=side*(w.width*.5+.065);
+          const curb=addBuildingBox(g,kerbStone,w.x-lm.x+c*edge,w.level-.026,w.z-lm.z-s*edge,.13,.055,w.length);
+          curb.rotation.y=w.angle;
+        }
+        for(let d=3;d<w.length-1;d+=3){
+          const line=addBuildingBox(g,drainBar,w.x1-lm.x+d*s,w.level+.002,w.z1-lm.z+d*c,w.width-.46,.003,.012);
+          line.rotation.y=w.angle;
+        }
+      }
       if (track) for(let d=2;d<w.length;d+=6) {
         addBuildingBox(g,chalk,w.x1-lm.x+d*s,w.level+0.007,w.z1-lm.z+d*c,0.065,0.008,1.28).rotation.y=w.angle;
       }
@@ -1282,6 +1304,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       });
       leaves.receiveShadow=true;
       leaves.userData.noBatch=true;
+      leaves.computeBoundingBox();
+      leaves.userData.cullBounds=leaves.boundingBox.clone().translate(new THREE.Vector3(lm.x,gy,lm.z));
+      leaves.userData.cullDist=isLow?84:180;
       g.add(leaves);
     }
     // 分段石边、两层修剪绿篱及顶面叶团共享弧线，碰撞按相同切线注册。
@@ -1475,10 +1500,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       for(let i=0;i<14;i++){
         const x=side*(2.1+i*2.18);
         const start=Math.abs(x)<10?7.7:2.3;
-        seam(x,start,x+side*(18-start)*.184,18,.154,.041);
+        seam(x,start,x+side*(18-start)*.26,18,.19,.041);
       }
     }
-    for(const z of [9.8,16.4])seam(-32,z,32,z,.31,.046);
+    for(const z of [9.8,16.4])seam(-32,z,32,z,.37,.046);
     const stepGridMesh=new THREE.Mesh(mergeGeometries(stepParts,false),steppingMat);
     // 低档远处仍显示草坪，分格线随近景层一起切换。
     stepGridMesh.receiveShadow=true;

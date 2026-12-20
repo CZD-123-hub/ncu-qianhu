@@ -34,11 +34,13 @@ export function batchStaticContainer(container, compact=false) {
       mat.opacity!==1||mat.alphaTest||mat.polygonOffset||mat.flatShading||!mat.depthWrite||
       !mat.depthTest||mat.wireframe||mat.clippingPlanes||mat.envMap||
       Object.values(mat).some(v=>v?.isTexture))return null;
-    const rough=Math.round(mat.roughness*5)/5;
-    const key=[rough,mat.metalness,mat.side,mat.envMapIntensity,mat.toneMapped,mat.fog,mat.shadowSide].join('|');
+    // 低档纯色配件归入同一组漫反射和金属档，保留镜面玻璃、纹理与自定义材质。
+    const rough=mat.roughness>=.78?.9:Math.round(mat.roughness*4)/4;
+    const metal=mat.metalness<.12?0:Math.round(mat.metalness*5)/5;
+    const key=[rough,metal,mat.side,mat.envMapIntensity,mat.toneMapped,mat.fog,mat.shadowSide].join('|');
     if(!paints.has(key)){
       const paint=mat.clone();
-      paint.color.set(0xffffff);paint.vertexColors=true;paint.roughness=rough;
+      paint.color.set(0xffffff);paint.vertexColors=true;paint.roughness=rough;paint.metalness=metal;
       paints.set(key,paint);
     }
     return paints.get(key);
@@ -129,7 +131,7 @@ export function batchStaticContainer(container, compact=false) {
         for(const geo of list){geos.push(geo);offset+=geo.attributes.position.count;}
         parts.push({box:box.expandByScalar(.4),start,end:offset,
           // 立面上一整排小窗不能按单窗大小剔除。仅收回远处亚米级纯色配件。
-          limit:b.paint&&span<.8?72:Infinity});
+          limit:b.paint&&span<.8?56:b.paint&&span<1.45?96:Infinity});
       }
     }
     const merged = mergeGeometries(geos, false);
@@ -220,7 +222,7 @@ export class DistanceCuller {
 export function assignDetailRanges(group, quality) {
   group.updateMatrixWorld(true);
   const centre = new THREE.Vector3();
-  const factor = quality.id === 'low' ? .64 : quality.id === 'medium' ? 1.24 : 2;
+  const factor = quality.id === 'low' ? .57 : quality.id === 'medium' ? 1.24 : 2;
   function visit(node) {
     if (!node.visible || node.userData.noBatch || node.isSkinnedMesh || node.isInstancedMesh) return;
     if (node.isMesh && !node.userData.cullDist && node.material?.isMeshStandardMaterial) {
@@ -324,7 +326,10 @@ export function staticViewFilter(root){
   }
   let retired=0;
   root.traverse(node=>{
-    if(node.userData.viewRadius)mobile.push({node,radius:node.userData.viewRadius,near:false});
+    // 低档中远景眼球与牙齿小于独立可辨尺度，保留完整头部、发型及身体。
+    if(node.isSkinnedMesh&&/^(EyeLeft|EyeRight|Wolf3D_Teeth)/.test(node.name))
+      mobile.push({node,radius:12,near:false});
+    else if(node.userData.viewRadius)mobile.push({node,radius:node.userData.viewRadius,near:false});
   });
   return (camera,draw)=>{
     camera.updateMatrixWorld();

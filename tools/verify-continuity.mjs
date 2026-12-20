@@ -36,7 +36,10 @@ try{
       // 原 50 条保留，第二轮改变照明、降雨。
       routes.push(...routes.map(([x,z,id,w],i)=>[x,z,id,w==='rain'?'after_rain':i%2?'rain':'clear']));
     }
-    for(const route of routes){
+    // 快验每端 12 次，含两条过街、雨后、五座建筑门口和长路线。
+    const selected=process.env.QA_QUICK==='1'&&!libraryOnly?
+      [0,1,2,3,7,17,31,34,37,40,43,49].map(i=>routes[i]):routes;
+    for(const route of selected){
       const {images,...report}=await page.evaluate(({route:[x,z,id,night],record,libraryOnly})=>{
         const images=[];
         __setWeather(night||(x===-31?'rain':x===-454?'after_rain':'clear'));__setTime(night||x===-535.15?21:11);

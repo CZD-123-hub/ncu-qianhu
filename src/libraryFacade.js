@@ -74,6 +74,10 @@ export function buildTowerReturn(box,stone,metal,glass,curtain=glass){
   for(let level=1;level<15;level++)
     box(metal,21.844,18.42+level*3.52,-2.26,.048,.075,25.92);
   // 04:44 北幕墙下缘偏中的通风百叶，尺寸按柱跨估计。
+  for(const side of [-1,1])for(let i=0;i<15;i++){
+    const y=18.42+i*3.52;
+    box(stone,22.19,y-.19,-2.26+side*14.65,.29,.085,3.28,true);
+  }
   box(metal,21.91,20.2,-2.26,.22,3.55,6.12);
   for(let i=0;i<8;i++)box(stone,22.06,18.78+i*.41,-2.26,.20,.105,5.92,true);
   for(const side of [-1,1])box(stone,22.05,20.2,-2.26+side*3.05,.23,3.65,.15,true);
@@ -111,6 +115,16 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
   // 湖侧白色端框内为整面竖向深色幕墙，浅色收边保留在转角处。
   const {left,width,bottom,height,columns,rows}=lakeFace;
   box(curtain,-18.64,bottom+height/2,left+width/2,.16,height,width);
+  // P18-15 局部上悬窗与偏暗的层间带，在玻璃外侧保留细薄挑边。
+  for(let floor=1;floor<rows;floor++){
+    const y=bottom+floor*height/rows;
+    for(let col=1;col<columns-1;col++){
+      if((floor*17+col*7)%13>1)continue;
+      const step=width/columns,z=left+(col+.5)*step;
+      box(metal,-18.81,y+.64,z,.21,.052,step-.12,true);
+      for(const side of [-1,1])box(metal,-18.78,y+.37,z+side*(step*.5-.08),.13,.52,.042);
+    }
+  }
   // 横向层间带、窗梃与白框错开深度，避免移动时共面闪烁。
   for(let i=1;i<rows;i++)
     box(metal,-18.78,bottom+i*height/rows,-2,.21,.17,width);

@@ -180,6 +180,8 @@ export function activityPose(inst,mode,turn=0,talk=0){
       b.head.rotation.y+=scan*(1-pause);
       b.head.rotation.x-=pause*.17;
       // 上身随桌沿距离前倾，留出屈肘余量，抬头时仍保持手腕稳定。
+      // 笔尖停下后先抬眼，再缓慢放松肩膀。
+      b.head.rotation.x-=.042*pause*(1-sip);
       const lean=.113+Math.max(0,-inst.studyKit.position.z-.52)*1.24-.032*pause;
       if(b.spine)b.spine.rotation.x+=lean*.62;
       if(b.spine1)b.spine1.rotation.x+=lean*.38;
@@ -272,7 +274,7 @@ export function activityPose(inst,mode,turn=0,talk=0){
     if(walking&&b.spine){
       const lean=(inst.grade||0)*.21;
       b.spine.rotation.x+=lean;
-      b.spine.rotation.y+=THREE.MathUtils.clamp(turn*.16,-.115,.115);
+      b.spine.rotation.y+=THREE.MathUtils.clamp(turn*.22,-.145,.145);
       b.head.rotation.x-=lean*.64;
     }
     if (walking && b.spine) b.spine.rotation.z += THREE.MathUtils.clamp(turn * .08, -.10, .10);

@@ -6,7 +6,7 @@ export function palmFactory(bark, frond, low) {
   const p = blade.attributes.position;
   for (let i=0; i<p.count; i++) {
     const x = p.getX(i), t = p.getY(i)+.5;
-    p.setXYZ(i, x*2.14*(.59+.51*Math.sin(Math.PI*t))+.14*t*t, 5.5*t-6.35*t*t-Math.abs(x)*.78*Math.sin(Math.PI*t), 4.35*t);
+    p.setXYZ(i, x*2.14*( .38+.69*Math.sin(Math.PI*Math.pow(t,.82)))+.14*t*t, 5.78*t-6.64*t*t-Math.abs(x)*.78*Math.sin(Math.PI*t), 4.35*t);
   }
   blade.computeVertexNormals();
   const trunkGeo = new THREE.CylinderGeometry(.245,.36,6.2,14,12);
@@ -88,7 +88,7 @@ export function plantBeds(group, radius, low, foliage) {
   const tufts=[];
   // 00:19 顶部平剪，短枝伸出剪口，侧面按高度逐渐变暗。
   const shoot=(x,y,z,tone)=>tufts.push([x,y,z,.48+.59*random(),random()*6.28,
-    new THREE.Color().setHSL(.208+random()*.052,.39+.28*random(),tone*(.84+.32*random())).multiplyScalar(.56)]);
+    new THREE.Color().setHSL(.208+random()*.052,.39+.28*random(),tone*(.79+.31*random()+.065*Math.sin(z*1.62))).multiplyScalar(.56)]);
   const ribbons=[
     [[-1,-138.8],[-2.55,-136.4],[-2,-134],[1,-132.6],[2.5,-130],[1.4,-127.5]],
     [[1.3,-137.6],[2.6,-136.6],[2.3,-134.6]],
@@ -103,8 +103,8 @@ export function plantBeds(group, radius, low, foliage) {
     for(let i=0;i<=n;i++){
       const u=i/n,{x,z}=curve.getPointAt(u),dir=curve.getTangentAt(u);
       const h=1.15+.032*Math.cos(z*1.4)+.021*Math.sin(z*12);
-      const w=(points.length>3?.91:.55)*(.65+.35*Math.sin(Math.PI*u))+.025*Math.sin(42*u);
-      for(const [dx,y,k] of [[-w,.49,.72],[-w*.97,h-.018,1.09],[0,h,1.24],[w*.97,h-.018,1.09],[w,.49,.72]]){
+      const w=(points.length>3?1.04:.62)*(.72+.28*Math.sin(Math.PI*u))+.025*Math.sin(42*u);
+      for(const [dx,y,k] of [[-w,.50,.49],[-w*.94,h-.05,1.02],[0,h,1.16],[w*.94,h-.05,1.02],[w,.50,.49]]){
         coords.push(x+dx*dir.z,y,z-dx*dir.x);
         uv.push(curve.getLength()*u*1.8,(dx+y)*1.8);
         const tone=k*(.98+.087*Math.sin(4*z)+.064*Math.cos(17*z+dx));

@@ -24,6 +24,15 @@ export class DayPlan{
       s.sheltering=rain&&zone==='library'&&!s.study;
       s.activity=zone==='residence'?(m>=413&&m<461||m>=708&&m<756||m>=1055&&m<1125?'meal':'rest'):
         zone==='library'?(s.sheltering?'shelter':'read'):zone==='class'?'lesson':zone==='plaza'?'walk':'exercise';
+      // 广场是沿途点，提前向下一站动身。休闲时按室内可达性选择运动馆或阅览室。
+      const target=s.activity==='meal'?'canteen':zone==='residence'?'dorm':
+        zone==='plaza'?(m<480?'classroom':m<708?'canteen':m<840?
+          (afternoon==='class'?'classroom':'library'):'dorm'):
+        zone==='class'?'classroom':zone==='library'?'library':'gym';
+      if(s.destination!==target){
+        s.departure=s.destination||'dorm';s.destination=target;
+        s.departedAt=time;s.leg=(s.leg||0)+1;
+      }
     }
   }
 }
