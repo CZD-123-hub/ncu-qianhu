@@ -73,7 +73,7 @@ export function roomActivities(interiors,player,audio){
       tray.removeFromParent();ball?.removeFromParent();
       trigger.classList.add('hidden');
     }
-    if(room==='library'||room==='library5'){
+    if(room?.startsWith('library')){
       const action=select();
       trigger.classList.toggle('hidden',!action);
       trigger.disabled=!action;

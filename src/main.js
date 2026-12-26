@@ -731,7 +731,7 @@ async function boot() {
   characters.commuters=journeys.actors;
   interiors.journeys=journeys;
   interiors.commuter=journeys.actors[0];
-  ui.currentEntrance=()=>passages.portals.find(d=>d.id===({lab:'classroom',laundry:'dorm',stairs:'library',library5:'library',sampleDorm:'dorm'}[interiors.activeId]||interiors.activeId));
+  ui.currentEntrance=()=>passages.portals.find(d=>d.id===({lab:'classroom',laundry:'dorm',stairs:'library',sampleDorm:'dorm'}[interiors.activeId]||(interiors.activeId?.startsWith('library')?'library':interiors.activeId)));
   const activities=roomActivities(interiors,player,audio);
   window.__gta = { renderer, journeys, activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
   window.__boardShuttle = () => {

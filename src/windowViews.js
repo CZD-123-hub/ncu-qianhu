@@ -5,7 +5,8 @@ import * as THREE from 'three';
 export const facades={
   // 西侧相邻教学楼轮廓覆盖 x=-193 至 -161，合并外景取景面，避开楼板和外挑窗框。
   library:[-194.5,4,-264,-1,0],
-  library5:[-112,18,-264,1,0],
+  // 沿塔楼估算层高取窗外实景，使用独立缓存键。
+  ...Object.fromEntries([5,9,13,17].map(level=>['library'+level,[-112,18+3.05*(level-5),-264,1,0]])),
   classroom:[300,3,-1038,0,-1],
   dorm:[-524,3,-180,0,-1],
   sampleDorm:[-516,6.2,-180,0,-1],

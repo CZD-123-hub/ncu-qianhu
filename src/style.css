@@ -129,6 +129,16 @@ html, body, #app {
   border-radius: 999px; background: rgba(15, 23, 42, 0.88);
   border: 1px solid rgba(251, 191, 36, 0.45); font-size: 13px; pointer-events: auto; white-space: nowrap;
 }
+#library-lift:not([hidden]) {
+  position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%); width:max-content;
+  display:grid; grid-template-columns:repeat(5, 44px); gap:5px; padding:10px 12px;
+  border:1px solid #d4b57077; background:#10252bf5; border-radius:14px; box-shadow:0 4px 24px #00171d38;
+}
+#library-lift span,#library-lift small {grid-column:1/-1;text-align:center;line-height:1.55}
+#library-lift small{font-size:11px;color:#c3d5d7}
+#library-lift button{font-weight:600;font-family:inherit;font-size:14px;min-height:42px;cursor:pointer;color:white;background:#345059;border:0;border-radius:7px}
+#library-lift button:disabled{cursor:default;opacity:.57}
+#library-lift button[aria-pressed=true]{color:#182b30;background:#f4cf83}
 .door-prompt {
   position: absolute; left: 50%; bottom: max(62px, calc(50px + env(safe-area-inset-bottom)));
   transform: translateX(-50%); padding: 9px 18px; border-radius: 999px;

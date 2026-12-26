@@ -8,7 +8,7 @@ export const annexes={
   lab:{label:'教学楼 · 机房示意'},
   laundry:{label:'宿舍 · 洗衣房示意'},
   stairs:{label:'图书馆 · 1–5F 步行楼梯（示意）'},
-  library5:{label:'5F 学科文献阅览室 · 示意'},
+  ...Object.fromEntries([5,9,13,17].map(n=>['library'+n,{label:n+'F 学科文献阅览室 · 示意'}])),
   sampleDorm:{label:'宿舍样板间 · 示意'}
 };
 function label(room,text,x,y,z,rot=0,w=2.6){
@@ -19,7 +19,9 @@ function label(room,text,x,y,z,rot=0,w=2.6){
 function material(color,metalness=0){
   return new THREE.MeshStandardMaterial({color,roughness:.57,metalness});
 }
+export const libraryLevels=['library','library5','library9','library13','library17'];
 export function addLift(room,upper){
+  const level=upper?Number(room.activeId.slice(7)):1;
   const box=room._box.bind(room);
   const steel=material('#aeb9bf',.52),trim=material('#394954',.32);
   for(const side of [-1,1]){
@@ -31,27 +33,29 @@ export function addLift(room,upper){
   box(3.2,.14,2.8,-11,3.3,9.6,steel);
   box(3,3.2,.12,-11,1.6,10.92,steel,true);
   box(2.2,.08,.08,-11,1.06,10.81,trim);
-  label(room,upper?'电梯 ↓ 返回门厅':'电梯 ↑ 5F 学科文献阅览室',-11,2.93,8.19,Math.PI);
-  label(room,upper?'5F · 阅览区':'门厅 · 进梯上楼',-11,1.86,10.82,Math.PI,1.85);
+  label(room,'电梯   1 / 5 / 9 / 13 / 17 F',-11,2.93,8.19,Math.PI);
+  label(room,upper?level+'F · 阅览区':'门厅 · 进梯上楼',-11,1.86,10.82,Math.PI,1.85);
   const leaves=[-1,1].map(side=>box(.91,2.56,.076,-11+side*.455,1.28,8.34,steel));
-  // 与电梯分开，入口在另一侧。落地窗旁留出回转空间。
-  label(room,upper?'步行楼梯 ↓ 1F':'步行楼梯 ↑ 5F',11,2.8,10.81,Math.PI,3.1);
-  box(2.5,2.5,.07,11,1.25,10.93,trim);
-  for(const side of [-1,1]){
-    box(1.17,2.4,.05,11+side*.602,1.2,10.87,steel);
-    box(.54,.85,.05,11+side*.62,1.67,10.83,trim);
-    box(.07,.56,.13,11+side*.18,1.03,10.76,trim);
-  }
-  label(room,'向前走 · 进入楼梯间',11,1.7,10.78,Math.PI,1.94);
+  if(level<=5){
+    // 与电梯分开，入口在另一侧。落地窗旁留出回转空间。
+    label(room,upper?'步行楼梯 ↓ 1F':'步行楼梯 ↑ 5F',11,2.8,10.81,Math.PI,3.1);
+    box(2.5,2.5,.07,11,1.25,10.93,trim);
+    for(const side of [-1,1]){
+      box(1.17,2.4,.05,11+side*.602,1.2,10.87,steel);
+      box(.54,.85,.05,11+side*.62,1.67,10.83,trim);
+      box(.07,.56,.13,11+side*.18,1.03,10.76,trim);
+    }
+    label(room,'向前走 · 进入楼梯间',11,1.7,10.78,Math.PI,1.94);
+  }else label(room,'返回门厅请乘电梯 →',11,1.68,10.82,Math.PI,2.7);
   for(const leaf of leaves)leaf.userData.roomBox=false;
   const floors=[];
-  for(let i=0;i<5;i++){
-    const lamp=box(.092,.054,.024,-11.32+i*.16,2.26,10.83,new THREE.MeshStandardMaterial({color:'#374045',emissive:'#ffbf58',emissiveIntensity:0}));
+  for(let i=0;i<8;i++){
+    const lamp=box(.092,.054,.024,-11.56+i*.16,2.26,10.83,new THREE.MeshStandardMaterial({color:'#374045',emissive:'#ffbf58',emissiveIntensity:0}));
     lamp.userData.roomBox=false;
     floors.push(lamp);
   }
-  room.link={floors,id:upper?'library':'library5',leaves,open:0,elapsed:0,armed:true,
-    showFloor(index=upper?4:0){
+  room.link={floors,level,id:upper?'library':'library5',leaves,open:0,elapsed:0,armed:true,
+    showFloor(index=upper?4+(level-5)/4:0){
       floors.forEach((lamp,i)=>lamp.material.emissiveIntensity=i===index?2.4:0);
     }
   };
@@ -157,7 +161,10 @@ export function buildAnnex(room,id){
     }
     return;
   }
-  if(id==='library5'){
+  if(libraryLevels.includes(id)){
+    const level=Number(id.slice(7));
+    const tint={5:'#658e92',9:'#546f86',13:'#9c624a',17:'#5b7964'}[level];
+    fabric.color.set(tint);
     room._addRoomShell(28,4.5,22,floor,wall,wall.clone());
     addLift(room,true);
     for(let x=-10;x<=10;x+=5)room._addWindowWithView(4.2,2.6,x,2.13,-10.88,0);
@@ -168,6 +175,8 @@ export function buildAnnex(room,id){
       box(2.8,2.04,.795,x,1.11,z,books);
       box(2.98,.085,.85,x,2.27,z,oak);
       for(const side of [-1,1])box(.07,2.25,.82,x+side*.48,1.125,z,wood);
+      // 金属压条与顶板同宽，保留书架原有通道及碰撞。
+      for(const y of [.1,.635,1.15,1.655,2.15])box(2.84,.025,.838,x,y,z,metal);
       if(z===2) label(room,x===-11?'01  文学':x===-7?'02  社会科学':'03  自然科学',x,2.05,z+.416,0,1.52);
     }
     for(const x of [3,9])for(const z of [-6,-2,2,6]){
@@ -198,7 +207,7 @@ export function buildAnnex(room,id){
       const reader=room._spawnInteriorNpc({x,z,state:'Sit',variant:x>6?'female':'male'});
       studyDesk(reader,room.seats.find(s=>Math.abs(s.x-x)<.01&&Math.abs(s.z-z)<.01),x>6?'book':x>3?'laptop':'phone');
     }
-    label(room,'5F  学科文献阅览室',-4,2.6,10.9,Math.PI,4);
+    label(room,level+'F  学科文献阅览室',-4,2.6,10.9,Math.PI,4);
     room._addPottedPlant(-12,-9,1.2);
     return;
   }

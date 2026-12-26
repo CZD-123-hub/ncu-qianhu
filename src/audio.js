@@ -280,7 +280,7 @@ export class CampusAudio {
   }
 
   _roomSound(id,pos,yaw,reader){
-    const library=id==='library'||id==='library5';
+    const library=id?.startsWith('library');
     const dishes=id==='canteen';
     const ctx=this.ctx,t=ctx.currentTime;
     const source=reader?.root.position;
@@ -348,7 +348,7 @@ export class CampusAudio {
         }
       }
     }
-    if(isInterior&&['library','library5','canteen','classroom','dorm'].includes(roomId)){
+    if(isInterior&&(roomId?.startsWith('library')||['canteen','classroom','dorm'].includes(roomId))){
       this.roomTimer=(this.roomTimer??1.5)-dt;
       if(this.roomTimer<=0){
         if(roomId.startsWith('library')){

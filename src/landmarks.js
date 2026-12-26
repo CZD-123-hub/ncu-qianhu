@@ -15,6 +15,8 @@ import {courtArc,wallGrove,bendGrove} from './axisSurvey.js';
 import { redEdge, shoreGrove, roadCentre, walks, beds, court, axisBedTrees, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
 import { libraryEntrance, readingSlabs, readingWindows, galleryOffset, plaqueX, buildTowerReturn, buildLibraryEnvelope } from './libraryFacade.js';
+import { plantLibraryCourt } from './libraryCourt.js';
+import { buildEastEntrance, libraryInscription } from './libraryEntrance.js';
 import { palmFactory, plantBeds } from './gateGarden.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
@@ -2060,6 +2062,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
     }
 
+    // 乔木与原有绿篱共用两条连续树池及其碰撞体。
+    plantLibraryCourt(g, textures, isLow);
     // 图书馆入口前为连续石铺面，保留台阶和两侧绿化。
     // Photo-faithful Nanchang University Qianhu Library (strictly matching ref/ncu_library.jpg!):
     // Pure snow-white minimalist horizontal reading colonnade + 21-story asymmetric snow-white/sapphire tower + hollow sky-window frame!
@@ -2330,7 +2334,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     // Signature vertical gold "图 书 馆" calligraphy + authentic vermilion Fan Zeng artist seal stamp!
     const vCanvas = document.createElement('canvas');
-    vCanvas.width = 256; vCanvas.height = 1024;
+    vCanvas.width = 512; vCanvas.height = 1024;
     const vctx = vCanvas.getContext('2d');
     vctx.textAlign = 'center'; vctx.textBaseline = 'middle';
     vctx.shadowColor = 'rgba(28, 20, 6, 0.45)';
@@ -2347,14 +2351,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     vctx.fillStyle = '#fef2f2';
     vctx.font = '700 22px "STKaiti", serif';
     vctx.fillText('范曾', 128, 878);
-    const vTex = new THREE.CanvasTexture(vCanvas);
-    vTex.colorSpace = THREE.SRGBColorSpace;
-    const vPlaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.12, 16.2),
-      new THREE.MeshStandardMaterial({ map: vTex, transparent: true, alphaTest: 0.08, metalness: 0.72, roughness: 0.28 }),
-    );
-    vPlaque.position.set(plaqueX, 42.2, 14.04);
-    libFallback.add(vPlaque);
+    libFallback.add(libraryInscription(vCanvas, plaqueX));
+    buildEastEntrance(libFallback, addBuildingBox, {
+      stone:pureWhiteLib, metal:libMullionMat, steel:brushedSteel, glass:ribbonGlass, glow:entryGlow,
+    }, isLow);
 
     for (let st = 0; st < 5; st++) {
       const stepD = 10.5 - st * 1.1;
@@ -2482,17 +2482,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     });
     addLocalDeck(lm, gy, Math.PI / 2, 0, 15.65, 12.6, 2.2, 1.66);
 
-    // Brushed stainless-steel stair handrails flanking the wide unobstructed central walkway on all 5 granite steps!
-    for (const rx of [-12.5, -5.8, 5.8, 12.5]) {
-      const railCurve = new THREE.LineCurve3(new THREE.Vector3(rx, 2.32, 17.6), new THREE.Vector3(rx, 1.16, 24.1));
-      const railBar = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 4, 0.042, 8, false), brushedSteel);
-      railBar.castShadow = true;
-      libFallback.add(railBar);
-      for (const [pz, py] of [[17.8, 1.48], [20.9, 0.92], [23.9, 0.36]]) {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.92, 8), brushedSteel);
-        post.position.set(rx, py + 0.44, pz);
-        libFallback.add(post);
-      }
+    // 扶手的水平投影与立柱在同一条线上，沿台阶留出中间与两侧通道。
+    for(const x of [-12.5,-5.8,5.8,12.5]){
+      addLocalBoxCollider(lm,gy,Math.PI/2,x,1.39,20.9,.11,2.1,6.52);
     }
 
     // Library Hours Info Kiosk ("开馆时间 07:30-22:30") & twin ceremonial campus flagpoles flanking the approach to the library

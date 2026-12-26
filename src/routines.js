@@ -208,7 +208,7 @@ export function commute(characters,physics,portals,low){
         a.returning=true;
       }
       if(scheduled!=='canteen')a.returning=false;
-      const dest=a.returning?'dorm':scheduled;
+      let dest=a.returning?'dorm':scheduled;
       if(a.visit?.mounted){
         a.visit.leaving=dest!==a.inside;
         continue;
@@ -243,6 +243,13 @@ export function commute(characters,physics,portals,low){
         a.inside=null;
         threshold(a,dt,player,rain);
         continue;
+      }
+      // 远距离通勤可能跨过几个课表时段。走出门前缓冲区后沿已验证的路线
+      // 完成本次入楼，再按最新课表出发，避免在两栋楼之间反复掉头。
+      // 尚未离开门口、遇阻撤销路径或寻路失败时仍可立即改选目的地。
+      if(a.path&&a.dest!==dest){
+        const [x,z]=stops.get(a.origin);
+        if(Math.hypot(pos.x-x,pos.z-z)>3.5)dest=a.dest;
       }
       if(a.dest!==dest){
         a.failures=0;a.dest=dest;a.step=3.5;a.failed=false;a.avoid=null;a.wait=0;

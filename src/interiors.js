@@ -2,6 +2,7 @@ import {fitFeet} from './footing.js';
 import {deskFinish} from './deskFinish.js';
 import { inLesson } from './campusRhythm.js';
 import {mealLine,followDiner} from './routines.js';
+import {libraryReaders} from './libraryReaders.js';
 import {studyDesk} from './study.js';
 import { addLift, buildAnnex, annexes } from './publicRooms.js';
 import { roomMap } from './roomMap.js';
@@ -627,7 +628,7 @@ export class InteriorManager {
     let nearest=null, best=1.15;
     for(const seat of this.seats){
       const d=Math.hypot(pos.x-seat.x,pos.z-seat.z);
-      if(seat.reserved || d>=best || Math.abs(pos.y-seat.y)>.35 || (pos.z-seat.z)*Math.cos(seat.yaw)+(pos.x-seat.x)*Math.sin(seat.yaw)<-.15) continue;
+      if(seat.borrower || seat.reserved || d>=best || Math.abs(pos.y-seat.y)>.35 || (pos.z-seat.z)*Math.cos(seat.yaw)+(pos.x-seat.x)*Math.sin(seat.yaw)<-.15) continue;
       if(this.interiorNpcs.some(({inst})=>Math.hypot(inst.root.position.x-seat.x,inst.root.position.z-seat.z)<.55)) continue;
       best=d;
       nearest={...seat,returnX:pos.x,returnZ:pos.z};
@@ -750,6 +751,7 @@ export class InteriorManager {
       this.map=roomMap(this.floorSize,this.physics.interiorBoxes,this.exitDoor);
       if(id==='canteen')mealLine(this);
       if(!annexes[id])this.addVisitors(id);
+      if(this.link)libraryReaders(this);
       this._batchFurniture();
       this.rooms.set(id,{panes:this.panes,link:this.link,map:this.map,nodes:[...this.root.children],people:this.interiorNpcs,
         animators:this.interiorAnimators,seats:this.seats,door:this.exitDoor,
@@ -762,7 +764,7 @@ export class InteriorManager {
     this._touchRoom(id);
     if(id==='canteen')this.releaseDiner=followDiner(this);
     if(this.link){
-      Object.assign(this.link,{armed:true,elapsed:0,open:0});
+      Object.assign(this.link,{id:id==='library'?'library5':'library',armed:true,elapsed:0,open:0});
       this.link.showFloor();
     }
     this.exitDoor.open=0;
