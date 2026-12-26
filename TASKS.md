@@ -2,6 +2,8 @@
 
 ## v232
 
+北京时间 2026-12-26 11:09，[v232 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51888363261)成功，提交 8c699bf，Cloudflare Pages 部署 7bddf485。[图书馆入口](https://ncu-qianhu.pages.dev/?v=232&cam=library_door)及 index-BDPyW9eQ.js 均为 HTTP 200，脚本 SHA-256 与本地构建一致。
+
 已调整入口雨棚、四层学科阅览室陈设与借阅循环、通勤到楼停留和细网格重试。复核用 verify-week-routing、verify-v231、verify-campus-week 及双端截图。跟进长测和真机表现。
 
 ## v231 图书馆更新

@@ -1,3 +1,10 @@
+# v232 上线核验 · 2026-12-26 11:10 北京时间
+
+电脑 Codex，codex/v232-release-notes 基于 main@8c699bf。目标为核实发布并交接。北京时间 2026-12-26 11:09，[v232 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51888363261)成功，提交 8c699bf，Cloudflare Pages 部署 7bddf485。[图书馆入口](https://ncu-qianhu.pages.dev/?v=232&cam=library_door)及 index-BDPyW9eQ.js 均为 HTTP 200，脚本 SHA-256 与本地构建一致。
+
+- 已用 ls-remote 核实 codex/v232-library@231596e 及 main@8c699bf。npm run build 退出 0，补充桌面四景和模拟手机三景均无控制台或网络错误，另见下条五层借还记录。实测入口散列 07AA13891ECDFEE94AF485756B237A635F6255144903A6F4DA81C0C9D8BF499F。
+- 仅更新 HANDOFF、TASKS、CHANGELOG，跳过重复部署。待推送同名交接分支并快进 main，推送后核对远程引用。接手先看[整周与双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51888363151)和[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51888363147)，未完成前勿标记通过。真实手机、室内实测及跨层借还待验证，私人原片留本地。
+
 # v232 图书馆细节与通勤 · 2026-12-26 11:08 北京时间
 
 电脑 Codex，codex/v232-library 基于 origin/main@34377ea，两次 fetch 核实，未合并仅 v17 历史分支和 ci-shots。目标是继续迁移十三轮图书馆实验、处理 v231 到楼折返问题。
