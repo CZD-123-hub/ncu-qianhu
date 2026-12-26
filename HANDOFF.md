@@ -1,3 +1,10 @@
+# v233 正式发布核验 · 2026-12-26 11:19 北京时间
+
+电脑 Codex，codex/v233-release-notes 基于 main@1990eb2。目标为核对上线结果和后台任务。北京时间 2026-12-26 11:19，[v233 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51889424505)成功，发布提交 1990eb2，Cloudflare Pages 部署 1d531da0。[图书馆入口](https://ncu-qianhu.pages.dev/?v=233&cam=library_door)及 index-BlQsJwTL.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
+- 已用 ls-remote 核实 codex/v233-library@05b93ad 和 main@1990eb2。最终 npm run build 退出 0，调整分类牌后桌面和模拟手机再次各完成四次跨层借还，复看九楼和十三楼。脚本散列 CCA1D850F34797B2C28E2643B4A239CCE115E7127DB3FDB33ECD8242F0C2DA65。
+- 仅补 HANDOFF、TASKS 和 CHANGELOG，跳过重复部署，交接分支和主干待推送后用 ls-remote 核验。接手核对[整周及双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51889424399)与[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51889424429)。仍需实测高层、真机和多人调度，勿把单名读者的流程等同全体通勤。
+
 # v233 高层阅览与跨层借还 · 2026-12-26 11:17 北京时间
 
 电脑 Codex，codex/v233-library 基于 origin/main@2d3cf8b。两次 fetch 核实，未合并仅截图及旧 v17。v232 整周和手机截图已通过，长测待确认。本轮目标是迁移十三轮实验的分层布置，打通自主跨层阅读，减轻手机绘制负担。

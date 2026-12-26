@@ -2,6 +2,8 @@
 
 ## v233 图书馆跨层借阅
 
+北京时间 2026-12-26 11:19，[v233 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51889424505)成功，发布提交 1990eb2，Cloudflare Pages 部署 1d531da0。[图书馆入口](https://ncu-qianhu.pages.dev/?v=233&cam=library_door)及 index-BlQsJwTL.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 已实现五楼出发至九、十三、十七楼阅读再回五楼，跨层测试 node tools/verify-v233.mjs，环境变量 QA_MOBILE=1 测手机模拟。后续检查玩家长时间占用轿厢、多人同行与高峰期拥堵。
 
 ## v232
