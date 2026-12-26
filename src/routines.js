@@ -839,6 +839,14 @@ export function followDiner(room,actor=room.commuter){
       const people=[room.playerPos,...room.interiorNpcs.filter(n=>n!==entry&&n.inst.root.visible).map(n=>n.inst.root.position)];
       const next=room.map.detour(p,goal,people,room.physics.mobileSeats||[],carrying?1.02:.89);
       if(next.length){bypass=next;cursor=0;}
+      else if(i===8){
+        // 回收前拐点被人占住时可绕过该路点，但仍须到达回收台并完成放盘。
+        const alternate=room.map.detour(p,route[9],people,room.physics.mobileSeats||[],.97);
+        if(alternate.length){
+          bypass=alternate;cursor=0;meal.index=9;meal.time=0;
+          meal.blocked=0;inst.setState('Idle',.16);return;
+        }
+      }
       meal.blocked=0;
     }
     const walk=d>.02&&!obstruction;

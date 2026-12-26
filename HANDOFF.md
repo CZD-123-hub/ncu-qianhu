@@ -1,3 +1,11 @@
+# v234 多人借阅与电梯 · 2026-12-26 13:07 北京时间
+
+电脑 Codex，codex/v234-library 基于 origin/main@d090b2e。两次 fetch 核对，未合并仅旧 v17 与截图。目标是将跨层读者扩展为两人，改进候梯、高层和低档表现。v233 整周和手机截图通过，arrivals 回收前拐点失败，长测待确认。
+
+- crossFloorReader、interiors 维护两套读者身份与单轿厢队列，按呼叫顺序空梯调层，先出后进，目标层错开，保留玩家选层。publicRooms 参考实验十三的分格柜增加期刊架、标识与碰撞，压缩低档立体书脊。routines 为回收前拐点增加可行绕行，保留到台还盘检查。CAMPUS_REFERENCE、TASKS、CHANGELOG、ROADMAP、KNOWN_ISSUES 同步依据和风险。
+- npm run build 退出 0，入口 index-Bx0i0nqF.js，无超限单文件。扩展 verify-v233 逐步核对两人和队列，手机模拟各访问三层、完成 4 和 3 次归还。九、十三、十七楼的静态合批实例分别为 655、631、655，上版均为 695。verify-week-routing 四组、verify-arrivals 双端通过，未复现原 CI 卡点。桌面与模拟手机均完成 15 次运送，两位跨层读者同层最小间距约 1.03 米，队列峰值 2。
+- 待推送同名开发分支并核对远端引用。当前核实正式站 v233。下一步核实新部署及后台测试，特别关注 arrivals、玩家堵门和真机负载。尚无多人同乘，平面与期刊架位置是示意，原片不公开。
+
 # v233 正式发布核验 · 2026-12-26 11:19 北京时间
 
 电脑 Codex，codex/v233-release-notes 基于 main@1990eb2。目标为核对上线结果和后台任务。北京时间 2026-12-26 11:19，[v233 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51889424505)成功，发布提交 1990eb2，Cloudflare Pages 部署 1d531da0。[图书馆入口](https://ncu-qianhu.pages.dev/?v=233&cam=library_door)及 index-BlQsJwTL.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
