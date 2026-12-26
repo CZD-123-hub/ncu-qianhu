@@ -84,7 +84,13 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
     player.portalBehind=null;
 
     if(player.autoTour || player.photoMode || player.sittingBench || player.driving ||
-       player.ridingShuttle || player.shuttleTransfer) return;
+       player.ridingShuttle || player.shuttleTransfer){
+      if(lift){
+        lift.open=MathUtils.damp(lift.open,lift.rider?1:0,8,dt);
+        lift.leaves.forEach((mesh,i)=>mesh.position.x=-11+(i?1:-1)*(.455+.9*lift.open));
+      }
+      return;
+    }
     const inside=interiors.activeId;
     const door=inside?interiors.exitDoor:null;
     if(inside==='lab'||inside==='laundry'){
@@ -129,7 +135,7 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       const lamp=id=>id==='library'?0:libraryLevels.indexOf(id)+3;
       const current=Math.round(MathUtils.lerp(lamp(inside),lamp(lift.id),progress));
       lift.showFloor(current);
-      const show=Math.abs(dx)<2.3 && z>5.1 && lift.elapsed<.42;
+      const show=(lift.rider||Math.abs(dx)<2.3 && z>5.1) && lift.elapsed<.42;
       lift.open=MathUtils.damp(lift.open,show?1:0,8,dt);
       lift.leaves.forEach((mesh,i)=>mesh.position.x=-11+(i?1:-1)*(.455+.9*lift.open));
       if(lift.elapsed>1.42){

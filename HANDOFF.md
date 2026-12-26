@@ -1,3 +1,12 @@
+# v233 高层阅览与跨层借还 · 2026-12-26 11:17 北京时间
+
+电脑 Codex，codex/v233-library 基于 origin/main@2d3cf8b。两次 fetch 核实，未合并仅截图及旧 v17。v232 整周和手机截图已通过，长测待确认。本轮目标是迁移十三轮实验的分层布置，打通自主跨层阅读，减轻手机绘制负担。
+
+- publicRooms 和 libraryReaders 根据实验十三 upper.js 分开高层桌组，独立阅览位有单独的预约，五楼保留旧通勤路径。低档压缩书脊和书标，非通勤楼层的座椅合批。CAMPUS_REFERENCE、TASKS、ROADMAP、KNOWN_ISSUES、CHANGELOG 记录依据与限制。
+- crossFloorReader、interiors、passages 复用同一人物和图书，五楼西排取书，轮流前往九、十三、十七楼选座，再回五楼。离屏推进状态和路点，只挂载所在层，离馆暂停。层间计时，尚无多人轿厢调度，玩家堵住必经处会等候。高层布局示意，未引入私人原片。
+- verify-v233 加入 stability，双端模拟各通过三次跟随、一次留守五楼，含占座改选和切换恢复。桌面每层静态实例 1005、手机模拟 695，三个目标层一致。驻留家具缓冲分别 4、2 层，仍保留房间对象，不代表真机帧率。另测模拟手机原有五层借还和四组改道通过。复看九楼与十三楼后将书架分类牌前移。npm run build 退出 0，入口 index-BlQsJwTL.js。
+- 开发分支待推送并以 ls-remote 确认，当前核实线上 v232。下一步核对正式入口与部署编号，跟进整周、截图与长测，复查真机和多人混行。
+
 # v232 上线核验 · 2026-12-26 11:10 北京时间
 
 电脑 Codex，codex/v232-release-notes 基于 main@8c699bf。目标为核实发布并交接。北京时间 2026-12-26 11:09，[v232 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51888363261)成功，提交 8c699bf，Cloudflare Pages 部署 7bddf485。[图书馆入口](https://ncu-qianhu.pages.dev/?v=232&cam=library_door)及 index-BDPyW9eQ.js 均为 HTTP 200，脚本 SHA-256 与本地构建一致。

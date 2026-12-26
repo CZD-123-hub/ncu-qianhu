@@ -1,5 +1,9 @@
 # 更新记录
 
+## v233 图书馆跨层借阅
+
+五楼取书后可自主乘梯到不同高层阅读和归还。增加高层独立座、分层桌组和占位改选。低档压缩立体书脊和书标，非通勤区末排座椅加入静态合批。
+
 ## v232 图书馆近景与通勤
 
 北京时间 2026-12-26 11:09，[v232 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51888363261)成功，提交 8c699bf，Cloudflare Pages 部署 7bddf485。[图书馆入口](https://ncu-qianhu.pages.dev/?v=232&cam=library_door)及 index-BDPyW9eQ.js 均为 HTTP 200，脚本 SHA-256 与本地构建一致。
