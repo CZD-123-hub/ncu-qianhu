@@ -1,4 +1,4 @@
-import { annexes } from './publicRooms.js';
+import { annexes, libraryLevels } from './publicRooms.js';
 import { Vector3, MathUtils } from 'three';
 
 // 两侧法向均指向可行走区域。通过时保持相对朝向、横向偏移与步速。
@@ -46,7 +46,41 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
     }else dest.door.open=1;
     player.portalBehind=dest;
   }
+  // 接近轿厢即可选层。未操作时保持原来的首层与五楼往返。
+  const panel=globalThis.document?.getElementById('library-lift');
+  let shown=null;
+  function select(id){
+    const lift=interiors.link;
+    if(!lift||!libraryLevels.includes(id)||id===interiors.activeId||lift.elapsed>.42)return;
+    lift.id=id;lift.armed=true;
+    shown=null;
+  }
+  if(panel){
+    panel.addEventListener('click',e=>select(e.target.dataset.level));
+    document.addEventListener('keydown',e=>{
+      if(panel.hidden||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+      const key=e.code==='BracketRight'?1:e.code==='BracketLeft'?-1:0;
+      if(!key)return;
+      const options=libraryLevels.filter(id=>id!==interiors.activeId);
+      select(options[(options.indexOf(interiors.link.id)+key+options.length)%options.length]);
+    });
+  }
   function update(dt){
+    const lift=interiors.link;
+    const near=lift&&!player.photoMode&&!player.sittingBench&&Math.abs(player.pos.x+11)<2.65&&player.pos.z>4.65;
+    if(panel){
+      panel.hidden=!near;
+      const key=near?[interiors.activeId,lift.id,lift.elapsed>.42,lift.armed].join('/'):null;
+      if(key&&key!==shown){
+        const busy=lift.elapsed>.42;
+        for(const btn of panel.querySelectorAll('button')){
+          btn.disabled=busy||btn.dataset.level===interiors.activeId;
+          btn.setAttribute('aria-pressed',String(lift.armed&&btn.dataset.level===lift.id));
+        }
+        panel.querySelector('small').textContent=busy?'电梯运行中':!lift.armed?'已到达 · 走出或重新选层':'点击或按 [ ] 选层 · 走进电梯出发';
+      }
+      shown=key;
+    }
     player.portalBehind=null;
 
     if(player.autoTour || player.photoMode || player.sittingBench || player.driving ||
@@ -86,14 +120,14 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       player.teleport(upper?3.75:-3.75,4.38,0,undefined,upper?-.42:.12);
       return;
     }
-    const lift=interiors.link;
     if(lift){
       const dx=player.pos.x+11,z=player.pos.z;
       const inCabin=Math.abs(dx)<1.37 && z>9.08;
       if(z<8.6)lift.armed=true;
       lift.elapsed=inCabin&&lift.armed?lift.elapsed+dt:0;
       const progress=MathUtils.clamp((lift.elapsed-.68)/.72,0,1);
-      const current=Math.round(4*(inside==='library5'?1-progress:progress));
+      const lamp=id=>id==='library'?0:libraryLevels.indexOf(id)+3;
+      const current=Math.round(MathUtils.lerp(lamp(inside),lamp(lift.id),progress));
       lift.showFloor(current);
       const show=Math.abs(dx)<2.3 && z>5.1 && lift.elapsed<.42;
       lift.open=MathUtils.damp(lift.open,show?1:0,8,dt);

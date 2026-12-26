@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {turnPage} from './study.js';
 
 // 重入跳跃、急停时从当前混合权重继续，走跑切换保留同一只支撑脚。
 export function motionController(mixer,actions,model,bones,variant,scale){
@@ -65,13 +66,13 @@ function aim(bone,child,direction){
 }
 // 固定中指指向后，绕腕到中指的轴旋转。食指靠近身体中线，握杯时虎口朝上。
 const radial=new THREE.Vector3(),desired=new THREE.Vector3(),cross=new THREE.Vector3();
-function alignPalm(hand,middle,b,model,side,grip){
+function alignPalm(hand,middle,b,model,side,grip,book=null){
   const index=(side>0?b.RightHandIndex2:b.LeftHandIndex2)?.parent;
   if(!index||index.parent!==hand)return;
   hand.parent.getWorldQuaternion(q).invert();
   axis.copy(middle.position).applyQuaternion(hand.quaternion).normalize();
   radial.copy(index.position).applyQuaternion(hand.quaternion).projectOnPlane(axis).normalize();
-  desired.set(side*(1-grip),grip,0).transformDirection(model.matrixWorld).applyQuaternion(q).projectOnPlane(axis).normalize();
+  desired.set(side*(1-grip),grip,0).transformDirection(book?book.matrixWorld:model.matrixWorld).applyQuaternion(q).projectOnPlane(axis).normalize();
   const roll=Math.atan2(axis.dot(cross.crossVectors(radial,desired)),radial.dot(desired));
   hand.quaternion.premultiply(q.setFromAxisAngle(axis,roll));
 }
@@ -126,12 +127,10 @@ export function activityPose(inst,mode,turn=0,talk=0){
   const penRow=.011*THREE.MathUtils.lerp(lineIndex,(lineIndex+1)%6,resetLine);
   const nib=writing?.0024*Math.sin(t*31)*Math.sin(t*13)*(1-resetLine):0;
   const sweep=writing?.062*(THREE.MathUtils.smoothstep(stroke,0,.79)-THREE.MathUtils.smoothstep(stroke,.85,1)-.5):0;
-  const flip=book&&!writing?THREE.MathUtils.smoothstep(t%8,6.8,7.7):0;
-  const release=book&&!writing?THREE.MathUtils.smoothstep(t%8,7.7,8):0;
-  if(inst.page){
-    inst.page.rotation.z=Math.PI*flip;
-    inst.page.visible=flip>0&&flip<1;
-  }
+  const turning=mode==='sit_study'&&book&&!writing;
+  const flip=turning?THREE.MathUtils.smoothstep(t%8,6.42,7.45):0;
+  const release=turning?THREE.MathUtils.smoothstep(t%8,7.45,8):0;
+  if(inst.page)turnPage(inst.page,flip);
   inst.express(t, mode, turn,talk);
   if(!b.head)return;
   if(inst.reaching){
@@ -222,15 +221,16 @@ export function activityPose(inst,mode,turn=0,talk=0){
     const typing=reading&&inst.studyKind==='laptop'&&!inst.lid?.userData.opening;
     const trackpad=typing?ramp(4.1,4.8,6.2,6.9):0;
     const keyBeat=typing?(1-grasp)*(1-pause)*(1-trackpad)*Math.sin(t*2.3):0;
-    // 右手随纸页绕书脊运动，翻过后抬手返回右页。
+    // 右手跟随纸页绕书脊运动，左手先退至页边，再回到压纸位置。
     const pageArc=book?Math.sin(flip*Math.PI):0;
     const returnLift=Math.sin(release*Math.PI);
+    const clearPage=turning?THREE.MathUtils.smoothstep(t%8,6.38,7.07)*(1-release):0;
     const touchHeight=book ? .054 : phone ? .041 : .045;
     for(const side of [-1,1]){
       if(mode==='phone_walk'&&side===-1)continue;
       const span=reading?(phone?(side>0?.058:.19):book?.109:.105):mode==='parcel_walk'?.17:.05;
       poseLimb(side>0?b.rArm:b.lArm,side>0?b.rForeArm:b.lForeArm,side>0?b.rHand:b.lHand,
-        model,side,x-side*span+.012*keyBeat+(side>0?trackpad*(.066+.012*Math.sin(t*5)):0)+(writing&&side>0?sweep+nib:0)+(side>0&&book ? .106*(1-Math.cos(flip*Math.PI))*(1-release):0),
+        model,side,x-side*span+.012*keyBeat+(side>0?trackpad*(.066+.012*Math.sin(t*5)):0)+(writing&&side>0?sweep+nib:0)+(side>0&&book ? .082*(1-Math.cos(flip*Math.PI))*(1-release):.091*clearPage),
         y+(reading?touchHeight+.005*(1-pause)*Math.sin((phone?3:8+side*.69)*t+side)+(side>0 ? .115*pageArc+.054*returnLift:0):-.03),
         z+(side>0?trackpad*(.052+.011*Math.cos(t*4)):0)+(writing&&side>0?penRow-.0275:0)-(reading?(phone?(side>0?.126+.033*(1-pause)*(1-lift)*Math.sin(3*t)-.055*lift:.171):book?.104:.129):.045),false,reading?.42:0);
       const hand=side>0?b.rHand:b.lHand;
@@ -245,7 +245,7 @@ export function activityPose(inst,mode,turn=0,talk=0){
       const middle=side>0?b.rFinger:b.lFinger;
       if(hand&&middle){
         // 保留翻页的抬腕轨迹，平放时让末节指骨停在读物表面上方。
-        const pitch=book?-.066:phone?.012+.28*lift:.016;
+        const pitch=book?-.022:phone?.012+.16*lift:.016;
         pole.set(side*(reading&&inst.studyKind==='laptop'?.075:.3),reading?pitch:.6,1).transformDirection(model.matrixWorld);
         if(side<0&&grasp)pole.lerp(reach.set(.19,0,-1).transformDirection(inst.cup.matrixWorld),grasp).normalize();
         aim(hand,middle,pole);
@@ -282,6 +282,41 @@ export function activityPose(inst,mode,turn=0,talk=0){
       b.head.rotation.x-=lean*.64;
     }
     if (walking && b.spine) b.spine.rotation.z += THREE.MathUtils.clamp(turn * .08, -.10, .10);
+  }
+}
+
+// 以封面左右边缘为握点。书从架上转到桌面时，掌根随封面法向转动，
+// 取放的第一帧和最后一帧都与原有步态、坐姿平滑混合。
+const upperRest=new THREE.Quaternion(),lowerRest=new THREE.Quaternion(),handRest=new THREE.Quaternion();
+export function holdBook(inst,book,weight=1){
+  if(!book||weight<=0)return;
+  const {bones:b,model}=inst;
+  const blend=THREE.MathUtils.smoothstep(weight,0,1);
+  // 桌内侧的书比胸前远，先让肩膀随躯干前倾，避免伸直手臂仍碰不到封面。
+  model.worldToLocal(book.getWorldPosition(goal));
+  const lean=.34*blend*THREE.MathUtils.smoothstep(goal.z,.37,.58);
+  if(b.spine)b.spine.rotation.x+=lean*.62;
+  if(b.spine1)b.spine1.rotation.x+=lean*.38;
+  if(b.head)b.head.rotation.x+=.08*blend+.2*lean;
+  for(const side of [-1,1]){
+    const upper=side>0?b.rArm:b.lArm,lower=side>0?b.rForeArm:b.lForeArm;
+    const hand=side>0?b.rHand:b.lHand,middle=side>0?b.rFinger:b.lFinger;
+    if(!upper||!lower||!hand||!middle)continue;
+    upperRest.copy(upper.quaternion);lowerRest.copy(lower.quaternion);handRest.copy(hand.quaternion);
+    book.localToWorld(gripPoint.set(side*.084,-.035,.01));
+    model.worldToLocal(goal.copy(gripPoint));
+    gripDir.set(side*.73,-.1,1).transformDirection(book.matrixWorld);
+    gripDir.applyQuaternion(model.getWorldQuaternion(q).invert());
+    goal.addScaledVector(gripDir,middle.position.length());
+    poseLimb(upper,lower,hand,model,side,goal.x,goal.y,goal.z);
+    gripPoint.sub(hand.getWorldPosition(goal));
+    aim(hand,middle,gripPoint);
+    alignPalm(hand,middle,b,model,side,1,book);
+    if(blend<1){
+      upper.quaternion.slerp(upperRest,1-blend);
+      lower.quaternion.slerp(lowerRest,1-blend);
+      hand.quaternion.slerp(handRest,1-blend);
+    }
   }
 }
 

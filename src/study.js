@@ -10,6 +10,41 @@ function part(group,w,h,d,x,y,z,color){
   return mesh;
 }
 const prints=new Map();
+// 书架、两手和桌面共用以书心为原点的直立坐标。合上时封面朝 +Z，书脊在左侧。
+export function closedBook(){
+  const volume=new THREE.Group();
+  volume.userData.noBatch=true;
+  part(volume,.157,.221,.030,.001,0,0,0xe5dac3);
+  part(volume,.008,.23,.038,-.0785,0,0,0x174442);
+  part(volume,.165,.23,.004,0,0,-.017,0x20534e);
+  part(volume,.165,.23,.004,0,0,.017,0x20534e);
+  surface(volume,'cover',.149,.217,.004,0,.0192);
+  return volume;
+}
+
+// 分段按弧长积分，书脊保持固定，页边稍晚于书脊落下。仅在翻页时改写顶点。
+const folds=16;
+export function turnPage(sheet,progress){
+  sheet.visible=progress>0&&progress<1;
+  if(!sheet.visible)return;
+  const {position:pos,normal}=sheet.geometry.attributes;
+  const angle=progress*Math.PI,bend=.65*Math.sin(angle);
+  let x=0,y=0;
+  for(let i=0;i<=folds;i++){
+    if(i){
+      const theta=angle+bend*Math.cos(Math.PI*(i-.5)/folds);
+      x+=.162/folds*Math.cos(theta);
+      y+=.162/folds*Math.sin(theta);
+    }
+    pos.setXYZ(i,x,y,-.1085);
+    pos.setXYZ(i+folds+1,x,y,.1085);
+    const tangent=angle+bend*Math.cos(Math.PI*i/folds);
+    const nx=-Math.sin(tangent),ny=Math.cos(tangent);
+    normal.setXYZ(i,nx,ny,0);
+    normal.setXYZ(i+folds+1,nx,ny,0);
+  }
+  pos.needsUpdate=normal.needsUpdate=true;
+}
 const inkMaterial=new THREE.LineBasicMaterial({color:0x364e6a});
 // 每个书写者只保存一页线段，换行和落笔均通过绘制范围控制。
 function notebook(kit){
@@ -35,7 +70,15 @@ function surface(kit,type,width,depth,x,y,z){
     const ctx=canvas.getContext('2d');
     ctx.fillStyle=keys?'#697584':mobile?'#e6eef6':'#fff9e8';
     ctx.fillRect(0,0,canvas.width,canvas.height);
-    if(screen){
+    if(type==='cover'){
+      ctx.fillStyle='#20534e';ctx.fillRect(0,0,256,384);
+      ctx.strokeStyle=ctx.fillStyle='#e6ce90';ctx.lineWidth=2;
+      ctx.strokeRect(9,9,238,366);ctx.font='bold 24px serif';
+      ctx.fillText('前 湖 建 筑',56,81);
+      ctx.font='13px serif';ctx.fillText('QIANHU    /    CAMPUS',52,108);
+      for(let i=0;i<12;i++)ctx.strokeRect(46+i*14,157+i*4,9,131-i*4);
+      ctx.fillRect(46,300,163,3);
+    }else if(screen){
       canvas.width=512;canvas.height=308;
       ctx.fillStyle='#cddde1';ctx.fillRect(0,0,512,308);
       ctx.fillStyle='#23465a';ctx.fillRect(0,0,512,29);
@@ -65,7 +108,7 @@ function surface(kit,type,width,depth,x,y,z){
     }else{
       ctx.fillStyle='#345165';
       ctx.font='bold 21px sans-serif';
-      ctx.fillText(mobile?'学习笔记':'第三章   研究方法',18,39);
+      ctx.fillText(mobile?'学习笔记':type==='verso'?'前湖之畔':'第三章   窗与光',18,39);
       for(let i=0;i<15;i++){
         ctx.fillStyle=mobile&&i%3===0?'#76b298':'#998e7d';
         ctx.fillRect(18,64+i*20,i%5===4?135:216,mobile?9:4);
@@ -73,10 +116,13 @@ function surface(kit,type,width,depth,x,y,z){
     }
     const map=new THREE.CanvasTexture(canvas);
     map.colorSpace=THREE.SRGBColorSpace;
-    prints.set(type,new THREE.MeshBasicMaterial({map}));
+    if(type==='leaf'||type==='cover'){
+      prints.set(type,new THREE.MeshStandardMaterial({map,roughness:type==='leaf'?.88:.53,side:THREE.DoubleSide}));
+    }else prints.set(type,new THREE.MeshBasicMaterial({map}));
   }
-  const face=new THREE.Mesh(new THREE.PlaneGeometry(width,depth),prints.get(type));
-  face.rotation.x=type==='screen'?0:-Math.PI/2;face.position.set(x,y,z);kit.add(face);
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(width,depth,type==='leaf'?folds:1),prints.get(type));
+  face.rotation.x=type==='screen'||type==='cover'?0:-Math.PI/2;face.position.set(x,y,z);kit.add(face);
+  return face;
 }
 export function studyDesk(inst,seat,kind){
   if(!inst||!seat?.study)return;
@@ -84,6 +130,7 @@ export function studyDesk(inst,seat,kind){
   const depth=kind==='book'?.23:kind==='phone'?.158:.219;
   const reach=Math.max(kind==='phone'?.576:.52,(seat.deskEdge??.34)+depth/2+.025);
   inst.deskSeat=seat;
+  inst.propMode='sit_study';
   inst.kits??={};
   inst.studyKit?.removeFromParent();
   const key=kind==='book'&&seat.notes?'notes':kind;
@@ -100,7 +147,6 @@ export function studyDesk(inst,seat,kind){
   inst.root.add(kit);
   kit.position.set(0,seat.top,-reach);
   inst.studyKind=kind;
-  inst.propMode='sit_study';
   const box=(...a)=>part(kit,...a);
   const width=kind==='phone'?.081:kind==='book'?.342:.32;
   const shade=new THREE.Mesh(new THREE.PlaneGeometry(width+.012,depth+.012),
@@ -120,10 +166,10 @@ export function studyDesk(inst,seat,kind){
     }
   }
   if(kind==='book'){
-    inst.prop=box(.342,.012,.23,0,.006,0,0x305568);
+    inst.prop=box(.342,.012,.23,0,.006,0,0x20534e);
     for(const sign of [-1,1]){
       box(.163,.015,.22,.083*sign,.0195,0,0xfff4d9);
-      surface(kit,key==='notes'&&sign>0?'notes':'page',.153,.21,.083*sign,.0275,0);
+      surface(kit,sign<0?'verso':key==='notes'?'notes':'page',.153,.21,.083*sign,.0275,0);
     }
     if(key==='notes'){
       // P144-02、06 参考握笔与压纸。笔尖以纸面为原点，笔杆指向手指。
@@ -134,11 +180,11 @@ export function studyDesk(inst,seat,kind){
       part(pen,.007,.125,.007,0,.073,0,0x1b3950);
       part(pen,.003,.011,.003,0,.0055,0,0x495667);
     }
-    const hinge=new THREE.Group();
-    hinge.position.y=.029;kit.add(hinge);
-    part(hinge,.162,.001,.217,.081,0,0,0xfff9ea);
-    surface(hinge,'page',.152,.21,.081,.001,0);
-    inst.page=hinge;
+    const sheet=inst.page=surface(kit,'leaf',.162,.217,0,.029,0);
+    sheet.rotation.x=0;sheet.visible=false;
+    sheet.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
+    sheet.geometry.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+    sheet.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(),.2);
   }else if(kind==='phone'){
     kit.userData.contactShade=shade;
     inst.prop=box(.081,.009,.158,0,.0045,0,0x192330);

@@ -52,6 +52,24 @@ export function daylightBalance(elev,night,weather){
   };
 }
 
+// 门窗离屏视角和室内家具与玩家在室外采集的局部反射不在同一空间。
+// 临时改用同一天气的 HDR 天空，避免采到门外暗面。主视角继续使用局部探针。
+export function renderWithSky(renderer,scene,camera,env){
+  const probe=scene.environment;
+  if(!probe||probe!==env._localEnvRT?.texture)return renderer.render(scene,camera);
+  const sky=Object.values(env.hdriCache).find(entry=>entry.bg===env.activeHdriTex);
+  if(!sky?.env)return renderer.render(scene,camera);
+  const rotation=scene.environmentRotation.y;
+  try{
+    scene.environment=sky.env;
+    scene.environmentRotation.y=scene.backgroundRotation.y;
+    renderer.render(scene,camera);
+  }finally{
+    scene.environment=probe;
+    scene.environmentRotation.y=rotation;
+  }
+}
+
 const white=new Color(0xffffff);
 // 室内主视角隐藏了天际线和云层，门窗离屏绘制时临时切换到室外视角。
 export function renderOutside(renderer,scene,view,env){
@@ -68,7 +86,7 @@ export function renderOutside(renderer,scene,view,env){
       clouds.visible=env.weather!=='fog';
       clouds.position.copy(view.position);
     }
-    renderer.render(scene,view);
+    renderWithSky(renderer,scene,view,env);
   }finally{
     if(sky){
       sky.visible=skyVisible;

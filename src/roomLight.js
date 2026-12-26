@@ -1,4 +1,5 @@
 import {MathUtils} from 'three';
+import {renderWithSky} from './lighting.js';
 import {facades} from './windowViews.js';
 
 // 按窗外法线计算直射分量。夜间 sunDir 会切换为月光，不能直接用其高度。
@@ -40,7 +41,7 @@ export function renderRoom(renderer,scene,camera,interiors,id,env){
     sun.intensity*=.1+.15*beam;
     macroSun.intensity=0;
     scene.environmentIntensity=ambient*(.49+.15*fill+.065*beam);
-    renderer.render(scene,camera);
+    renderWithSky(renderer,scene,camera,env);
   }finally{
     sun.intensity=sunlight;
     macroSun.intensity=macro;
