@@ -1,3 +1,12 @@
+# v231 正式发布核验 · 2026-12-26 10:40 北京时间
+
+电脑 Codex，codex/v231-release-notes 基于 main@6193cc3。目标是完成发布核验、排查整周测试漏记与交接。v231 于北京时间 2026-12-26 10:25 正式部署，发布提交 6193cc3，Cloudflare Pages 部署编号 ca0fad73。[正式站](https://ncu-qianhu.pages.dev/?v=231)首页和入口 index-CYodAqXc.js 均返回 HTTP 200，脚本 SHA-256 与本地构建一致。 GitHub 的[发布工作流](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51883687807)成功。实测散列 255898A015873F0A723795DF0642F860BC531AEB2A17A59E9B9858542B0F1C3C。
+
+- 已用 fetch 及 ls-remote 核实 codex/v231-library@484bbba 与 main@6193cc3。[图书馆门前直达](https://ncu-qianhu.pages.dev/?v=231&cam=library_door)也已核实 HTTP 200 且入口文件匹配。本次只修测试和文档，使用 [skip ci]，不重复部署。待推送同名交接分支并快进 main，推送后用 ls-remote 核对两端。
+- HANDOFF、CHANGELOG、TASKS 记录实测结果，KNOWN_ISSUES 追踪[稳定性检查](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51883687843)。手机截图与[步行、人群、读者、楼梯等回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51883687843/job/160408784795)成功。[整周仿真](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51883687843/job/160408784642)报桌面首日 55/60、第三日 59/60，其他五天 60/60。手机整周在该任务中未执行。不能将部署成功理解为整周测试通过。
+- tools/verify-campus-week.mjs 从每 20 步改为每步检查当日新入楼、异常坐标与寻路失败，保留身份人数及全员入楼断言。压缩课表下迟到者可能只停一帧。对同一次仿真计数，桌面首日原采样 54/60、逐步 60/60，模拟手机第七日原采样 8/24、逐步 24/24。该对照能证实漏记机制，不能证明所有历史失败均由此造成。
+- 本地同场采样对照后，独立运行修改后的 node tools/verify-campus-week.mjs 退出 0，连续七天每天桌面 60/60、模拟手机 24/24。两次本地结果一致。node tools/verify-week-routing.mjs 四组通过。ROADMAP 和 KNOWN_ISSUES 补充复查迟到者进门后立刻折返的行为。按发布提交跟进[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51883687953)与双端 120 分钟长测，另需实际手机验证。勿将私人原片和被忽略的离线实验包上传。
+
 # v231 图书馆正式版接入 · 2026-12-26 10:24 北京时间
 
 电脑 Codex，开发分支 codex/v231-library，基于 origin/main@7f3ab3d。目标是将图书馆离线实验中可公开的场景与行为迁入正式模拟器。两次直连 fetch 核实主干未变，未合并仅旧 v17 与截图分支。保留前十三轮本机交接，不同步被忽略的实验文件、图片或私人航拍。

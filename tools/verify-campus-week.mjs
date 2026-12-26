@@ -22,7 +22,7 @@ try{
         for(let frame=0;frame<43200;frame++){
           const hour=frame/1800;
           j.update(.1,hour,far,day===2||day===5);
-          if(frame%20)continue;
+          // 迟到时下一步可能已经离楼。每个仿真步都检查，避免把短暂停留误报为未入场。
           for(const a of j.actors){
             const id=a.profile.id,p=a.inst.root.position;
             if(!Number.isFinite(p.x+p.y+p.z))throw Error('位置异常 '+id);
