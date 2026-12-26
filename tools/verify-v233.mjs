@@ -3,7 +3,7 @@ import {chromium} from 'playwright';
 import fs from 'node:fs';
 const phone=process.env.QA_MOBILE==='1', port=phone?4439:4438;
 const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}});
-const folder='.ci-shots/v233/'+(phone?'phone':'desktop');
+const folder='.ci-shots/v234/'+(phone?'phone':'desktop');
 fs.mkdirSync(folder,{recursive:true});
 let browser;
 try {
@@ -22,7 +22,20 @@ try {
   const enter=level=>{r.enter('library'+level);p.teleport(0,8,0);};
   enter(5);
   const t=r.borrowTrip,original=t.book,seen=[],counts=[],states=[],shots=[];
-  const step=()=>{a.update(.05);r.update(.05);};
+  const {riders,car}=r.borrowFleet;
+  if(riders.length!==2||riders[0].book===riders[1].book)throw Error('多人身份');
+  let minGap=Infinity;
+  const second=new Set();
+  const step=()=>{
+    a.update(.05);r.update(.05);
+    const b=riders[1];
+    if(b.state==='阅览')second.add(b.level);
+    if(b.level===t.level)minGap=Math.min(minGap,t.inst.root.position.distanceTo(b.inst.root.position));
+    if(t.seat&&t.seat===b.seat)throw Error('重复占座');
+    for(const rider of riders){
+      if(['进梯','乘梯','出梯'].includes(rider.state)&&car.owner!==rider)throw Error('未获通行权');
+    }
+  };
   for(let frame=0;frame<7400&&t.returned<3;frame++){
     const from=t.level,prev=t.inst.root.position.clone();
     step();
@@ -56,11 +69,13 @@ try {
   // 留在五楼等待第四次借还，验证不跟随读者时也能完成往返。
   for(let frame=0;frame<2600&&t.returned<4;frame++)step();
   if(t.returned!==4||t.book.parent!==r.root||t.level!==5)throw Error('离屏借还');
-  return {seen,counts,shots,returned:t.returned,resident:r.residentRooms.size};
+  const fleet={second:[...second],minGap,served:car.served,peak:car.peak,returns:riders.map(v=>v.returned)};
+  if(minGap<.62||second.size!==3||car.peak<2||riders[1].returned<3)throw Error('调度 '+JSON.stringify(fleet));
+  return {fleet,seen,counts,shots,returned:t.returned,resident:r.residentRooms.size};
  });
  const {shots,...stats}=result;
  shots.forEach((data,i)=>fs.writeFileSync(folder+'/level'+stats.seen[i]+'.jpg',Buffer.from(data.split(',').at(-1),'base64')));
  console.log(stats);
  if(errors.length)throw Error(JSON.stringify(errors));
- console.log('PASS v233');
+ console.log('PASS v234');
 }finally{await browser?.close();await server.close()}

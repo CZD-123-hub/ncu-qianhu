@@ -1,5 +1,9 @@
 # 更新记录
 
+## v234 多人借阅与电梯调度
+
+增加第二名跨层读者与候梯队列，增加高层期刊架及导向，调整手机档立体书脊密度。食堂回收拐点受阻时尝试改道到回收台。
+
 ## v233 图书馆跨层借阅
 
 北京时间 2026-12-26 11:19，[v233 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51889424505)成功，发布提交 1990eb2，Cloudflare Pages 部署 1d531da0。[图书馆入口](https://ncu-qianhu.pages.dev/?v=233&cam=library_door)及 index-BlQsJwTL.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

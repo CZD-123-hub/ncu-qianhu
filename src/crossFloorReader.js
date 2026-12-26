@@ -3,20 +3,48 @@ import {readingBays} from './publicRooms.js';
 import {closedBook,studyDesk} from './study.js';
 import {holdBook} from './motion.js';
 
-// 五楼西排书架和高层独立座之间共用一名读者。只挂载当前楼层的骨架，
-// 离屏时只推进路点、座位和借阅状态，不为尚未到过的楼层建场景。
-export function crossFloorReader(room){
-  const inst=room.characters?.createInstance({variant:'male',appearance:37,scale:.97,
-    castShadow:false,topTint:'#945039',bottomTint:'#334151'});
+// 两位读者共用单轿厢。队列保存请求顺序，空梯调至呼叫层后才可进门。
+export function libraryFleet(room){
+  const car={destinations:new Set(),level:5,queue:[],owner:null,delay:0,served:0,peak:0};
+  const riders=[0,1].map(i=>crossFloorReader(room,i,car)).filter(Boolean);
+  return {riders,car,
+    detach(){for(const t of riders)t.detach();},
+    sync(){for(const t of riders)t.sync();},
+    update(dt){
+      const lift=room.link;
+      lift.rider=false;
+      const playerTrip=lift.elapsed>0;
+      if(!car.owner&&car.queue.length&&!playerTrip){
+        car.owner=car.queue.shift();
+        car.delay=.35+Math.abs(car.owner.level-car.level)*.24;
+      }
+      if(!playerTrip)car.delay=Math.max(0,car.delay-dt);
+      for(const t of riders)t.update(dt);
+      const owner=car.owner;
+      if(!owner)return;
+      lift.rider=owner.level===lift.level&&['对门','进梯','出梯'].includes(owner.state);
+      // 离开门口再释放轿厢，避免下一名读者与出梯者对穿。
+      if(owner.state==='返架'&&owner.inst.root.position.z<6.7||
+         owner.state==='横穿过道'&&owner.inst.root.position.x>-10.22){
+        car.level=owner.level;car.owner=null;car.served++;
+      }
+    }};
+}
+
+function crossFloorReader(room,index,car){
+  const shelfX=index?-10.21:-11.79;
+  const route=index?[13,17,9]:[9,13,17];
+  const inst=room.characters?.createInstance({variant:index?'female':'male',appearance:37+index,scale:index?.94:.97,
+    castShadow:false,topTint:index?'#46737b':'#945039',bottomTint:'#334151'});
   if(!inst)return null;
   const book=closedBook(),node={inst},p=inst.root.position,r=inst.root.rotation;
-  const trip={inst,book,level:5,target:9,state:'找书',returned:0,seat:null,update,sync,detach};
+  const trip={inst,book,level:5,target:route[0],state:'找书',returned:0,seat:null,update,sync,detach};
   let age=0,mounted=false,choice=0,returning=false;
   const smooth=MathUtils.smoothstep;
-  p.set(-11,0,4.82);
+  p.set(shelfX,0,4.82);
   inst.setState('Idle',0);
   function detach(){
-    if(room.link)room.link.rider=false;
+
     const index=room.interiorNpcs.indexOf(node);
     if(index>=0)room.interiorNpcs.splice(index,1);
     inst.root.removeFromParent();book.removeFromParent();mounted=false;
@@ -34,7 +62,13 @@ export function crossFloorReader(room){
     trip.seat=seat;
     if(seat)seat.borrower=inst;
   }
-  function next(state){trip.state=state;age=0;}
+  function next(state){
+    trip.state=state;age=0;
+    if(state==='候梯'){
+      car.queue.push(trip);
+      car.peak=Math.max(car.peak,car.queue.length);
+    }
+  }
   function occupied(x,z,d=.76){
     if(!mounted)return false;
     const near=q=>q&&Math.hypot(q.x-x,q.z-z)<d;
@@ -62,7 +96,7 @@ export function crossFloorReader(room){
     const t=state==='找书'||state==='停留'?0:state==='取书'?age:state==='归还'?2.4-age:2.4;
     const pull=smooth(t,.7,2.12),put=smooth(down,1.05,1.96),reach=.31+.29*put;
     book.visible=true;
-    book.position.set(MathUtils.lerp(-11,p.x-reach*Math.sin(r.y)+.08*put,pull),
+    book.position.set(MathUtils.lerp(shelfX,p.x-reach*Math.sin(r.y)+.08*put,pull),
       MathUtils.lerp(1.31,1.13-.2*smooth(down,.46,1.33)-.12*put,pull),
       MathUtils.lerp(2.42,p.z-reach*Math.cos(r.y),pull));
     book.rotation.set(-put*Math.PI/2,r.y*pull,0,'YXZ');
@@ -84,20 +118,32 @@ export function crossFloorReader(room){
       p.x+=u*dx;p.z+=u*dz;walking=true;
     }
     const lift=mounted?room.link:null;
-    if(lift)lift.rider=['候梯','进梯','出梯'].includes(state);
+
     switch(state){
-      case '找书':walk(-11,2.91,'取书');break;
-      case '取书':if(age>=2.4)next('去电梯');break;
-      case '去电梯':walk(-11,7.35,'候梯');break;
+      case '找书':walk(shelfX,2.91,'取书');break;
+      case '取书':
+        if(age>=2.4&&!car.destinations.has(trip.target)){
+          car.destinations.add(trip.target);
+          next('去电梯');
+        }
+        break;
+      case '去电梯':
+        walk(returning?-9.84:shelfX,returning?7.35:5.92,'候梯');break;
       case '候梯':
-        if(age>.75&&(!lift||lift.open>.84&&!lift.elapsed)&&!occupied(-11,9.4,1.12))next('进梯');
+        if(car.owner===trip&&car.delay===0&&!room.link.elapsed&&!occupied(-11,9.4,1.12))next('对门');
+        break;
+      case '对门':
+        if(!lift||!lift.elapsed)walk(-11,7.35,'进梯');
         break;
       case '进梯':
         if(!lift||lift.open>.8)walk(-11,9.8,'乘梯');
         break;
       case '乘梯':
         orient(0,dt);
-        if(age>2.4+(trip.target-5)*.24){
+        const duration=2.4+(trip.target-5)*.24;
+        car.level=MathUtils.lerp(trip.level,returning?5:trip.target,smooth(age,.55,duration-.32));
+        if(age>duration&&!room.link.elapsed){
+          if(returning)car.destinations.delete(trip.target);
           trip.level=returning?5:trip.target;
           next('出梯');sync();
         }
@@ -128,11 +174,11 @@ export function crossFloorReader(room){
         if(age>=2){p.x=seat.x-.79;reserve(null);returning=true;next('回过道');}
         break;
       case '回过道':walk(p.x,7.35,'去电梯');break;
-      case '返架':walk(-11,2.91,'归还');break;
+      case '返架':walk(shelfX,2.91,'归还');break;
       case '归还':
-        if(age>=2.4){trip.returned++;returning=false;trip.target=[9,13,17][trip.returned%3];next('停留');}
+        if(age>=2.4){trip.returned++;returning=false;trip.target=route[trip.returned%3];next('停留');}
         break;
-      case '停留':if(age>7)next('取书');break;
+      case '停留':if(age>7+index*.6)next('取书');break;
     }
     if(mounted){
       if(!['坐下','阅览','起立'].includes(trip.state))inst.setState(walking?'Walk':'Idle',.17,walking?.78:1);

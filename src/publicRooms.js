@@ -197,6 +197,23 @@ export function buildAnnex(room,id){
       box(1.845,2.38,.042,x,1.84,10.96,k%4===3?wood:fabric);
       box(1.845,.07,.084,x,3.06,10.94,oak);
     }
+    // 参照实验十三分格展柜。沿西墙布置期刊架，前沿避开电梯西侧边框。
+    const racks={5:[5.28],9:[4.3,6.35],13:[5.46],17:[4.18,6.19]}[level];
+    for(const z of racks){
+      box(.39,1.88,1.86,-13.74,.94,z,wood,true);
+      for(const [row,y] of [.46,.91,1.36].entries()){
+        box(.32,.038,1.86,-13.45,y,z,oak);
+        box(.04,.075,1.87,-13.3,y+.033,z,metal);
+        for(let j=-2;j<=2;j++){
+          const cover=[forest,fabric,paper,rust,metal][(level+row+j+5)%5];
+          const u=z+j*.338;
+          box(.037,.36,.28,-13.433,y+.202,u,cover).rotation.z=.33;
+          if(!mobile)box(.006,.035,.219,-13.45,y+.311,u,cover===paper?metal:paper).rotation.z=.33;
+        }
+      }
+      box(.6,.063,1.97,-13.62,1.887,z,oak);
+      box(.09,.022,1.71,-13.39,1.84,z,light);
+    }
     const set=room.textures.v33?.bookshelf;
     const books=new THREE.MeshStandardMaterial({map:set&&!set.map.isDataTexture?set.map:room._getBookSpineTex(),roughness:.8});
     for(const x of [-11,-7,-3])for(const z of [-6,-2,2]){
@@ -210,6 +227,7 @@ export function buildAnnex(room,id){
       if((x===-3&&z===-6)||(x===-7&&z===2)){
         const covers=[fabric,rust,forest,metal,paper,wood];
         for(let row=0;row<4;row++){
+          if(mobile&&row!==2)continue;
           // 低档保留书脊纹理与可取书本，减少细小标签和独立书脊实例。
           for(let j=-16;j<=16;j+=mobile?2:1){
             const u=j*.081;
@@ -223,6 +241,14 @@ export function buildAnnex(room,id){
         }
       }
       if(z===2) label(room,x===-11?'01  文学':x===-7?'02  社会科学':'03  自然科学',x,2.05,z+.466,0,1.52);
+    }
+    if(level>5){
+      // 分层展板避开梯口，橡木压条与墙面齐平。
+      const width=level===13?4.58:3.91;
+      box(width,1.38,.049,2.8,1.86,10.9,wood);
+      box(width-.12,1.26,.032,2.8,1.86,10.85,fabric);
+      label(room,level+'F  ·  学科文献阅览区',2.8,2.11,10.818,Math.PI,3.38);
+      label(room,'电梯  →     期刊架  →',2.8,1.59,10.818,Math.PI,2.57);
     }
     for(const bay of alcoves){
       const {x}=bay,z=bay.z-.91;
