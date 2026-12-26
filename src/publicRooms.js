@@ -20,6 +20,12 @@ function material(color,metalness=0){
   return new THREE.MeshStandardMaterial({color,roughness:.57,metalness});
 }
 export const libraryLevels=['library','library5','library9','library13','library17'];
+// 离屏读者与实际家具共用同一组位置，不预加载其他楼层。
+export function readingBays(level){
+  const xs={9:[-7,-3.6],13:[-7.4,-2.9],17:[-6.65,-3.35]}[level]||[];
+  return xs.map((x,i)=>({x,z:5.02+(level===13?i*.72:level===17?(1-i)*.54:0)+.91,
+    y:0,yaw:0,top:.79,deskEdge:.44,indoor:true,carrel:true,study:true,name:'独立阅览位'}));
+}
 export function addLift(room,upper){
   const level=upper?Number(room.activeId.slice(7)):1;
   const box=room._box.bind(room);
@@ -165,6 +171,10 @@ export function buildAnnex(room,id){
     const level=Number(id.slice(7));
     const tint={5:'#658e92',9:'#546f86',13:'#9c624a',17:'#5b7964'}[level];
     fabric.color.set(tint);
+    const mobile=room.characters?.dayPlan?.students.length===24;
+    // 参考实验十三分层书柜与座席间距。保留通勤者的五楼坐标与电梯前净空。
+    const east={5:[9,0],9:[10.35,-.56],13:[8.35,.7],17:[10.56,.95]}[level];
+    const alcoves=readingBays(level);
     room._addRoomShell(28,4.5,22,floor,wall,wall.clone());
     addLift(room,true);
     for(let x=-10;x<=10;x+=5)room._addWindowWithView(4.2,2.6,x,2.13,-10.88,0);
@@ -200,20 +210,36 @@ export function buildAnnex(room,id){
       if((x===-3&&z===-6)||(x===-7&&z===2)){
         const covers=[fabric,rust,forest,metal,paper,wood];
         for(let row=0;row<4;row++){
-          for(let j=-16;j<=16;j++){
+          // 低档保留书脊纹理与可取书本，减少细小标签和独立书脊实例。
+          for(let j=-16;j<=16;j+=mobile?2:1){
             const u=j*.081;
             if(Math.abs(Math.abs(u)-.48)<.08)continue;
             if(row===2&&Math.min(Math.abs(u),Math.abs(Math.abs(u)-.78))<.135)continue;
             const seed=(j+19)*31+row*43+level*3;
             const h=.26+(seed%13)*.012;
             box(.073,h,.05+seed%4*.009,x+u,[.113,.648,1.163,1.668][row]+h/2,z+.408,covers[seed%6]);
-            box(.057,.034,.006,x+u,[.18,.71,1.23,1.74][row],z+.435+seed%4*.0045,paper);
+            if(!mobile)box(.057,.034,.006,x+u,[.18,.71,1.23,1.74][row],z+.435+seed%4*.0045,paper);
           }
         }
       }
-      if(z===2) label(room,x===-11?'01  文学':x===-7?'02  社会科学':'03  自然科学',x,2.05,z+.416,0,1.52);
+      if(z===2) label(room,x===-11?'01  文学':x===-7?'02  社会科学':'03  自然科学',x,2.05,z+.466,0,1.52);
     }
-    for(const x of [3,9])for(const z of [-6,-2,2,6]){
+    for(const bay of alcoves){
+      const {x}=bay,z=bay.z-.91;
+      box(1.74,.08,.94,x,.75,z,oak,true);
+      box(1.76,1.49,.065,x,.745,z-.47,fabric,true);
+      for(const side of [-1,1]){
+        box(.06,1.37,.94,x+.84*side,.685,z,wood,true);
+        box(.046,.41,.38,x+.19*side,.205,z+.91,metal);
+      }
+      box(1.64,.055,.28,x,1.44,z-.31,wood);
+      box(1.28,.028,.09,x,1.396,z-.235,light);
+      box(.49,.08,.48,x,.412,z+.91,fabric);
+      box(.49,.52,.065,x,.68,z+1.13,wood);
+      room.seats.push(bay);
+    }
+    for(const x of [3,east[0]])for(const row of [-6,-2,2,6]){
+      const z=row+(x===3?0:east[1]);
       box(4,.08,1.1,x,.75,z,oak,true);
       for(const side of [-1,1])box(.09,.73,.93,x+1.81*side,.365,z,metal);
       box(3.7,.33,.045,x,.96,z,fabric);
@@ -232,7 +258,7 @@ export function buildAnnex(room,id){
       for(const dx of [-1.02,1.02])for(const side of [-1,1]){
         const sx=x+dx,sz=z+side*.99;
         // 仅将通勤者可用的末排座椅从静态批次分离。
-        const chair=side===1&&z===6?new THREE.Group():null;
+        const chair=level===5&&side===1&&z===6?new THREE.Group():null;
         if(chair)room.root.add(chair);
         const piece=(...args)=>{
           const mesh=box(...args);
@@ -244,10 +270,11 @@ export function buildAnnex(room,id){
         room.seats.push({chair,x:sx,z:sz,y:0,yaw:side===1?0:Math.PI,study:true,top:.79,deskEdge:.44,indoor:true,name:'自习座位'});
       }
     }
-    for(const [x,z] of [[4.02,-5.01],[7.98,2.99],[1.98,6.99]]){
+    for(const [x,z] of [[4.02,-5.01],[east[0]-1.02,2.99+east[1]],[1.98,6.99]]){
       const reader=room._spawnInteriorNpc({x,z,state:'Sit',variant:x>6?'female':'male'});
       studyDesk(reader,room.seats.find(s=>Math.abs(s.x-x)<.01&&Math.abs(s.z-z)<.01),x>6?'book':x>3?'laptop':'phone');
     }
+    if(alcoves.length)label(room,'独立阅览区  ·  '+level+'F',-6,2.39,10.9,Math.PI,2.82);
     label(room,level+'F  学科文献阅览室',-4,2.6,10.9,Math.PI,4);
     room._addPottedPlant(-12,-9,1.2);
     return;

@@ -1,5 +1,9 @@
 # 任务清单
 
+## v233 图书馆跨层借阅
+
+已实现五楼出发至九、十三、十七楼阅读再回五楼，跨层测试 node tools/verify-v233.mjs，环境变量 QA_MOBILE=1 测手机模拟。后续检查玩家长时间占用轿厢、多人同行与高峰期拥堵。
+
 ## v232
 
 北京时间 2026-12-26 11:09，[v232 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51888363261)成功，提交 8c699bf，Cloudflare Pages 部署 7bddf485。[图书馆入口](https://ncu-qianhu.pages.dev/?v=232&cam=library_door)及 index-BDPyW9eQ.js 均为 HTTP 200，脚本 SHA-256 与本地构建一致。

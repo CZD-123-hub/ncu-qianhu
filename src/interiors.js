@@ -2,6 +2,7 @@ import {fitFeet} from './footing.js';
 import {deskFinish} from './deskFinish.js';
 import { inLesson } from './campusRhythm.js';
 import {mealLine,followDiner} from './routines.js';
+import {crossFloorReader} from './crossFloorReader.js';
 import {libraryReaders} from './libraryReaders.js';
 import {studyDesk} from './study.js';
 import { addLift, buildAnnex, annexes } from './publicRooms.js';
@@ -37,6 +38,7 @@ export class InteriorManager {
   }
 
   _clear() {
+    this.borrowTrip?.detach();
     this.journeys?.leaveRoom();
     this.releaseDiner?.();this.releaseDiner=null;
     while (this.root.children.length) this.root.remove(this.root.children[0]);
@@ -66,6 +68,7 @@ export class InteriorManager {
       }
       if(n.floor)fitFeet(n.inst,n.floor,cdt);
     }
+    if(this.link)this.borrowTrip?.update(cdt);
     for (let i = 0; i < this.interiorAnimators.length; i++) {
       this.interiorAnimators[i](cdt, elapsed);
     }
@@ -762,6 +765,10 @@ export class InteriorManager {
   enter(id) {
     this._mount(id);
     this._touchRoom(id);
+    if(this.link&&id!=='library'){
+      this.borrowTrip??=crossFloorReader(this);
+      this.borrowTrip?.sync();
+    }
     if(id==='canteen')this.releaseDiner=followDiner(this);
     if(this.link){
       Object.assign(this.link,{id:id==='library'?'library5':'library',armed:true,elapsed:0,open:0});

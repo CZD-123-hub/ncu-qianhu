@@ -12,7 +12,7 @@ export function libraryReaders(room) {
   const grid=room.map;
   for(const [i,[x,z]] of shelfSlots.entries()){
     // 避开五楼通勤学生使用的可拉出末排，以及大厅中央访客路线。
-    const candidates=chairs.filter(s=>s.yaw===0&&(lobby?
+    const candidates=chairs.filter(s=>!s.carrel&&s.yaw===0&&(lobby?
       Math.abs(s.x+4.18)<.01:
       s.x<5&&s.z<6&&(i?s.z>0:s.z<0)));
     if(!candidates.length)continue;
