@@ -77,6 +77,25 @@ export function buildEastEntrance(group,addBox,{stone,metal,steel,glass,glow},lo
     box(metal,x,9.76,18.28,.39,.18,.51);
     box(metal,x,6.64,23.98,.36,.19,.47);
   }
+  // 沿正式版玻璃的下表面布置实验十三的压条、侧框和三条嵌灯。
+  for(const side of [-1,1]){
+    box(metal,side*8.66,6.56,20.82,.12,.24,7.18,true);
+    box(steel,side*8.66,6.704,20.82,.16,.048,7.18);
+  }
+  for(let i=-4;i<=4;i++){
+    const x=i*1.92;
+    box(metal,x,6.49,20.82,.087,.12,7.16,true);
+    if(i%3===0)box(glow,x,6.413,20.86,.086,.034,4.72);
+  }
+  for(const z of [17.29,19.61,21.93,24.31])
+    box(steel,0,6.526,z,17.27,.046,.076);
+  if(!low){
+    for(const side of [-1,1]){
+      for(let i=1;i<=7;i++)
+        box(metal,axis+side*3.726,14.28+i*1.38,16.174,.39,.018,.014);
+      box(steel,axis+side*3.55,19.8,16.184,.048,11.26,.038);
+    }
+  }
   box(metal,0,6.57,24.44,17.68,.38,.13,true);
   box(steel,0,6.78,24.45,17.75,.048,.21);
   box(glow,0,6.36,24.46,17.31,.033,.049);

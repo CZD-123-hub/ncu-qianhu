@@ -23,7 +23,7 @@ for(const low of [true,false])for(const near of [false,true]){
   const player={x:Infinity,z:Infinity};
   const passed=[];
   const prev=student.inst.root.position.clone();
-  let passage;
+  let passage,enteredAt;
   dayPlan.update=()=>{};
   for(let i=0;i<1350;i++){
     const beforeChange=near?i<23:i<85||(i>=245&&i<405);
@@ -33,7 +33,12 @@ for(const low of [true,false])for(const near of [false,true]){
     assert(!blocked(pos.x,pos.z),'穿过花坛');
     if(student.lastPassage!==passage){
       passage=student.lastPassage;
-      if(passage?.enter)passed.push(passage.id);
+      if(passage?.enter){
+        passed.push(passage.id);enteredAt=i;
+      }else if(enteredAt!==undefined){
+        assert(i-enteredAt>=120,'刚入楼就折返');
+        enteredAt=undefined;
+      }
     }
     if(i>0&&!student.inside)assert(prev.distanceTo(pos)<.21,'行程突跳');
     prev.copy(pos);

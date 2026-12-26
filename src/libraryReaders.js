@@ -17,13 +17,21 @@ export function libraryReaders(room) {
       s.x<5&&s.z<6&&(i?s.z>0:s.z<0)));
     if(!candidates.length)continue;
     const shelf=[x,z+(lobby?.83:.90)];
+    const level=Number(room.activeId.slice(7))||1;
+    const browse=1.1+((level+3*i)%5)*.32;
     const inst=room._spawnInteriorNpc({x:x+(lobby?2.3:1.1),z:shelf[1]+.36,
       variant:i?'female':'male',topTint:i?'#9e7062':'#728681',bottomTint:'#354454'});
     if(!inst)continue;
     inst.visitor=true;
     const pos=inst.root.position, rot=inst.root.rotation;
-    const book=closedBook();
-    room.root.add(book);
+    // 书架上的另外两本保留在原位，交还后只切换目标，避免物件随读者瞬移。
+    const volumes=(lobby?[0]:[0,.78,-.78]).map(offset=>{
+      const volume=closedBook();
+      volume.position.set(x+offset,1.31,shelf[1]-.48);
+      room.root.add(volume);
+      return volume;
+    });
+    let book=volumes[0];
     const job=inst.borrowing={state:'寻书',returned:0,book,seat:null};
     let path=[],age=0,retry=0,stalled=0,speed=0,last=null;
     const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
@@ -103,7 +111,7 @@ export function libraryReaders(room) {
       book.visible=true;
       if(inst.studyKit){inst.studyKit.visible=false;inst.propMode=null;}
       let pull=1,weight=1;
-      if(state==='寻书'||state==='对架'||state==='离架'){pull=weight=0;}
+      if(state==='寻书'||state==='对架'||state==='查找'||state==='离架'){pull=weight=0;}
       if(state==='取书'||state==='归还'){
         const t=state==='取书'?age:2.3-age;
         weight=smooth(t,.12,.82);pull=smooth(t,.83,1.93);
@@ -127,7 +135,12 @@ export function libraryReaders(room) {
           if(travel(shelf,dt))transition(job.state==='寻书'?'对架':'对齐还书');
           break;
         case '对架':case '对齐还书':
-          if(steer(0,dt))transition(job.state==='对架'?'取书':'归还');
+          if(steer(0,dt))transition(job.state==='对架'?'查找':'归还');
+          break;
+        case '查找':
+          // 沿书脊扫视，回正之后再伸手。
+          steer(.29*Math.sin(2*Math.PI*age/browse),dt);
+          if(age>=browse&&steer(0,dt))transition('取书');
           break;
         case '取书':if(age>2.3)transition('选座');break;
         case '选座':if(age>.55&&retry<=0)findSeat();break;
@@ -140,13 +153,19 @@ export function libraryReaders(room) {
           break;
         case '落座':if(age>=2)transition('阅读');break;
         case '阅读':
-          if(age>13+i*3&&!others().some(p=>Math.hypot(p.x-s.x+.86,p.z-s.z)<.84))transition('起身');
+          if(age>12+((job.returned*7+level+i*3)%9)&&!others().some(p=>Math.hypot(p.x-s.x+.86,p.z-s.z)<.84))transition('起身');
           break;
         case '起身':
           if(age>=2){pos.x=s.x-.86;last=s;free();transition('归途');}
           break;
         case '归还':if(age>=2.3){job.returned++;transition('离架');}break;
-        case '离架':if(travel([shelf[0]+(lobby?2.3:1.1),shelf[1]+.36],dt))transition('寻书');break;
+        case '离架':
+          if(travel([x+(lobby?2.3:1.1),shelf[1]+.36],dt)){
+            book=job.book=volumes[job.returned%volumes.length];
+            shelf[0]=book.position.x;
+            transition('寻书');
+          }
+          break;
       }
       pose();
     });

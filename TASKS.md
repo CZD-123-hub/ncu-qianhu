@@ -1,5 +1,9 @@
 # 任务清单
 
+## v232
+
+已调整入口雨棚、四层学科阅览室陈设与借阅循环、通勤到楼停留和细网格重试。复核用 verify-week-routing、verify-v231、verify-campus-week 及双端截图。跟进长测和真机表现。
+
 ## v231 图书馆更新
 
 v231 于北京时间 2026-12-26 10:25 正式部署，发布提交 6193cc3，Cloudflare Pages 部署编号 ca0fad73。[正式站](https://ncu-qianhu.pages.dev/?v=231)首页和入口 index-CYodAqXc.js 均返回 HTTP 200，脚本 SHA-256 与本地构建一致。

@@ -168,6 +168,25 @@ export function buildAnnex(room,id){
     room._addRoomShell(28,4.5,22,floor,wall,wall.clone());
     addLift(room,true);
     for(let x=-10;x<=10;x+=5)room._addWindowWithView(4.2,2.6,x,2.13,-10.88,0);
+    // 窗洞内侧的木饰面、卷帘与墙面吸音板。沿墙贴装，不侵入座位和过道。
+    for(let x=-10;x<=10;x+=5){
+      box(4.42,.071,.26,x,.78,-10.86,oak);
+      box(4.44,.12,.19,x,3.57,-10.88,metal);
+      const drop=.23+.085*((level+2*x+21)%4);
+      box(4.2,drop,.028,x,3.5-drop/2,-10.765,fabric);
+      box(4.23,.032,.045,x,3.5-drop,-10.76,metal);
+      for(const side of [-1,1])box(.087,2.7,.18,x+side*2.16,2.16,-10.89,wood);
+    }
+    for(const side of [-1,1]){
+      box(.042,1.13,21.96,side*13.97,.73,0,wood);
+      box(.082,.044,21.96,side*13.945,1.31,0,oak);
+      for(let z=-10;z<=10;z+=2)box(.055,1.12,.021,side*13.956,.73,z,metal);
+    }
+    for(let k=0;k<12;k++){
+      const x=-7.86+k*1.88;
+      box(1.845,2.38,.042,x,1.84,10.96,k%4===3?wood:fabric);
+      box(1.845,.07,.084,x,3.06,10.94,oak);
+    }
     const set=room.textures.v33?.bookshelf;
     const books=new THREE.MeshStandardMaterial({map:set&&!set.map.isDataTexture?set.map:room._getBookSpineTex(),roughness:.8});
     for(const x of [-11,-7,-3])for(const z of [-6,-2,2]){
@@ -177,6 +196,21 @@ export function buildAnnex(room,id){
       for(const side of [-1,1])box(.07,2.25,.82,x+side*.48,1.125,z,wood);
       // 金属压条与顶板同宽，保留书架原有通道及碰撞。
       for(const y of [.1,.635,1.15,1.655,2.15])box(2.84,.025,.838,x,y,z,metal);
+      // 第十三轮分格书柜的立体书脊，仅在借阅点附近细化，沿用静态批次。
+      if((x===-3&&z===-6)||(x===-7&&z===2)){
+        const covers=[fabric,rust,forest,metal,paper,wood];
+        for(let row=0;row<4;row++){
+          for(let j=-16;j<=16;j++){
+            const u=j*.081;
+            if(Math.abs(Math.abs(u)-.48)<.08)continue;
+            if(row===2&&Math.min(Math.abs(u),Math.abs(Math.abs(u)-.78))<.135)continue;
+            const seed=(j+19)*31+row*43+level*3;
+            const h=.26+(seed%13)*.012;
+            box(.073,h,.05+seed%4*.009,x+u,[.113,.648,1.163,1.668][row]+h/2,z+.408,covers[seed%6]);
+            box(.057,.034,.006,x+u,[.18,.71,1.23,1.74][row],z+.435+seed%4*.0045,paper);
+          }
+        }
+      }
       if(z===2) label(room,x===-11?'01  文学':x===-7?'02  社会科学':'03  自然科学',x,2.05,z+.416,0,1.52);
     }
     for(const x of [3,9])for(const z of [-6,-2,2,6]){
@@ -186,7 +220,14 @@ export function buildAnnex(room,id){
       box(.045,.71,.045,x,1.15,z,metal);
       box(2.76,.04,.13,x,1.505,z,metal);
       box(2.68,.025,.11,x,1.473,z,light);
-      box(.28,.05,.2,x-.45,.82,z+.27,rust);
+      // 桌下线槽、书挡、台灯扩散罩和嵌入式插座。
+      box(3.38,.108,.17,x,.641,z,metal);
+      for(const side of [-1,1]){
+        box(.056,.433,.072,x+side*1.79,1.007,z,metal);
+        box(.276,.014,.102,x+side*.77,.797,z-.15,metal);
+        box(.158,.016,.073,x+side*.77,.8,z-.15,paper);
+      }
+      box(.28,.05,.2,x-.45,.815,z+.27,rust);
       box(.28,.035,.2,x-.46,.86,z+.27,paper);
       for(const dx of [-1.02,1.02])for(const side of [-1,1]){
         const sx=x+dx,sz=z+side*.99;

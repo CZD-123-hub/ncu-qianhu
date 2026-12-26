@@ -138,6 +138,8 @@ export function commute(characters,physics,portals,low){
       if(low){root.traverse(o=>{if(o.userData.detailOnly)o.visible=true;});a.close=true;}
       a.origin=t.id;
       a.inside=t.id;
+      // 走完旧课表的路程后先在目的地停留。按仿真时间计时，离开房间也继续推进。
+      a.arrivalRest=12+((a.profile?.id??0)*7%13);
       root.visible=false;
       if(t.id==='canteen')a.meal={remaining:110,done:false};
       else a.visit={id:t.id,reader:t.id==='library'&&(a===actors[0]||a.profile?.study&&a.profile.id%4===2)};
@@ -209,6 +211,10 @@ export function commute(characters,physics,portals,low){
       }
       if(scheduled!=='canteen')a.returning=false;
       let dest=a.returning?'dorm':scheduled;
+      if(a.inside&&a.arrivalRest>0){
+        a.arrivalRest=Math.max(0,a.arrivalRest-dt);
+        if(!a.returning)dest=a.inside;
+      }
       if(a.visit?.mounted){
         a.visit.leaving=dest!==a.inside;
         continue;
@@ -271,7 +277,11 @@ export function commute(characters,physics,portals,low){
             if(key&&routes.size<64)routes.set(key,a.path);
 
           }
-          else if(a.step>2)a.step=1.5;
+          else if(a.step>2){
+            // 粗网格搜索失败时下帧以细网格重试，不能当作已走到目的地。
+            a.step=1.5;
+            a.task=search(exterior,stops.get(dest),pos,a.step,a.avoid);
+          }
           else {a.failed=true;a.failures=(a.failures||0)+1;
             a.retry=Math.min(24,2**Math.min(4,a.failures)+a.offset%3);
             a.reason=a.avoid?'临时障碍':'路径不可达';}
