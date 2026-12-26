@@ -2,6 +2,8 @@
 
 ## v234 多人借阅与电梯调度
 
+北京时间 2026-12-26 13:09，[v234 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51900942308)成功，发布提交 2e28753，Cloudflare Pages 部署 cca9f4a7。[图书馆入口](https://ncu-qianhu.pages.dev/?v=234&cam=library_door)及 index-Bx0i0nqF.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 两位跨层读者从五楼出发，按不同顺序访问九、十三、十七楼并回原架。node tools/verify-v233.mjs 已扩展到 v234，检查身份、进出通行权、改选、两人间距和归还。跟进高峰、玩家堵门和真机。
 
 ## v233 图书馆跨层借阅

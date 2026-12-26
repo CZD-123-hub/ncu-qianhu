@@ -1,3 +1,10 @@
+# v234 正式发布核验 · 2026-12-26 13:09 北京时间
+
+电脑 Codex，codex/v234-release-notes 基于 main@2e28753。目标为核对上线结果和后台任务。北京时间 2026-12-26 13:09，[v234 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51900942308)成功，发布提交 2e28753，Cloudflare Pages 部署 cca9f4a7。[图书馆入口](https://ncu-qianhu.pages.dev/?v=234&cam=library_door)及 index-Bx0i0nqF.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
+- 已用 ls-remote 核实 codex/v234-library@064d301 和 main@2e28753。最终 npm run build 退出 0，桌面与模拟手机各完成 15 次运送、7 次归还，复看十三楼和十七楼。脚本散列 56D0E44ACD6CEF3F487DA44D27CAB86F513064BFA6B24FDB66DA2FC6EDA7F3D8。
+- 仅补 HANDOFF、TASKS 和 CHANGELOG，跳过重复部署，交接分支和主干待推送后用 ls-remote 核验。接手核对[整周及双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51900942311)与[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51900942231)。仍需实测高层、真机和玩家同乘，复查食堂回收路线及高峰候梯。
+
 # v234 多人借阅与电梯 · 2026-12-26 13:07 北京时间
 
 电脑 Codex，codex/v234-library 基于 origin/main@d090b2e。两次 fetch 核对，未合并仅旧 v17 与截图。目标是将跨层读者扩展为两人，改进候梯、高层和低档表现。v233 整周和手机截图通过，arrivals 回收前拐点失败，长测待确认。
