@@ -1,3 +1,12 @@
+# v232 图书馆细节与通勤 · 2026-12-26 11:08 北京时间
+
+电脑 Codex，codex/v232-library 基于 origin/main@34377ea，两次 fetch 核实，未合并仅 v17 历史分支和 ci-shots。目标是继续迁移十三轮图书馆实验、处理 v231 到楼折返问题。
+
+- libraryEntrance、publicRooms 参照实验十三的 east 和 upper 做雨棚承托、灯带、分格书架、窗饰与桌面。libraryReaders 增加查找动作、阅读时长差异和高层三本轮换。routines 调整到楼停留与寻路重试，verify-week-routing 增加防折返断言。
+- CAMPUS_REFERENCE、CHANGELOG、TASKS、ROADMAP 和 KNOWN_ISSUES 记录依据与后续安排。沿用校方公开用途，尺寸与室内陈设为示意。实验素材不公开。读者仍为同层活动，未测真实手机。
+- npm run build 退出 0，入口 index-BDPyW9eQ.js，单文件小于 25 MB。立面、v160、四组改道通过。桌面中档和模拟手机低档 verify-v231 均通过，五个楼层各两人完成借还、玩家占座后改选并恢复首层。已看九楼取书、坐读与手机入口，手机三景通过。
+- 开发分支与 main 待推送并用 ls-remote 核验。当前已核验线上为 v231，下一步核对 v232 发布入口和部署编号，跟踪整周、双端长测和截图。勿把模拟手机结果当真机数据。
+
 # v231 正式发布核验 · 2026-12-26 10:40 北京时间
 
 电脑 Codex，codex/v231-release-notes 基于 main@6193cc3。目标是完成发布核验、排查整周测试漏记与交接。v231 于北京时间 2026-12-26 10:25 正式部署，发布提交 6193cc3，Cloudflare Pages 部署编号 ca0fad73。[正式站](https://ncu-qianhu.pages.dev/?v=231)首页和入口 index-CYodAqXc.js 均返回 HTTP 200，脚本 SHA-256 与本地构建一致。 GitHub 的[发布工作流](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51883687807)成功。实测散列 255898A015873F0A723795DF0642F860BC531AEB2A17A59E9B9858542B0F1C3C。
