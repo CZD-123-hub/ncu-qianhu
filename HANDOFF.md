@@ -1,3 +1,10 @@
+# v239 上线核验 · 2026-12-27 13:44 北京时间
+
+电脑 Codex，codex/v239-release-notes 基于 main@6cc39635，核实正式站及测试状态。北京时间 2026-12-27 13:44，[v239 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52064389609)成功，提交 6cc39635，Cloudflare Pages 部署 726c845c。[图书馆入口](https://ncu-qianhu.pages.dev/?v=239&cam=library_door)及 index-BC6QW0uq.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
+- 已用 ls-remote 核实 codex/v239-library@a4f3e145 与 main@6cc39635。构建退出 0，脚本散列 8F47FEDAD757DA5D0B020AFCD6F0C9175183B1456112AF11F1F1EE3FDB1BCCB1。双端快速测试记录见下。
+- 仅更新 HANDOFF、TASKS、CHANGELOG，交接分支与主干待推送后核对。下一步查看[整周与双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52064389635)和[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52064389641)，需跟进食堂高峰吞吐、玩家挡门、高层实拍和真机验证。
+
 # v239 阅览桌距和候梯通道 · 2026-12-27 13:43 北京时间
 
 电脑 Codex，codex/v239-library 基于 origin/main@2d3b1c19，两次 fetch 核对，未合并仅旧 v17 及截图。v238 整周与手机截图通过，其余待核对。本轮目标为高层分区、候梯通行与手机负载。

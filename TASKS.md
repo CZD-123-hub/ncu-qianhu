@@ -2,6 +2,8 @@
 
 ## v239 高层桌距与电梯候梯通道 · 2026-12-27
 
+北京时间 2026-12-27 13:44，[v239 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52064389609)成功，提交 6cc39635，Cloudflare Pages 部署 726c845c。[图书馆入口](https://ncu-qianhu.pages.dev/?v=239&cam=library_door)及 index-BC6QW0uq.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 十三和十七楼东侧调整为三排长桌。九楼门前外呼与同乘、空梯双向接人、窗框批次与座位数检查通过。后续实测多轮高峰挡门与真机帧时。
 
 ## v238 阅览层导览和返程合乘 · 2026-12-27
