@@ -17,7 +17,9 @@ function label(room,text,x,y,z,rot=0,w=2.6){
   mesh.position.set(x,y,z);mesh.rotation.y=rot;room.root.add(mesh);
 }
 function material(color,metalness=0){
-  return new THREE.MeshStandardMaterial({color,roughness:.57,metalness});
+  const mat=new THREE.MeshStandardMaterial({color,roughness:.57,metalness});
+  mat.userData.plainFurniture=!metalness;
+  return mat;
 }
 // 四层共用同一张程序绘制的期刊图集。每层所有封面只提交一次。
 let issueMaterial;
@@ -283,7 +285,7 @@ export function buildAnnex(room,id){
     for(const side of [-1,1]){
       box(.042,1.13,21.96,side*13.97,.73,0,wood);
       box(.082,.044,21.96,side*13.945,1.31,0,oak);
-      for(let z=-10;z<=10;z+=2)box(.055,1.12,.021,side*13.956,.73,z,metal);
+      for(let z=-10;z<=10;z+=mobile?4:2)box(.055,1.12,.021,side*13.956,.73,z,metal);
     }
     for(let k=0;k<12;k++){
       const x=-7.86+k*1.88;
@@ -294,6 +296,35 @@ export function buildAnnex(room,id){
     const racks={5:[5.28],9:[4.3,6.35],13:[5.46],17:[4.18,6.19]}[level];
     // 沿用实验十三的展柜底部遮蔽和逐层分区。所有家具足迹共用一个批次。
     const shade=racks.map(z=>[-13.53,z,1.32,2.4]);
+    // 窗边站读区为示意布局，沿用实验十三木台与分区配色，留出座椅后方通道。
+    const counters={5:[0],9:[0,10],13:[0,5],17:[0,5,10]}[level];
+    for(const x of counters){
+      const z=-10.32;
+      shade.push([x,z,3.35,1.15]);
+      box(2.86,.08,.74,x,.99,z,oak,true);
+      for(const side of [-1,1]){
+        box(.08,.95,.67,x+side*1.28,.475,z,wood);
+        box(.045,.27,.58,x+side*1.32,1.165,z,fabric);
+      }
+      box(2.52,.06,.06,x,.24,z-.24,metal);
+      box(2.6,.13,.04,x,1.095,z-.34,wood);
+      for(let j=0;j<3;j++){
+        const dx=x-.9+j*.024,y=1.03+j*.048;
+        box(.32,.04,.24,dx,y+.02,z,paper);
+        box(.33,.008,.25,dx,y+.044,z,[forest,rust,fabric][j]);
+      }
+      box(.56,.016,.35,x+.54,1.038,z+.05,fabric);
+      for(const side of [-1,1]){
+        const page=box(.248,.027,.32,x+.54+side*.126,1.073,z+.05,paper);
+        page.rotation.z=-side*.1;
+      }
+      if(!mobile){
+        box(.19,.022,.14,x+.97,1.041,z-.21,metal);
+        box(.025,.43,.025,x+.97,1.267,z-.21,metal);
+        box(.53,.05,.09,x+.72,1.482,z-.21,metal);
+        box(.48,.009,.065,x+.72,1.453,z-.21,light);
+      }
+    }
     for(const x of [-11,-7,-3])for(const z of [-6,-2,2])shade.push([x,z,3.94,1.68]);
     for(const bay of alcoves)shade.push([bay.x,bay.z-.8,2.36,1.97],[bay.x,bay.z,.97,.92]);
     for(const x of [3,east[0]])for(const z of [-6,-2,2,6])shade.push([x,z+(x===3?0:east[1]),5.23,3.24]);

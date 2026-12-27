@@ -1,5 +1,9 @@
 # 更新记录
 
+## v237 图书馆外呼与站读区 · 2026-12-27
+
+图书馆选层后可呼叫读者电梯，显示所在楼层，支持途中顺向接人和反向等待。分层增加窗边阅览台、翻开书册和桌灯，手机简化灯具与墙缝并合并纯色家具。
+
 ## v236 玩家与读者同乘
 
 北京时间 2026-12-27 09:57，[v236 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52041075693)成功，提交 0301c3b9，Cloudflare Pages 部署 6a3c5561。[图书馆入口](https://ncu-qianhu.pages.dev/?v=236&cam=library_door)及 index-BDm5LtMY.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

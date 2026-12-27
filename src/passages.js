@@ -48,10 +48,20 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
   }
   // 接近轿厢即可选层。未操作时保持原来的首层与五楼往返。
   const panel=globalThis.document?.getElementById('library-lift');
+  const callButton=panel?.querySelector('#lift-call');
+  const floorOf=id=>Number(id.slice(7))||1;
   let shown=null;
+  callButton?.addEventListener('click',()=>{
+    const lift=interiors.link,car=interiors.borrowFleet?.car;
+    if(!lift||!car||car.guest||lift.elapsed)return;
+    if(car.call)car.call=null;
+    else car.request(lift.level,floorOf(lift.id));
+    shown=null;
+  });
   function select(id){
     const lift=interiors.link;
     if(interiors.borrowFleet?.car.guest||!lift||!libraryLevels.includes(id)||id===interiors.activeId||lift.elapsed>.42)return;
+    if(interiors.borrowFleet?.car.call)interiors.borrowFleet.car.request(lift.level,floorOf(id));
     lift.id=id;lift.armed=true;
     shown=null;
   }
@@ -71,16 +81,25 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
     if(car?.guest&&(!lift||lift.level!==car.guest.from))car.guest=null;
     const joined=car?.guest;
     const near=lift&&!player.photoMode&&!player.sittingBench&&Math.abs(player.pos.x+11)<2.65&&player.pos.z>4.65;
+    if(car?.call&&(!near||car.call.from!==lift?.level))car.call=null;
+    const call=car?.call;
+    const floor=car?Math.round(car.level):0;
     if(panel){
       panel.hidden=!near;
-      const key=near?[interiors.activeId,lift.id,lift.elapsed>.42,lift.armed,joined?.to,car?.inMotion].join('/'):null;
+      const key=near?[interiors.activeId,lift.id,lift.elapsed>.42,lift.armed,joined?.to,car?.inMotion,call?.ready,call?floor:0,!!car,!!lift.elapsed].join('/'):null;
       if(key&&key!==shown){
         const busy=!!joined||lift.elapsed>.42;
-        for(const btn of panel.querySelectorAll('button')){
+        if(callButton){
+          callButton.hidden=!car||!!joined||!!lift.elapsed||!lift.armed;
+          callButton.setAttribute('aria-pressed',String(!!call));
+          callButton.textContent=call?'取消呼叫':'呼叫电梯';
+        }
+        for(const btn of panel.querySelectorAll('[data-level]')){
           btn.disabled=busy||btn.dataset.level===interiors.activeId;
           btn.setAttribute('aria-pressed',String(lift.armed&&btn.dataset.level===lift.id));
         }
-        panel.querySelector('small').textContent=joined?
+        panel.querySelector('small').textContent=call?
+          (call.ready?'电梯已到 · 请进梯前往 '+call.to+'F':'已呼叫 · 电梯在 '+floor+'F · 请在门外等候'):joined?
           '与读者同乘 · 前往 '+joined.to+'F · '+(car.inMotion?'运行中':lift.rider?'请让出梯口':'候梯中'):busy?'电梯运行中':!lift.armed?'已到达 · 走出或重新选层':'点击或按 [ ] 选层 · 走进电梯出发';
       }
       shown=key;
@@ -134,6 +153,16 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       const dx=player.pos.x+11,z=player.pos.z;
       const inCabin=Math.abs(dx)<1.37 && z>9.08;
       if(z<8.6)lift.armed=true;
+      if(call&&!call.ready){
+        lift.open=MathUtils.damp(lift.open,lift.rider?1:0,8,dt);
+        lift.leaves.forEach((m,i)=>m.position.x=-11+(i?1:-1)*(.455+.9*lift.open));
+        lift.showFloor(car.level<5?Math.round(car.level-1):Math.round(4+(car.level-5)/4));
+        if(Math.abs(dx)<1.33&&z>7.55){
+          const q=player.physics.movePlayer(0,-.05,7.55-z);
+          player.pos.set(q.x,q.y,q.z);player.velZ=0;
+        }
+        return;
+      }
       if(inCabin&&lift.armed&&!lift.elapsed&&!joined)
         car?.join(lift.level,Number(lift.id.slice(7))||1);
       const guest=car?.guest;
