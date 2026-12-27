@@ -5,7 +5,7 @@ import {holdBook} from './motion.js';
 
 // 两位读者共用单轿厢。队列保存请求顺序，空梯调至呼叫层后才可进门。
 export function libraryFleet(room){
-  const car={destinations:new Set(),level:5,queue:[],aboard:[],delay:0,served:0,peak:0,shared:0};
+  const car={destinations:new Set(),level:5,queue:[],aboard:[],delay:0,served:0,peak:0,shared:0,pickups:0};
   const riders=[0,1].map(i=>crossFloorReader(room,i,car)).filter(Boolean);
   let leg=null;
   // 外呼只属于正在候梯的玩家。已越过或方向相反的请求留到空梯再接。
@@ -14,6 +14,14 @@ export function libraryFleet(room){
     car.call={from,to,ready:false,hold:0};
   };
   const enRoute=(a,b,c)=>c&&(c.to-c.from)*(b-a)>0&&(c.from-a)*(b-c.from)>0;
+  // 返程读者可以在不同楼层合乘，只考虑尚未越过的同向站点。
+  function nextStop(from,to,call){
+    if(enRoute(from,to,call))to=call.from;
+    if(car.aboard.length<2)for(const t of car.queue){
+      if((t.stop-t.level)*(to-from)>0&&(t.level-from)*(to-t.level)>0)to=t.level;
+    }
+    return to;
+  }
   car.join=(from,to)=>{
     if(car.call){
       if(!car.call.ready||car.call.from!==from||car.call.to!==to)return false;
@@ -65,6 +73,17 @@ export function libraryFleet(room){
           return;
         }
       }
+      // 待下客全部离开后，才给本站读者分配轿厢位置。保留原队列的候梯顺序。
+      if(!leg&&!guest?.arrival&&seats.length<2&&(seats.length||guest)&&
+         seats.every(t=>t.state==='乘梯')&&car.queue.length){
+        const at=seats[0]?.level??guest.from;
+        const direction=(seats[0]?.stop??guest.to)-at;
+        const i=car.queue.findIndex(t=>t.level===at&&(t.stop-at)*direction>0);
+        if(i>=0){
+          seats.push(car.queue.splice(i,1)[0]);
+          car.pickups++;car.delay=.35;car.level=at;
+        }
+      }
       if((seats.length||guest)&&!guest?.arrival&&seats.every(t=>t.state==='乘梯')&&!lift.elapsed){
         if(!leg){
           // 同层玩家正在进门时短暂留门，不能因站在厅外一直占用电梯。
@@ -77,11 +96,12 @@ export function libraryFleet(room){
           const stops=seats.map(t=>t.stop);
           if(guest)stops.push(guest.to);
           const next=stops[0]>from?Math.min(...stops):Math.max(...stops);
-          const to=enRoute(from,next,call)?call.from:next;
+          const to=nextStop(from,next,call);
           leg={from,to,elapsed:0,duration:2.4+Math.abs(to-from)*.24};
         }
-        if(enRoute(car.level,leg.to,call)){
-          leg={from:car.level,to:call.from,elapsed:0,duration:.9+Math.abs(call.from-car.level)*.24};
+        const via=nextStop(car.level,leg.to,call);
+        if(via!==leg.to){
+          leg={from:car.level,to:via,elapsed:0,duration:.9+Math.abs(via-car.level)*.24};
         }
         leg.elapsed+=dt;
         car.level=MathUtils.lerp(leg.from,leg.to,MathUtils.smoothstep(leg.elapsed,.55,leg.duration-.32));
@@ -205,6 +225,7 @@ function crossFloorReader(room,index,car){
       case '去电梯':
         walk(returning?-9.84:shelfX,returning?7.35:5.92,'候梯');break;
       case '候梯':
+        if(!car.aboard.includes(trip))orient(Math.atan2(p.x+11,p.z-8.3),dt);
         if(car.aboard.includes(trip)&&car.delay===0&&!room.link.elapsed&&!occupied(lane,9.4,.78))next('对门');
         break;
       case '对门':
