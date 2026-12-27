@@ -243,9 +243,14 @@ export class CharacterSystem {
           // Natural dark Chinese university student hair (eliminates stylized neon purple anime hair!)
           m.map = null;
           m.color.set(profile?.hair ?? (variant === 'female' ? '#231c18' : '#181514'));
-          m.roughness = 0.76;
+          if(m.normalMap)m.normalScale.multiplyScalar(.58);
+          m.roughness = 0.69;
           m.metalness = 0.0;
           if ('envMapIntensity' in m) m.envMapIntensity = 0.32;
+        } else if (/Wolf3D_Eye/i.test(mn)) {
+          // 眼球保留虹膜纹理和小面积反光，避免与皮肤使用同一粗糙度。
+          m.roughness=.36;m.metalness=0;
+          m.envMapIntensity=.53;
         } else if (/Outfit_Top|Outfit_Bottom/i.test(mn)) {
           if (topCol && /Outfit_Top/i.test(mn)) m.color.multiply(topCol);
           else if (botCol && /Outfit_Bottom/i.test(mn)) m.color.multiply(botCol);
@@ -278,6 +283,10 @@ export class CharacterSystem {
         } else {
           if (profile && /Wolf3D_(Skin|Body)/i.test(mn)) m.color.multiply(new THREE.Color(profile.skin));
           m.roughness = Math.max(0.68, m.roughness ?? 0.78);
+          if(/Wolf3D_Skin/i.test(mn)){
+            m.roughness=.64;
+            m.color.lerp(new THREE.Color(1,1,1),.16);
+          }
           if ('envMapIntensity' in m) m.envMapIntensity = 0.42;
           m.customProgramCacheKey = () => 'ncuSkinWrapV35';
           m.onBeforeCompile = (shader) => {
@@ -873,7 +882,7 @@ export class CharacterSystem {
       let pushX = 0, pushZ = 0;
       // 提前判断前方行人，跟随时减速，迎面时各自靠右。
       const ux=p.dirX,uz=p.dirZ;
-      let keepRight=0,waiting=false;
+      let keepRight=0,waiting=false,passTurn=0;
       function anticipate(x,z){
         const dx=x-p.wx,dz=z-p.wz;
         const ahead=dx*ux+dz*uz,lateral=dx*uz-dz*ux;
@@ -917,6 +926,11 @@ export class CharacterSystem {
             const side=gap<-.12?-1:1;
             const shift=side*(clearance-Math.abs(gap))*.56*enter*leave;
             if(Math.abs(shift)>Math.abs(keepRight))keepRight=shift;
+            // 已侧移到安全间距的行人照常走，重叠轨迹则在迎面前收步和转肩。
+            const overlap=1-THREE.MathUtils.smoothstep(Math.abs(lateral),.32,clearance);
+            const squeeze=enter*leave*overlap;
+            if(squeeze>Math.abs(passTurn))passTurn=side*squeeze;
+            if(ahead>0)p.nextPace=Math.min(p.nextPace,1-.43*squeeze);
           }
         }else if(facing>.8){
           // 跟队只收步，不因前方多人而反复横移。
@@ -958,6 +972,7 @@ export class CharacterSystem {
           pushZ += (ndz / nd) * f;
         }
       }
+      p.inst.passTurn=THREE.MathUtils.damp(p.inst.passTurn||0,passTurn,7,cdt);
       p.waitTime=waiting?(p.waitTime||0)+cdt:0;
       if(!p.crossTicket&&p.waitTime>=(visiblePeds.length>=12?3:4)){
         p.crossTicket=this.walkClock;

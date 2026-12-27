@@ -2,7 +2,7 @@ import {renderOutside} from './lighting.js';
 import {renderRoom} from './roomLight.js';
 import * as THREE from 'three';
 
-// 门外预览共享同一幅连续窗景，按窗框世界间距裁切，保留墙垛间隔。
+// 未配置外墙锚点的房间才用静态窗景，按窗框间距裁切。
 // 进屋后 windowViews 会重新投影实时外景，不能复用上次进屋留下的 UV。
 function previewWindows(panes,map){
   if(!panes.length)return;
@@ -21,7 +21,7 @@ function previewWindows(panes,map){
 }
 
 // 门洞是观察另一侧场景的离轴视窗。只有接近门且面向门时才更新。
-export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env}){
+export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env,views}){
   const low=quality.id==='low';
   const target=new THREE.WebGLRenderTarget(low?256:512,low?320:640);
   const view=new THREE.PerspectiveCamera(),prev=new THREE.Vector3();
@@ -63,7 +63,6 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
         let restore,frame,frameVisible;
         try{
           const room=id?null:interiors.previewRoom(outer.id);
-          if(room)previewWindows(room.panes,interiors.textures.windowView);
           // 展开至整幅玻璃，侧窗和门扇后使用同一相机，避免两幅不同大厅拼接。
           const pixels=low?320:576;
           target.setSize(Math.min(low?960:1920,Math.round(pixels*width/height)),pixels);
@@ -80,6 +79,8 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
           view.projectionMatrix.makePerspective((-width/2-u)*scale,(width/2-u)*scale,
             (height-eye)*scale,-eye*scale,view.near,view.far);
           view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
+          if(room&&room.panes.length&&!views.update(view,outer.id,room))
+            previewWindows(room.panes,interiors.textures.windowView);
           if(avatar)avatar.visible=false;
           exteriorRoot.visible=!!id;
           interiors.root.visible=!id;
