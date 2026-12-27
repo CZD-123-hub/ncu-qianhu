@@ -1,3 +1,11 @@
+# v238 阅览层与返程接人 · 2026-12-27 13:37 北京时间
+
+电脑 Codex，codex/v238-library 基于 origin/main@66996e75，已 fetch 核对两次，仅历史 v17 和截图未合并。v237 后台五项通过。本轮目标为高层分区、多人返程与手机减负。
+
+- publicRooms 调整西排矮架和碰撞，导览读同一批家具坐标，手机减小导览纹理、精简家具细节。crossFloorReader 按方向与剩余站点接候梯读者，乘员上车后再出发。更新参考、任务、路线、问题与版本记录。原片不入库。
+- 构建退出 0，index-DW0ghEen.js，未发现超限文件。verify-v237 双端浏览器通过九楼外呼、停十三至十七层、取消与超时，复核导览、窗边书架画面。390×844 手机模拟十七层静态家具 14 批 656 件。verify-v238 调度测试覆盖同向、反向、已越过和玩家同行，加入 stability。
+- 待推送 codex/v238-library、main 并用 ls-remote 核对。正式站上次为 v237，v238 部署 ID 待确认。下一步查截图及后台长测。未测真机帧率，楼层用途有校方证据，家具坐标暂为推定。接手关注读者挡门与重复换层。
+
 # v237 上线核验 · 2026-12-27 10:06 北京时间
 
 电脑 Codex，codex/v237-release-notes 基于 main@042b02fc，核实正式站及测试状态。北京时间 2026-12-27 10:06，[v237 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52042027078)成功，提交 042b02fc，Cloudflare Pages 部署 ce0370d3。[图书馆入口](https://ncu-qianhu.pages.dev/?v=237&cam=library_door)及 index-Byo0Hx6A.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

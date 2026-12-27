@@ -16,6 +16,39 @@ function label(room,text,x,y,z,rot=0,w=2.6){
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,.43),new THREE.MeshBasicMaterial({map}));
   mesh.position.set(x,y,z);mesh.rotation.y=rot;room.root.add(mesh);
 }
+// 从实际建模坐标绘制导览，面对背墙时，屏幕右方对应室内的负 X。
+function floorPlan(room,level,width,east,alcoves,counters,racks,shelves,mobile,tint){
+  const canvas=document.createElement('canvas');
+  canvas.width=mobile?768:1536;canvas.height=mobile?240:480;
+  const c=canvas.getContext('2d');
+  c.scale(canvas.width/1536,canvas.height/480);
+  c.fillStyle='#f5efdf';c.fillRect(0,0,1536,480);
+  c.fillStyle=tint;c.fillRect(0,0,820,480);
+  const line=(msg,x,y,size,color)=>{
+    c.fillStyle=color;c.font='bold '+size+'px sans-serif';c.fillText(msg,x,y);
+  };
+  line(level+'F',54,158,132,'#fff7da');
+  line('学科文献阅览室',54,241,63,'white');
+  line('阅览桌    ·    窗边站读    ·    独立座位',54,319,37,'#faf4db');
+  line('电梯  →       期刊架  →',54,423,45,'#fff7da');
+  const draw=(x,z,w,d,color)=>{
+    c.fillStyle=color;c.fillRect(1178-19*(x+w/2),235-18*(z+d/2),w*19,d*18);
+  };
+  draw(0,0,28,22,'#e2dccd');draw(0,0,27.5,21.5,'#fffdf6');
+  for(const [x,z] of shelves)draw(x,z,3,1,'#9c6940');
+  for(const x of [3,east[0]])for(const z of [-6,-2,2,6])draw(x,z+(x===3?0:east[1]),4,1.3,tint);
+  for(const x of counters)draw(x,-10.32,2.86,.78,tint);
+  for(const b of alcoves)draw(b.x,b.z-.65,1.8,1.45,tint);
+  for(const z of racks)draw(-13.45,z,.68,1.88,'#9c6940');
+  draw(-11,9.55,3.5,2.5,'#213d42');
+  line('梯',1353,75,30,'white');
+  c.fillStyle='#d24431';c.beginPath();c.arc(1125,62,11,0,Math.PI*2);c.fill();
+  line('当前位置',983,76,30,'#b73725');
+  line('窗  侧     /     布局示意',1025,467,28,'#304948');
+  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+  const plan=new THREE.Mesh(new THREE.PlaneGeometry(width-.22,1.17),new THREE.MeshBasicMaterial({map}));
+  plan.position.set(2.8,1.86,10.818);plan.rotation.y=Math.PI;room.root.add(plan);
+}
 function material(color,metalness=0){
   const mat=new THREE.MeshStandardMaterial({color,roughness:.57,metalness});
   mat.userData.plainFurniture=!metalness;
@@ -325,7 +358,12 @@ export function buildAnnex(room,id){
         box(.48,.009,.065,x+.72,1.453,z-.21,light);
       }
     }
-    for(const x of [-11,-7,-3])for(const z of [-6,-2,2])shade.push([x,z,3.94,1.68]);
+    // 保留所有借阅锚点，改变靠窗书架排距、视线和端头通道。
+    const shelves=[];
+    for(const x of [-11,-7,-3])for(const row of [-6,-2,2]){
+      const z=row===-6&&x!==-3?{5:-6,9:-6.68,13:-5.52,17:-7.04}[level]:row;
+      shelves.push([x,z]);shade.push([x,z,3.94,1.68]);
+    }
     for(const bay of alcoves)shade.push([bay.x,bay.z-.8,2.36,1.97],[bay.x,bay.z,.97,.92]);
     for(const x of [3,east[0]])for(const z of [-6,-2,2,6])shade.push([x,z+(x===3?0:east[1]),5.23,3.24]);
     room._addFurnitureContactAO(shade);
@@ -343,13 +381,22 @@ export function buildAnnex(room,id){
     }
     const set=room.textures.v33?.bookshelf;
     const books=new THREE.MeshStandardMaterial({map:set&&!set.map.isDataTexture?set.map:room._getBookSpineTex(),roughness:.8});
-    for(const x of [-11,-7,-3])for(const z of [-6,-2,2]){
+    for(const [x,z] of shelves){
+      if(x!==-3&&z< -4&&level>5){
+        const h=level===13?1.64:1.23;
+        box(2.96,h,.76,x,h/2,z,wood,true);
+        box(2.79,h-.16,.79,x,h/2,z,books);
+        box(3,.07,.86,x,h+.035,z,oak);
+        for(const u of [-.48,.48])box(.062,h,.81,x+u,h/2,z,wood);
+        if(!mobile)for(let y=.1;y<h;y+=.49)box(2.84,.027,.82,x,y,z,metal);
+        continue;
+      }
       box(2.96,2.25,.76,x,1.125,z,wood,true);
       box(2.8,2.04,.795,x,1.11,z,books);
       box(2.98,.085,.85,x,2.27,z,oak);
       for(const side of [-1,1])box(.07,2.25,.82,x+side*.48,1.125,z,wood);
       // 金属压条与顶板同宽，保留书架原有通道及碰撞。
-      for(const y of [.1,.635,1.15,1.655,2.15])box(2.84,.025,.838,x,y,z,metal);
+      for(const y of mobile?[.1,1.15,2.15]:[.1,.635,1.15,1.655,2.15])box(2.84,.025,.838,x,y,z,metal);
       // 第十三轮分格书柜的立体书脊，仅在借阅点附近细化，沿用静态批次。
       if((x===-3&&z===-6)||(x===-7&&z===2)){
         const covers=[fabric,rust,forest,metal,paper,wood];
@@ -374,8 +421,7 @@ export function buildAnnex(room,id){
       const width=level===13?4.58:3.91;
       box(width,1.38,.049,2.8,1.86,10.9,wood);
       box(width-.12,1.26,.032,2.8,1.86,10.85,fabric);
-      label(room,level+'F  ·  学科文献阅览区',2.8,2.11,10.818,Math.PI,3.38);
-      label(room,'电梯  →     期刊架  →',2.8,1.59,10.818,Math.PI,2.57);
+      floorPlan(room,level,width,east,alcoves,counters,racks,shelves,mobile,tint);
     }
     // 靠窗一侧保留回转通道，在背墙设置低柜和分格陈列。
     if(level>5){
@@ -418,12 +464,12 @@ export function buildAnnex(room,id){
       box(.045,.71,.045,x,1.15,z,metal);
       box(2.76,.04,.13,x,1.505,z,metal);
       box(2.68,.025,.11,x,1.473,z,light);
-      // 桌下线槽、书挡、台灯扩散罩和嵌入式插座。
-      box(3.38,.108,.17,x,.641,z,metal);
+      // 手机保留灯罩和插座面板，省去桌下遮挡件和微小内芯。
+      if(!mobile)box(3.38,.108,.17,x,.641,z,metal);
       for(const side of [-1,1]){
         box(.056,.433,.072,x+side*1.79,1.007,z,metal);
         box(.276,.014,.102,x+side*.77,.797,z-.15,metal);
-        box(.158,.016,.073,x+side*.77,.8,z-.15,paper);
+        if(!mobile)box(.158,.016,.073,x+side*.77,.8,z-.15,paper);
       }
       box(.28,.05,.2,x-.45,.815,z+.27,rust);
       box(.28,.035,.2,x-.46,.86,z+.27,paper);

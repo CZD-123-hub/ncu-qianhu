@@ -21,7 +21,7 @@ for(const dest of [17,5]){
 console.log('PASS dispatch');
 const phone=process.env.QA_MOBILE==='1', port=phone?4639:4638;
 const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}});
-const folder='.ci-shots/v237/'+(phone?'phone':'desktop');
+const folder='.ci-shots/v238/'+(phone?'phone':'desktop');
 fs.mkdirSync(folder,{recursive:true});
 let browser;
 try {
@@ -78,12 +78,20 @@ try {
   if(p.mode!=='first')p.toggleMode();
   p.teleport(0,-7.7,0,0,-.21);p.update(.05);
   const batches=r.root.children.filter(m=>m.userData.roomBatch);
-  return {stops,batches:batches.length,colored:batches.filter(m=>m.instanceColor).reduce((n,m)=>n+m.count,0),shot:__captureJpeg()};
+  const windowShot=__captureJpeg();
+  p.teleport(2.8,8.14,Math.PI,0,.06);p.update(.05);
+  const directory=__captureJpeg();
+  p.teleport(-8.6,-3.87,0,0,-.14);p.update(.05);
+  const shelves=__captureJpeg();
+  const boxes=batches.reduce((n,m)=>n+m.count,0);
+  return {directory,shelves,boxes,stops,batches:batches.length,colored:batches.filter(m=>m.instanceColor).reduce((n,m)=>n+m.count,0),shot:windowShot};
  });
- const {shot,...stats}=result;
+ const {shot,directory,shelves,...stats}=result;
+ for(const [name,data] of Object.entries({directory,shelves}))
+   fs.writeFileSync(folder+'/'+name+'.jpg',Buffer.from(data.split(',').at(-1),'base64'));
  fs.writeFileSync(folder+'/window.jpg',Buffer.from(shot.split(',').at(-1),'base64'));
  console.log(stats);
  if(phone&&!stats.colored)throw Error('手机家具未合批');
  if(errors.length)throw Error(JSON.stringify(errors));
- console.log('PASS v237');
+ console.log('PASS v237/v238');
 }finally{await browser?.close();await server.close()}
