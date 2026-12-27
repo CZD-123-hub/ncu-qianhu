@@ -738,7 +738,7 @@ export class InteriorManager {
       active.delete(old);
       for(const node of this.rooms.get(old)?.nodes||[]){
         // 导览画布仍在，返回该层由 Three.js 重新上传，不销毁共享窗景。
-        if(node.userData.floorPlan)node.material.map.dispose();
+        if(node.userData.floorPlan||node.userData.signCount)node.material.map.dispose();
         if(!node.userData.roomBatch)continue;
         node.dispose();node.geometry.dispose();
       }

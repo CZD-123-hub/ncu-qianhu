@@ -59,7 +59,7 @@ export function libraryFleet(room){
       for(const t of riders)t.update(dt);
       for(let i=seats.length-1;i>=0;i--){
         const t=seats[i],p=t.inst.root.position;
-        if((t.state==='返架'&&p.z<6.7)||(t.state==='横穿过道'&&p.x>-10.22)){
+        if((t.state==='返架'&&p.z<6.7)||(['分流','靠边候位','绕行候位','找座','横穿过道'].includes(t.state)&&p.x>-10.27)){
           seats.splice(i,1);car.served++;
         }
       }
@@ -245,8 +245,24 @@ function crossFloorReader(room,index,car){
         orient(0,dt);
         break;
       case '出梯':
-        if(!lift||lift.open>.8)walk(lane,7.35,returning?'返架':'找座');
+        if(!lift||lift.open>.8)walk(lane,7.35,returning?'返架':'离开梯口');
         break;
+      // 先清空梯口再分配座位。东侧出口拥堵时走标线内侧，避开轿厢侧墙。
+      case '离开梯口':
+        if(p.x< -10.26)walk(-10.255,7.35,'分流');
+        else next('分流');
+        break;
+      case '分流':
+        if(occupied(-9.2,7.35,.89)&&!occupied(-10.25,6.43,.64)&&!occupied(-9.15,6.43,.64))
+          next('避开人群');
+        else if(!occupied(-9.2,7.35,.89))next('靠边候位');
+        break;
+      case '避开人群':walk(-10.255,6.43,'绕行候位');break;
+      case '绕行候位':walk(-9.15,6.43,'等待通行');break;
+      case '等待通行':
+        if(!occupied(-9.15,7.35,.7))next('靠边候位');
+        break;
+      case '靠边候位':walk(-9.15,7.35,'找座');break;
       case '找座':{
         const bays=room.rooms.get('library'+trip.level)?.seats.filter(s=>s.carrel)??readingBays(trip.level);
         const free=bays.findIndex(s=>!s.reserved&&!s.borrower&&!occupied(s.x,s.z,.88));
