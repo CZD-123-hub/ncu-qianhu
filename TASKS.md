@@ -2,6 +2,8 @@
 
 ## v238 阅览层导览和返程合乘 · 2026-12-27
 
+北京时间 2026-12-27 13:38，[v238 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52063831498)成功，提交 f53fec23，Cloudflare Pages 部署 6353e2c9。[图书馆入口](https://ncu-qianhu.pages.dev/?v=238&cam=library_door)及 index-DW0ghEen.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 完成三层导览、窗边矮架与读者返程中途接人。双端快测和四组调度用例通过。待核实各层照片和弱机体验。
 
 ## v237 图书馆外呼与站读区 · 2026-12-27
