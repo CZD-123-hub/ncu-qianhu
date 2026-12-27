@@ -357,11 +357,9 @@ export function commute(characters,physics,portals,low){
     for(const [i,a] of actors.entries()){
       if(i&&visitors>=capacity&&!a.meal?.mounted&&!a.visit?.mounted)continue;
       if(i&&room.activeId==='canteen'&&a.meal&&!a.meal.mounted&&!a.meal.done){
-        // 东侧取餐和端盘返程共用窄口。前一位到桌后下一位才进入，
-        // 已离屏走到桌边的学生不能直接插入正在使用的回收通道。
-        const laneBusy=actors.some(b=>b!==a&&b.meal?.mounted&&!b.meal.done&&
-          (b.meal.index!==6||b.meal.time<.7||b.meal.time>13));
-        if(laneBusy)continue;
+        // 东侧通道从取餐到回收共用，已入座的学生仍须沿原路退席。
+        // 与主通勤者使用相同的占用判断，防止在退席前插入反向队伍。
+        if(room.eastMeal&&!room.eastMeal.done||room.commuter?.meal&&!room.commuter.meal.done)continue;
         const point=a.meal.position||new THREE.Vector3(.46,0,9.34);
         if(!room.interiorNpcs.some(n=>n.inst.root.visible&&n.inst.root.position.distanceToSquared(point)<1))
           {materialize(a);a.detachMeal=followDiner(room,a);if(a.meal.mounted)visitors++;}
@@ -785,6 +783,8 @@ export function mountVisitor(room,actor,i){
 export function followDiner(room,actor=room.commuter){
   const meal=actor?.meal;
   if(!meal||meal.done||meal.mounted)return;
+  if(room.eastMeal&&!room.eastMeal.done)return;
+  room.eastMeal=meal;
   meal.mounted=true;meal.offscreen=null;
   const {inst}=actor, root=inst.root, parent=root.parent;
   const outside=root.position.clone(), yaw=root.rotation.y;
@@ -882,6 +882,7 @@ export function followDiner(room,actor=room.commuter){
   room.interiorAnimators.push(tick);
   return ()=>{
     release();
+    if(room.eastMeal===meal)room.eastMeal=null;
     meal.mounted=false;
     meal.position=root.position.clone();meal.yaw=root.rotation.y;
     room.interiorAnimators.splice(room.interiorAnimators.indexOf(tick),1);

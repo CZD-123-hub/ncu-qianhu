@@ -1,5 +1,9 @@
 # 任务清单
 
+## v235 双人同乘与期刊展示
+
+在 verify-v233.mjs 增加同乘持续时间、进出授权及异层到站复查。继续跟踪 verify-arrivals 的云端结果，检查高峰、玩家在门口长时间停驻和真机负载。
+
 ## v234 多人借阅与电梯调度
 
 北京时间 2026-12-26 13:09，[v234 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51900942308)成功，发布提交 2e28753，Cloudflare Pages 部署 cca9f4a7。[图书馆入口](https://ncu-qianhu.pages.dev/?v=234&cam=library_door)及 index-Bx0i0nqF.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

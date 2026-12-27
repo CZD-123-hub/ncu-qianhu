@@ -134,7 +134,9 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       const progress=MathUtils.clamp((lift.elapsed-.68)/.72,0,1);
       const lamp=id=>id==='library'?0:libraryLevels.indexOf(id)+3;
       const current=Math.round(MathUtils.lerp(lamp(inside),lamp(lift.id),progress));
-      lift.showFloor(current);
+      const car=interiors.borrowFleet?.car;
+      const indicator=car?.aboard.length&&!lift.elapsed?Math.round(4+(car.level-5)/4):current;
+      lift.showFloor(indicator);
       const show=(lift.rider||Math.abs(dx)<2.3 && z>5.1) && lift.elapsed<.42;
       lift.open=MathUtils.damp(lift.open,show?1:0,8,dt);
       lift.leaves.forEach((mesh,i)=>mesh.position.x=-11+(i?1:-1)*(.455+.9*lift.open));

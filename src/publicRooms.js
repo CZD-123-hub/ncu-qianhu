@@ -19,6 +19,44 @@ function label(room,text,x,y,z,rot=0,w=2.6){
 function material(color,metalness=0){
   return new THREE.MeshStandardMaterial({color,roughness:.57,metalness});
 }
+// 四层共用同一张程序绘制的期刊图集。每层所有封面只提交一次。
+let issueMaterial;
+function issueDisplay(room,racks,level){
+  if(!issueMaterial){
+    const canvas=document.createElement('canvas');
+    canvas.width=768;canvas.height=512;
+    const c=canvas.getContext('2d');
+    for(const [i,title] of ['建筑','山水','天文','艺术','自然','城市'].entries()){
+      c.save();c.translate(i%3*256,Math.floor(i/3)*256);
+      c.fillStyle=['#20585b','#415078','#273743','#97412b','#567056','#987345'][i];
+      c.fillRect(0,0,256,256);c.fillStyle='#fff4d6';c.font='bold 45px serif';
+      c.fillText(title,16,54);c.font='14px serif';c.fillText('VOL. 0'+(i+1),178,25);
+      c.beginPath();c.arc(155,140,53,0,Math.PI*2);c.fill();
+      for(let j=0;j<7;j++){
+        c.fillStyle=j%2?'#1d3746':'#bc9163';c.globalAlpha=.75;
+        c.beginPath();c.moveTo(0,238);c.lineTo(40+j*26,85+((j+i)*41)%110);c.lineTo(256,213+j*5);c.fill();
+      }
+      c.restore();
+    }
+    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+    issueMaterial=new THREE.MeshStandardMaterial({map,roughness:.57});
+  }
+  const positions=[],uv=[],indices=[];
+  for(const [k,z] of racks.entries())for(let row=0;row<3;row++)for(let j=-2;j<=2;j++){
+    const id=(level+row*3+j+k)%6,start=positions.length/3;
+    for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
+      const y=(v-.5)*.36;
+      positions.push(-13.413-y*Math.sin(.33),.669+row*.45+y*Math.cos(.33),z+j*.338+(.5-u)*.28);
+      uv.push((id%3+.012+u*.976)/3,1-(Math.floor(id/3)+.988-v*.976)/2);
+    }
+    indices.push(start,start+1,start+2,start,start+2,start+3);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(indices);g.computeVertexNormals();
+  room.root.add(new THREE.Mesh(g,issueMaterial));
+}
 export const libraryLevels=['library','library5','library9','library13','library17'];
 // 离屏读者与实际家具共用同一组位置，不预加载其他楼层。
 export function readingBays(level){
@@ -199,17 +237,14 @@ export function buildAnnex(room,id){
     }
     // 参照实验十三分格展柜。沿西墙布置期刊架，前沿避开电梯西侧边框。
     const racks={5:[5.28],9:[4.3,6.35],13:[5.46],17:[4.18,6.19]}[level];
+    issueDisplay(room,racks,level);
     for(const z of racks){
       box(.39,1.88,1.86,-13.74,.94,z,wood,true);
       for(const [row,y] of [.46,.91,1.36].entries()){
         box(.32,.038,1.86,-13.45,y,z,oak);
         box(.04,.075,1.87,-13.3,y+.033,z,metal);
-        for(let j=-2;j<=2;j++){
-          const cover=[forest,fabric,paper,rust,metal][(level+row+j+5)%5];
-          const u=z+j*.338;
-          box(.037,.36,.28,-13.433,y+.202,u,cover).rotation.z=.33;
-          if(!mobile)box(.006,.035,.219,-13.45,y+.311,u,cover===paper?metal:paper).rotation.z=.33;
-        }
+        if(!mobile)for(let j=-2;j<=2;j++)
+          box(.037,.36,.28,-13.433,y+.202,z+j*.338,paper).rotation.z=.33;
       }
       box(.6,.063,1.97,-13.62,1.887,z,oak);
       box(.09,.022,1.71,-13.39,1.84,z,light);
