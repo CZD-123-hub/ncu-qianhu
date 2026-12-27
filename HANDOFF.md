@@ -1,3 +1,11 @@
+# v235 双人同乘和期刊展示 · 2026-12-27 09:45 北京时间
+
+电脑 Codex，codex/v235-library 基于 origin/main@5c414ff。两次 fetch 核实远端，仅旧 v17 和截图分支未合并。接续 v234，改进同乘、室内陈列与低档负载，排查食堂接续失败。v234 双端 120 分钟、整周和手机截图通过，arrivals 在第 4 路点受阻。
+
+- crossFloorReader、passages 实现五楼同向双人上行、左右站位和逐站下客，楼层灯显示读者行程。publicRooms 使用六款自绘封面图集，低档不生成逐本书体。routines 统一食堂东侧单通道的占用周期。CAMPUS_REFERENCE、TASKS、KNOWN_ISSUES、ROADMAP、CHANGELOG 记录示意和风险。
+- npm run build 退出 0，入口 index-DSo8WLYx.js，无超限文件。verify-arrivals 桌面和模拟手机、verify-week-routing 四组通过。扩展 verify-v233 检查同乘步数与轿厢通行权，手机模拟 67 步同乘，七次归还，两人间距最小 0.94 米，九、十三、十七楼分别为 625、616、625 个静态合批实例。桌面同样通过，同乘和归还统计一致。
+- 同名开发分支待推送并以 ls-remote 核验。目前核实正式版 v234，下一步核实部署与新一轮 CI，重点复查食堂通道和长测。高层与期刊为示意，返程分别呼梯，玩家独立选层。真实手机及繁忙期吞吐待测。
+
 # v234 正式发布核验 · 2026-12-26 13:09 北京时间
 
 电脑 Codex，codex/v234-release-notes 基于 main@2e28753。目标为核对上线结果和后台任务。北京时间 2026-12-26 13:09，[v234 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51900942308)成功，发布提交 2e28753，Cloudflare Pages 部署 cca9f4a7。[图书馆入口](https://ncu-qianhu.pages.dev/?v=234&cam=library_door)及 index-Bx0i0nqF.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

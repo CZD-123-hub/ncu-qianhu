@@ -1,5 +1,9 @@
 # 更新记录
 
+## v235 双人同乘与期刊展示
+
+读者可从五楼同乘电梯、顺序停靠不同楼层。四层共用期刊封面图集，手机低档省去逐本书体。食堂东侧通勤者共用通行限制。
+
 ## v234 多人借阅与电梯调度
 
 北京时间 2026-12-26 13:09，[v234 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/51900942308)成功，发布提交 2e28753，Cloudflare Pages 部署 cca9f4a7。[图书馆入口](https://ncu-qianhu.pages.dev/?v=234&cam=library_door)及 index-Bx0i0nqF.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
