@@ -1,3 +1,11 @@
+# v236 玩家同乘与高层陈列 · 2026-12-27 09:56 北京时间
+
+电脑 Codex，codex/v236-library 基于 origin/main@549b835a，两次 fetch 核实，未合并仅旧 v17 与截图。目标为玩家加入读者同向行程、迁移实验十三高层陈列和家具遮蔽，降低指示灯绘制量。v235 整周和手机截图通过，长测待核实。
+
+- crossFloorReader 和 passages 合并玩家与读者停站、进门留梯、靠站保留视角。publicRooms 增加柜体和碰撞、接触阴影、灯带与导览，避免逐帧重复修改灯具，八格中仅当前格绘制发光面。CAMPUS_REFERENCE、TASKS、KNOWN_ISSUES、ROADMAP、CHANGELOG 记录依据和后续事项。
+- 新增 verify-v236 并接入 stability。npm run build 退出 0，入口 index-BDm5LtMY.js，无超限文件。双端实测五楼进梯后在九、十三、十七楼停靠，读者随站下梯，玩家成功返回门厅。复查手机首轮画面时发现门板几乎占满视野，已调整同乘站位和自绘导览，双端复测通过。手机为 390×844 模拟，未测真机。
+- 待推送开发分支和核实主干，目前已核实正式版本为 v235。下一步核对上线脚本与后台回归。尚无运行中拦梯，高层布局和梯内导览为示意，原片不公开。
+
 # v235 上线核验 · 2026-12-27 09:47 北京时间
 
 电脑 Codex，codex/v235-release-notes 基于 main@20807bbd，核实正式站及测试状态。北京时间 2026-12-27 09:47，[v235 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52040022098)成功，提交 20807bbd，Cloudflare Pages 部署 d4dff741。[图书馆入口](https://ncu-qianhu.pages.dev/?v=235&cam=library_door)及 index-DSo8WLYx.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

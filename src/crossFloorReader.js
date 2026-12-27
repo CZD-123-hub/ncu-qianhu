@@ -8,13 +8,19 @@ export function libraryFleet(room){
   const car={destinations:new Set(),level:5,queue:[],aboard:[],delay:0,served:0,peak:0,shared:0};
   const riders=[0,1].map(i=>crossFloorReader(room,i,car)).filter(Boolean);
   let leg=null;
+  car.join=(from,to)=>{
+    if(leg||car.guest||!car.aboard.length||!car.aboard.every(t=>
+      t.level===from&&(t.stop-from)*(to-from)>0&&['候梯','对门','进梯','乘梯'].includes(t.state)))return false;
+    car.guest={from,to,arrival:0};
+    return true;
+  };
   return {riders,car,
     detach(){for(const t of riders)t.detach();},
     sync(){for(const t of riders)t.sync();},
     update(dt){
       const lift=room.link;
       const seats=car.aboard;
-      if(!seats.length&&car.queue.length&&!lift.elapsed){
+      if(!seats.length&&!car.guest&&car.queue.length&&!lift.elapsed){
         const first=car.queue.shift();
         seats.push(first);
         // 在五楼合并同向请求。左右站位固定，回程单独响应不同楼层的呼叫。
@@ -33,19 +39,30 @@ export function libraryFleet(room){
         }
       }
       // 等全员进门、或当前站乘客完全离开，才启动下一段行程。
-      if(seats.length&&seats.every(t=>t.state==='乘梯')&&!lift.elapsed){
+      const guest=car.guest;
+      if((seats.length||guest)&&!guest?.arrival&&seats.every(t=>t.state==='乘梯')&&!lift.elapsed){
         if(!leg){
-          const from=seats[0].level;
-          const to=Math.min(...seats.map(t=>t.stop));
+          // 同层玩家正在进门时短暂留门，不能因站在厅外一直占用电梯。
+          const pos=room.playerPos;
+          if(!guest&&seats[0]?.level===lift.level&&pos&&Math.abs(pos.x+11)<1.4&&pos.z>6.4&&pos.z<9.09&&(car.hold||0)<1.6){
+            car.hold=(car.hold||0)+dt;lift.rider=true;return;
+          }
+          car.hold=0;
+          const from=seats[0]?.level??guest.from;
+          const stops=seats.map(t=>t.stop);
+          if(guest)stops.push(guest.to);
+          const to=stops[0]>from?Math.min(...stops):Math.max(...stops);
           leg={from,to,elapsed:0,duration:2.4+Math.abs(to-from)*.24};
         }
         leg.elapsed+=dt;
         car.level=MathUtils.lerp(leg.from,leg.to,MathUtils.smoothstep(leg.elapsed,.55,leg.duration-.32));
         if(leg.elapsed>=leg.duration){
+          if(guest)guest.arrival=leg.to;
           for(const t of seats)t.arrive(leg.to);
           leg=null;
         }
       }
+      car.inMotion=!!leg;
       lift.rider=seats.some(t=>t.level===lift.level&&['对门','进梯','出梯'].includes(t.state));
     }};
 }
@@ -165,7 +182,7 @@ function crossFloorReader(room,index,car){
         if(!lift||!lift.elapsed)walk(lane,7.35,'进梯');
         break;
       case '进梯':
-        if(!lift||lift.open>.8)walk(lane,9.8,'乘梯');
+        if(!lift||lift.open>.8)walk(car.guest?(index?-10.61:-11.39):lane,car.guest?9.05:9.8,'乘梯');
         break;
       case '乘梯':
         orient(0,dt);
