@@ -41,3 +41,25 @@ for(const mode of ['同向','反向','已越过','玩家同乘']){
   if(car.guest)assert.equal(car.guest.arrival,5);
 }
 console.log('PASS v238 返程调度');
+
+// 空梯回送期间不能在尚未到达的候梯层接入玩家，停稳后才允许合乘。
+for(const [from,to] of [[17,5],[5,13]]){
+  const fleet=libraryFleet({link:{level:to,elapsed:0}});
+  const {car}=fleet;
+  car.level=from;
+  const stop=to===5?17:5;
+  car.queue.push({level:to,stop,state:'候梯',inst:{root:{position:{}}}});
+  fleet.update(.05);
+  assert.ok(car.inMotion&&car.level!==from&&car.level!==to);
+  assert.equal(car.join(to,stop),false);
+  while(car.delay>0){
+    const before=car.level;
+    fleet.update(.05);
+    assert.ok(Math.abs(car.level-before)<.21);
+    assert.ok(Math.abs(car.level-to)<=Math.abs(before-to));
+  }
+  assert.equal(car.level,to);
+  assert.equal(car.inMotion,false);
+  assert.equal(car.join(to,stop),true);
+}
+console.log('PASS v239 空梯上下行');

@@ -99,7 +99,7 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
           btn.setAttribute('aria-pressed',String(lift.armed&&btn.dataset.level===lift.id));
         }
         panel.querySelector('small').textContent=call?
-          (call.ready?'电梯已到 · 请进梯前往 '+call.to+'F':'已呼叫 · 电梯在 '+floor+'F · 请在门外等候'):joined?
+          (call.ready?'电梯已到 · 请进梯前往 '+call.to+'F':'已呼叫 · 电梯在 '+floor+'F · 请留出通道'):joined?
           '与读者同乘 · 前往 '+joined.to+'F · '+(car.inMotion?'运行中':lift.rider?'请让出梯口':'候梯中'):busy?'电梯运行中':!lift.armed?'已到达 · 走出或重新选层':'点击或按 [ ] 选层 · 走进电梯出发';
       }
       shown=key;
@@ -157,8 +157,8 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
         lift.open=MathUtils.damp(lift.open,lift.rider?1:0,8,dt);
         lift.leaves.forEach((m,i)=>m.position.x=-11+(i?1:-1)*(.455+.9*lift.open));
         lift.showFloor(car.level<5?Math.round(car.level-1):Math.round(4+(car.level-5)/4));
-        if(Math.abs(dx)<1.33&&z>7.55){
-          const q=player.physics.movePlayer(0,-.05,7.55-z);
+        if(Math.abs(dx)<1.52&&z>6.48){
+          const q=player.physics.movePlayer(0,-.05,6.48-z);
           player.pos.set(q.x,q.y,q.z);player.velZ=0;
         }
         return;

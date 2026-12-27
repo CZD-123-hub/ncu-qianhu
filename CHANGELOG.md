@@ -1,5 +1,9 @@
 # 更新记录
 
+## v239 高层桌距与电梯候梯通道 · 2026-12-27
+
+十三、十七楼增加东区桌间距，同步读者、导览、碰撞和接触阴影。新增候梯标线与空梯连续楼层显示，阅览层合批窗框并回收离开常驻缓存的专属导览纹理。
+
 ## v238 阅览层导览和返程合乘 · 2026-12-27
 
 北京时间 2026-12-27 13:38，[v238 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52063831498)成功，提交 f53fec23，Cloudflare Pages 部署 6353e2c9。[图书馆入口](https://ncu-qianhu.pages.dev/?v=238&cam=library_door)及 index-DW0ghEen.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

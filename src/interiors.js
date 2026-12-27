@@ -506,7 +506,7 @@ export class InteriorManager {
     this.root.add(g);
   }
 
-  _addWindowWithView(w, h, x, y, z, rotY = 0) {
+  _addWindowWithView(w, h, x, y, z, rotY = 0, frame = null) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = rotY;
@@ -515,7 +515,7 @@ export class InteriorManager {
       new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({ map: this.textures.windowView }),
     );
-    const mullion = new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.5, roughness: 0.4 });
+    const mullion = frame ?? new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.5, roughness: 0.4 });
     const fTop = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.12, 0.14), mullion); fTop.position.y = h / 2;
     const fBot = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.14, 0.18), mullion); fBot.position.y = -h / 2;
     const fL = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.14), mullion); fL.position.x = -w / 2;
@@ -524,7 +524,16 @@ export class InteriorManager {
     const midH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, 0.1), mullion); midH.position.y = h * 0.18;
     const side=rotY===-Math.PI/2;
     this.panes.push({mesh:view,side,y,w,h,u:side?z:x,plane:side?x:z});
-    g.add(view, fTop, fBot, fL, fR, midV, midH);
+    g.add(view);
+    for(const part of [fTop,fBot,fL,fR,midV,midH]){
+      // 阅览层共用框料批次，玻璃继续独立接收窗外视图。
+      if(frame){
+        part.position.applyQuaternion(g.quaternion).add(g.position);
+        part.quaternion.copy(g.quaternion);
+        part.userData.roomBox=true;
+        this.root.add(part);
+      }else g.add(part);
+    }
     this.root.add(g);
   }
 
@@ -719,7 +728,7 @@ export class InteriorManager {
     this.root.clear();
   }
 
-  // 只回收本房间独占的家具实例缓冲，保留全局材质、读者与座位状态。
+  // 回收本房间独占的家具实例缓冲与导览纹理，保留全局材质、读者与座位状态。
   _touchRoom(id){
     const active=this.residentRooms;
     active.delete(id);active.add(id);
@@ -728,6 +737,8 @@ export class InteriorManager {
       const old=active.values().next().value;
       active.delete(old);
       for(const node of this.rooms.get(old)?.nodes||[]){
+        // 导览画布仍在，返回该层由 Three.js 重新上传，不销毁共享窗景。
+        if(node.userData.floorPlan)node.material.map.dispose();
         if(!node.userData.roomBatch)continue;
         node.dispose();node.geometry.dispose();
       }

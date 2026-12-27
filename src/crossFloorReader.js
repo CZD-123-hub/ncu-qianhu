@@ -27,7 +27,7 @@ export function libraryFleet(room){
       if(!car.call.ready||car.call.from!==from||car.call.to!==to)return false;
       car.call=null;car.guest={from,to,arrival:0};return true;
     }
-    if(leg||car.guest||!car.aboard.length||!car.aboard.every(t=>
+    if(leg||car.guest||car.level!==from||!car.aboard.length||!car.aboard.every(t=>
       t.level===from&&(t.stop-from)*(to-from)>0&&['候梯','对门','进梯','乘梯'].includes(t.state)))return false;
     car.guest={from,to,arrival:0};
     return true;
@@ -48,7 +48,14 @@ export function libraryFleet(room){
         }
         car.delay=.35+Math.abs(first.level-car.level)*.24;
       }
-      if(!lift.elapsed)car.delay=Math.max(0,car.delay-dt);
+      // 空梯从上次停靠层连续接近候梯层，剩余 0.35 秒用于停稳。
+      if(!lift.elapsed&&car.delay>0){
+        const target=seats[0]?.level;
+        if(target!=null&&car.delay>.35)
+          car.level=MathUtils.lerp(car.level,target,Math.min(1,dt/(car.delay-.35)));
+        car.delay=Math.max(0,car.delay-dt);
+        if(target!=null&&car.delay<=.35)car.level=target;
+      }
       for(const t of riders)t.update(dt);
       for(let i=seats.length-1;i>=0;i--){
         const t=seats[i],p=t.inst.root.position;
@@ -111,7 +118,7 @@ export function libraryFleet(room){
           leg=null;
         }
       }
-      car.inMotion=!!leg;
+      car.inMotion=!!leg||car.delay>.35||!!(call&&!call.ready&&!seats.length);
       lift.rider=seats.some(t=>t.level===lift.level&&['对门','进梯','出梯'].includes(t.state));
     }};
 }
