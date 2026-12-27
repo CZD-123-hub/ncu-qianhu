@@ -2,6 +2,8 @@
 
 ## v236 玩家与读者同乘
 
+北京时间 2026-12-27 09:57，[v236 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52041075693)成功，提交 0301c3b9，Cloudflare Pages 部署 6a3c5561。[图书馆入口](https://ncu-qianhu.pages.dev/?v=236&cam=library_door)及 index-BDm5LtMY.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 玩家可以加入同向读者的电梯行程，逐站停靠。增加梯内导览、灯带、高层低柜和家具接触阴影。楼层指示灯仅绘制亮格，导览共用一张图集。
 
 ## v235 双人同乘与期刊展示

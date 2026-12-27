@@ -1,3 +1,10 @@
+# v236 上线核验 · 2026-12-27 09:57 北京时间
+
+电脑 Codex，codex/v236-release-notes 基于 main@0301c3b9，核实正式站及测试状态。北京时间 2026-12-27 09:57，[v236 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52041075693)成功，提交 0301c3b9，Cloudflare Pages 部署 6a3c5561。[图书馆入口](https://ncu-qianhu.pages.dev/?v=236&cam=library_door)及 index-BDm5LtMY.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
+- 已用 ls-remote 核实 codex/v236-library@9feb4cee 与 main@0301c3b9。构建退出 0，脚本散列 5683AA401D0E4ECD34B2972260A8E36F353E6E0193D6CA7358C118898DF17CDD。双端快速测试记录见下。
+- 仅更新 HANDOFF、TASKS、CHANGELOG，交接分支与主干待推送后核对。下一步查看[整周与双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52041075675)和[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52041075692)，需跟进食堂高峰吞吐、中途叫梯和真机验证。
+
 # v236 玩家同乘与高层陈列 · 2026-12-27 09:56 北京时间
 
 电脑 Codex，codex/v236-library 基于 origin/main@549b835a，两次 fetch 核实，未合并仅旧 v17 与截图。目标为玩家加入读者同向行程、迁移实验十三高层陈列和家具遮蔽，降低指示灯绘制量。v235 整周和手机截图通过，长测待核实。

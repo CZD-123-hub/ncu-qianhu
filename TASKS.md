@@ -2,6 +2,8 @@
 
 ## v236 玩家与读者同乘
 
+北京时间 2026-12-27 09:57，[v236 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52041075693)成功，提交 0301c3b9，Cloudflare Pages 部署 6a3c5561。[图书馆入口](https://ncu-qianhu.pages.dev/?v=236&cam=library_door)及 index-BDm5LtMY.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 新增 verify-v236，覆盖玩家选择十七楼，五楼进梯，九楼和十三楼送客，十七楼离梯返回门厅。保留 verify-v233 的两名读者借还测试，继续跟进真机和繁忙期。
 
 ## v235 双人同乘与期刊展示
