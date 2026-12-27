@@ -1,3 +1,10 @@
+# v240 上线核验 · 2026-12-27 19:58 北京时间
+
+电脑 Codex，codex/v240-release-notes 基于 main@708ec718，核实正式站及测试状态。北京时间 2026-12-27 19:58，[v240 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52104932900)成功，提交 708ec718，Cloudflare Pages 部署 dfb6a2f5。[图书馆入口](https://ncu-qianhu.pages.dev/?v=240&cam=library_door)及 index-BQ3jJBRs.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
+- 已用 ls-remote 核实 codex/v240-library@084e1e0e 与 main@708ec718。构建退出 0，脚本散列 5C9C8A7D3B19A35885874BFAB1358899E6CAFE41E3E04E905F58817DC2B40437。双端快速测试记录见下。
+- 仅更新 HANDOFF、TASKS、CHANGELOG，交接分支与主干待推送后核对。下一步查看[整周与双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52104932891)和[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52104932954)，需跟进食堂高峰吞吐、玩家挡门、高层实拍和真机验证。
+
 # v240 阅览层资料柜与梯口分流 · 2026-12-27 19:56 北京时间
 
 电脑 Codex，codex/v240-library 基于 origin/main@9896824e，两次 fetch 核实，未合并仅旧 v17 和截图。v239 后台五项通过。目标为高层布局、密集挡门与手机减负。

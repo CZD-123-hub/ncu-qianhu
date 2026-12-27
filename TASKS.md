@@ -2,6 +2,8 @@
 
 ## v240 高层资料柜与梯口分流 · 2026-12-27
 
+北京时间 2026-12-27 19:58，[v240 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52104932900)成功，提交 708ec718，Cloudflare Pages 部署 dfb6a2f5。[图书馆入口](https://ncu-qianhu.pages.dev/?v=240&cam=library_door)及 index-BQ3jJBRs.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 完成九、十三、十七楼东墙资料柜与导览、梯口分流及满座候位、阅览层标牌合批。双端重放三人阻挡和两席占用，继续观察持续双向排队。
 
 ## v239 高层桌距与电梯候梯通道 · 2026-12-27
