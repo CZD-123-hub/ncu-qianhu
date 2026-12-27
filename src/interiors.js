@@ -59,6 +59,23 @@ export class InteriorManager {
     const cdt = Math.min(dt, 0.05);
     for (let i = 0; i < this.interiorNpcs.length; i++) {
       const n = this.interiorNpcs[i];
+      const actor=n.inst;
+      if(!actor.root.visible)continue;
+      // 只在走动时检查附近手臂。就座、读书和取物继续使用各自的手部约束。
+      let guard=0;
+      if(actor.actions?.Walk?.isScheduled()&&!actor.reaching&&!actor.propMode){
+        const pos=actor.root.position;
+        let gap=this.playerPos?pos.distanceToSquared(this.playerPos):Infinity;
+        if(gap<12*12){
+          for(const other of this.interiorNpcs){
+            if(other===n||!other.inst.root.visible)continue;
+            gap=Math.min(gap,pos.distanceToSquared(other.inst.root.position));
+          }
+          guard=1-THREE.MathUtils.smoothstep(gap,.68**2,1.17**2);
+        }
+      }
+      actor.passTurn=THREE.MathUtils.damp(actor.passTurn||0,0,10,cdt);
+      actor.armGuard=THREE.MathUtils.damp(actor.armGuard||0,guard,10,cdt);
       n.inst.advance(cdt);
       activityPose(n.inst, n.inst.propMode || (n.lookDown ? 'read' : 'Idle'));
       if(n.dribble?.visible){

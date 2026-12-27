@@ -10,7 +10,7 @@ import { fitFeet } from './footing.js';
 import { walkingPaths } from './walkingPaths.js';
 import { runningLine } from './athletics.js';
 import { addCanvasSatchel, addCycleHelmet, addEyewear, appearanceProfile, faceController } from './characterAppearance.js';
-import { motionController, steer, activityPose, vehiclePose } from './motion.js';
+import { motionController, steer, walkingArms, activityPose, vehiclePose } from './motion.js';
 import { distantCycle, makeCampusTwoWheeler } from './campusTransport.js';
 import { benches, readers, seatPose } from './seating.js';
 import * as THREE from 'three';
@@ -126,17 +126,25 @@ export class CharacterSystem {
    */
   _createUmbrellaMesh(colorHex = '#1d4ed8') {
     if (!this._umbCanopyGeo) {
-      const canopy = new THREE.ConeGeometry(0.56, 0.24, 8, 1, true);
-      canopy.translate(0, 0.74, 0);
+      // 伞顶、弧面和下沿共用几何体，伞骨分片保留折线。
+      const canopy = new THREE.LatheGeometry(
+        [[.56,.62],[.46,.73],[.27,.81],[.045,.85],[0,.865]].map(([r,h])=>new THREE.Vector2(r,h)),12);
       this._umbCanopyGeo = canopy;
-      const shaft = new THREE.CylinderGeometry(0.011, 0.011, 0.78, 5);
-      shaft.translate(0, 0.38, 0);
-      this._umbShaftGeo = shaft;
+      // 伞杆伸至顶帽，握把和支撑骨合成一次绘制。
+      const parts=[new THREE.CylinderGeometry(.006,.008,.88,8).translate(0,.44,0),
+        new THREE.CylinderGeometry(.015,.017,.15,9).translate(0,.037,0)];
+      for(let i=0;i<6;i++){
+        const rib=new THREE.CylinderGeometry(.003,.003,.335,4);
+        rib.rotateZ(-Math.atan2(.27,.196)).translate(.135,.708,0).rotateY(i*Math.PI/3);
+        parts.push(rib);
+      }
+      this._umbShaftGeo=mergeGeometries(parts);
+      parts.forEach(g=>g.dispose());
       this._umbShaftMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.65 });
     }
     const g = new THREE.Group();
-    g.position.set(-0.16, 0.02, 0.06);
-    g.rotation.set(0.08, 0, 0.06);
+    g.position.set(-.18,.005,.19);
+    g.rotation.set(-.15,0,-.12);
     const canopyMat = new THREE.MeshStandardMaterial({
       color: colorHex, roughness: 0.42, metalness: 0.06, side: THREE.DoubleSide, envMapIntensity: 0.85,
     });
@@ -237,7 +245,8 @@ export class CharacterSystem {
       if (obj.material) {
         const m = obj.material.clone();
         const mn = `${m.name || ''} ${obj.name || ''}`;
-        if(/Wolf3D_(Eye|Teeth)/i.test(mn))fineFace.push(obj);
+        const eye=/Wolf3D_Eye|EyeLeft|EyeRight/i.test(mn);
+        if(eye||/Wolf3D_Teeth/i.test(mn))fineFace.push(obj);
         if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
         if (/Hair/i.test(mn)) {
           // Natural dark Chinese university student hair (eliminates stylized neon purple anime hair!)
@@ -247,7 +256,7 @@ export class CharacterSystem {
           m.roughness = 0.69;
           m.metalness = 0.0;
           if ('envMapIntensity' in m) m.envMapIntensity = 0.32;
-        } else if (/Wolf3D_Eye/i.test(mn)) {
+        } else if (eye) {
           // 眼球保留虹膜纹理和小面积反光，避免与皮肤使用同一粗糙度。
           m.roughness=.36;m.metalness=0;
           m.envMapIntensity=.53;
@@ -281,10 +290,12 @@ export class CharacterSystem {
           m.metalness = 0.0;
           if ('envMapIntensity' in m) m.envMapIntensity = 0.28;
         } else {
-          if (profile && /Wolf3D_(Skin|Body)/i.test(mn)) m.color.multiply(new THREE.Color(profile.skin));
+          const skin=/Wolf3D_(Skin|Head|Body)/i.test(mn);
+          if(profile&&skin)m.color.multiply(new THREE.Color(profile.skin).lerp(new THREE.Color(1,1,1),.36));
           m.roughness = Math.max(0.68, m.roughness ?? 0.78);
-          if(/Wolf3D_Skin/i.test(mn)){
-            m.roughness=.64;
+          if(skin){
+            m.roughness=.68;
+            if(m.normalMap)m.normalScale.multiplyScalar(.76);
             m.color.lerp(new THREE.Color(1,1,1),.16);
           }
           if ('envMapIntensity' in m) m.envMapIntensity = 0.42;
@@ -398,7 +409,7 @@ export class CharacterSystem {
       close=next;
       for(const mesh of fineFace)mesh.visible=close;
     }
-    return {root, model, mixer, actions, faceDetail, backpack:root.getObjectByName('student-pack'), shoes, footShadow, bones, umbrella, prop, propMode, setState, advance,
+    return {root, model, mixer, actions, poseWalk(){walkingArms(this);}, faceDetail, backpack:root.getObjectByName('student-pack'), shoes, footShadow, bones, umbrella, prop, propMode, setState, advance,
       studyKit:propMode==='sit_study'?prop?.parent:null,
       express: faceController(model, bones, profile, appearance), gesturePhase: (appearance ?? 0) * 1.619,
       glance: profile?.glance ?? .14, pace: profile?.pace ?? 1};
@@ -882,7 +893,16 @@ export class CharacterSystem {
       let pushX = 0, pushZ = 0;
       // 提前判断前方行人，跟随时减速，迎面时各自靠右。
       const ux=p.dirX,uz=p.dirZ;
-      let keepRight=0,waiting=false,passTurn=0;
+      let keepRight=0,waiting=false,passTurn=0,closeArm=0;
+      // 追随、斜交和并肩也检查手臂活动范围，使用这一帧开始时的位置。
+      function envelope(dx,dz){
+        const along=dx*ux+dz*uz,across=dx*uz-dz*ux;
+        const width=isRaining?1.52:1.04;
+        const load=(1-THREE.MathUtils.smoothstep(Math.abs(along),.36,1.36))*
+          (1-THREE.MathUtils.smoothstep(Math.abs(across),.57,width));
+        if(load>closeArm)closeArm=load;
+      }
+      envelope(playerPos.x-p.oldX,playerPos.z-p.oldZ);
       function anticipate(x,z){
         const dx=x-p.wx,dz=z-p.wz;
         const ahead=dx*ux+dz*uz,lateral=dx*uz-dz*ux;
@@ -910,13 +930,14 @@ export class CharacterSystem {
       // Avoid sibling students smoothly
       for(const q of nearby(p)){
         if(p===q)continue;
-        if(q.leader===p||p.leader===q)continue;
         const ndx=p.oldX-q.oldX,ndz=p.oldZ-q.oldZ;
         if(Math.abs(ndx)>4.6||Math.abs(ndz)>4.6)continue;
+        if(Math.abs(ndx)<2.1&&Math.abs(ndz)<2.1)envelope(ndx,ndz);
+        if(q.leader===p||p.leader===q)continue;
         const facing=ux*q.dirX+uz*q.dirZ;
         const ahead=-ndx*ux-ndz*uz;
         const lateral=ndx*uz-ndz*ux;
-        const clearance=isRaining?1.32:.95;
+        const clearance=isRaining?1.46:1.01;
         if(facing<-.8){
           // 对向人流按原路线横距选侧。多名来人取最大值，避免叠加后冲出步道。
           const gap=(q._baseX-p._baseX)*uz-(q._baseZ-p._baseZ)*ux;
@@ -972,6 +993,7 @@ export class CharacterSystem {
           pushZ += (ndz / nd) * f;
         }
       }
+      p.inst.armGuard=THREE.MathUtils.damp(p.inst.armGuard||0,closeArm,closeArm>(p.inst.armGuard||0)?12:6,cdt);
       p.inst.passTurn=THREE.MathUtils.damp(p.inst.passTurn||0,passTurn,7,cdt);
       p.waitTime=waiting?(p.waitTime||0)+cdt:0;
       if(!p.crossTicket&&p.waitTime>=(visiblePeds.length>=12?3:4)){
@@ -1017,6 +1039,8 @@ export class CharacterSystem {
         const umbrella=p.inst.umbrella;
         const open=p.canopy??Number(isRaining);
         umbrella.visible=open>.08;
+        p.inst.farPose=p._d2>22*22;
+        p.inst.fineGrip=p._d2<8*8;
         umbrella.userData.restScale??=umbrella.scale.clone();
         umbrella.scale.copy(umbrella.userData.restScale);
         umbrella.scale.x*=open;umbrella.scale.z*=open;

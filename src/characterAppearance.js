@@ -124,10 +124,16 @@ export function faceController(model, bones, profile, seed) {
     bindings.forEach((targets, i) => {
       for (const [influences, index] of targets) influences[index] = values[i];
     });
-    // Slight eye movement leads the head. A held screen keeps a steady downward gaze.
+    // 视线短暂驻留，再向下一处扫视。读书时沿一行缓慢移动后快速回行。
+    const beatEye=phase*.83+.14*Math.sin(phase*.9);
+    const step=Math.floor(beatEye);
+    const scan=THREE.MathUtils.lerp(Math.sin(step*4.73),Math.sin((step+1)*4.73),
+      THREE.MathUtils.smootherstep(beatEye-step,.89,1));
+    const line=phase*.52-Math.floor(phase*.52);
+    const reading=(line-THREE.MathUtils.smoothstep(line,.89,1))*.088-.036;
     for (const [eye, baseX, baseY] of eyes) {
       eye.rotation.x = baseX + (focus ? .09 : .027 * Math.sin(phase * 1.1));
-      eye.rotation.y = baseY + (focus ? 0 : .037 * Math.sin(phase * 1.08) + THREE.MathUtils.clamp(turn * .22, -.12, .12));
+      eye.rotation.y = baseY + (focus ? reading : .045*scan + THREE.MathUtils.clamp(turn * .22, -.12, .12));
     }
   };
 }

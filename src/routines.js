@@ -150,6 +150,7 @@ export function commute(characters,physics,portals,low){
     if(a.inst.umbrella)a.inst.umbrella.visible=rain&&!t.enter&&t.depth>1.3;
     const pace=dt>0?Math.hypot(lateral,forward)/dt:0;
     const walking=pace>.08;
+    a.inst.armGuard=THREE.MathUtils.damp(a.inst.armGuard||0,near?1-THREE.MathUtils.smoothstep(Math.hypot(across-offset,along-t.depth),.82,1.48):0,10,dt);
     a.inst.passTurn=THREE.MathUtils.damp(a.inst.passTurn||0,near?dir*t.passSide*(1-THREE.MathUtils.smoothstep(Math.abs(along-t.depth),.3,1.55)):0,8,dt);
     a.inst.setState(walking?'Walk':'Idle',.16,walking?THREE.MathUtils.clamp(pace/1.49,.28,1.3):1);
     a.inst.advance(dt);
@@ -375,6 +376,7 @@ export function commute(characters,physics,portals,low){
         a.animTime=(a.animTime||0)+dt;
         if(d<22||a.animTime>=.085){
           inst.advance(a.animTime);a.animTime=0;
+          inst.armGuard=THREE.MathUtils.damp(inst.armGuard||0,1-THREE.MathUtils.smoothstep(d,.84,rain?1.64:1.32),10,dt);
           inst.passTurn=THREE.MathUtils.damp(inst.passTurn||0,0,8,dt);
           activityPose(inst,speed?'walk':'Idle');
         }

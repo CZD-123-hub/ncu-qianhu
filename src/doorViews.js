@@ -57,7 +57,9 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       const tag=[id?'out':'in',outer.id,env.weather,env.season,Math.round(env.timeHours*12)].join('/');
       const now=performance.now();
       const diner=!id&&outer.id==='canteen'&&interiors.commuter?.meal;
-      if(key!==tag||now-time>(outer.passing||diner?.remaining>105?85:380)||(now-time>(low?115:55)&&prev.distanceToSquared(camera.position)>.0025)){
+      const drift=prev.distanceToSquared(camera.position);
+      const moving=drift>.0025&&now-time>(drift>.14**2?(low?62:32):(low?115:55));
+      if(key!==tag||now-time>(outer.passing||diner?.remaining>105?85:380)||moving){
         const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
         const avatar=player.avatar?.root,shown=avatar?.visible;
         let restore,frame,frameVisible;

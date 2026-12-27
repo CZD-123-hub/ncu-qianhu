@@ -5,6 +5,7 @@ import {DayPlan,waitForPartner} from '../src/dayPlan.js';
 import {commute} from '../src/routines.js';
 import {gardenFringe} from '../src/mottoGarden.js';
 import {InteriorManager} from '../src/interiors.js';
+import {windowViews} from '../src/windowViews.js';
 import {doorQueue} from '../src/doorQueue.js';
 import {readFileSync} from 'node:fs';
 
@@ -174,4 +175,51 @@ test('入馆落点被玩家占用时首位读者等候，离开后恢复原行�
   c.leaveRoom();
   assert.equal(room.interiorNpcs.length,0);
   assert.equal(inst.root.parent,group);
+});
+
+for(const side of [false,true])test('快速横移共用连续窗景，侧墙='+side,t=>{
+  let clock=0,draws=0,active=null;
+  t.mock.method(performance,'now',()=>clock);
+  const camera=new THREE.PerspectiveCamera(78,1,.1,500);
+  const panes=[-1.2,1.2].map(u=>{
+    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2));
+    mesh.position.set(side?0:u,1.5,side?u:0);
+    if(side)mesh.rotation.y=-Math.PI/2;
+    return {mesh,u,w:2,h:2,y:1.5,plane:0,side};
+  });
+  const renderer={shadowMap:{needsUpdate:true},getRenderTarget:()=>active,
+    setRenderTarget(rt){active=rt;},render(){draws++;}};
+  const exteriorRoot={visible:true},env={timeHours:12,weather:'clear',season:'spring'};
+  const interiors={activeId:'library',root:{visible:false},panes};
+  const views=windowViews({renderer,interiors,exteriorRoot,camera,env,scene:{},player:{},culler:{update(){}},quality:{id:'low'}});
+  const move=(x,d=8)=>{
+    camera.position.set(side?-d:x,1.55,side?x:d);
+    camera.lookAt(0,1.55,0);
+    views.update(camera,'library',interiors);
+    assert.equal(active,null);
+    assert.ok(renderer.shadowMap.needsUpdate&&exteriorRoot.visible&&!interiors.root.visible);
+    const [a,b]=panes.map(p=>p.mesh.geometry.attributes.uv);
+    assert.ok(a.getX(0)>=0&&a.getX(1)<b.getX(0)&&b.getX(1)<=1);
+    return a.getX(0);
+  };
+  const start=move(0);
+  const texture=panes[0].mesh.material.map;
+  assert.equal(texture.image.width*texture.image.height,512*208);
+  const delta=move(.18)-start;
+  assert.ok(Math.abs(delta+.18*36/44/(4.4*1.24))<1e-6);
+  assert.equal(draws,1);
+  assert.equal(move(0),start);
+  for(let i=1;i<=60;i++){
+    clock+=1000/60;
+    move(i*.045);
+  }
+  assert.ok(draws>=5&&draws<=10,'重绘次数 '+draws);
+  console.log('每秒 2.7 米横移，首帧及 60 步总重绘',draws);
+  const before=draws;
+  move(2.7,1.3);
+  assert.equal(draws,before+1);
+  env.weather='rain';move(2.7,1.3);
+  assert.equal(draws,before+2);
+  move(0);views.update();
+  assert.equal(texture.image.width*texture.image.height,768*320);
 });
