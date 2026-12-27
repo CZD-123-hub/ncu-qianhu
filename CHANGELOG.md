@@ -2,6 +2,8 @@
 
 ## v241 人物近景与入口视觉修复 · 2026-12-27
 
+北京时间 2026-12-27 21:15，[v241 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52114010269)成功，提交 704169f5，Cloudflare Pages 部署 0a3ba5c7。[图书馆入口](https://ncu-qianhu.pages.dev/?v=241&cam=library_door)及 index-DS0TLh2t.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 修复体型调整导致的眼窝、鼻口和衣领黑块，调整镜框和镜腿。五栋建筑入口使用连贯的室内预览，减少玻璃拼接、重复窗景与门槛漏天。改进通勤角色侧向避让，补充原模型法线与入口回归。
 
 ## v240 高层资料柜与梯口分流 · 2026-12-27
