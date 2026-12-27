@@ -2,6 +2,8 @@
 
 ## v243 收臂避让、握伞与窗景视差 · 2026-12-27
 
+北京时间 2026-12-27 22:30，[v243 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52122963123)成功，提交 7f1b18aa，Cloudflare Pages 部署 bb09c684。[图书馆入口](https://ncu-qianhu.pages.dev/?v=243&cam=library_door)及 index-qp7I51lJ.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 已用两套模型各采样 32 个步态时刻，核对双手横向摆幅与左右手持伞。补充门外正窗、侧窗快速平移和预览纹理预算测试。继续检查多人携物、伞沿交叠和真机持续移动。
 
 ## v242 人物动作、交会与连续窗景 · 2026-12-27
