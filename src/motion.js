@@ -78,16 +78,17 @@ function alignPalm(hand,middle,b,model,side,grip,book=null){
 }
 // 在杯子自身坐标系内求握持方向。抬杯时腕和指节随杯轴倾斜，放回时渐退到动画。
 const gripPoint=new THREE.Vector3(),gripDir=new THREE.Vector3(),original=new THREE.Quaternion();
-function wrapCup(b,cup,weight){
+function wrapGrip(b,cup,weight,left=true,radius=.046){
+  const prefix=left?'LeftHand':'RightHand';
   for(const name of ['Index','Middle','Ring','Pinky','Thumb']){
     const thumb=name==='Thumb';
     for(let j=1;j<=2;j++){
-      const joint=b['LeftHand'+name+j]||(j===1&&name==='Middle'?b.lFinger:null);
-      const next=b['LeftHand'+name+(j+1)];
+      const joint=b[prefix+name+j]||(j===1&&name==='Middle'?(left?b.lFinger:b.rFinger):null);
+      const next=b[prefix+name+(j+1)];
       if(!joint||!next)continue;
       cup.worldToLocal(joint.getWorldPosition(gripPoint));
-      const angle=Math.atan2(gripPoint.z,gripPoint.x)+(thumb?-1:1)*(j===1?.82:.62);
-      gripDir.set(.046*Math.cos(angle)-gripPoint.x,thumb?.007:0,.046*Math.sin(angle)-gripPoint.z);
+      const angle=Math.atan2(gripPoint.z,gripPoint.x)+(left?1:-1)*(thumb?-1:1)*(j===1?.82:.62);
+      gripDir.set(radius*Math.cos(angle)-gripPoint.x,thumb?.007:0,radius*Math.sin(angle)-gripPoint.z);
       gripDir.transformDirection(cup.matrixWorld);
       original.copy(joint.quaternion);
       aim(joint,next,gripDir);
@@ -114,6 +115,55 @@ function poseLimb(upper,lower,end,root,side,x,y,z,leg=false,bend=0){
   aim(upper,lower,elbow);
   aim(lower,end,reach.multiplyScalar(d).sub(elbow));
 }
+// 仅在交会或持伞时调整手臂。目标在模型空间，正 X 是角色左手。
+const wrist=new THREE.Vector3(),grip=new THREE.Vector3();
+export function walkingArms(inst,mode='walk'){
+  const {bones:b,model,umbrella}=inst;
+  const guard=Math.max(inst.armGuard||0,Math.abs(inst.passTurn||0));
+  const holding=umbrella?.visible;
+  if(!b||(!holding&&guard<.015))return;
+  const phone=mode==='phone_walk';
+  if(holding){
+    const hand=phone?1:-1;
+    umbrella.position.x=hand*.18;
+    umbrella.rotation.z=hand*(.12+.18*guard);
+    umbrella.position.y=.005+.075*guard;
+  }
+  if(inst.farPose)return;
+  for(const side of [-1,1]){
+    if(phone&&side<0)continue;
+    const upper=side>0?b.lArm:b.rArm,fore=side>0?b.lForeArm:b.rForeArm;
+    const hand=side>0?b.lHand:b.rHand,mid=side>0?b.lFinger:b.rFinger;
+    if(!upper||!fore||!hand)continue;
+    if(holding&&side===(phone?1:-1)){
+      umbrella.localToWorld(grip.set(0,.048,0));
+      model.worldToLocal(wrist.copy(grip));
+      poseLimb(upper,fore,hand,model,side,wrist.x+side*.034,wrist.y-.048,wrist.z-.076);
+      if(mid){
+        grip.sub(hand.getWorldPosition(wrist));
+        aim(hand,mid,grip);
+        alignPalm(hand,mid,b,model,-side,1,umbrella);
+        if(inst.fineGrip!==false)wrapGrip(b,umbrella,.83,side>0,.024);
+      }
+    }else if(guard>.015){
+      // 逐渐限制肘部外展和前后摆幅，保持骨长，退出交会后恢复原动画。
+      const shoulderWidth=Math.abs(model.worldToLocal(upper.getWorldPosition(shoulder)).x);
+      const limit=THREE.MathUtils.clamp(shoulderWidth+.04,.177,.225);
+      const initial=Math.abs(model.worldToLocal(hand.getWorldPosition(wrist)).x);
+      for(const joint of [upper,fore]){
+        const end=joint===upper?fore:hand;
+        model.worldToLocal(end.getWorldPosition(wrist));
+        const bound=joint===upper?limit:Math.min(limit,Math.max(.155,initial));
+        const x=side*THREE.MathUtils.clamp(side*wrist.x,.155,bound);
+        wrist.x=THREE.MathUtils.lerp(wrist.x,x,guard);
+        wrist.z=THREE.MathUtils.lerp(wrist.z,THREE.MathUtils.clamp(wrist.z,-.085,.18),guard);
+        model.localToWorld(wrist).sub(joint.getWorldPosition(shoulder));
+        aim(joint,end,wrist);
+      }
+    }
+  }
+}
+
 export function activityPose(inst,mode,turn=0,talk=0){
   const {bones:b,model,mixer,prop}=inst;
   const t=mixer.time+inst.gesturePhase;
@@ -276,7 +326,7 @@ export function activityPose(inst,mode,turn=0,talk=0){
           goal.sub(tip);goal.y=Math.max(.018,goal.y);
           inst.pen.quaternion.setFromUnitVectors(axis.set(0,1,0),goal.normalize());
         }
-        if(side<0&&grasp)wrapCup(b,inst.cup,grasp);
+        if(side<0&&grasp)wrapGrip(b,inst.cup,grasp);
       }
     }
   } else {
@@ -298,6 +348,7 @@ export function activityPose(inst,mode,turn=0,talk=0){
     }
     if (walking && b.spine) b.spine.rotation.z += THREE.MathUtils.clamp(turn * .08, -.10, .10);
   }
+  if(!inst.reaching&&(mode==='walk'||mode==='Idle'||mode==='phone_walk'||mode==='jog'))walkingArms(inst,mode);
 }
 
 // 以封面左右边缘为握点。书从架上转到桌面时，掌根随封面法向转动，

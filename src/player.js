@@ -850,13 +850,14 @@ export class PlayerController {
     let moveX = this.velX * clampedDt;
     let moveZ = this.velZ * clampedDt;
 
-    // Gentle solid avoidance against nearby campus students (never clip straight through people!)
+    let nearbyArm=0;
     if (this.physics.isInterior && this.indoorPeople) {
       for (const {inst} of this.indoorPeople()) {
         if(!inst.root.visible)continue;
         const q = inst.root.position;
         const dx=this.pos.x+moveX-q.x, dz=this.pos.z+moveZ-q.z;
         const d=Math.hypot(dx,dz);
+        if(d<1.16&&Math.abs(this.pos.y-q.y)<1.5)nearbyArm=Math.max(nearbyArm,1-THREE.MathUtils.smoothstep(d,.72,1.16));
         if(d>.001 && d<.63 && Math.abs(this.pos.y-q.y)<1.5){
           moveX+=dx*(.63-d)/d; moveZ+=dz*(.63-d)/d;
         }
@@ -985,6 +986,8 @@ export class PlayerController {
       this.avatar.advance(clampedDt);
       this.avatar.express(this.avatar.mixer.time, horizSpeed > 3.1 ? 'Run' : 'Idle', camLookDiff);
       this._applyProceduralPosePostProcess(clampedDt, horizSpeed, camLookDiff);
+      this.avatar.armGuard=THREE.MathUtils.damp(this.avatar.armGuard||0,nearbyArm,10,clampedDt);
+      if(this.grounded)this.avatar.poseWalk();
     }
 
     if (useThird) {

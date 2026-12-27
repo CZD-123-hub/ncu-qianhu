@@ -16,7 +16,24 @@ export function windowViews({renderer,scene,interiors,exteriorRoot,camera:mainCa
   const target=new THREE.WebGLRenderTarget(low?768:1536,low?320:640);
   const view=new THREE.PerspectiveCamera();
   const frustum=new THREE.Frustum(),clip=new THREE.Matrix4(),bounds=new THREE.Box3();
-  let key='',last=0;
+  let key='',last=0,baseDepth=0;
+  const sampled=new THREE.Vector3();
+  // 缓存的视锥在窗框外多留一圈，平移时用同一个远景平面重投影所有窗格。
+  // 超出边界必须重拍，不能让纹理边缘被拉成条纹。
+  function project(panes,left,right,bottom,top,scale=1,du=0,dv=0){
+    for(const p of panes){
+      const uv=p.mesh.geometry.attributes.uv;
+      for(let i=0;i<4;i++){
+        uv.setXY(i,((p.u+(i%2-.5)*p.w)*scale+du-left)/(right-left),
+          ((p.y+(i<2?.5:-.5)*p.h)*scale+dv-bottom)/(top-bottom));
+      }
+      uv.needsUpdate=true;
+      if(p.mesh.material.map!==target.texture){
+        p.mesh.material.map=target.texture;
+        p.mesh.material.needsUpdate=true;
+      }
+    }
+  }
   const eye=new THREE.Vector3(),prev=new THREE.Vector3();
   // 门外看向室内时传入映射后的门洞相机，不能用室外玩家的世界坐标投影窗户。
   function update(camera=mainCamera,room=interiors.activeId,preview=null){
@@ -34,11 +51,40 @@ export function windowViews({renderer,scene,interiors,exteriorRoot,camera:mainCa
     if(!panes.length)return true;
     const now=performance.now();
     const stamp=[!!preview,room,panes[0].u,panes.at(-1).u,env.weather,Math.round(env.timeHours*12),env.season].join('/');
-    // 贴窗时对横移更加敏感。静止时低频重绘窗外场景。
-    const near=Math.abs(panes[0].plane-(panes[0].side?camera.position.x:camera.position.z))<3;
-    const interval=preview?(low?650:350):near?(low?210:95):(low?420:175);
-    if(key===stamp&&(now-last<interval||
-      (now-last<1800&&prev.distanceToSquared(camera.position)<(near ? .0025:.0225))))return true;
+    const sideways=panes[0].side;
+    const lateral=sideways?camera.position.z:camera.position.x;
+    const depth=sideways?panes[0].plane-camera.position.x:camera.position.z-panes[0].plane;
+    if(depth<.06)return false;
+    const near=depth<3,age=now-last;
+    const motion=prev.distanceToSquared(camera.position);
+    let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+    for(const p of panes){
+      left=Math.min(left,p.u-p.w/2);right=Math.max(right,p.u+p.w/2);
+      bottom=Math.min(bottom,p.y-p.h/2);top=Math.max(top,p.y+p.h/2);
+    }
+    const padX=Math.min(1.4,(right-left)*.12),padY=(top-bottom)*.10;
+    if(key===stamp&&age<1800){
+      // 由当前眼点穿过窗格的射线与估计背景相交，再投回上次渲染的近裁面。
+      const far=36,weight=far/(far+baseDepth),ratio=baseDepth/depth;
+      const scale=1+weight*(ratio-1);
+      const du=weight*((sideways?prev.z:prev.x)-ratio*lateral);
+      const dv=weight*(prev.y-ratio*camera.position.y);
+      const covered=left*scale+du>=left-padX&&right*scale+du<=right+padX&&
+        bottom*scale+dv>=bottom-padY&&top*scale+dv<=top+padY;
+      const fast=motion>(near?.09:.28)**2;
+      const period=preview?(fast?(low?285:158):(low?650:350)):
+        fast?(low?155:82):near?(low?210:95):(low?420:175);
+      if(covered&&(age<period||motion<(near?.0025:.0225))){
+        if(sampled.distanceToSquared(camera.position)>1e-8){
+          project(panes,left-padX,right+padX,bottom-padY,top+padY,scale,du,dv);
+          sampled.copy(camera.position);
+        }
+        return true;
+      }
+    }
+    left-=padX;right+=padX;top+=padY;bottom-=padY;
+    // 门外预览里的远窗只占屏幕的一小部分，入室后恢复原分辨率。
+    if(low)target.setSize(preview?512:768,preview?208:320);
     let [x,y,z,nx,nz]=anchor;
     const entrance=interiors.portalFrames?.get(room);
     if(entrance){
@@ -51,12 +97,6 @@ export function windowViews({renderer,scene,interiors,exteriorRoot,camera:mainCa
       else x=entrance.x+tx*Math.cos(turn)+tz*Math.sin(turn);
       y=entrance.y;
     }
-    const sideways=panes[0].side;
-    const lateral=sideways?camera.position.z:camera.position.x;
-    const depth=sideways?panes[0].plane-camera.position.x:camera.position.z-panes[0].plane;
-    if(depth<.06)return false;
-    const left=Math.min(...panes.map(p=>p.u-p.w/2)),right=Math.max(...panes.map(p=>p.u+p.w/2));
-    const bottom=Math.min(...panes.map(p=>p.y-p.h/2)),top=Math.max(...panes.map(p=>p.y+p.h/2));
     // 以整面窗为非对称视锥近裁面，避免后方墙体遮住街景。
     eye.set(x-nx*depth-nz*lateral,y+camera.position.y,z-nz*depth+nx*lateral);
     view.position.copy(eye);
@@ -83,20 +123,9 @@ export function windowViews({renderer,scene,interiors,exteriorRoot,camera:mainCa
       if(avatar)avatar.visible=wasVisible;
       if(preview)culler.update(1,mainCamera.position,true);
     }
-    if(stamp!==key){
-      for(const p of panes){
-        const uv=p.mesh.geometry.attributes.uv;
-        for(let i=0;i<4;i++){
-          uv.setXY(i,(p.u-left+(i%2-.5)*p.w)/(right-left),
-            (p.y-bottom+(i<2?.5:-.5)*p.h)/(top-bottom));
-        }
-        uv.needsUpdate=true;
-        if(p.mesh.material.map!==target.texture){
-          p.mesh.material.map=target.texture;
-          p.mesh.material.needsUpdate=true;
-        }
-      }
-    }
+    project(panes,left,right,bottom,top);
+    sampled.copy(camera.position);
+    baseDepth=depth;
     key=stamp;last=now;prev.copy(camera.position);
     return true;
   }

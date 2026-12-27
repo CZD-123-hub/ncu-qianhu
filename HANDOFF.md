@@ -1,3 +1,14 @@
+# v243 人物近景与快速移动窗景 · 2026-12-27 22:28 北京时间
+
+电脑 Codex，codex/v243-motion-windows 基于已 fetch 核对的 origin/main@d9a31ec5。接续 v242 肢体交叠、窗景延迟和手机性能。v242 的手机截图、整周模拟已通过。
+
+- src/characterAppearance.js、characters.js、motion.js 调整眼球与头部材质识别、视线节奏、骨架收臂及伞柄握持。src/interiors.js、player.js、routines.js 处理近身避让，隐藏者跳过骨骼更新，保留行程模拟和座位交互。
+- src/doorViews.js、windowViews.js 随相机位移调整门厅更新节奏，按约 36 米的参考平面重投影整排窗格，超出留边或天气变化时重绘。低画质门外远窗像素每次少约 57%，进屋恢复原分辨率。
+- tools/verify-body-shape.mjs、verify-v200.mjs、verify-v241.mjs 增加手腕、伞柄、快速横移及纹理尺寸校验。任务、变更、实景依据、已知问题和路线同步更新。
+- npm run build 退出 0，index-qp7I51lJ.js，public 和 dist 无单文件达到 25 MB。v156、v159、v160、v200（26 项）和两套模型四种体型通过。每套骨架各取 32 帧，最大手腕横向偏移男 27.8→22.5 厘米、女 20.7→17.8 厘米。正窗和侧窗每秒 2.7 米横移模拟各 60 步，含首帧各完整渲染 5 次。
+- Chromium 桌面白天、手机模拟夜雨复查五处入口。肩宽修正后复跑手机夜雨和骨架检查。预览像素减少不等于真机帧率增幅。下一步核实高密度伞沿、贴窗近树、真机热负载。
+- GitHub 开发分支、main、正式站和部署 ID 待推送后核验。接手先查顶部发布记录与 Actions 深度测试，保留左右手和两种窗墙方向回归。
+
 # v242 上线核验 · 2026-12-27 22:12 北京时间
 
 电脑 Codex，codex/v242-release-notes 基于 main@e6d073f1，核实正式站及测试状态。北京时间 2026-12-27 22:12，[v242 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52120771917)成功，提交 e6d073f1，Cloudflare Pages 部署 8e4ca06b。[图书馆入口](https://ncu-qianhu.pages.dev/?v=242&cam=library_door)及 index-Ddmjn1Kz.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
