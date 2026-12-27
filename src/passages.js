@@ -51,7 +51,7 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
   let shown=null;
   function select(id){
     const lift=interiors.link;
-    if(!lift||!libraryLevels.includes(id)||id===interiors.activeId||lift.elapsed>.42)return;
+    if(interiors.borrowFleet?.car.guest||!lift||!libraryLevels.includes(id)||id===interiors.activeId||lift.elapsed>.42)return;
     lift.id=id;lift.armed=true;
     shown=null;
   }
@@ -67,17 +67,21 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
   }
   function update(dt){
     const lift=interiors.link;
+    const car=interiors.borrowFleet?.car;
+    if(car?.guest&&(!lift||lift.level!==car.guest.from))car.guest=null;
+    const joined=car?.guest;
     const near=lift&&!player.photoMode&&!player.sittingBench&&Math.abs(player.pos.x+11)<2.65&&player.pos.z>4.65;
     if(panel){
       panel.hidden=!near;
-      const key=near?[interiors.activeId,lift.id,lift.elapsed>.42,lift.armed].join('/'):null;
+      const key=near?[interiors.activeId,lift.id,lift.elapsed>.42,lift.armed,joined?.to,car?.inMotion].join('/'):null;
       if(key&&key!==shown){
-        const busy=lift.elapsed>.42;
+        const busy=!!joined||lift.elapsed>.42;
         for(const btn of panel.querySelectorAll('button')){
           btn.disabled=busy||btn.dataset.level===interiors.activeId;
           btn.setAttribute('aria-pressed',String(lift.armed&&btn.dataset.level===lift.id));
         }
-        panel.querySelector('small').textContent=busy?'电梯运行中':!lift.armed?'已到达 · 走出或重新选层':'点击或按 [ ] 选层 · 走进电梯出发';
+        panel.querySelector('small').textContent=joined?
+          '与读者同乘 · 前往 '+joined.to+'F · '+(car.inMotion?'运行中':lift.rider?'请让出梯口':'候梯中'):busy?'电梯运行中':!lift.armed?'已到达 · 走出或重新选层':'点击或按 [ ] 选层 · 走进电梯出发';
       }
       shown=key;
     }
@@ -130,12 +134,41 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       const dx=player.pos.x+11,z=player.pos.z;
       const inCabin=Math.abs(dx)<1.37 && z>9.08;
       if(z<8.6)lift.armed=true;
+      if(inCabin&&lift.armed&&!lift.elapsed&&!joined)
+        car?.join(lift.level,Number(lift.id.slice(7))||1);
+      const guest=car?.guest;
+      if(guest){
+        // 读者站在两侧，玩家在后排。靠站后保留朝向，不强制转头。
+        if(guest.arrival){
+          const level=guest.arrival,id=level===1?'library':'library'+level;
+          const yaw=player.yaw,pitch=player.pitch;
+          guest.arrival=0;guest.from=level;
+          if(level===guest.to)car.guest=null;
+          changeRoom(id,annexes[id]?.label);
+          interiors.link.armed=false;
+          if(car.guest)interiors.link.id=guest.to===1?'library':'library'+guest.to;
+          player.teleport(-11,10.43,yaw,0,pitch);
+          shown=null;
+          return;
+        }
+        if(!car.inMotion&&!inCabin){
+          car.guest=null;shown=null;
+        }else{
+          const d=1-Math.exp(-8*dt);
+          const stand=player.physics.movePlayer((-11-player.pos.x)*d,-.05,(10.43-player.pos.z)*d);
+          player.pos.set(stand.x,stand.y,stand.z);
+          player.velX=player.velZ=0;
+          lift.showFloor(car.level<5?Math.round(car.level-1):Math.round(4+(car.level-5)/4));
+          lift.open=MathUtils.damp(lift.open,car.inMotion?0:1,8,dt);
+          lift.leaves.forEach((mesh,i)=>mesh.position.x=-11+(i?1:-1)*(.455+.9*lift.open));
+          return;
+        }
+      }
       lift.elapsed=inCabin&&lift.armed?lift.elapsed+dt:0;
       const progress=MathUtils.clamp((lift.elapsed-.68)/.72,0,1);
       const lamp=id=>id==='library'?0:libraryLevels.indexOf(id)+3;
       const current=Math.round(MathUtils.lerp(lamp(inside),lamp(lift.id),progress));
-      const car=interiors.borrowFleet?.car;
-      const indicator=car?.aboard.length&&!lift.elapsed?Math.round(4+(car.level-5)/4):current;
+      const indicator=car?.aboard.length&&!lift.elapsed?car.level<5?Math.round(car.level-1):Math.round(4+(car.level-5)/4):current;
       lift.showFloor(indicator);
       const show=(lift.rider||Math.abs(dx)<2.3 && z>5.1) && lift.elapsed<.42;
       lift.open=MathUtils.damp(lift.open,show?1:0,8,dt);

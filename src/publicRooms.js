@@ -64,6 +64,47 @@ export function readingBays(level){
   return xs.map((x,i)=>({x,z:5.02+(level===13?i*.72:level===17?(1-i)*.54:0)+.91,
     y:0,yaw:0,top:.79,deskEdge:.44,indoor:true,carrel:true,study:true,name:'独立阅览位'}));
 }
+// 两扇门共用图集。导览随门扇平移，正面朝向轿厢内部。
+let cabinFinish;
+function cabinDoor(leaf,index){
+  if(!cabinFinish){
+    const canvas=document.createElement('canvas');
+    canvas.width=768;canvas.height=1024;
+    const c=canvas.getContext('2d');
+    for(let i=0;i<2;i++){
+      const x=i*384;
+      const g=c.createLinearGradient(x,0,x+384,0);
+      for(const [at,color] of [[0,'#656f74'],[.06,'#adb3af'],[.34,'#d6d6cb'],[.72,'#a0a9ac'],[1,'#606d76']])g.addColorStop(at,color);
+      c.fillStyle=g;c.fillRect(x,0,384,1024);
+      c.fillStyle='rgba(255,255,255,.1)';
+      for(let j=0;j<384;j+=3)c.fillRect(x+j,0,1,1024);
+      c.fillStyle='#263540';c.fillRect(x,0,3,1024);
+      c.fillStyle='#163e43';c.fillRect(x+21,288,342,248);
+      c.strokeStyle='#cbaa6e';c.lineWidth=2;c.strokeRect(x+29,296,326,232);
+      c.fillStyle='#ebd4a1';c.textAlign='center';
+      c.font='bold 30px sans-serif';c.fillText(i?'楼层导览':'前湖图书馆',x+192,346);
+      c.fillRect(x+76,368,232,2);
+      if(i){
+        c.fillStyle='#f0eee6';c.font='21px sans-serif';
+        c.fillText('5 · 9 · 13 · 17 F',x+192,404);
+        c.fillText('学科文献阅览室',x+192,437);
+        c.fillText('1 F    门厅',x+192,493);
+      }else{
+        c.strokeRect(x+160,391,64,89);
+        for(let j=0;j<7;j++)c.strokeRect(x+168,399+10*j,48,3);
+        for(let side=0;side<2;side++)c.strokeRect(x+95+side*129,443,65,37);
+        c.font='15px Georgia';c.fillText('NANCHANG UNIVERSITY',x+192,511);
+      }
+    }
+    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+    cabinFinish=new THREE.MeshStandardMaterial({map,metalness:.22,roughness:.42,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.23});
+  }
+  const panel=new THREE.PlaneGeometry(.905,2.54);
+  const uv=panel.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setX(i,(index+uv.getX(i))*.5);
+  const mesh=new THREE.Mesh(panel,cabinFinish);
+  mesh.position.z=.041;leaf.add(mesh);
+}
 export function addLift(room,upper){
   const level=upper?Number(room.activeId.slice(7)):1;
   const box=room._box.bind(room);
@@ -91,7 +132,16 @@ export function addLift(room,upper){
     }
     label(room,'向前走 · 进入楼梯间',11,1.7,10.78,Math.PI,1.94);
   }else label(room,'返回门厅请乘电梯 →',11,1.68,10.82,Math.PI,2.7);
-  for(const leaf of leaves)leaf.userData.roomBox=false;
+  leaves.forEach((leaf,i)=>{leaf.userData.roomBox=false;cabinDoor(leaf,i);});
+  // 同一灯带的暗格参与静态合批，仅绘制当前楼层的发光面。
+  const diffuser=new THREE.MeshStandardMaterial({color:'#fff6de',emissive:'#fff1c9',emissiveIntensity:.78});
+  for(const side of [-1,1]){
+    box(.08,.045,2.28,-11+side*1.13,3.208,9.6,diffuser);
+    box(2.5,.045,.08,-11,3.208,9.6+side*1.1,diffuser);
+    box(.032,2.82,.08,-11+side*1.24,1.52,10.81,trim);
+  }
+  box(1.95,.016,.16,-11,.01,8.33,trim);
+  box(1.39,.17,.035,-11,2.26,10.84,trim);
   const floors=[];
   for(let i=0;i<8;i++){
     const lamp=box(.092,.054,.024,-11.56+i*.16,2.26,10.83,new THREE.MeshStandardMaterial({color:'#374045',emissive:'#ffbf58',emissiveIntensity:0}));
@@ -100,7 +150,12 @@ export function addLift(room,upper){
   }
   room.link={floors,level,id:upper?'library':'library5',leaves,open:0,elapsed:0,armed:true,
     showFloor(index=upper?4+(level-5)/4:0){
-      floors.forEach((lamp,i)=>lamp.material.emissiveIntensity=i===index?2.4:0);
+      if(this.lit===index)return;
+      this.lit=index;
+      floors.forEach((lamp,i)=>{
+        lamp.visible=i===index;
+        lamp.material.emissiveIntensity=lamp.visible?2.4:0;
+      });
     }
   };
   if(upper)room.exitDoor={x:-11,z:8.35,yaw:Math.PI,open:0};
@@ -237,6 +292,12 @@ export function buildAnnex(room,id){
     }
     // 参照实验十三分格展柜。沿西墙布置期刊架，前沿避开电梯西侧边框。
     const racks={5:[5.28],9:[4.3,6.35],13:[5.46],17:[4.18,6.19]}[level];
+    // 沿用实验十三的展柜底部遮蔽和逐层分区。所有家具足迹共用一个批次。
+    const shade=racks.map(z=>[-13.53,z,1.32,2.4]);
+    for(const x of [-11,-7,-3])for(const z of [-6,-2,2])shade.push([x,z,3.94,1.68]);
+    for(const bay of alcoves)shade.push([bay.x,bay.z-.8,2.36,1.97],[bay.x,bay.z,.97,.92]);
+    for(const x of [3,east[0]])for(const z of [-6,-2,2,6])shade.push([x,z+(x===3?0:east[1]),5.23,3.24]);
+    room._addFurnitureContactAO(shade);
     issueDisplay(room,racks,level);
     for(const z of racks){
       box(.39,1.88,1.86,-13.74,.94,z,wood,true);
@@ -285,6 +346,21 @@ export function buildAnnex(room,id){
       label(room,level+'F  ·  学科文献阅览区',2.8,2.11,10.818,Math.PI,3.38);
       label(room,'电梯  →     期刊架  →',2.8,1.59,10.818,Math.PI,2.57);
     }
+    // 靠窗一侧保留回转通道，在背墙设置低柜和分格陈列。
+    if(level>5){
+      const positions={9:[5.98,8.12],13:[6.28],17:[6.05,8.19,10.33]}[level];
+      for(const x of positions){
+        box(2.04,.82,.48,x,.41,10.61,wood,true);
+        box(2.1,.062,.52,x,.85,10.61,oak);
+        box(1.99,.73,.043,x,.43,10.35,fabric);
+        box(.018,.72,.012,x,.43,10.322,metal);
+        for(const side of [-1,1]){
+          box(.17,.025,.035,x+side*.175,.68,10.31,metal);
+          box(.84,.53,.26,x+side*.51,1.147,10.63,books);
+        }
+        box(2.04,.06,.42,x,1.45,10.62,oak);
+      }
+    }
     for(const bay of alcoves){
       const {x}=bay,z=bay.z-.91;
       box(1.74,.08,.94,x,.75,z,oak,true);
@@ -295,6 +371,10 @@ export function buildAnnex(room,id){
       }
       box(1.64,.055,.28,x,1.44,z-.31,wood);
       box(1.28,.028,.09,x,1.396,z-.235,light);
+      box(.32,.12,.035,x+.54,.93,z-.414,metal);
+      box(.23,.075,.009,x+.54,.93,z-.393,paper);
+      if(!mobile)for(let j=0;j<5;j++)
+        box(.028,.23+.033*(j%3),.14,x-.71+.046*j,1.587+.0165*(j%3),z-.32,[rust,forest,wood,paper,fabric][j]);
       box(.49,.08,.48,x,.412,z+.91,fabric);
       box(.49,.52,.065,x,.68,z+1.13,wood);
       room.seats.push(bay);
