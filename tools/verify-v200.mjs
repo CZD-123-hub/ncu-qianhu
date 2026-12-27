@@ -104,3 +104,22 @@ for(const size of [30,60,100])for(const rain of [false,true]){
     assert.equal(finished,size);assert(min>.72,'间距 '+min);
   });
 }
+
+// 复现玩家站在图书馆门中间，通勤者迎面走出的画面。
+for(const x of [-.35,0,.08,.35]){
+  test('图书馆出门避让玩家 '+x,()=>{
+    const model=()=>({root:new THREE.Group(),setState(){},advance(){}});
+    const portal={id:'library',x:0,y:0,z:0,yaw:0,door:{slideMax:1.15}};
+    const c=commute({pedGroup:new THREE.Group(),pedestrians:[],createInstance:model},
+      {terrain:{getWalkHeight:()=>0}},[portal,{...portal,id:'dorm'}],true);
+    const a={offset:0,inst:model(),transfer:{id:'library',enter:false,depth:.04,fresh:true}};
+    c.actors.splice(0,c.actors.length,a);
+    for(let i=0;i<60&&a.transfer;i++){
+      c.update(.04,23,{x,z:1},false);
+      const pos=a.inst.root.position;
+      assert.ok(Math.hypot(pos.x-x,pos.z-1)>=.8);
+      assert.ok(Math.abs(pos.x)<=.86);
+    }
+    assert.equal(a.transfer,null);
+  });
+}

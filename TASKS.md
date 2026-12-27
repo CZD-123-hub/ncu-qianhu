@@ -1,5 +1,9 @@
 # 任务清单
 
+## v241 人物近景与入口视觉修复 · 2026-12-27
+
+修复男女体型变化后的面部黑斑、眼镜穿鼻和入口重复窗景。复核五处门厅与正向进出。门口避让增加四个玩家位置用例，后续检查斜向冲刺、夜雨与真机表现。
+
 ## v240 高层资料柜与梯口分流 · 2026-12-27
 
 北京时间 2026-12-27 19:58，[v240 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52104932900)成功，提交 708ec718，Cloudflare Pages 部署 dfb6a2f5。[图书馆入口](https://ncu-qianhu.pages.dev/?v=240&cam=library_door)及 index-BQ3jJBRs.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

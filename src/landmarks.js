@@ -243,7 +243,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   };
   const welcomeMatMeshMat = new THREE.MeshStandardMaterial({ color: '#242930', roughness: 0.96, metalness: 0.02 });
   const slidingGlassMat = new THREE.MeshStandardMaterial({
-    color: '#9ec5e6', transparent: true, opacity: 0.24, roughness: 0.06, metalness: 0.18, envMapIntensity: 1.5, depthWrite: false,
+    color: '#9ec5e6', transparent: true, opacity: 0.15, roughness: 0.11, metalness: 0.12, envMapIntensity: 1.15, depthWrite: false,
   });
 
   // Realistic recessed dark-anodized architectural automatic sliding glass vestibule with HD 3D lobby parallax
@@ -306,7 +306,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const leafL = makeLeaf(-1);
     const leafR = makeLeaf(1);
     autoDoors.push({
-      id: variant === 'teaching' ? 'classroom' : variant, portal:g, leafH, anchor: sensorLed,
+      id: variant === 'teaching' ? 'classroom' : variant, portal:g, leafH, glassWidth:width-.16, anchor: sensorLed,
       leafL,
       leafR,
       baseX: leafW * 0.5 + 0.02,

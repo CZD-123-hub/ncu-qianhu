@@ -110,17 +110,29 @@ export function commute(characters,physics,portals,low){
       return;
     }
     p.passing=true;
-    const side=lane;
-    if(t.fresh)root.position.set(p.x+t.depth*s+side*c,p.y,p.z+t.depth*c-side*s);
-    const blocked=Math.hypot(player.x-root.position.x,player.z-root.position.z)<.76&&
-      dir*((player.x-root.position.x)*s+(player.z-root.position.z)*c)>0;
+    // 在门框内提前选侧。玩家占据中线时给双臂留出宽度，窄门则等候。
+    const across=(player.x-p.x)*c-(player.z-p.z)*s;
+    const along=(player.x-p.x)*s+(player.z-p.z)*c;
+    const near=Math.abs(across)<1.45&&Math.abs(along-t.depth)<2.15;
+    const span=Math.max(.42,(p.door?.slideMax??1.15)-.29);
+    if(near&&(!t.passSide||t.fresh||t.passSide*across>.2&&Math.abs(along-t.depth)>1))
+      t.passSide=Math.abs(across)<.04?dir:-Math.sign(across);
+    if(!near)t.passSide=0;
+    const side=near?t.passSide*Math.min(.85,span):lane;
+    if(t.fresh){
+      if(near&&Math.hypot(across-side,along-t.depth)<.8)return;
+      root.position.set(p.x+t.depth*s+side*c,p.y,p.z+t.depth*c-side*s);
+    }
+    const at=(root.position.x-p.x)*c-(root.position.z-p.z)*s;
+    const nextSide=at+THREE.MathUtils.clamp(side-at,-1.45*dt,1.45*dt);
+    const blocked=near&&dir*(along-t.depth)>=0&&
+      Math.hypot(across-nextSide,along-t.depth-dir*dt*1.22)<.8;
     if(!blocked){
       t.speed=THREE.MathUtils.damp(t.speed??1,1,9,dt);
       t.depth=THREE.MathUtils.clamp(t.depth+dir*dt*1.22*t.speed,.04,1.7);
     }else t.speed=0;
-    const at=(root.position.x-p.x)*c-(root.position.z-p.z)*s;
     const target=dir*.49*THREE.MathUtils.smoothstep(t.depth,.04,.84);
-    const offset=at+THREE.MathUtils.clamp(target-at,-1.22*dt,1.22*dt);
+    const offset=near?nextSide:at+THREE.MathUtils.clamp(target-at,-1.22*dt,1.22*dt);
     root.position.set(p.x+t.depth*s+offset*c,p.y,p.z+t.depth*c-offset*s);
     root.position.y=THREE.MathUtils.lerp(p.y,physics.terrain.getWalkHeight(root.position.x,root.position.z),
       THREE.MathUtils.smoothstep(t.depth,.15,1.65));

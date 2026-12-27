@@ -1,3 +1,11 @@
+# v241 人物近景与入口修复 · 2026-12-27 21:14 北京时间
+
+电脑 Codex，codex/v241-entrance 基于 origin/main@24c8d273，两次 fetch 核对，未合并仅历史 v17 和截图。任务为复现用户入口截图，修复并排查相似问题。v240 回归、整周和手机截图通过，长测另查。
+
+- characters、bodyShape 避免在归一化短整数属性上重算法线，保留非躯干部位的平滑表面。characterAppearance 按模型鼻梁深度调整镜架。doorViews、landmarks、interiors 用连续窗景与整幅玻璃预览，临时隐藏重叠门框，保留地垫。routines 增加门口择侧与让行。更新管理和参考文档。
+- npm run build 退出 0，index-DS0TLh2t.js，无超限文件。verify-body-shape 复现男女头部旧算法分别 646 和 668 个异常顶点，新算法两模型四体型均通过。verify-v200 通过 19 项。verify-v241 双端模拟复拍人物与五处入口，发现镜框和门槛问题后修正，最终构建重拍图书馆并复测五处正向进出。stability 加入模型与入口检查。
+- 目标 codex/v241-entrance、main 待推送并用 ls-remote 核对，正式站上次为 v240，部署 ID 待确认。下一步查后台稳定性与截图。门外窗景仍是静态近似，真机性能及动态人群挤压待验证。用户截图不提交。
+
 # v240 上线核验 · 2026-12-27 19:58 北京时间
 
 电脑 Codex，codex/v240-release-notes 基于 main@708ec718，核实正式站及测试状态。北京时间 2026-12-27 19:58，[v240 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52104932900)成功，提交 708ec718，Cloudflare Pages 部署 dfb6a2f5。[图书馆入口](https://ncu-qianhu.pages.dev/?v=240&cam=library_door)及 index-BQ3jJBRs.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

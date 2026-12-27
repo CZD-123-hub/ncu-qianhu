@@ -1,27 +1,7 @@
 import {gateAnchor,gateRadius} from './entranceProfile.js';
 import {DayPlan,waitForPartner} from './dayPlan.js';
 import {CampusRoster} from './campusRhythm.js';
-const shapes=new WeakMap();
-// 用躯干骨骼权重平滑调整服装和身体，四种截面共用原绑定、鞋底和动画。
-function torsoShape(mesh,index){
-  const source=mesh.geometry,{skinIndex,skinWeight}=source.attributes;
-  if(!skinIndex||!skinWeight||!index)return;
-  if(!shapes.has(source))shapes.set(source,[]);
-  const cache=shapes.get(source);
-  if(!cache[index]){
-    const geo=source.clone(),p=geo.attributes.position;
-    const [width,depth]=[[0,0],[.069,.052],[-.055,-.046],[.022,.103]][index];
-    const mask=mesh.skeleton.bones.map(b=>/^Spine/.test(b.name)?1:b.name==='Hips'?.35:0);
-    for(let i=0;i<p.count;i++){
-      let f=0;
-      for(let j=0;j<4;j++)f+=skinWeight.getComponent(i,j)*mask[skinIndex.getComponent(i,j)];
-      p.setXYZ(i,p.getX(i)*(1+width*f),p.getY(i),p.getZ(i)*(1+depth*f));
-    }
-    geo.computeVertexNormals();geo.computeBoundingSphere();
-    cache[index]=geo;
-  }
-  mesh.geometry=cache[index];
-}
+import {torsoShape} from './bodyShape.js';
 import {lockerStop,stopDistance,visitLocker} from './lockerStop.js';
 import { classFlow, crossingAhead, followFriend, mealRush } from './campusRhythm.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
