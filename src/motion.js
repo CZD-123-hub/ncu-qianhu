@@ -10,8 +10,7 @@ export function motionController(mixer,actions,model,bones,variant,scale){
   function setState(name,fade=.16,rate=1,restart=false){
     const next=actions[name];
     if(!next)return;
-    next.timeScale=rate;
-    if(name===current&&!restart)return;
+    if(name===current&&!restart){next.timeScale=rate;return;}
     const prev=actions[current];
     const phase=gait(name)&&gait(current)&&!restart?prev.time/prev.getClip().duration:0;
     tracks.forEach((a,i)=>{weights[i]=a.enabled&&a.isScheduled()?a.getEffectiveWeight():0});
@@ -19,6 +18,7 @@ export function motionController(mixer,actions,model,bones,variant,scale){
     duration=prev&&prev!==next?fade:0;
     current=name;
     next.reset().play();
+    next.timeScale=rate;
     next.time=phase*next.getClip().duration;
     blend(0);
   }
@@ -153,6 +153,21 @@ export function activityPose(inst,mode,turn=0,talk=0){
     b.head.rotation.y+=.19*glance*Math.cos(.21*t);
     b.head.rotation.x+=.027*Math.sin(1.31*t);
     if(b.spine1)b.spine1.rotation.x+=.012*Math.sin(1.61*t);
+  }
+  // 近距离交会时收肩，视线保持在前方。变化叠加在每帧恢复的原始骨骼姿势上。
+  if((mode==='walk'||mode==='Idle')&&!inst.reaching){
+    const pass=inst.passTurn||0;
+    if(b.spine2){
+      b.spine2.rotation.y+=pass*.29;
+      b.spine2.rotation.x+=.009*Math.sin(t*1.47);
+    }
+    if(b.neck)b.neck.rotation.y-=pass*.095;
+    b.head.rotation.y-=pass*.13;
+    if(b.lForeArm&&b.rForeArm){
+      const tuck=.13*Math.abs(pass);
+      b.lForeArm.rotation.y-=tuck;
+      b.rForeArm.rotation.y+=tuck;
+    }
   }
   if(talk<0)b.head.rotation.x+=.085*talk*talk*Math.sin(t*8);
   if(mode==='photo_pose'||mode==='phone_walk'||mode==='parcel_walk'||mode==='sit_study'){

@@ -123,3 +123,55 @@ for(const x of [-.35,0,.08,.35]){
     assert.equal(a.transfer,null);
   });
 }
+
+// 从两侧斜穿门口，检查转肩不会导致突然转身或越过门框。
+for(const sign of [-1,1])for(const speed of [.55,1.1]){
+  test('图书馆斜向交会 '+sign+' / '+speed,()=>{
+    const model=()=>({root:new THREE.Group(),setState(){},advance(){}});
+    const portal={id:'library',x:0,y:0,z:0,yaw:0,door:{slideMax:1.15}};
+    const c=commute({pedGroup:new THREE.Group(),pedestrians:[],createInstance:model},
+      {terrain:{getWalkHeight:()=>0}},[portal,{...portal,id:'dorm'}],true);
+    const a={offset:0,inst:model(),transfer:{id:'library',enter:false,depth:.04,fresh:true}};
+    c.actors.splice(0,c.actors.length,a);
+    let closest=Infinity,twist=0,last=null;
+    for(let i=0;i<125&&a.transfer;i++){
+      const t=i*.04;
+      const player={x:sign*(.46-speed*t),z:1.86-.89*t};
+      c.update(.04,23,player,false);
+      const pos=a.inst.root.position;
+      closest=Math.min(closest,Math.hypot(pos.x-player.x,pos.z-player.z));
+      twist=Math.max(twist,Math.abs(a.inst.passTurn));
+      if(last)assert.ok(last.distanceTo(pos)<.09);
+      last=pos.clone();
+    }
+    assert.ok(closest>=.72,'间距 '+closest);
+    assert.ok(twist>.1&&twist<=1);
+    assert.equal(a.transfer,null);
+  });
+}
+
+test('入馆落点被玩家占用时首位读者等候，离开后恢复原行程',()=>{
+  const model=()=>({root:new THREE.Group(),setState(){},advance(){}});
+  const portal={id:'library',x:0,y:0,z:0,yaw:0};
+  const group=new THREE.Group(),inst=model();
+  group.add(inst.root);
+  const c=commute({pedGroup:group,pedestrians:[],createInstance:model},
+    {terrain:{getWalkHeight:()=>0}},[portal,{...portal,id:'dorm'}],true);
+  const visit={id:'library',reader:true,elapsed:0};
+  c.actors.splice(0,c.actors.length,{inst,visit});
+  const room={activeId:'library',root:new THREE.Group(),interiorNpcs:[],
+    exitDoor:{x:0,z:11},playerPos:new THREE.Vector3(0,0,10.3),
+    map:{field(){},path:()=>[[0,8]]},physics:{getInteriorFloorY:()=>0}};
+  for(let i=0;i<30;i++)c.syncRoom(room,.04);
+  assert.equal(inst.root.visible,false);
+  assert.equal(room.interiorNpcs.length,1);
+  assert.equal(inst.root.position.z,10.35);
+  room.playerPos.x=2;
+  c.syncRoom(room,.04);
+  assert.equal(inst.root.visible,true);
+  assert.ok(inst.root.position.z<10.35);
+  assert.equal(room.interiorNpcs.length,1);
+  c.leaveRoom();
+  assert.equal(room.interiorNpcs.length,0);
+  assert.equal(inst.root.parent,group);
+});

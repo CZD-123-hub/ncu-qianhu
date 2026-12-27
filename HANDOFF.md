@@ -1,3 +1,14 @@
+# v242 交会动作与窗景连贯性 · 2026-12-27 22:10 北京时间
+
+电脑 Codex，codex/v242-continuity 基于已 fetch 核对的 origin/main@c47aecdb。目标是排查 v241 同类面部、窗景和人群穿插问题。
+
+- src/characters.js、motion.js、player.js、routines.js 调整发肤和眼睛反射、动作速率与交会转肩。对向行人重叠时收步，门口按相对速度预判，换侧先横移，忽略传送速度。夜雨双端重现入馆读者遮挡镜头并阻碍离场。读者、访客及用餐者在玩家占用落点时等待，未在场者不参与推挤。
+- src/main.js、doorViews.js、windowViews.js 将映射后的门洞相机传给窗景渲染，恢复室外剔除状态，复用纹理并限频。缺少锚点时保留静态兜底。
+- tools/verify-v200.mjs、verify-v241.mjs 增加左右斜穿、实时窗格和图书馆过门检查，QA_RAIN=1 可复查夜雨。同步任务、问题、路线、变更和实景依据。
+- npm run build 退出 0，index-Ddmjn1Kz.js，public 与 dist 无单文件达到 25 MB。两套模型四种体型回归通过。行为 24/24，含晴雨各 30/60/100 人窄门模拟。快速斜穿此前最近约 0.59 米，调整后两侧均约 1.18 米，慢速约 0.82 米，均为中心间距。
+- 双端 Chromium 白天复查五处门厅，最终构建夜雨复查图书馆并双向通过五处门，手机为 390×844 模拟。外墙锚点仍为估算，预览可能滞后。继续检查突变方向、伞沿交叠和真机负载。
+- GitHub 开发分支、main、正式站和部署 ID 待提交后核验。接手先看顶部发布记录与 Actions 长测，保留两套门窗相机坐标系。
+
 # v241 上线核验 · 2026-12-27 21:15 北京时间
 
 电脑 Codex，codex/v241-release-notes 基于 main@704169f5，核实正式站及测试状态。北京时间 2026-12-27 21:15，[v241 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52114010269)成功，提交 704169f5，Cloudflare Pages 部署 0a3ba5c7。[图书馆入口](https://ncu-qianhu.pages.dev/?v=241&cam=library_door)及 index-DS0TLh2t.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

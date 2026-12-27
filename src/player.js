@@ -853,6 +853,7 @@ export class PlayerController {
     // Gentle solid avoidance against nearby campus students (never clip straight through people!)
     if (this.physics.isInterior && this.indoorPeople) {
       for (const {inst} of this.indoorPeople()) {
+        if(!inst.root.visible)continue;
         const q = inst.root.position;
         const dx=this.pos.x+moveX-q.x, dz=this.pos.z+moveZ-q.z;
         const d=Math.hypot(dx,dz);

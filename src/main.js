@@ -725,7 +725,7 @@ async function boot() {
       ui.setInteriorState(id);
       renderer.shadowMap.needsUpdate=true;
     },canvas});
-  doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env});
+  doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env,views});
   ui.entrances=passages.portals;
   const journeys=commute(characters,physics,passages.portals,quality.id==='low');
   characters.commuters=journeys.actors;

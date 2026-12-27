@@ -93,6 +93,7 @@ export function commute(characters,physics,portals,low){
     return {inst,spawn,origin,profile,studentId:'commuter-'+i,offset:i*.35,step:3.5,inside:origin};
   });
   // 门内外共用一个角色，沿门法线走完最后一段。进入后将室外位置保留到离场。
+  let lastPlayerX,lastPlayerZ,velocityX=0,velocityZ=0;
   function threshold(a,dt,player,rain){
     const t=a.transfer,p=doors.get(t.id),root=a.inst.root;
     const s=Math.sin(p.yaw),c=Math.cos(p.yaw);
@@ -115,8 +116,12 @@ export function commute(characters,physics,portals,low){
     const along=(player.x-p.x)*s+(player.z-p.z)*c;
     const near=Math.abs(across)<1.45&&Math.abs(along-t.depth)<2.15;
     const span=Math.max(.42,(p.door?.slideMax??1.15)-.29);
-    if(near&&(!t.passSide||t.fresh||t.passSide*across>.2&&Math.abs(along-t.depth)>1))
-      t.passSide=Math.abs(across)<.04?dir:-Math.sign(across);
+    const gap=dir*(along-t.depth);
+    const closing=Math.max(.8,1.22-dir*(velocityX*s+velocityZ*c));
+    const horizon=THREE.MathUtils.clamp(gap/closing,0,.85);
+    const forecast=across+THREE.MathUtils.clamp((velocityX*c-velocityZ*s)*horizon,-1.3,1.3);
+    if(near&&(!t.passSide||t.fresh||t.passSide*forecast>.14&&gap>.94))
+      t.passSide=Math.abs(forecast)<.04?dir:-Math.sign(forecast);
     if(!near)t.passSide=0;
     const side=near?t.passSide*Math.min(.85,span):lane;
     if(t.fresh){
@@ -125,8 +130,9 @@ export function commute(characters,physics,portals,low){
     }
     const at=(root.position.x-p.x)*c-(root.position.z-p.z)*s;
     const nextSide=at+THREE.MathUtils.clamp(side-at,-1.45*dt,1.45*dt);
-    const blocked=near&&dir*(along-t.depth)>=0&&
-      Math.hypot(across-nextSide,along-t.depth-dir*dt*1.22)<.8;
+    const blocked=near&&gap>=0&&(Math.abs(side-nextSide)>.32||
+      Math.hypot(across-nextSide,along-t.depth-dir*dt*1.22)<.8);
+    const before=t.depth;
     if(!blocked){
       t.speed=THREE.MathUtils.damp(t.speed??1,1,9,dt);
       t.depth=THREE.MathUtils.clamp(t.depth+dir*dt*1.22*t.speed,.04,1.7);
@@ -137,11 +143,17 @@ export function commute(characters,physics,portals,low){
     root.position.y=THREE.MathUtils.lerp(p.y,physics.terrain.getWalkHeight(root.position.x,root.position.z),
       THREE.MathUtils.smoothstep(t.depth,.15,1.65));
     root.visible=true;
-    steer(root,p.yaw+(t.enter?0:Math.PI),dt,t.fresh);
+    const lateral=offset-at,forward=Math.abs(t.depth-before);
+    const yaw=THREE.MathUtils.clamp(Math.atan2(dir*lateral,Math.max(.01,forward)),-.57,.57);
+    const turn=steer(root,p.yaw+(t.enter?0:Math.PI)+yaw,dt,t.fresh);
     t.fresh=false;
     if(a.inst.umbrella)a.inst.umbrella.visible=rain&&!t.enter&&t.depth>1.3;
-    a.inst.setState(blocked?'Idle':'Walk',.16,.8);
+    const pace=dt>0?Math.hypot(lateral,forward)/dt:0;
+    const walking=pace>.08;
+    a.inst.passTurn=THREE.MathUtils.damp(a.inst.passTurn||0,near?dir*t.passSide*(1-THREE.MathUtils.smoothstep(Math.abs(along-t.depth),.3,1.55)):0,8,dt);
+    a.inst.setState(walking?'Walk':'Idle',.16,walking?THREE.MathUtils.clamp(pace/1.49,.28,1.3):1);
     a.inst.advance(dt);
+    if(a.inst.bones)activityPose(a.inst,walking?'walk':'Idle',turn);
     if(t.enter?t.depth>.04:t.depth<1.7)return;
     queue.release(a);
     a.lastPassage={id:t.id,enter:t.enter};
@@ -192,6 +204,13 @@ export function commute(characters,physics,portals,low){
   }
   let routeCursor=0;
   function update(dt,h,player,rain){
+    // 不把传送或室内外切换当作行人速度。
+    const dx=player.x-lastPlayerX,dz=player.z-lastPlayerZ;
+    if(dt>0&&Math.hypot(dx,dz)<dt*9){
+      velocityX=THREE.MathUtils.damp(velocityX,dx/dt,12,dt);
+      velocityZ=THREE.MathUtils.damp(velocityZ,dz/dt,12,dt);
+    }else velocityX=velocityZ=0;
+    lastPlayerX=player.x;lastPlayerZ=player.z;
     plan?.update(h,rain);
     ledger.update(dt);
     watchGate(dt,player,h,rain);
@@ -356,6 +375,7 @@ export function commute(characters,physics,portals,low){
         a.animTime=(a.animTime||0)+dt;
         if(d<22||a.animTime>=.085){
           inst.advance(a.animTime);a.animTime=0;
+          inst.passTurn=THREE.MathUtils.damp(inst.passTurn||0,0,8,dt);
           activityPose(inst,speed?'walk':'Idle');
         }
         if(d<24||inst.feet)fitFeet(inst,ground,dt,1-THREE.MathUtils.smoothstep(d,14,24));
@@ -423,6 +443,14 @@ export function commute(characters,physics,portals,low){
       position:a.inside&&!a.visit?.mounted&&!a.meal?.mounted?null:{x:pos.x,z:pos.z},visible:a.inst.root.visible};
   }
   return {actors,update,syncRoom,leaveRoom,previewDiner,ledger,locate};
+}
+
+// 跨区后按实际落点检查占用，包括首个通勤者和离屏恢复的行程。
+// 只在首次出现前等待，已在场的人仍然通过寻路让行。
+function landingOccupied(room,inst){
+  const p=inst.root.position,player=room.playerPos;
+  return !!(player&&Math.abs(player.y-p.y)<1.5&&Math.hypot(player.x-p.x,player.z-p.z)<1.05)||
+    room.interiorNpcs.some(n=>n.inst!==inst&&n.inst.root.visible&&n.inst.root.position.distanceToSquared(p)<.75**2);
 }
 
 // 首位通勤学生沿大厅、四段折返梯、五层阅览桌往返。分区卸载只保存坐标，不复制骨架。
@@ -497,6 +525,7 @@ function mountReader(room,actor){
     }
     p.y=ground(p.x,p.z);
   }
+  root.visible=!landingOccupied(room,inst);
   v.release=()=>{
     v.saved=null;v.mounted=false;
     // 与重新挂载的弧长定位互逆，停在长走廊中间时也保留行程。
@@ -507,6 +536,10 @@ function mountReader(room,actor){
   };
   entry.floor=stairs?ground:null;
   v.tick=dt=>{
+    if(!root.visible){
+      if(landingOccupied(room,inst))return;
+      root.visible=true;
+    }
     dt=Math.min(dt,.05);
     if(v.leaving&&!v.returning&&!v.sit){v.returning=true;releaseSeat();plan();}
     if(!route.length){
@@ -670,7 +703,7 @@ export function mountVisitor(room,actor,i){
   room.interiorNpcs.push(entry);
   visit.mounted=true;
   // 房间重新挂载时，两位访客可能在相同的入口格。先到者离开后第二人才显现。
-  const taken=()=>room.interiorNpcs.some(n=>n!==entry&&n.inst.root.visible&&n.inst.root.position.distanceToSquared(p)<.75**2);
+  const taken=()=>landingOccupied(room,inst);
   root.visible=!taken();
   if(inst.umbrella)inst.umbrella.visible=false;
   visit.release=()=>{
@@ -804,8 +837,8 @@ export function followDiner(room,actor=room.commuter){
   room.interiorNpcs.push(entry);
   room.root.add(root);
   if(inst.umbrella)inst.umbrella.visible=false;
-  root.visible=true;
   root.position.copy(meal.position||new THREE.Vector3(.46,0,9.34));
+  root.visible=!landingOccupied(room,inst);
   root.rotation.y=meal.yaw??0;
   const tray=new THREE.Group();
   const base=new THREE.Mesh(new THREE.BoxGeometry(.43,.025,.29),new THREE.MeshStandardMaterial({color:'#719399'}));
@@ -822,6 +855,10 @@ export function followDiner(room,actor=room.commuter){
   }
   function tick(dt){
     if(meal.done)return;
+    if(!root.visible){
+      if(landingOccupied(room,inst))return;
+      root.visible=true;
+    }
     const i=meal.index,p=root.position;
     if(i>=4&&i<=7&&!seat){
       // 两张餐桌共用同一条过道。避开访客常用位，优先恢复离场前的座位。
