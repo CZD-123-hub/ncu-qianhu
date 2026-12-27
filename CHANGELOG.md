@@ -2,6 +2,8 @@
 
 ## v242 人物动作、交会与连续窗景 · 2026-12-27
 
+北京时间 2026-12-27 22:12，[v242 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52120771917)成功，提交 e6d073f1，Cloudflare Pages 部署 8e4ca06b。[图书馆入口](https://ncu-qianhu.pages.dev/?v=242&cam=library_door)及 index-Ddmjn1Kz.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 解决首位读者在玩家身上出现及未显示角色挡路。调整头发、皮肤和眼部材质，行走加入呼吸、收肩和视线补偿。门口预判玩家斜穿路径，步速匹配实际位移。图书馆、教学楼、宿舍从门外到室内共用校园窗景投影。
 
 ## v241 人物近景与入口视觉修复 · 2026-12-27
