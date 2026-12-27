@@ -28,19 +28,20 @@ export function addEyewear(head, female, round) {
     glassesGeometry = [false, true].map(isRound => {
       const pieces = [];
       for (const side of [-1, 1]) {
-        const rim = new THREE.TorusGeometry(.028, .00185, 5, isRound ? 14 : 8);
-        rim.scale(1.12, isRound ? .83 : .67, 1);
+        const rim = new THREE.TorusGeometry(.025, .00165, 6, isRound ? 28 : 20);
+        rim.scale(1.05, isRound ? .86 : .7, 1);
         rim.translate(side * .033, 0, 0);
-        pieces.push(rim, new THREE.BoxGeometry(.0028, .0035, .069).translate(side * .064, .001, -.033));
+        pieces.push(rim, new THREE.BoxGeometry(.0028, .0035, .099).translate(side * .060, .001, -.048));
       }
-      pieces.push(new THREE.BoxGeometry(.011, .0034, .0035).translate(0, .006, .002));
+      pieces.push(new THREE.BoxGeometry(.019, .0034, .0035).translate(0, .006, .001));
       const geometry = mergeGeometries(pieces);
       pieces.forEach(piece => piece.dispose());
       return geometry;
     });
   }
   const frames = new THREE.Mesh(glassesGeometry[Number(round)], glassesMaterial);
-  frames.position.set(0, .085, female ? .095 : .111);
+  // 按两套头模眼眶与鼻梁的局部深度留出镜框厚度。
+  frames.position.set(0, .085, female ? .109 : .127);
   head.add(frames);
 }
 

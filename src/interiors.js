@@ -682,7 +682,10 @@ export class InteriorManager {
     const sill = new THREE.Mesh(new THREE.BoxGeometry(1.73,.012,.15),
       new THREE.MeshStandardMaterial({color:'#8d9798',roughness:.68,metalness:.37}));
     sill.position.set(0,.008,.13);
-    g.add(jambL, jambR, header, sign, mat, sill);
+    // 从室外观察时只保留地垫与门槛，门框、门扇由室外模型提供。
+    const frame=new THREE.Group();
+    frame.add(jambL,jambR,header,sign);
+    g.add(frame,mat,sill);
     const leaves = [-1,1].map(side=>{
       const leaf = new THREE.Group();
       for(const part of [glass,kick]){
@@ -694,10 +697,10 @@ export class InteriorManager {
       const stile=midBar.clone();
       stile.position.x=side*.04;
       leaf.add(stile,side<0?hL:hR);
-      g.add(leaf);
+      frame.add(leaf);
       return leaf;
     });
-    this.exitDoor={x,z,yaw:rotY,leaves,open:0};
+    this.exitDoor={x,z,yaw:rotY,leaves,frame,open:0};
     this.root.add(g);
   }
 

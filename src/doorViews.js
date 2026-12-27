@@ -2,6 +2,24 @@ import {renderOutside} from './lighting.js';
 import {renderRoom} from './roomLight.js';
 import * as THREE from 'three';
 
+// 门外预览共享同一幅连续窗景，按窗框世界间距裁切，保留墙垛间隔。
+// 进屋后 windowViews 会重新投影实时外景，不能复用上次进屋留下的 UV。
+function previewWindows(panes,map){
+  if(!panes.length)return;
+  const left=Math.min(...panes.map(p=>p.u-p.w/2));
+  const right=Math.max(...panes.map(p=>p.u+p.w/2));
+  const span=right-left,aspect=(map.image?.width||1)/(map.image?.height||1);
+  for(const p of panes){
+    const uv=p.mesh.geometry.attributes.uv;
+    const height=Math.min(1,p.h*aspect/span);
+    for(let i=0;i<4;i++){
+      uv.setXY(i,(p.u-left+(i%2-.5)*p.w)/span,.5+(i<2?.5:-.5)*height);
+    }
+    uv.needsUpdate=true;
+    p.mesh.material.map=map;
+  }
+}
+
 // 门洞是观察另一侧场景的离轴视窗。只有接近门且面向门时才更新。
 export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env}){
   const low=quality.id==='low';
@@ -26,7 +44,7 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       const depth=nx*dx+nz*dz,u=dx*nz-dz*nx;
       if(depth<.15||depth>10||Math.abs(u)>5||facing.x*nx+facing.z*nz>-.12)continue;
       if(!id&&(outer.door.open<.04||Math.abs(player.pos.y-source.y)>1))continue;
-      const width=id?2.46:outer.door.slideMax*2+.03;
+      const width=id?2.46:outer.door.glassWidth;
       const height=id?2.5:outer.door.leafH;
       const base=id?0:outer.y;
       // 按门洞实际宽高检查可见性。贴着门侧身走过时不必重绘另一侧场景。
@@ -42,16 +60,21 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       if(key!==tag||now-time>(outer.passing||diner?.remaining>105?85:380)||(now-time>(low?115:55)&&prev.distanceToSquared(camera.position)>.0025)){
         const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
         const avatar=player.avatar?.root,shown=avatar?.visible;
-        let restore;
+        let restore,frame,frameVisible;
         try{
           const room=id?null:interiors.previewRoom(outer.id);
-          if(room)for(const p of room.panes)p.mesh.material.map=interiors.textures.windowView;
+          if(room)previewWindows(room.panes,interiors.textures.windowView);
+          // 展开至整幅玻璃，侧窗和门扇后使用同一相机，避免两幅不同大厅拼接。
+          const pixels=low?320:576;
+          target.setSize(Math.min(low?960:1920,Math.round(pixels*width/height)),pixels);
           if(diner)restore=interiors.journeys.previewDiner(interiors.root);
           const dest=id?outer:room.door;
           const s=Math.sin(dest.yaw),c=Math.cos(dest.yaw);
           view.position.set(dest.x-s*depth-c*u,(id?outer.y:0)+eye,dest.z-c*depth+s*u);
           view.lookAt(view.position.x+s,view.position.y,view.position.z+c);
-          view.near=depth+.32;
+          frame=room?.door.frame;
+          if(frame){frameVisible=frame.visible;frame.visible=false;}
+          view.near=frame?depth:depth+.32;
           view.far=Math.max(camera.far,1000);
           const scale=view.near/depth;
           view.projectionMatrix.makePerspective((-width/2-u)*scale,(width/2-u)*scale,
@@ -67,6 +90,7 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
           else renderRoom(renderer,scene,view,interiors,outer.id,env);
           key=tag;prev.copy(camera.position);time=now;
         }finally{
+          if(frame)frame.visible=frameVisible;
           restore?.();
           renderer.setRenderTarget(previous);
           renderer.shadowMap.needsUpdate=shadow;
