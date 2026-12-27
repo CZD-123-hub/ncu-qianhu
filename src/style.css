@@ -135,6 +135,8 @@ html, body, #app {
   border:1px solid #d4b57077; background:#10252bf5; border-radius:14px; box-shadow:0 4px 24px #00171d38;
 }
 #library-lift span,#library-lift small {grid-column:1/-1;text-align:center;line-height:1.55}
+#library-lift #lift-call{grid-column:1/-1;background:#18655e;border:1px solid #79b9a966}
+#library-lift #lift-call[aria-pressed=true]{color:#ffdc94;background:#273942;border-color:#d4b57077}
 #library-lift small{font-size:11px;color:#c3d5d7}
 #library-lift button{font-weight:600;font-family:inherit;font-size:14px;min-height:42px;cursor:pointer;color:white;background:#345059;border:0;border-radius:7px}
 #library-lift button:disabled{cursor:default;opacity:.57}

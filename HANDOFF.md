@@ -1,3 +1,11 @@
+# v237 中途叫梯和高层阅览 · 2026-12-27 10:05 北京时间
+
+电脑 Codex，codex/v237-library 基于 origin/main@531cb7e0。两次 fetch 核对，未合并仅旧 v17 及截图。本轮目标为玩家外呼、读者停站、高层布局与手机减负。
+
+- crossFloorReader、passages、index.html、style.css 增加可取消的外呼。先让读者离开，顺向插站，反向等空梯。publicRooms、interiors 沿用实验十三分区，新增带碰撞的站读台与书册，手机仅合并相同材质参数的纯色静物。五份管理及参考文档记录依据与待查问题。
+- npm run build 退出 0，入口 index-Byo0Hx6A.js，无超限文件。verify-v237 接入 stability。独立验证直达途中插站与反向等待。桌面与手机模拟均通过九楼叫梯、取消、同乘经十三至十七层、超时和离开释放，已检查两端窗边视图。手机模拟十七层 153 个纯色实例，未测真机帧率。
+- 目标分支 codex/v237-library 和 main 待推送及 ls-remote 核实，正式站仍为 v236，部署 ID 待确认。接手先查发布和长测，跟踪食堂吞吐、弱机连续切层及挡门。高层家具为推定，勿作实测或提交原片。
+
 # v236 上线核验 · 2026-12-27 09:57 北京时间
 
 电脑 Codex，codex/v236-release-notes 基于 main@0301c3b9，核实正式站及测试状态。北京时间 2026-12-27 09:57，[v236 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52041075693)成功，提交 0301c3b9，Cloudflare Pages 部署 6a3c5561。[图书馆入口](https://ncu-qianhu.pages.dev/?v=236&cam=library_door)及 index-BDm5LtMY.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

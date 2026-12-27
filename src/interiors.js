@@ -432,15 +432,21 @@ export class InteriorManager {
   // 只合并由 _box 创建的静态家具。门扇、可动部件、透明材质和角色保留独立变换。
   _batchFurniture(){
     const groups=new Map();
+    const compact=this.link?.level>1&&this.characters?.dayPlan?.students.length===24;
     for(const m of this.root.children){
       if(!m.userData.roomBox||m.material.transparent)continue;
-      const key=m.material.uuid+':'+m.castShadow;
+      const solid=compact&&m.material.userData.plainFurniture&&!m.material.map;
+      const key=(solid?'solid':m.material.uuid)+':'+m.castShadow;
       if(!groups.has(key))groups.set(key,[]);
       groups.get(key).push(m);
     }
-    for(const items of groups.values()){
+    for(const [key,items] of groups){
       if(items.length<4)continue;
-      const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(),items[0].material,items.length);
+      const colored=key.startsWith('solid:');
+      const mat=colored?items[0].material.clone():items[0].material;
+      if(colored)mat.color.set(0xffffff);
+      const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(),mat,items.length);
+      if(colored)items.forEach((m,i)=>batch.setColorAt(i,m.material.color));
       const size=new THREE.Vector3(),matrix=new THREE.Matrix4();
       items.forEach((m,index)=>{
         const {width,height,depth}=m.geometry.parameters;
