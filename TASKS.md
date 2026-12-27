@@ -2,6 +2,8 @@
 
 ## v237 图书馆外呼与站读区 · 2026-12-27
 
+北京时间 2026-12-27 10:06，[v237 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52042027078)成功，提交 042b02fc，Cloudflare Pages 部署 ce0370d3。[图书馆入口](https://ncu-qianhu.pages.dev/?v=237&cam=library_door)及 index-Byo0Hx6A.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 完成高层外呼、同向加站、先下后上与取消。双端九楼候梯，经十三楼到十七楼。手机模拟验证实例颜色合批。待实机连续换层测试。
 
 ## v236 玩家与读者同乘

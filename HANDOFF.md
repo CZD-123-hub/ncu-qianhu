@@ -1,3 +1,10 @@
+# v237 上线核验 · 2026-12-27 10:06 北京时间
+
+电脑 Codex，codex/v237-release-notes 基于 main@042b02fc，核实正式站及测试状态。北京时间 2026-12-27 10:06，[v237 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52042027078)成功，提交 042b02fc，Cloudflare Pages 部署 ce0370d3。[图书馆入口](https://ncu-qianhu.pages.dev/?v=237&cam=library_door)及 index-Byo0Hx6A.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
+- 已用 ls-remote 核实 codex/v237-library@1a66de41 与 main@042b02fc。构建退出 0，脚本散列 EEC7F855819AB0AF72D98C0085160E4E4BD4059CD79BEBAB2822A64C9289F3DD。双端快速测试记录见下。
+- 仅更新 HANDOFF、TASKS、CHANGELOG，交接分支与主干待推送后核对。下一步查看[整周与双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52042027082)和[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52042027089)，需跟进食堂高峰吞吐、玩家挡门、高层实拍和真机验证。
+
 # v237 中途叫梯和高层阅览 · 2026-12-27 10:05 北京时间
 
 电脑 Codex，codex/v237-library 基于 origin/main@531cb7e0。两次 fetch 核对，未合并仅旧 v17 及截图。本轮目标为玩家外呼、读者停站、高层布局与手机减负。
