@@ -1,3 +1,11 @@
+# v240 阅览层资料柜与梯口分流 · 2026-12-27 19:56 北京时间
+
+电脑 Codex，codex/v240-library 基于 origin/main@9896824e，两次 fetch 核实，未合并仅旧 v17 和截图。v239 后台五项通过。目标为高层布局、密集挡门与手机减负。
+
+- publicRooms 依据实验十三增加分格资料柜及碰撞、接触阴影和导览。interiors 回收独占标牌图集。crossFloorReader 将下梯、分流、候位和找座分开，满座时不继续占用轿厢。更新参考、任务、路线、问题及发布说明。
+- npm run build 退出 0，入口 index-BQ3jJBRs.js，未发现超限文件。扩展 verify-v237，双端重放九楼三名行人挡路、两席占用、解除阻挡后找座和同乘到十七楼，核对资料柜与十块标牌单批。verify-v238 空梯及返程调度通过。手机为 390×844 模拟。
+- 开发分支和 main 待推送及 ls-remote 核对。正式站上次为 v239，本次部署 ID 待确认。跟进后台测试、长队双向流动及真机负载。柜体位置推定，不提交私人原片。
+
 # v239 上线核验 · 2026-12-27 13:44 北京时间
 
 电脑 Codex，codex/v239-release-notes 基于 main@6cc39635，核实正式站及测试状态。北京时间 2026-12-27 13:44，[v239 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52064389609)成功，提交 6cc39635，Cloudflare Pages 部署 726c845c。[图书馆入口](https://ncu-qianhu.pages.dev/?v=239&cam=library_door)及 index-BC6QW0uq.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
