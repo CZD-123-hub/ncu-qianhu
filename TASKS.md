@@ -2,6 +2,8 @@
 
 ## v235 双人同乘与期刊展示
 
+北京时间 2026-12-27 09:47，[v235 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52040022098)成功，提交 20807bbd，Cloudflare Pages 部署 d4dff741。[图书馆入口](https://ncu-qianhu.pages.dev/?v=235&cam=library_door)及 index-DSo8WLYx.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 在 verify-v233.mjs 增加同乘持续时间、进出授权及异层到站复查。继续跟踪 verify-arrivals 的云端结果，检查高峰、玩家在门口长时间停驻和真机负载。
 
 ## v234 多人借阅与电梯调度

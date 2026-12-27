@@ -1,3 +1,10 @@
+# v235 上线核验 · 2026-12-27 09:47 北京时间
+
+电脑 Codex，codex/v235-release-notes 基于 main@20807bbd，核实正式站及测试状态。北京时间 2026-12-27 09:47，[v235 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52040022098)成功，提交 20807bbd，Cloudflare Pages 部署 d4dff741。[图书馆入口](https://ncu-qianhu.pages.dev/?v=235&cam=library_door)及 index-DSo8WLYx.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
+- 已用 ls-remote 核实 codex/v235-library@050b6b9d 与 main@20807bbd。构建退出 0，脚本散列 CB12928D4003098F4E0C045A1B7DBA3B2E04F7D705CFAE8C289106C33D9BF62A。双端快速测试记录见下。
+- 仅更新 HANDOFF、TASKS、CHANGELOG，交接分支与主干待推送后核对。下一步查看[整周与双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52040022101)和[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52040022109)，需跟进食堂高峰吞吐、玩家与读者同乘和真机验证。
+
 # v235 双人同乘和期刊展示 · 2026-12-27 09:45 北京时间
 
 电脑 Codex，codex/v235-library 基于 origin/main@5c414ff。两次 fetch 核实远端，仅旧 v17 和截图分支未合并。接续 v234，改进同乘、室内陈列与低档负载，排查食堂接续失败。v234 双端 120 分钟、整周和手机截图通过，arrivals 在第 4 路点受阻。
