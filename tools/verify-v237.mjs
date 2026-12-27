@@ -21,7 +21,7 @@ for(const dest of [17,5]){
 console.log('PASS dispatch');
 const phone=process.env.QA_MOBILE==='1', port=phone?4639:4638;
 const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}});
-const folder='.ci-shots/v238/'+(phone?'phone':'desktop');
+const folder='.ci-shots/v239/'+(phone?'phone':'desktop');
 fs.mkdirSync(folder,{recursive:true});
 let browser;
 try {
@@ -56,7 +56,9 @@ try {
   if(car.call?.to!==17)throw Error('外呼未登记');
   button.click();tick();
   if(car.call)throw Error('未取消');
-  button.click();
+  p.teleport(-11,7.5,0);
+  button.click();tick();
+  if(p.pos.z>6.54)throw Error('未让出下梯通道 '+p.pos.z);
   until(()=>car.call?.ready);
   if(car.level!==9||car.aboard.length!==1||r.link.level!==9)throw Error('未先下后上');
   for(let j=0;j<10;j++)tick();
@@ -78,20 +80,26 @@ try {
   if(p.mode!=='first')p.toggleMode();
   p.teleport(0,-7.7,0,0,-.21);p.update(.05);
   const batches=r.root.children.filter(m=>m.userData.roomBatch);
+  const frames=batches.filter(m=>m.material.userData.windowFrame);
+  if(frames.length!==1||frames[0].count!==30||r.panes.length!==5)throw Error('窗框合批或窗景异常');
+  const east=r.seats.filter(s=>s.study&&s.x>6);
+  if(east.length!==12)throw Error('东侧三排座位异常');
   const windowShot=__captureJpeg();
+  p.teleport(8.55,4.24,0,0,-.09);p.update(.05);
+  const eastView=__captureJpeg();
   p.teleport(2.8,8.14,Math.PI,0,.06);p.update(.05);
   const directory=__captureJpeg();
   p.teleport(-8.6,-3.87,0,0,-.14);p.update(.05);
   const shelves=__captureJpeg();
   const boxes=batches.reduce((n,m)=>n+m.count,0);
-  return {directory,shelves,boxes,stops,batches:batches.length,colored:batches.filter(m=>m.instanceColor).reduce((n,m)=>n+m.count,0),shot:windowShot};
+  return {directory,shelves,eastView,frames:frames[0].count,boxes,stops,batches:batches.length,colored:batches.filter(m=>m.instanceColor).reduce((n,m)=>n+m.count,0),shot:windowShot};
  });
- const {shot,directory,shelves,...stats}=result;
- for(const [name,data] of Object.entries({directory,shelves}))
+ const {shot,directory,shelves,eastView,...stats}=result;
+ for(const [name,data] of Object.entries({directory,shelves,eastView}))
    fs.writeFileSync(folder+'/'+name+'.jpg',Buffer.from(data.split(',').at(-1),'base64'));
  fs.writeFileSync(folder+'/window.jpg',Buffer.from(shot.split(',').at(-1),'base64'));
  console.log(stats);
  if(phone&&!stats.colored)throw Error('手机家具未合批');
  if(errors.length)throw Error(JSON.stringify(errors));
- console.log('PASS v237/v238');
+ console.log('PASS v237–v239');
 }finally{await browser?.close();await server.close()}

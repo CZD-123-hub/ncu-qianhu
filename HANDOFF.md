@@ -1,3 +1,11 @@
+# v239 阅览桌距和候梯通道 · 2026-12-27 13:43 北京时间
+
+电脑 Codex，codex/v239-library 基于 origin/main@2d3b1c19，两次 fetch 核对，未合并仅旧 v17 及截图。v238 整周与手机截图通过，其余待核对。本轮目标为高层分区、候梯通行与手机负载。
+
+- publicRooms 统一桌位坐标、阴影和导览，调整高层东侧长桌与读者，同步增加候梯标线。interiors 合批窗框并在缓存换出时回收独占的导览纹理。crossFloorReader 让空梯连续接近呼叫层，passages 在候梯时留出横向下客通道。参考、任务、问题、路线及更新记录已补充。
+- npm run build 退出 0，index-BC6QW0uq.js，无超限文件。扩展 verify-v237 和 verify-v238，双端门前候梯经十三至十七层、空梯上下行和返程调度通过。检查东区画面、十二席和五窗三十件单批次。手机为 390×844 模拟，未测真机。
+- 目标 codex/v239-library、main，待推送及 ls-remote 核实。正式站上次核验为 v238，部署 ID 待确认。接手跟进后台长测和五楼多人挡门，桌位未实测，原片不入库。
+
 # v238 上线核验 · 2026-12-27 13:38 北京时间
 
 电脑 Codex，codex/v238-release-notes 基于 main@f53fec23，核实正式站及测试状态。北京时间 2026-12-27 13:38，[v238 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52063831498)成功，提交 f53fec23，Cloudflare Pages 部署 6353e2c9。[图书馆入口](https://ncu-qianhu.pages.dev/?v=238&cam=library_door)及 index-DW0ghEen.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

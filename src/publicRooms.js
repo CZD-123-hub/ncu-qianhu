@@ -17,7 +17,7 @@ function label(room,text,x,y,z,rot=0,w=2.6){
   mesh.position.set(x,y,z);mesh.rotation.y=rot;room.root.add(mesh);
 }
 // 从实际建模坐标绘制导览，面对背墙时，屏幕右方对应室内的负 X。
-function floorPlan(room,level,width,east,alcoves,counters,racks,shelves,mobile,tint){
+function floorPlan(room,level,width,desks,alcoves,counters,racks,shelves,mobile,tint){
   const canvas=document.createElement('canvas');
   canvas.width=mobile?768:1536;canvas.height=mobile?240:480;
   const c=canvas.getContext('2d');
@@ -36,7 +36,7 @@ function floorPlan(room,level,width,east,alcoves,counters,racks,shelves,mobile,t
   };
   draw(0,0,28,22,'#e2dccd');draw(0,0,27.5,21.5,'#fffdf6');
   for(const [x,z] of shelves)draw(x,z,3,1,'#9c6940');
-  for(const x of [3,east[0]])for(const z of [-6,-2,2,6])draw(x,z+(x===3?0:east[1]),4,1.3,tint);
+  for(const [x,z] of desks)draw(x,z,4,1.3,tint);
   for(const x of counters)draw(x,-10.32,2.86,.78,tint);
   for(const b of alcoves)draw(b.x,b.z-.65,1.8,1.45,tint);
   for(const z of racks)draw(-13.45,z,.68,1.88,'#9c6940');
@@ -47,6 +47,7 @@ function floorPlan(room,level,width,east,alcoves,counters,racks,shelves,mobile,t
   line('窗  侧     /     布局示意',1025,467,28,'#304948');
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
   const plan=new THREE.Mesh(new THREE.PlaneGeometry(width-.22,1.17),new THREE.MeshBasicMaterial({map}));
+  plan.userData.floorPlan=true;
   plan.position.set(2.8,1.86,10.818);plan.rotation.y=Math.PI;room.root.add(plan);
 }
 function material(color,metalness=0){
@@ -176,6 +177,14 @@ export function addLift(room,upper){
     box(.032,2.82,.08,-11+side*1.24,1.52,10.81,trim);
   }
   box(1.95,.016,.16,-11,.01,8.33,trim);
+  // 让出门前横向通道，候梯标线与外呼限制位置一致。
+  if(upper){
+    const brass=material('#cea562',.25);
+    for(const side of [-1,1]){
+      box(.72,.008,.05,-11+side*.99,.007,6.64,brass);
+      box(.05,.008,.38,-11+side*1.33,.007,6.47,brass);
+    }
+  }
   box(1.39,.17,.035,-11,2.26,10.84,trim);
   const floors=[];
   for(let i=0;i<8;i++){
@@ -301,11 +310,16 @@ export function buildAnnex(room,id){
     fabric.color.set(tint);
     const mobile=room.characters?.dayPlan?.students.length===24;
     // 参考实验十三分层书柜与座席间距。保留通勤者的五楼坐标与电梯前净空。
-    const east={5:[9,0],9:[10.35,-.56],13:[8.35,.7],17:[10.56,.95]}[level];
+    // 第十三轮 upperService 的东侧三排长桌。保持五楼通勤位及中列借阅锚点不动。
+    const [eastX,offset]={5:[9,0],9:[10.35,-.56],13:[8.35,.7],17:[10.56,.95]}[level];
+    const eastRows=level>=13?[-6,0,6]:[-6,-2,2,6];
+    const desks=[...[-6,-2,2,6].map(z=>[3,z]),...eastRows.map(z=>[eastX,z+offset])];
     const alcoves=readingBays(level);
     room._addRoomShell(28,4.5,22,floor,wall,wall.clone());
     addLift(room,true);
-    for(let x=-10;x<=10;x+=5)room._addWindowWithView(4.2,2.6,x,2.13,-10.88,0);
+    const frame=new THREE.MeshStandardMaterial({color:'#475569',metalness:.5,roughness:.4});
+    frame.userData.windowFrame=true;
+    for(let x=-10;x<=10;x+=5)room._addWindowWithView(4.2,2.6,x,2.13,-10.88,0,frame);
     // 窗洞内侧的木饰面、卷帘与墙面吸音板。沿墙贴装，不侵入座位和过道。
     for(let x=-10;x<=10;x+=5){
       box(4.42,.071,.26,x,.78,-10.86,oak);
@@ -365,7 +379,7 @@ export function buildAnnex(room,id){
       shelves.push([x,z]);shade.push([x,z,3.94,1.68]);
     }
     for(const bay of alcoves)shade.push([bay.x,bay.z-.8,2.36,1.97],[bay.x,bay.z,.97,.92]);
-    for(const x of [3,east[0]])for(const z of [-6,-2,2,6])shade.push([x,z+(x===3?0:east[1]),5.23,3.24]);
+    for(const [x,z] of desks)shade.push([x,z,5.23,3.24]);
     room._addFurnitureContactAO(shade);
     issueDisplay(room,racks,level);
     for(const z of racks){
@@ -421,7 +435,7 @@ export function buildAnnex(room,id){
       const width=level===13?4.58:3.91;
       box(width,1.38,.049,2.8,1.86,10.9,wood);
       box(width-.12,1.26,.032,2.8,1.86,10.85,fabric);
-      floorPlan(room,level,width,east,alcoves,counters,racks,shelves,mobile,tint);
+      floorPlan(room,level,width,desks,alcoves,counters,racks,shelves,mobile,tint);
     }
     // 靠窗一侧保留回转通道，在背墙设置低柜和分格陈列。
     if(level>5){
@@ -456,8 +470,7 @@ export function buildAnnex(room,id){
       box(.49,.52,.065,x,.68,z+1.13,wood);
       room.seats.push(bay);
     }
-    for(const x of [3,east[0]])for(const row of [-6,-2,2,6]){
-      const z=row+(x===3?0:east[1]);
+    for(const [x,z] of desks){
       box(4,.08,1.1,x,.75,z,oak,true);
       for(const side of [-1,1])box(.09,.73,.93,x+1.81*side,.365,z,metal);
       box(3.7,.33,.045,x,.96,z,fabric);
@@ -488,7 +501,7 @@ export function buildAnnex(room,id){
         room.seats.push({chair,x:sx,z:sz,y:0,yaw:side===1?0:Math.PI,study:true,top:.79,deskEdge:.44,indoor:true,name:'自习座位'});
       }
     }
-    for(const [x,z] of [[4.02,-5.01],[east[0]-1.02,2.99+east[1]],[1.98,6.99]]){
+    for(const [x,z] of [[4.02,-5.01],[eastX-1.02,eastRows.at(-2)+offset+.99],[1.98,6.99]]){
       const reader=room._spawnInteriorNpc({x,z,state:'Sit',variant:x>6?'female':'male'});
       studyDesk(reader,room.seats.find(s=>Math.abs(s.x-x)<.01&&Math.abs(s.z-z)<.01),x>6?'book':x>3?'laptop':'phone');
     }
