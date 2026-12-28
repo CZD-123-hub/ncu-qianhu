@@ -478,7 +478,7 @@ async function boot() {
     doorPreview?.hide();
     views.update();
     windowCalls=renderer.info.render.calls;
-    if(doorPreview?.crossing())return;
+    if(doorPreview?.crossing()){doorCalls=renderer.info.render.calls-windowCalls;return;}
     doorPreview?.update();
     doorCalls=renderer.info.render.calls-windowCalls;
     // Default Medium & Low tiers run direct hardware-MSAA + baked vertex AO + native AgX (fast on phones & laptops!).
@@ -750,6 +750,14 @@ async function boot() {
   clock.connect(document);
   const exposureDir = new THREE.Vector3();
   const unobserved={x:Infinity,z:Infinity};
+  const libraryDoor=passages.portals.find(d=>d.id==='library');
+  function updateJourneys(dt){
+    const outside=interiors.activeId?unobserved:player.pos;
+    const lobby=interiors.activeId==='library'&&Math.abs(player.pos.x)<7&&
+      Math.abs(player.pos.z-interiors.exitDoor.z)<11;
+    journeys.update(dt,env.timeHours,outside,env.weather==='rain',lobby?libraryDoor:outside);
+  }
+  window.__gta.updateJourneys=updateJourneys;
   let elapsed = 0;
   let lastX = player.pos.x, lastZ = player.pos.z;
   let lastSplashStep = 1;
@@ -765,7 +773,7 @@ async function boot() {
       interiors.releaseDiner();
       interiors.releaseDiner=null;
     }
-    journeys.update(dt,env.timeHours,interiors.activeId?unobserved:player.pos,env.weather==='rain');
+    updateJourneys(dt);
     passages.update(dt);
     const inInterior = Boolean(interiors.activeId);
     if (!inInterior) campusLife.update(dt, elapsed, player.pos);

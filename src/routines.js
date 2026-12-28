@@ -206,7 +206,8 @@ export function commute(characters,physics,portals,low){
     guard.advance(dt);activityPose(guard,walking?'walk':'Idle',look);
   }
   let routeCursor=0;
-  function update(dt,h,player,rain){
+  function update(dt,h,player,rain,observer=player){
+    // 室内看向门外时，门口仍是有效观察点，不参与室外避让或排队。
     // 不把传送或室内外切换当作行人速度。
     const dx=player.x-lastPlayerX,dz=player.z-lastPlayerZ;
     if(dt>0&&Math.hypot(dx,dz)<dt*9){
@@ -223,7 +224,7 @@ export function commute(characters,physics,portals,low){
     const startSlot=routeCursor++%actors.length;
     for(let slot=0;slot<actors.length;slot++){
       const a=actors[(startSlot+slot)%actors.length];
-      if(a.spawn&&(!a.inside||a.profile.destination!==a.inside)&&Math.hypot(a.inst.root.position.x-player.x,a.inst.root.position.z-player.z)<(low?60:90))materialize(a);
+      if(a.spawn&&(!a.inside||a.profile.destination!==a.inside)&&Math.hypot(a.inst.root.position.x-observer.x,a.inst.root.position.z-observer.z)<(low?60:90))materialize(a);
       const {inst}=a,pos=inst.root.position;
       // 首名学生保留跨五层阅览、用餐归还餐盘的专用作息。
       const scheduled=a===actors[0]||!a.profile?timetable((h+a.offset)%24):a.profile.destination;
@@ -332,7 +333,7 @@ export function commute(characters,physics,portals,low){
         a.transfer={id:dest,enter:true,depth:1.7};
         continue;
       }
-      const d=Math.hypot(player.x-pos.x,player.z-pos.z);
+      const d=Math.hypot(observer.x-pos.x,observer.z-pos.z);
       let speed=0;
       if(a.path){
         const [x,z]=a.path[a.index];
