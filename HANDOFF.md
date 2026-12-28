@@ -1,3 +1,11 @@
+# v257.1 图书馆雨天交会 · 2026-12-28 20:08 北京时间
+
+电脑 Codex，codex/v257-library-rain 基于 origin/main@e1d6aa96。本轮从 b459583a 开始，保留另一端 v257 并快进至 e1d6aa96，故发布为 v257.1。目标是减少雨天近身穿插、改进过门动作与手机渲染。
+- rainGear、main、player、routines 统一玩家与通勤者收伞净空，按朝向预留背包厚度，并在路人停步时继续收臂。doorViews 检查四角视线通过出口的时机，省去完全不可见的大厅绘制。
+- record-library 增加雨天录像、关节、背包和伞沿采样。verify-v257 覆盖不同步速、帧率与背包方向。录像留本地 .ci-shots/v257。任务、问题及版本记录已更新。
+- 构建退出 0，index-CTWISU2c.js。v156、159、160、200、255、256、257、body-shape、distance 通过。合并后 verify-athletics 与双端 verify-thresholds 通过。合并前双端模拟雨天各 64 帧，合并后重录桌面。伞沿指标为水平包围圆估计。
+- 后续复查低端真机负载与极端人群接触。接入远端 v257 的四座 Blender 地标后重建，未修改模型或提交参考视频。已确认 main@e1d6aa96，开发分支、主干推送和正式部署 ID 待核实。接手先看后台回归与发布记录。
+
 # v257 第一批 Blender 4.2 核心地标真模型精建（体育馆、白帆体育场、正气广场、慧源楼）· 2026-12-28 16:35 北京时间
 
 基于 `main@b459583`（v256），建立本机 Blender 4.2 Python (`bpy`) 建筑建模 + Cycles 顶点色 AO 烘焙 + Meshopt/WebP 轻量化 `.glb` 生产流水线（`tools/blender/`），完成第一批 4 座最具辨识度核心地标 1:1 实景真模型替换：

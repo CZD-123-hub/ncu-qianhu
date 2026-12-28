@@ -3,7 +3,7 @@ import {preview} from 'vite';
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 const [label='test',phoneFlag='0']=process.argv.slice(2),phone=phoneFlag==='1',port=phone?4773:4772;
-const folder='.ci-shots/v256/'+label;
+const folder='.ci-shots/v257/'+label;
 fs.mkdirSync(folder,{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}});
 let browser;
@@ -12,7 +12,7 @@ try{
  const page=await browser.newPage({isMobile:phone,hasTouch:phone,viewport:phone?{width:320,height:560}:{width:512,height:288}});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:'+port+'/?cam=library_door&quality=low&time=12',{waitUntil:'domcontentloaded'});
+ await page.goto('http://127.0.0.1:'+port+'/?cam=library_door&quality=low&time=12'+(process.env.QA_RAIN==='1'?'&weather=rain':''),{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.__gta&&!document.getElementById('loading-screen'),undefined,{timeout:280000});
  await page.exposeFunction('saveFrame',(i,data,row)=>{
   fs.writeFileSync(folder+'/'+String(i).padStart(3,'0')+'.jpg',Buffer.from(data.split(',')[1],'base64'));
@@ -57,7 +57,37 @@ try{
     const x=q.x-d.x,z=q.z-d.z;
     crowd.push([actor.profile?.id,+(x*cs-z*sn).toFixed(2),+(x*sn+z*cs).toFixed(2)]);
    }
-   await saveFrame(i,img,{inside,cross,depth:+depth.toFixed(3),dist:+p.camDistSmooth.toFixed(3),near:+p.camera.near.toFixed(3),shown:p.avatar.root.visible,pixels:p.portalPixels,buffer:renderer.domElement.width*renderer.domElement.height,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,nearby:crowd.map(t=>t[0]),crowd});
+   // 用实际骨骼姿态采样，按伞沿水平包围圆、手腕及肘部到背包局部包围盒估算。
+   const group=journeys.actors.filter(t=>!t.inside&&t.inst.root.visible&&t.inst.root.position.distanceTo(d)<8).map(t=>t.inst);
+   if(!inside)group.push(p.avatar);
+   const point=p.pos.clone();
+   const canopies=[];
+   let packGap=Infinity,armGap=Infinity,rimGap=Infinity;
+   for(const inst of group){
+    const u=inst.umbrella;
+    if(u?.visible){
+     const h=.865-.245*u.children[0].scale.y;
+     const center=u.localToWorld(point.set(0,h,0)).clone();
+     const radius=center.distanceTo(u.localToWorld(point.set(.56,h,0)));
+     for(const other of canopies)rimGap=Math.min(rimGap,Math.hypot(other.center.x-center.x,other.center.z-center.z)-radius-other.radius);
+     canopies.push({center,radius});
+    }
+    for(const other of group){
+     if(inst===other||!inst.bones||inst.root.position.distanceTo(other.root.position)>2)continue;
+     const pack=other.backpack;
+     const joints=['lHand','rHand','lForeArm','rForeArm'];
+     for(const key of joints){
+      if(!inst.bones[key])continue;
+      inst.bones[key].getWorldPosition(point);
+      for(const k of joints)if(other.bones?.[k])armGap=Math.min(armGap,point.distanceTo(other.bones[k].getWorldPosition(point.clone())));
+      if(pack?.visible){
+       if(!pack.geometry.boundingBox)pack.geometry.computeBoundingBox();
+       packGap=Math.min(packGap,pack.geometry.boundingBox.distanceToPoint(pack.worldToLocal(point)));
+      }
+     }
+    }
+   }
+   await saveFrame(i,img,{rain:__gta.env.weather==='rain',opened:canopies.length,rimGap,packGap,armGap,inside,cross,depth:+depth.toFixed(3),dist:+p.camDistSmooth.toFixed(3),near:+p.camera.near.toFixed(3),shown:p.avatar.root.visible,direct:p.singleDoorPass,pixels:p.portalPixels,buffer:renderer.domElement.width*renderer.domElement.height,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,nearby:crowd.map(t=>t[0]),crowd});
    prev=inside;
   }
   if(maxJump>.22)throw Error('镜头距离突变 '+maxJump);
