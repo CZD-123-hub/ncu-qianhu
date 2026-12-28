@@ -1,3 +1,9 @@
+# v257.1 上线核验 · 2026-12-28 20:12 北京时间
+
+电脑 Codex，codex/v257-release-notes 基于 main@d11dc616，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-28 20:12 已核验 [v257.1 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52292144674)。main@d11dc616，Pages 部署 2e24127e。[正式入口](https://ncu-qianhu.pages.dev/?v=257.1&cam=library_door)与 index-CTWISU2c.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+- ls-remote 核对 codex/v257-library-rain@2454c159 和 main@d11dc616。构建退出 0。桌面雨天伞面投影交叠由 v256 的 11 帧降至 0 帧，仅为包围圆采样。合并后桌面和合并前手机模拟 64 帧录像均完整解码。按相邻采样计算镜头距离最大变化分别为 0.017 米和 0.011 米。文档提交待推送核对。
+- 后续查看[稳定性长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52292144758)与[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52292144655)。关注出口久候、密集背包及雨天伞沿碰撞。手机为模拟，真机待测。
+
 # v257.1 图书馆雨天交会 · 2026-12-28 20:08 北京时间
 
 电脑 Codex，codex/v257-library-rain 基于 origin/main@e1d6aa96。本轮从 b459583a 开始，保留另一端 v257 并快进至 e1d6aa96，故发布为 v257.1。目标是减少雨天近身穿插、改进过门动作与手机渲染。

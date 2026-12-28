@@ -2,6 +2,8 @@
 
 ## v257.1 图书馆雨天交会 · 2026-12-28
 
+北京时间 2026-12-28 20:12 已核验 [v257.1 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52292144674)。main@d11dc616，Pages 部署 2e24127e。[正式入口](https://ncu-qianhu.pages.dev/?v=257.1&cam=library_door)与 index-CTWISU2c.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 已检查雨天进出、收伞、转身、出馆跟随和低档渲染。继续验证高峰期多人手指、背包与伞沿，以及手机真机负载。
 
 ## v256 图书馆门口分流与镜头 · 2026-12-28
