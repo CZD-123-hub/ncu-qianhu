@@ -1,3 +1,9 @@
+# v256 上线核验 · 2026-12-28 11:28 北京时间
+
+电脑 Codex，codex/v256-release-notes 基于 main@4532111d，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-28 11:28 已核验 [v256 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52217044000)。main@4532111d，Pages 部署 ca8371f9。[正式入口](https://ncu-qianhu.pages.dev/?v=256&cam=library_door)与 index-D_RA0khy.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+- ls-remote 核对 codex/v256-library-crowd@675975c7 和 main@4532111d。构建退出 0。桌面和手机模拟 64 帧录像均完整解码。按相邻采样计算镜头距离最大变化分别为 0.017 米和 0.011 米。文档提交待推送核对。
+- 后续查看[稳定性长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52217043967)与[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52217044043)。关注出口久候、密集背包及雨天伞沿碰撞。手机为模拟，真机待测。
+
 # v256 图书馆门口分流与镜头 · 2026-12-28 11:27 北京时间
 
 电脑 Codex，codex/v256-library-crowd 基于 origin/main@a5bedabe。目标是减少近距离遮挡与肢体交叠，改善进出镜头及移动端开销。

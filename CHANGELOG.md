@@ -2,6 +2,8 @@
 
 ## v256 图书馆门口分流与镜头 · 2026-12-28
 
+北京时间 2026-12-28 11:28 已核验 [v256 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52217044000)。main@4532111d，Pages 部署 ca8371f9。[正式入口](https://ncu-qianhu.pages.dev/?v=256&cam=library_door)与 index-D_RA0khy.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 图书馆门口按左右空间分流。离开门槛后先向两侧走开再衔接长路径。靠近时收臂、侧肩，镜头平缓回中。低画质门景只在投影覆盖范围内着色。
 
 ## v255 图书馆转身与门口行人 · 2026-12-28
