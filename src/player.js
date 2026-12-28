@@ -554,6 +554,8 @@ export class PlayerController {
   }
 
   teleport(x, z, yaw = this.yaw, y = undefined, pitch = -0.06, continuing = false) {
+    this.walkThrough=null;
+    this.portalOrbit=null;
     this.cancelShuttleTransfer();
     this.ridingShuttle = null;
     this.sittingBench = null;
@@ -1031,6 +1033,7 @@ export class PlayerController {
       // 从打开的门洞向内看，只裁掉位于门槛后面的墙，保留实际侧墙碰撞。
       const door=this.portalBehind;
       let threshold=Infinity;
+      if(this.portalOrbit!==door)this.portalOrbit=null;
       if(door){
         const sn=Math.sin(door.yaw),cs=Math.cos(door.yaw);
         const dx=shoulderX-door.x,dz=shoulderZ-door.z;
@@ -1040,6 +1043,15 @@ export class PlayerController {
           && safeDist>d-(indoor?.59:.81)){
           threshold=d;
           safeDist=desiredDist-.08;
+          if(indoor&&this.walkThrough?.dest===door)this.portalOrbit=door;
+        }else if(this.portalOrbit===door && dot<-.18 && d>.42 &&
+          safeDist<desiredDist-.081 && (d-safeDist)*-dot<.75){
+          // 门内立即回头时，侧探针先扫到刚穿过的门墙。
+          // 仅在该墙的厚度内延续裁剪，避免一帧把镜头弹到肩上。
+          threshold=safeDist;
+          safeDist=desiredDist-.08;
+        }else if(dot>=-.18){
+          this.portalOrbit=null;
         }
       }
       const distRate = safeDist < this.camDistSmooth ? 16.5 : 6.2;

@@ -45,6 +45,9 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
       dest.leaves[1].position.x=1;
     }else dest.door.open=1;
     player.portalBehind=dest;
+    // 角色已越过碰撞边界，第三人称镜头仍需穿过原来的门洞。
+    if((id||to.id)==='library' && player.mode==='third')
+      player.walkThrough={from,dest,delta,entering:!!id,span:depth+MathUtils.clamp(1.39-depth,.63,.86)};
   }
   // 接近轿厢即可选层。未操作时保持原来的首层与五楼往返。
   const panel=globalThis.document?.getElementById('library-lift');

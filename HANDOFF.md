@@ -1,3 +1,11 @@
+# v254 图书馆进出镜头 · 2026-12-28 10:56 北京时间
+
+电脑 Codex，codex/v254-library-walk 基于 origin/main@696e4aa9。目标是复现并缓解第三人称进出图书馆画面跳切。
+- v253 录像在第 18、44 帧（从 0 开始）显示角色过门时门框直接消失。慢转身复测另发现镜头从 3.15 米缩到 2.04 米。
+- passages 保存门两侧变换，player 在门边转身时延续门墙裁剪，main 与 doorViews 在镜头越过门前继续绘制原门框，按可见范围分配纹理。保留原碰撞、步幅和控制。新增 tools/record-library.mjs，使用 QA_FFMPEG 编码本地 WebM，未提交影像。任务、问题和更新记录同步维护。
+- 构建退出 0，index-JnajDob4.js。verify-distance、v200 通过。最终桌面和手机模拟各 64 帧完整解码，最大相邻镜头距离变化分别为 0.017、0.011 米。快速回头时局部门景仍有清晰度变化。
+- 继续复查高速斜穿、近门行人显隐和真机负载。ls-remote 最近确认 main@696e4aa9，开发分支与 main 待推送核对，正式部署 ID 待确认。接手先看最新核验记录。
+
 # v253 上线核验 · 2026-12-28 10:41 北京时间
 
 电脑 Codex，codex/v253-release-notes 基于 main@fd55652f，更新 HANDOFF、TASKS、CHANGELOG 记录正式部署。北京时间 2026-12-28 10:41，[发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52211214948)成功。main@fd55652f，Pages 部署 740888df。[正式入口](https://ncu-qianhu.pages.dev/?v=253&cam=library_door)与 index-BQg6UxIu.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

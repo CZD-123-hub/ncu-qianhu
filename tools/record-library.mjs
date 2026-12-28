@@ -1,0 +1,65 @@
+import {chromium} from 'playwright';
+import {preview} from 'vite';
+import fs from 'node:fs';
+import {spawnSync} from 'node:child_process';
+const [label='test',phoneFlag='0']=process.argv.slice(2),phone=phoneFlag==='1',port=phone?4773:4772;
+const folder='.ci-shots/v254/'+label;
+fs.mkdirSync(folder,{recursive:true});
+const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}});
+let browser;
+try{
+ browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const page=await browser.newPage({isMobile:phone,hasTouch:phone,viewport:phone?{width:320,height:560}:{width:512,height:288}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:'+port+'/?cam=library_door&quality=low&time=12',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>window.__gta&&!document.getElementById('loading-screen'),undefined,{timeout:280000});
+ await page.exposeFunction('saveFrame',(i,data,row)=>{
+  fs.writeFileSync(folder+'/'+String(i).padStart(3,'0')+'.jpg',Buffer.from(data.split(',')[1],'base64'));
+  fs.appendFileSync(folder+'/trace.jsonl',JSON.stringify(row)+'\n');
+  if(i%8===0||row.cross)console.log(i,row);
+ });
+ fs.writeFileSync(folder+'/trace.jsonl','');
+ await page.evaluate(async()=>{
+  __setPaused(true);
+  const {player:p,passages:a,interiors:r}=__gta;
+  await a.preload();
+  const d=a.portals.find(t=>t.id==='library');
+  if(p.mode!=='third')p.toggleMode();
+  p.teleport(d.x+Math.sin(d.yaw)*3.8,d.z+Math.cos(d.yaw)*3.8,d.yaw,undefined,-.14);
+  const {journeys,env}=__gta;
+  const far={x:Infinity,z:Infinity};
+  function advance(dt){
+   journeys.update(dt,env.timeHours,r.activeId?far:p.pos,env.weather==='rain');
+   a.update(dt);
+  }
+  function step(dt){advance(dt);p.update(dt)}
+  for(let i=0;i<50;i++)step(.025);
+  let count=0,prev=false,lastDistance=p.camDistSmooth,maxJump=0;
+  for(let i=0;i<64;i++){
+   if(i===0||i===37)p.keys.add('KeyW');
+   if(i===25)p.keys.clear();
+   if(i>=27&&i<36)p.targetYaw+=Math.PI/9;
+   for(let j=0;j<3;j++)step(.021);
+   advance(.016);
+   const img=__captureJpeg(.91);
+   const inside=!!r.activeId,door=inside?r.exitDoor:d;
+   const depth=(p.pos.x-door.x)*Math.sin(door.yaw)+(p.pos.z-door.z)*Math.cos(door.yaw);
+   const cross=prev!==inside;
+   if(cross)count++;
+   maxJump=Math.max(maxJump,Math.abs(lastDistance-p.camDistSmooth));
+   lastDistance=p.camDistSmooth;
+   if(!p.avatar.root.visible)throw Error('玩家消失 '+i);
+   await saveFrame(i,img,{inside,cross,depth:+depth.toFixed(3),dist:+p.camDistSmooth.toFixed(3),near:+p.camera.near.toFixed(3),shown:p.avatar.root.visible});
+   prev=inside;
+  }
+  if(maxJump>.22)throw Error('镜头距离突变 '+maxJump);
+  if(count!==2||prev)throw Error('过门次数异常 '+count);
+ });
+ if(errors.length)throw Error(errors.join('/'));
+ if(process.env.QA_FFMPEG){
+  const images=Array.from({length:64},(_,i)=>fs.readFileSync(folder+'/'+String(i).padStart(3,'0')+'.jpg'));
+  const result=spawnSync(process.env.QA_FFMPEG,['-loglevel','error','-y','-f','image2pipe','-r','12.658','-vcodec','mjpeg','-i','pipe:0','-c:v','libvpx','-b:v','1200k','-pix_fmt','yuv420p',folder+'/walk.webm'],{input:Buffer.concat(images)});
+  if(result.status!==0)throw result.error||Error(String(result.stderr));
+ }
+}finally{await browser?.close();await server.close()}
