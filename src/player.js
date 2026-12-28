@@ -1,3 +1,4 @@
+import {packAllowance} from './rainGear.js';
 import { fitFeet } from './footing.js';
 import {studyDesk} from './study.js';
 import { activityPose, shuttleStepPose, vehiclePose } from './motion.js';
@@ -647,6 +648,7 @@ export class PlayerController {
       this.portalNear=null;
     }
     const clampedDt = Math.min(dt, 0.05);
+    this.prepareRain?.(clampedDt);
 
     if (document.pointerLockElement !== this.dom) {
       const smooth = 1 - Math.exp(-34 * clampedDt);
@@ -874,8 +876,9 @@ export class PlayerController {
         if(Math.abs(dx)>1.45||Math.abs(dz)>1.45||Math.abs(this.pos.y-root.position.y)>1.5)continue;
         const d=Math.hypot(dx,dz);
         nearbyArm=Math.max(nearbyArm,1-THREE.MathUtils.smoothstep(d,.82,1.42));
-        if(d>.001&&d<.7){
-          const shift=Math.min(.7-d,1.3*clampedDt)/d;
+        const radius=.7+packAllowance(a.inst,this.pos.x,this.pos.z);
+        if(d>.001&&d<radius){
+          const shift=Math.min(radius-d,1.3*clampedDt)/d;
           moveX+=dx*shift;moveZ+=dz*shift;
         }
       }
@@ -1023,7 +1026,10 @@ export class PlayerController {
       const portrait=this.camera.aspect<.8;
       // 镜头接近门柱时逐渐回到人物背后，越过门后缓慢恢复原有肩侧构图。
       const libraryFrame=frame&&(frame.id==='library'||frame.portalId==='library');
-      this.doorCenter=THREE.MathUtils.damp(this.doorCenter||0,libraryFrame?approach*2:0,5,clampedDt);
+      const centerGoal=libraryFrame?approach*2:0;
+      // 进门时提前回中，出门与急转时稍慢恢复肩侧视角。
+      this.doorCenter=THREE.MathUtils.damp(this.doorCenter||0,centerGoal,
+        centerGoal>(this.doorCenter||0)?6.2:3.5,clampedDt);
       const shoulder = THREE.MathUtils.lerp(portrait?.28:.44,portrait?.12:.18,this.indoorBlend)*(1-.55*this.doorCenter);
       const shoulderX = this.pos.x + rightX * shoulder;
       // 独立缓冲镜头高度，跨室内坐标系时立即重建基准。

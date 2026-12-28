@@ -1,3 +1,4 @@
+import {rainGear} from './rainGear.js';
 import {renderRoom} from './roomLight.js';
 import {fitSurfaceUV} from './surfaceFinish.js';
 import {targetExposure,adaptExposure} from './lighting.js';
@@ -665,9 +666,6 @@ async function boot() {
     const inInterior = Boolean(interiors.activeId);
     if (!inInterior) campusLife.update(0, 0, player.pos);
     player.update(0.016);
-    if (player.avatar?.umbrella) {
-      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle && !player.shuttleTransfer;
-    }
     env.update(0.016, player.pos, inInterior, player.avatar?.root || null);
     if (!inInterior) {
       culler.update(1, player.pos, true);
@@ -751,6 +749,17 @@ async function boot() {
   const exposureDir = new THREE.Vector3();
   const unobserved={x:Infinity,z:Infinity};
   const libraryDoor=passages.portals.find(d=>d.id==='library');
+  player.prepareRain=dt=>{
+    const rain=env.weather==='rain'&&!interiors.activeId&&!player.ridingShuttle&&!player.shuttleTransfer;
+    const range=rain&&libraryDoor?Math.hypot(player.pos.x-libraryDoor.x,player.pos.z-libraryDoor.z):Infinity;
+    let clearance=Infinity;
+    if(range<8)for(const a of journeys.actors){
+      const root=a.inst.root;
+      if(!root.visible||root.parent!==characters.pedGroup)continue;
+      clearance=Math.min(clearance,Math.hypot(root.position.x-player.pos.x,root.position.z-player.pos.z));
+    }
+    rainGear(player.avatar,rain,range,clearance,dt);
+  };
   function updateJourneys(dt){
     const outside=interiors.activeId?unobserved:player.pos;
     const lobby=interiors.activeId==='library'&&Math.abs(player.pos.x)<7&&
@@ -780,9 +789,6 @@ async function boot() {
     player.update(dt);
     activities.update(dt);
     frameInspection(dt);
-    if (player.avatar?.umbrella) {
-      player.avatar.umbrella.visible = !inInterior && env.weather === 'rain' && !player.ridingShuttle && !player.shuttleTransfer;
-    }
     env.update(dt, player.pos, inInterior, player.avatar?.root || null);
     if (!inInterior) {
       culler.update(dt, player.pos);

@@ -116,9 +116,22 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
     target.scissorTest=true;
     player.portalPixels=(r-l)*(t-b);
   }
+  // 四个视锥角都通过出口净空时，整屏已是室外。不再绘制看不到的大厅和门框。
+  const ray=new THREE.Vector3();
+  function clearOpening(depth,u,eye,nx,nz){
+    for(let i=0;i<4;i++){
+      ray.set(i&1?1:-1,i&2?1:-1,.5).unproject(trailing).sub(trailing.position);
+      const forward=-ray.x*nx-ray.z*nz;
+      if(forward<=0)return false;
+      const k=(depth+.12)/forward;
+      const x=u+(ray.x*nz-ray.z*nx)*k,y=eye+ray.y*k;
+      if(Math.abs(x)>.87||y<.13||y>2.42)return false;
+    }
+    return true;
+  }
   // 身体已换区时，把目的地与玩家投到原来的门洞，再从原空间画门框。
   function crossing(){
-    player.portalPixels=0;
+    player.portalPixels=0;player.singleDoorPass=false;
     const walk=player.walkThrough;
     if(!walk)return false;
     const {from,dest,entering,delta,span}=walk;
@@ -144,10 +157,16 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
     trailing.updateProjectionMatrix();
     trailing.updateMatrixWorld();
     const offset=entering?.018:-.09;
+    screenView(dest,sn,cs,entering?.14:.32);
+    if(low&&!entering&&depth<1.1&&clearOpening(depth,u,eye,nx,nz)){
+      key='';
+      player.singleDoorPass=true;
+      outsideView(outer,view);
+      return true;
+    }
     renderer.getDrawingBufferSize(size);
     const ratio=Math.min(1,Math.sqrt((low?208000:910000)/(size.x*size.y)));
     target.setSize(Math.max(1,Math.round(size.x*ratio)),Math.max(1,Math.round(size.y*ratio)));
-    screenView(dest,sn,cs,entering?.14:.32);
     clipDoor(width,height,from,base,nx,nz,offset);
     const avatar=player.avatar.root,shown=avatar.visible;
     const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;

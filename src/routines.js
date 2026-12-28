@@ -1,3 +1,4 @@
+import {rainGear,packAllowance} from './rainGear.js';
 import {travelLedger} from './travelLedger.js';
 import {doorQueue} from './doorQueue.js';
 import {stairRoute} from './stairRoute.js';
@@ -172,7 +173,8 @@ export function commute(characters,physics,portals,low){
     const yaw=THREE.MathUtils.clamp(Math.atan2(dir*lateral,Math.max(.01,forward)),-.57,.57);
     const turn=steer(root,p.yaw+(t.enter?0:Math.PI)+yaw,dt,t.fresh);
     t.fresh=false;
-    if(a.inst.umbrella)a.inst.umbrella.visible=rain&&!t.enter&&t.depth>1.3;
+    if(t.id==='library')rainGear(a.inst,rain,t.depth,Infinity,dt);
+    else if(a.inst.umbrella)a.inst.umbrella.visible=rain&&!t.enter&&t.depth>1.3;
     const pace=dt>0?Math.hypot(lateral,forward)/dt:0;
     const walking=pace>.08;
     a.inst.armGuard=THREE.MathUtils.damp(a.inst.armGuard||0,near?1-THREE.MathUtils.smoothstep(Math.hypot(across-offset,along-t.depth),.82,1.48):0,10,dt);
@@ -376,11 +378,27 @@ export function commute(characters,physics,portals,low){
       }
       const d=Math.hypot(observer.x-pos.x,observer.z-pos.z);
       let speed=0;
-      let clearance=d,turnAway=0;
+      const library=doors.get('library');
+      const range=library&&d<25?Math.hypot(pos.x-library.x,pos.z-library.z):Infinity;
+      let clearance=range<8?Math.hypot(pos.x-player.x,pos.z-player.z):d,turnAway=0;
+      if(range<8){
+        for(const other of actors){
+          if(other===a||other.inside||!other.inst.root.visible)continue;
+          const q=other.inst.root.position;
+          const gap=Math.hypot(q.x-pos.x,q.z-pos.z);
+          if(gap>1.9)continue;
+          const free=gap-packAllowance(other.inst,pos.x,pos.z);
+          if(free>=clearance)continue;
+          clearance=free;
+          const yaw=inst.root.rotation.y;
+          turnAway=Math.sign((q.z-pos.z)*Math.sin(yaw)-(q.x-pos.x)*Math.cos(yaw))*
+            (1-THREE.MathUtils.smoothstep(free,.78,1.45));
+        }
+      }
       if(a.path){
         const [x,z]=a.path[a.index];
         const dx=x-pos.x,dz=z-pos.z,dist=Math.hypot(dx,dz);
-        const blocked=q=> Math.hypot(pos.x-q.x,pos.z-q.z)<(rain?1.14:.89)&&dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
+        const blocked=(q,extra=0)=> Math.hypot(pos.x-q.x,pos.z-q.z)<(rain?1.14:.89)+extra&&dx*(q.x-pos.x)+dz*(q.z-pos.z)>0;
         // 同行者跟随前方较慢的人，留出雨伞宽度。相向接近仍由原有绕行处理。
         let follow=1;
         for(const other of actors){
@@ -394,7 +412,7 @@ export function commute(characters,physics,portals,low){
           if(gap>3||dx*(q.x-pos.x)+dz*(q.z-pos.z)<dist*gap*.78)continue;
           follow=Math.min(follow,.45+.55*THREE.MathUtils.smoothstep(gap,1,rain?2.85:2.15));
         }
-        const peer=actors.find(b=>b!==a&&!b.inside&&b.inst.root.visible&&blocked(b.inst.root.position));
+        const peer=actors.find(b=>b!==a&&!b.inside&&b.inst.root.visible&&blocked(b.inst.root.position,range<8?packAllowance(b.inst,pos.x,pos.z):0));
         const wait=blocked(player)?player:peer?.inst.root.position??characters.pedestrians.find(p=>p.inst.root.visible&&blocked(p.inst.root.position))?.inst.root.position;
         if(wait)a.startFactor=0;
         a.wait=wait?(a.wait||0)+dt:0;
@@ -428,7 +446,11 @@ export function commute(characters,physics,portals,low){
           a.close=d<16;
           inst.root.traverse(o=>{if(o.userData.detailOnly)o.visible=a.close;});
         }
-        if(inst.umbrella)inst.umbrella.visible=rain&&Math.hypot(pos.x-stops.get(dest)[0],pos.z-stops.get(dest)[1])>.85;
+        if(inst.umbrella){
+          const wet=rain&&Math.hypot(pos.x-stops.get(dest)[0],pos.z-stops.get(dest)[1])>.85;
+          rainGear(inst,wet,range,range<8?clearance:Infinity,dt);
+          inst.fineGrip=!low||d<7;
+        }
         inst.setState(speed?'Walk':'Idle',.23,speed?speed/1.55:1);
         a.animTime=(a.animTime||0)+dt;
         if(d<22||a.animTime>=.085){
