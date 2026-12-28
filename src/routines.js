@@ -92,7 +92,9 @@ export function commute(characters,physics,portals,low){
     inst.root.visible=false;
     return {inst,spawn,origin,profile,studentId:'commuter-'+i,offset:i*.35,step:3.5,inside:origin};
   });
+  const byStudent=new Map(actors.filter(a=>a.profile).map(a=>[a.profile.id,a]));
   // 门内外共用一个角色，沿门法线走完最后一段。进入后将室外位置保留到离场。
+  let diningHere=false;
   let lastPlayerX,lastPlayerZ,velocityX=0,velocityZ=0;
   function threshold(a,dt,player,rain){
     const t=a.transfer,p=doors.get(t.id),root=a.inst.root;
@@ -232,7 +234,12 @@ export function commute(characters,physics,portals,low){
       if(a.transfer){threshold(a,dt,player,rain);continue;}
       if(a.meal){
         if(a.meal.done&&a.detachMeal){a.detachMeal();a.detachMeal=null;}
+        // 在场的用餐者必须等通道空出来，不能一边等候一边在后台吃完。
         if(a.meal.mounted)continue;
+        if(diningHere&&!a.meal.done){
+          a.meal.queueTime=(a.meal.queueTime||0)+dt;
+          continue;
+        }
         if(!a.meal.done)advanceMeal(a.meal,dt);
         if(!a.meal.done){
           inst.root.visible=false;
@@ -378,19 +385,39 @@ export function commute(characters,physics,portals,low){
           inst.advance(a.animTime);a.animTime=0;
           inst.armGuard=THREE.MathUtils.damp(inst.armGuard||0,1-THREE.MathUtils.smoothstep(d,.84,rain?1.64:1.32),10,dt);
           inst.passTurn=THREE.MathUtils.damp(inst.passTurn||0,0,8,dt);
-          activityPose(inst,speed?'walk':'Idle');
+          // 同行好友靠近时短暂互看，过门、避障时先看路。
+          const mate=a.profile&&byStudent.get(a.profile.friend);
+          const q=mate?.inst.root.position;
+          const chat=speed&&mate?.inst.root.visible&&!mate.inside&&mate.dest===dest&&
+            Math.hypot(q.x-pos.x,q.z-pos.z)<1.85&&d<22&&!a.avoid;
+          const lateral=chat?(q.x-pos.x)*Math.cos(inst.root.rotation.y)-(q.z-pos.z)*Math.sin(inst.root.rotation.y):0;
+          a.gaze=THREE.MathUtils.damp(a.gaze||0,chat?Math.sign(lateral)*.46:0,5,dt);
+          activityPose(inst,speed?'walk':'Idle',a.gaze,chat?Math.sin(inst.mixer.time*1.8)*.65:0);
         }
         if(d<24||inst.feet)fitFeet(inst,ground,dt,1-THREE.MathUtils.smoothstep(d,14,24));
       }
     }
   }
   function syncRoom(room,dt){
+    diningHere=room.activeId==='canteen';
     // 房内只加载有限数量的动态访客。离开房间的角色必须继续完成退场。
+    const lead=actors[0];
+    const approaching=lead.dest==='canteen'&&!lead.returning&&!lead.failed&&
+      (lead.transfer?.id==='canteen'||lead.path&&lead.index>=lead.path.length-14);
+    // 按等待时间排队，出口正在使用时不抢占。
+    let nextDiner=null;
+    if(diningHere&&!approaching&&!room.eastMeal&&!lead.meal){
+      for(const a of actors){
+        const m=a.meal;
+        if(!m||m.done||m.mounted)continue;
+        if(!nextDiner||(m.queueTime||0)>(nextDiner.meal.queueTime||0))nextDiner=a;
+      }
+    }
     let visitors=actors.filter(a=>a.meal?.mounted||a.visit?.mounted).length;
     const capacity=room.activeId==='dorm'?3:room.activeId==='canteen'?5:low?5:9;
     for(const [i,a] of actors.entries()){
       if(i&&visitors>=capacity&&!a.meal?.mounted&&!a.visit?.mounted)continue;
-      if(i&&room.activeId==='canteen'&&a.meal&&!a.meal.mounted&&!a.meal.done){
+      if(i&&a===nextDiner&&a.meal&&!a.meal.mounted&&!a.meal.done){
         // 东侧通道从取餐到回收共用，已入座的学生仍须沿原路退席。
         // 与主通勤者使用相同的占用判断，防止在退席前插入反向队伍。
         if(room.eastMeal&&!room.eastMeal.done||room.commuter?.meal&&!room.commuter.meal.done)continue;
@@ -421,6 +448,7 @@ export function commute(characters,physics,portals,low){
     }
   }
   function leaveRoom(){
+    diningHere=false;
     for(const a of actors){a.visit?.release?.();a.detachMeal?.();a.detachMeal=null;}
   }
   // 只在门洞渲染期间借用原模型，防止预览室内缓存多存一名学生。
@@ -864,14 +892,14 @@ export function followDiner(room,actor=room.commuter){
     const i=meal.index,p=root.position;
     if(i>=4&&i<=7&&!seat){
       // 两张餐桌共用同一条过道。避开访客常用位，优先恢复离场前的座位。
-      for(const target of [meal.seatX??3.42,7.78,9.02,3.42]){
+      for(const target of [meal.seatX??actor.preferredSeat??3.42,7.78,9.02,3.42]){
         seat=room.seats.find(s=>Math.abs(s.z-5.58)<.01&&Math.abs(s.x-target)<.01&&!s.reserved&&
           (!room.playerPos||Math.hypot(room.playerPos.x-s.x,room.playerPos.z-s.z)>.8)&&
           !room.interiorNpcs.some(n=>n!==entry&&Math.hypot(n.inst.root.position.x-s.x,n.inst.root.position.z-s.z)<.6));
         if(seat)break;
       }
       if(!seat){inst.setState('Idle');return;}
-      meal.seatX=seat.x;
+      actor.preferredSeat=meal.seatX=seat.x;
       for(const j of [5,6,7])route[j][0]=seat.x;
       seat.reserved=true;
     }

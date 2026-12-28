@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { fitFeet } from './footing.js';
 import { walkingPaths } from './walkingPaths.js';
 import { runningLine } from './athletics.js';
-import { addCanvasSatchel, addCycleHelmet, addEyewear, appearanceProfile, faceController } from './characterAppearance.js';
+import { studentWear, addCanvasSatchel, addCycleHelmet, addEyewear, appearanceProfile, faceController } from './characterAppearance.js';
 import { motionController, steer, walkingArms, activityPose, vehiclePose } from './motion.js';
 import { distantCycle, makeCampusTwoWheeler } from './campusTransport.js';
 import { benches, readers, seatPose } from './seating.js';
@@ -235,7 +235,7 @@ export class CharacterSystem {
       // 以整个人的活动范围作保守包围球，避免每次动画后遍历蒙皮顶点。
       obj.frustumCulled = true;
       if(obj.isSkinnedMesh){
-        if(profile)torsoShape(obj,appearance%4);
+        if(profile)torsoShape(obj,Math.abs(appearance)%8);
         obj.updateWorldMatrix(true,false);
         obj.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.94,0),1.56)
           .applyMatrix4(obj.matrixWorld.clone().invert());
@@ -269,7 +269,10 @@ export class CharacterSystem {
             m.normalScale = new THREE.Vector2(0.45, 0.45);
           }
           // 原模型的光滑度贴图会把布料粗糙度乘到接近零，保留纹理细节并设下限。
-          m.roughness = 0.92;
+          // 羊毛、棉质与防风夹克采用不同织纹尺度。
+          const weave=(appearance??0)%3;
+          m.normalScale.multiplyScalar([.63,.89,.46][weave]);
+          m.roughness=[.92,.95,.76][weave];
           m.metalness = 0.0;
           if ('envMapIntensity' in m) m.envMapIntensity = 0.22;
           m.customProgramCacheKey = () => 'ncuClothSheenV170';
@@ -329,6 +332,9 @@ export class CharacterSystem {
       if (helmetColor) addCycleHelmet(bones.head, female, helmetColor);
       else if (capColor) bones.head.add(this._createCapMesh(capColor));
       if (profile?.glasses && !helmetColor) addEyewear(bones.head, female, appearance % 4 === 1);
+    }
+    if(appearance!=null&&!helmetColor&&!propMode&&appearance!==77){
+      fineFace.push(...studentWear(bones,appearance,capColor,variant==="female"));
     }
     let umbrella = null;
     if (umbrellaColor && bones.spine2) {
@@ -402,9 +408,10 @@ export class CharacterSystem {
     const {setState,advance}=motionController(mixer,actions,model,bones,variant,scale);
     setState('Idle',0);
     // 只对室外 NPC 调用；身体、头部、道具及碰撞不随细节级别切换。
+    const thisLow=this.maxActiveNpcs===16;
     let close=true;
     function faceDetail(distance2){
-      const next=distance2<(close?34:29)**2;
+      const next=distance2<(thisLow?(close?16:13):(close?30:25))**2;
       if(next===close)return;
       close=next;
       for(const mesh of fineFace)mesh.visible=close;
@@ -827,7 +834,7 @@ export class CharacterSystem {
       const baseX = a[0] + (b[0] - a[0]) * t;
       const baseZ = a[1] + (b[1] - a[1]) * t;
       const d2 = (baseX - playerPos.x) ** 2 + (baseZ - playerPos.z) ** 2;
-      const radius=this.maxActiveNpcs===16?74:95;
+      const radius=this.maxActiveNpcs===16?63:95;
       const vis = d2 < (radius+(p.inst.root.visible?5:0))**2;
       p.inst.root.visible = vis;
       if (!vis) {
@@ -937,7 +944,7 @@ export class CharacterSystem {
         const facing=ux*q.dirX+uz*q.dirZ;
         const ahead=-ndx*ux-ndz*uz;
         const lateral=ndx*uz-ndz*ux;
-        const clearance=isRaining?1.46:1.01;
+        const clearance=isRaining?1.56:1.04;
         if(facing<-.8){
           // 对向人流按原路线横距选侧。多名来人取最大值，避免叠加后冲出步道。
           const gap=(q._baseX-p._baseX)*uz-(q._baseZ-p._baseZ)*ux;
@@ -993,6 +1000,7 @@ export class CharacterSystem {
           pushZ += (ndz / nd) * f;
         }
       }
+      p.inst.braking=THREE.MathUtils.damp(p.inst.braking||0,Math.max(0,p.pace-p.nextPace),9,cdt);
       p.inst.armGuard=THREE.MathUtils.damp(p.inst.armGuard||0,closeArm,closeArm>(p.inst.armGuard||0)?12:6,cdt);
       p.inst.passTurn=THREE.MathUtils.damp(p.inst.passTurn||0,passTurn,7,cdt);
       p.waitTime=waiting?(p.waitTime||0)+cdt:0;
@@ -1091,7 +1099,7 @@ export class CharacterSystem {
       const d2 = (s.x - playerPos.x) ** 2 + (s.z - playerPos.z) ** 2;
       // 天气切换时镜头前的读者保留到离开近景，避免瞬间消失。
       const shelter=s.mode==='Sit'&&isRaining;
-      const vis = (s.guard||(!isLateNight&&!shelter)||s.wasActive&&d2<32**2) && d2 < 110 * 110;
+      const vis = (s.guard||(!isLateNight&&!shelter)||s.wasActive&&d2<32**2) && d2 < (this.maxActiveNpcs===16?70:110)**2;
       s.wasActive=vis;
       s.inst.root.visible = vis;
       if (s.inst.umbrella) s.inst.umbrella.visible = vis && isRaining && !s.guard;

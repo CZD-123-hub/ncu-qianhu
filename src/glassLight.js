@@ -2,7 +2,7 @@
 export function architecturalGlass(mat,env,masked=false){
   if(!env?.skyHorizon)return mat;
   const original=mat.onBeforeCompile, key=mat.customProgramCacheKey();
-  mat.customProgramCacheKey=()=>key+'-skyReflection220-'+masked;
+  mat.customProgramCacheKey=()=>key+'-skyReflection249-'+masked;
   mat.onBeforeCompile=function(shader,renderer){
     original.call(this,shader,renderer);
     shader.uniforms.uGlassHorizon={value:env.skyHorizon};
@@ -27,6 +27,9 @@ export function architecturalGlass(mat,env,masked=false){
         float paneWeight=${masked?'paneMask':'1.'}*(1.-smoothstep(.18,.52,material.roughness));
         vec3 skyRadiance=mix(uGlassHorizon,uGlassZenith,smoothstep(.0,.75,reflectedRay.y));
         // 天际线以下由暗地面过渡至天光，斜视时保留局部环境贴图。
+        // 第十三轮实验的玻璃分档，按窗片调节环境反射，保留整面幕墙的天空连续性。
+        float surfaceVariation=clamp(.97+.065*sheet,.88,1.08);
+        skyRadiance*=mix(1.,surfaceVariation,1.-smoothstep(35.,160.,length(vViewPosition)));
         float groundPart=1.-smoothstep(-.38,.025,reflectedRay.y);
         reflectedLight.indirectSpecular*=1.+.095*sheet*paneWeight*(1.-smoothstep(70.,225.,length(vViewPosition)))-.24*groundPart*paneWeight*(1.-glancing);
         reflectedLight.indirectSpecular+=paneWeight*groundPart*uGlassHorizon*vec3(.027,.036,.020);

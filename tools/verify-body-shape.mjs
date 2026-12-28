@@ -27,7 +27,7 @@ for(const name of ['character','character_f']){
     const source=m.geometry;
     const old=source.clone();old.computeVertexNormals();
     const before=invalid(old.attributes.normal);
-    for(let i=0;i<4;i++){
+    for(let i=0;i<8;i++){
       m.geometry=source;torsoShape(m,i);
       const n=m.geometry.attributes.normal;
       assert.equal(invalid(n),0,m.name+' 体型 '+i);
@@ -69,5 +69,5 @@ for(const name of ['character','character_f']){
   }
   console.log({base,tucked,grip});
   assert.ok(tucked<=base&&tucked<.31&&grip<.04);
-  assert.ok(total>1000);console.log('PASS',name,total,'vertices x 4');
+  assert.ok(total>1000);console.log('PASS',name,total,'vertices x 8');
 }

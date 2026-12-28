@@ -30,7 +30,7 @@ try{
       for(let i=0;i<900;i++)journeys.update(.05,11.9,observer,false);
       await __enterInterior('canteen');
       player.teleport(-3,7.5,0);
-      let gap,seen=0;
+      let gap,seen=0;const phases=new Set();
       for(let i=0;i<5400;i++){
         if(!actor.meal){
           const p=actor.inst.root.position;
@@ -40,11 +40,11 @@ try{
         passages.update(.05);
         interiors.update(.05,i*.05);
         if(!physics.isInterior)throw Error('室外寻路污染室内碰撞');
-        if(actor.meal?.mounted)seen++;
+        if(actor.meal?.mounted&&actor.inst.root.visible){seen++;phases.add(actor.meal.index);}
         if(actor.meal?.done)break;
       }
-      if(!(gap<.12)||!seen||!actor.meal?.returned||!actor.meal.done)
-        throw Error('提前到店未接续 '+JSON.stringify({gap,seen,meal:actor.meal}));
+      if(![0,2,6,9].every(i=>phases.has(i))||!(gap<.12)||!seen||!actor.meal?.returned||!actor.meal.done)
+        throw Error('提前到店未接续 '+JSON.stringify({gap,seen,phases:[...phases],meal:actor.meal}));
       const output={gap,seen};
       // 玩家先回宿舍，验证同一个人的第二次入楼、室内行走、时间切换后离楼。
       await __enterInterior('dorm');

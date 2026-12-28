@@ -338,7 +338,15 @@ export function activityPose(inst,mode,turn=0,talk=0){
     b.head.rotation.x += (mode === 'read' ? .20 : .022 * Math.sin(phase * 1.4));
     if (b.spine2) b.spine2.rotation.x += .014 * Math.sin(phase * 2);
     if(walking&&b.spine){
-      const lean=(inst.grade||0)*.21;
+      // 减速时重心略后移，头部补偿倾角。双脚仍用原贴地约束。
+      const stride=inst.actions?.Walk;
+      const cycle=stride?stride.time/stride.getClip().duration*Math.PI*2:0;
+      const weight=stride?.getEffectiveWeight()||0;
+      const sway=Math.sin(cycle)*weight*(1-.6*(inst.armGuard||0));
+      b.spine.rotation.z+=.022*sway;
+      if(b.spine2)b.spine2.rotation.y-=.042*sway;
+      b.head.rotation.z-=.018*sway;
+      const lean=(inst.grade||0)*.21-.092*(inst.braking||0);
       b.spine.rotation.x+=lean;
       const twist=THREE.MathUtils.clamp(turn*.2,-.14,.14);
       b.spine.rotation.y+=twist;

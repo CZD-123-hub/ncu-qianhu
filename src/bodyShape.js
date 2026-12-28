@@ -7,7 +7,7 @@ export function torsoShape(mesh,index){
   const cache=shapes.get(source);
   if(!cache[index]){
     let geo;
-    const [width,depth]=[[0,0],[.069,.052],[-.055,-.046],[.022,.103]][index];
+    const [width,depth]=[[0,0],[.069,.052],[-.055,-.046],[.022,.103],[.084,-.016],[-.038,.057],[.041,.022],[-.071,-.008]][index];
     const mask=mesh.skeleton.bones.map(b=>/^Spine/.test(b.name)?1:b.name==='Hips'?.35:0);
     for(let i=0;i<skinWeight.count;i++){
       let f=0;

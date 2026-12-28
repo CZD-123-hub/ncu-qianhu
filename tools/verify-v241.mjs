@@ -3,7 +3,7 @@ import {chromium} from 'playwright';
 import fs from 'node:fs';
 const phone=process.env.QA_MOBILE==='1', port=phone?4779:4778;
 const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}});
-const folder='.ci-shots/v243/'+(process.env.QA_QUICK?'final-':'')+(phone?'phone':'desktop');
+const folder='.ci-shots/v253/'+(process.env.QA_QUICK?'final-':'')+(phone?'phone':'desktop');
 fs.mkdirSync(folder,{recursive:true});
 let browser;
 try {

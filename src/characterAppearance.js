@@ -137,3 +137,52 @@ export function faceController(model, bones, profile, seed) {
     }
   };
 }
+
+// 校园卡挂绳、腕表与头戴耳机。按骨骼局部坐标制作，形状和材质跨人物共享。
+const wearables=new Map();
+function accessory(parent,key,parts){
+  if(!parent)return;
+  if(!wearables.has(key)){
+    const geo=parts();
+    const geometry=mergeGeometries(geo.map(([g,color])=>{
+      const rgb=new THREE.Color(color),n=g.attributes.position.count;
+      const values=new Float32Array(n*3);
+      for(let j=0;j<n;j++)rgb.toArray(values,j*3);
+      g.setAttribute('color',new THREE.BufferAttribute(values,3));
+      return g;
+    }));
+    wearables.set(key,new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.59})));
+  }
+  const mesh=wearables.get(key).clone();
+  mesh.userData.detailOnly=true;
+  parent.add(mesh);
+  return mesh;
+}
+export function studentWear(b,seed,cap,female){
+  const items=[];
+  if(seed%4===0&&!cap){
+    const phones=accessory(b.head,'phones',()=>{
+      const parts=[[new THREE.TorusGeometry(.127,.011,6,20,Math.PI).scale(1,1.29,1).translate(0,.062,.002),0x373b42]];
+      for(const d of [-1,1]){
+        parts.push([new THREE.CylinderGeometry(.048,.049,.033,14).rotateZ(Math.PI/2).translate(.117*d,.055,.002),0x23252b]);
+        parts.push([new THREE.CylinderGeometry(.039,.039,.009,14).rotateZ(Math.PI/2).translate(.135*d,.055,.002),0x818a91]);
+      }
+      return parts;
+    });
+    if(phones&&female)phones.scale.setScalar(.96);
+    items.push(phones);
+  }
+  if(seed%3===1){
+    items.push(accessory(b.spine2,'pass',()=>[
+      ...[-1,1].map(d=>[new THREE.BoxGeometry(.011,.31,.005).rotateZ(-d*.3).rotateX(-.18).translate(.046*d,.031,.152),0x294866]),
+      [new THREE.BoxGeometry(.071,.104,.006).translate(0,-.154,.181),0x234767],
+      [new THREE.BoxGeometry(.061,.073,.003).translate(0,-.162,.186),0xe6ece7],
+      [new THREE.BoxGeometry(.024,.028,.002).translate(-.012,-.149,.189),0x6288a3]
+    ]));
+  }
+  if(seed%2)items.push(accessory(b.lForeArm,'watch',()=>[
+    [new THREE.CylinderGeometry(.041,.042,.026,12).translate(0,.215,0),0x32363a],
+    [new THREE.BoxGeometry(.014,.038,.035).translate(.04,.215,0),0x737a82]
+  ]));
+  return items.filter(Boolean);
+}

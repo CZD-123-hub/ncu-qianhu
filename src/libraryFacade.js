@@ -45,6 +45,12 @@ export function buildTowerReturn(box,stone,metal,glass,curtain=glass){
   box(stone,1.38,45.32,-18.66,40.2,54.36,.62,true);
   for(const [x,y,w,h] of westWindows()){
     box(glass,x,y,-19.02,w,h,.12);
+    // 04:42 西立面窗格。分开密封条、上槛及窗台收边。
+    box(metal,x,y+h/2-.032,-19.119,w,.064,.075);
+    if(w>1.2){
+      box(metal,x,y-h/2-.138,-19.326,w+.17,.029,.042);
+      for(const edge of [-1,1])box(metal,x+edge*(w/2-.115),y-h/2+.054,-19.16,.086,.018,.032);
+    }
     box(stone,x,y-h/2-.07,-19.12,w+.18,.14,.45,true);
     // 04:42 的白色窗洞侧壁和窗楣遮挡玻璃边缘，保留原窗心。
     for(const edge of [-1,1]){
@@ -129,6 +135,11 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
   // P18-15 局部上悬窗与偏暗的层间带，在玻璃外侧保留细薄挑边。
   for(let floor=1;floor<rows;floor++){
     const y=bottom+floor*height/rows;
+    // 04:44 幕墙楼层带的下沿和竖框盖板分开，避免正面共面闪动。
+    box(metal,-18.755,y-.095,left+width/2,.057,.041,width-.08);
+    for(let j=1;j<columns;j+=2){
+      box(steel,-18.81,y,left+j*width/columns,.072,.18,.082);
+    }
     for(let col=1;col<columns-1;col++){
       if((floor*17+col*7)%13>1)continue;
       const step=width/columns,z=left+(col+.5)*step;

@@ -506,6 +506,17 @@ export function buildAnnex(room,id){
         box(.046,.41,.38,x+.19*side,.205,z+.91,metal);
       }
       box(1.64,.055,.28,x,1.44,z-.31,wood);
+      // 隔间后沿线槽、嵌入式插座和分层资料，不占中央阅读和起身区域。
+      box(1.58,.046,.056,x,.813,z-.392,metal);
+      const stack=level===17?4:level===13?3:level===9?2:1;
+      for(let j=0;j<stack;j++){
+        const px=x-.595+.012*Math.sin(j+z),py=.79+.032*j;
+        box(.216,.026,.264,px,py+.014,z-.18,paper);
+        box(.224,.005,.27,px,py+.029,z-.18,[forest,rust,fabric,wood][j]);
+      }
+      if(!mobile)for(const dx of [-.052,.052]){
+        for(const pin of [-.011,.011])box(.007,.018,.004,x+.54+dx+pin,.937,z-.386,metal);
+      }
       box(1.28,.028,.09,x,1.396,z-.235,light);
       box(.32,.12,.035,x+.54,.93,z-.414,metal);
       box(.23,.075,.009,x+.54,.93,z-.393,paper);

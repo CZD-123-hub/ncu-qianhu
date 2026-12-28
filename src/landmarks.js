@@ -1179,6 +1179,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       makeStoneMat(textures.pbr.granite_paving,1,1,'#c5c2b8',.83,.72),
       {cutStone:true,roughMin:.48,roughMax:.88,puddleStrength:.18});
     axisKerbs(g,lm,gy,terrain,kerbStone);
+    // 04:46 与 04:58 红道两处过街衔接。带槽边沟沿道路切线，避开石板入口。
+    for(const crossing of [-103,150])for(const direction of [-1,1]){
+      for(let i=0;i<4;i++){
+        const x=crossing+direction*(4.55+i*2.4),z=roadCentre(x)-4.08;
+        const yaw=-Math.atan2(roadCentre(x+1)-roadCentre(x-1),2);
+        const y=terrain.getWalkHeight(x,z)-gy;
+        addBuildingBox(g,kerbStone,x-lm.x,y+.009,z-lm.z,2.38,.016,.27).rotation.y=yaw;
+        addBuildingBox(g,drain,x-lm.x,y+.018,z-lm.z,2.34,.006,.036).rotation.y=yaw;
+      }
+    }
     for (const [x,side] of [[-109,1],[-97,-1],[156,1],[144,-1],[131,1],[8,-1]]) {
       const z=roadCentre(x)+side*3.94;
       const y = terrain.getWalkHeight(x,z) - gy + .014;

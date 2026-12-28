@@ -19,11 +19,15 @@ export function renderRoom(renderer,scene,camera,interiors,id,env){
   const sunlight=sun.intensity,macro=macroSun.intensity,ambient=scene.environmentIntensity;
   const room=interiors.rooms.get(id);
   if(room){
-    room.lighting??=room.nodes.filter(node=>node.userData.daylight||node.isPointLight);
+    room.lighting??=room.nodes.filter(node=>node.userData.daylight||node.isPointLight||node.isHemisphereLight);
     for(const node of room.lighting){
-      if(node.isPointLight){
+      if(node.isHemisphereLight){
         node.userData.output??=node.intensity;
-        node.intensity=node.userData.output*(1.12-.44*fill);
+        node.intensity=node.userData.output*(.68+.24*fill+.08*beam);
+      }else if(node.isPointLight){
+        node.userData.output??=node.intensity;
+        const windowSide=node.position.z<0&&!!facades[id];
+        node.intensity=node.userData.output*(windowSide?(.85+.27*fill+.43*beam):(1.24-.53*fill));
       }else{
         const shaft=node.userData.daylight==='shaft';
         node.visible=beam>.001;
