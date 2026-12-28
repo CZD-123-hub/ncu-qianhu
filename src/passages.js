@@ -229,6 +229,7 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
     for(const outside of portals){
       if(inside && outside.id!==inside) continue;
       const from=door || outside;
+      if(door)door.portalId=outside.id;
       const dx=player.pos.x-from.x,dz=player.pos.z-from.z;
       const c=Math.cos(from.yaw),s=Math.sin(from.yaw);
       const depth=dx*s+dz*c, offset=dx*c-dz*s;
