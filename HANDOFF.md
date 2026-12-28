@@ -1,3 +1,9 @@
+# v253 上线核验 · 2026-12-28 10:41 北京时间
+
+电脑 Codex，codex/v253-release-notes 基于 main@fd55652f，更新 HANDOFF、TASKS、CHANGELOG 记录正式部署。北京时间 2026-12-28 10:41，[发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52211214948)成功。main@fd55652f，Pages 部署 740888df。[正式入口](https://ncu-qianhu.pages.dev/?v=253&cam=library_door)与 index-BQg6UxIu.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+- ls-remote 已核对 codex/v244-v253-campus@68abfa1d 和 main@fd55652f。构建退出 0，双端快测见下。文档提交待推送核对。
+- 下一步查看[稳定性长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52211214927)与[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52211215004)。留意急转窗景、雨伞交叠与手机真机负载，模拟检查不能替代实测。
+
 # v244–v253 校园与人物联动 · 2026-12-28 10:39 北京时间
 
 电脑 Codex，codex/v244-v253-campus 基于 origin/main@87797c0a。目标是接续 v243，恢复食堂行程并改善近景人物、图书馆与湖岸。

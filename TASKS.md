@@ -2,6 +2,8 @@
 
 ## v244–v253 校园与人物联动 · 2026-12-28
 
+北京时间 2026-12-28 10:41，[发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52211214948)成功。main@fd55652f，Pages 部署 740888df。[正式入口](https://ncu-qianhu.pages.dev/?v=253&cam=library_door)与 index-BQg6UxIu.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 已验证食堂四阶段可见性、两套骨架各八种体型。继续核实密集人群、快速横移和手机长测。
 
 ## v243 收臂避让、握伞与窗景视差 · 2026-12-27
