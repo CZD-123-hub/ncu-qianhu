@@ -2568,16 +2568,75 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.userData.cullDist = isLow ? 360 : 520;
     g.userData.cullCenter = [lm.x, lm.z];
 
+    // Live crescent mirror-water basin reflecting the Twin Golden Dragons, burgundy plinth, flagpoles & curved amphitheater (Video 01:42-01:45!)
+    {
+      const promCz = -4.0;
+      const aSpan = (61.5 * Math.PI) / 180;
+      const basinShape = new THREE.Shape();
+      // Shape is in XY -> rotateX(-PI/2) maps (x, y, 0) -> (x, 0, -y), so use y = -(promCz + r*cos(a))
+      const segs = 40;
+      for (let i = 0; i <= segs; i++) {
+        const a = -aSpan + (2 * aSpan) * (i / segs);
+        const px = 45.15 * Math.sin(a);
+        const pz = promCz + 45.15 * Math.cos(a);
+        if (i === 0) basinShape.moveTo(px, -pz);
+        else basinShape.lineTo(px, -pz);
+      }
+      for (let i = segs; i >= 0; i--) {
+        const a = -aSpan + (2 * aSpan) * (i / segs);
+        const px = 16.75 * Math.sin(a);
+        const pz = promCz + 16.75 * Math.cos(a);
+        basinShape.lineTo(px, -pz);
+      }
+      basinShape.closePath();
+      const crescentGeo = new THREE.ShapeGeometry(basinShape);
+      const crescentRefl = createWaterReflector(crescentGeo, {
+        maxDist: 165, waterTint: '#163d44', texSize: 256, rippleAmp: 0.0055,
+      });
+      crescentRefl.rotation.x = -Math.PI / 2;
+      crescentRefl.position.y = 0.56;
+      g.add(crescentRefl);
+    }
+
+    // Exact walkable decks matching Blender zhengqi_amphitheater.glb (sunken arena, 3 curved amphitheater banks W/N/E, & South lakeside promenade!)
+    // Use oriented sector decks for the 3 W/N/E amphitheater banks so the South curved lakeside promenade stays cleanly at y = centerY + 0.68!
+    terrain.addCircleDeck(lm.x, lm.z - 10.0, 32.5, centerY + 0.25);
+    for (const bankDeg of [98, 180, 262]) {
+      const bankRad = (bankDeg * Math.PI) / 180;
+      const sx = Math.sin(bankRad), sz = Math.cos(bankRad);
+      for (let s = 0; s < 12; s++) {
+        const rMid = 33.55 + s * 2.05;
+        const arcW = rMid * 1.15;
+        addLocalDeck(lm, centerY, 0, sx * rMid, -10.0 + sz * rMid, bankDeg === 180 ? arcW : 2.3, bankDeg === 180 ? 2.3 : arcW, 0.68 + s * 0.44);
+      }
+    }
+    // Sweeping South lakeside promenade deck directly beneath spawn (481.5, -492.0 -> local z=+47.5!)
+    terrain.addFlatDeck(lm.x, lm.z + 46.8, 38.0, 7.2, centerY + 0.68);
+    for (const side of [-1, 1]) {
+      terrain.addFlatDeck(lm.x + side * 34.0, lm.z + 32.0, 14.0, 16.0, centerY + 0.68);
+    }
+
+    // Solid guardrail & plinth colliders protecting the crescent mirror water basin
+    addLocalBoxCollider(lm, centerY, 0, 0, 2.2, 23.5, 24.4, 4.4, 4.3);
+    for (let k = 0; k < 14; k++) {
+      const a0 = ((-60 + k * (120 / 14)) * Math.PI) / 180;
+      const a1 = ((-60 + (k + 1) * (120 / 14)) * Math.PI) / 180;
+      const am = (a0 + a1) * 0.5;
+      const segLen = 45.2 * (a1 - a0) + 0.2;
+      physics.addBox(lm.x + 45.2 * Math.sin(am), centerY + 1.15, lm.z - 4.0 + 45.2 * Math.cos(am), segLen * 0.5, 0.95, 0.25, am, 'exterior');
+    }
+
+    const amphitheaterFallback = new THREE.Group();
+    g.add(amphitheaterFallback);
+
     const floorMat = applyGroundMacroShader(
       makeStoneMat(plazaPbr, 28, 28, '#efede8', 0.76, 0.56),
       { pavingCells:6, cutStone: true, macroScale: 0.042, colorStrength: 0.16, roughMin: 0.38, roughMax: 0.82, puddleStrength: 0.78, puddleScale: 0.050 },
     );
     const floor = new THREE.Mesh(new THREE.CylinderGeometry(65.5, 65.5, 1.6, 60), floorMat);
     floor.position.y = -0.58; floor.receiveShadow = true;
-    g.add(floor);
-    terrain.addCircleDeck(lm.x, lm.z, 65.5, centerY + 0.22);
+    amphitheaterFallback.add(floor);
 
-    // 9 crisp high-contrast circular stepped granite amphitheater seating tiers (distinct risers & treads!)
     for (let s = 0; s < 9; s++) {
       const rIn = 64.0 + s * 3.1;
       const rOut = rIn + 3.25;
@@ -2592,110 +2651,28 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const stepMesh = new THREE.Mesh(ringGeo, s % 2 === 0 ? paleGranite : warmGranite);
       stepMesh.position.y = -0.55 + s * hStep;
       stepMesh.receiveShadow = true; stepMesh.castShadow = true;
-      // Dark honed granite vertical riser lip catching crisp step shadow lines!
-      const riserGeo = new THREE.CylinderGeometry(rIn + 0.05, rIn + 0.05, 0.18, 48, 1, true);
-      const riser = new THREE.Mesh(riserGeo, darkGranite);
-      riser.position.y = -0.55 + s * hStep + hStep + 0.76;
-      g.add(stepMesh, riser);
-      terrain.addCircleDeck(lm.x, lm.z, rOut, centerY + 0.92 + s * hStep, rIn);
+      amphitheaterFallback.add(stepMesh);
     }
 
-    const stripMat = makeStoneMat(v31.redGranitePaver || textures.pbr.granite_paving, 1.5, 32, '#dfc8c0', 0.62, 0.92);
-    for (let k = 0; k < 4; k++) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.08, 118), stripMat);
-      strip.position.y = 0.24; strip.rotation.y = (k * Math.PI) / 4; strip.receiveShadow = true;
-      g.add(strip);
-    }
-    // Signature curved red-granite perimeter border ring framing Zhengqi Plaza (matching NCU 360° Zhengqi Plaza!)
-    const zqRedRingMat = makeStoneMat(v31.redGranitePaver || textures.pbr.granite_paving, 24, 24, '#e2cbc3', 0.62, 0.92);
-    const zqRedRing = new THREE.Mesh(new THREE.RingGeometry(57.2, 64.2, 60), zqRedRingMat);
-    zqRedRing.rotation.x = -Math.PI / 2;
-    zqRedRing.position.y = 0.245;
-    zqRedRing.receiveShadow = true;
-    g.add(zqRedRing);
-
-    const basinRim = new THREE.Mesh(new THREE.TorusGeometry(13.8, 0.40, 14, 48), poolGranite);
-    basinRim.rotation.x = Math.PI / 2; basinRim.position.y = 0.68; basinRim.castShadow = true;
-    const basinWater = new THREE.Mesh(new THREE.CylinderGeometry(13.4, 13.4, 0.5, 40), mirrorPoolMat);
-    basinWater.position.y = 0.45;
-    const basinRefl = createWaterReflector(new THREE.CircleGeometry(13.3, 36), {
-      maxDist: 130, waterTint: '#133642', texSize: 256, rippleAmp: 0.007,
-    });
-    basinRefl.rotation.x = -Math.PI / 2; basinRefl.position.y = 0.71;
-    g.add(basinRim, basinWater, basinRefl);
-    addPoolRimBarrier(lm.x, centerY + 0.22, lm.z, 13.8, 1.25);
-
-    // Replaceable central Twin Golden Dragons monument (keeps plaza + fountain jets alive!)
+    // Replaceable central Twin Golden Dragons monument (perched atop the burgundy granite plinth at z=+23.5!)
     const dragonFallback = new THREE.Group();
     g.add(dragonFallback);
 
     const dragonPlinthMat = makeStoneMat(v31.mottoGranite || textures.graniteWall, 3, 1.5, '#d6c2b8', 0.48, 0.85);
     const ped = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 5.4, 3.6, 20), dragonPlinthMat);
-    ped.position.y = 1.9; ped.castShadow = true; ped.receiveShadow = true;
-    const plaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.0, 1.55),
-      new THREE.MeshBasicMaterial({ map: makeSignTexture('中华正气龙', { bg: '#222730', fg: '#e5bc5b', border: '#c99b2e', w: 512, h: 200, fontSize: 64, sub: '天地有正气 · 杂然赋流形' }) }),
-    );
-    plaque.position.set(0, 2.2, 4.95);
-    dragonFallback.add(ped, plaque);
-    physics.addBox(lm.x, centerY + 2.2, lm.z, 4.8, 2.5, 4.8, 0, 'exterior');
+    ped.position.set(0, 1.9, 23.5); ped.castShadow = true; ped.receiveShadow = true;
+    dragonFallback.add(ped);
 
-    // Twin intertwined golden dragons rising symmetrically ("双龙戏珠腾飞")
-    for (let d = 0; d < 2; d++) {
-      const phase = d * Math.PI;
-      const pts = [];
-      for (let i = 0; i <= 48; i++) {
-        const t = i / 48;
-        const ang = phase + t * Math.PI * 3.1;
-        const rad = 3.5 * (1 - t * 0.56) + Math.sin(t * Math.PI * 3) * 0.35;
-        pts.push(new THREE.Vector3(Math.cos(ang) * rad, 3.6 + t * 14.5, Math.sin(ang) * rad));
-      }
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const body = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.48, 12, false), brushedGold);
-      body.castShadow = true;
-      dragonFallback.add(body);
-      for (let i = 6; i < 46; i += 3) {
-        const pt = curve.getPoint(i / 48);
-        const fin = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.72, 4), brushedGold);
-        fin.position.copy(pt).add(new THREE.Vector3(0, 0.45, 0));
-        dragonFallback.add(fin);
-      }
-      const topPt = curve.getPoint(1);
-      const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 1.05, 6, 10), brushedGold);
-      head.position.copy(topPt).add(new THREE.Vector3(0, 0.25, 0));
-      head.rotation.z = d === 0 ? Math.PI / 2.6 : -Math.PI / 2.6;
-      dragonFallback.add(head);
-    }
-    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.95, 18, 14), brushedGold);
-    pearl.position.set(0, 19.8, 0);
-    dragonFallback.add(pearl);
-
-    const arcMat = new THREE.MeshStandardMaterial({ color: '#e6f5ff', roughness: 0.06, transparent: true, opacity: 0.55, envMapIntensity: 2.0 });
-    const arcs = [];
-    for (let i = 0; i < 18; i++) {
-      const ang = (i / 18) * Math.PI * 2;
-      const c = Math.cos(ang), s = Math.sin(ang);
-      const pts = [];
-      for (let k = 0; k <= 12; k++) {
-        const u = k / 12;
-        const r = 11.4 - u * 5.2;
-        const y = 0.65 + Math.sin(u * Math.PI) * 5.2;
-        pts.push(new THREE.Vector3(c * r, y, s * r));
-      }
-      const stream = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.075, 6, false), arcMat);
-      stream.userData.noBatch = true;
-      g.add(stream);
-      arcs.push({ mesh: stream, phase: i * 0.4 });
-    }
-    animators.push((t) => {
-      for (const a of arcs) a.mesh.scale.y = 0.86 + 0.18 * Math.sin(t * 3.8 + a.phase);
+    modelManager?.registerSlot('zhengqi_amphitheater', {
+      anchor: g,
+      fallbackGroup: amphitheaterFallback,
+      landmark: lm,
     });
-
     modelManager?.registerSlot('zhengqi_plaza', {
       anchor: g,
       fallbackGroup: dragonFallback,
       landmark: lm,
-      defaultTarget: { targetHeight: 20, offsetY: 0.4 },
+      defaultTarget: { targetHeight: 20, offsetY: 3.74, offsetZ: 23.5 },
     });
     root.add(g);
   }
@@ -2768,16 +2745,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const eyeLouverMat = new THREE.MeshStandardMaterial({ color: '#3b332d', metalness: 0.62, roughness: 0.36 });
     const eyeRailGlass = new THREE.MeshStandardMaterial({ color: '#b8d8ee', transparent: true, opacity: 0.34, roughness: 0.08, metalness: 0.25 });
 
-    // Waterfront reflecting pools flanking the central granite entry bridge (echoing the iconic lakeside mirror in ref/ncu_wisdom_eye.jpg!)
-    for (const sx of [-18.5, 18.5]) {
-      const pRim = new THREE.Mesh(new THREE.BoxGeometry(26.5, 0.28, 7.6), paleGranite);
-      pRim.position.set(sx, 0.36, 9.5); pRim.receiveShadow = true;
-      const pWater = createWaterReflector(new THREE.PlaneGeometry(25.3, 6.4), {
+    // Waterfront reflecting pools mounted directly on g so they persist seamlessly with Blender wisdom_eye.glb!
+    for (const sx of [-19.5, 19.5]) {
+      const pRim = new THREE.Mesh(new THREE.BoxGeometry(24.5, 0.28, 7.2), paleGranite);
+      pRim.position.set(sx, 0.36, 11.2); pRim.receiveShadow = true;
+      const pWater = createWaterReflector(new THREE.PlaneGeometry(23.3, 6.0), {
         maxDist: 135, waterTint: '#143c4a', texSize: 256, rippleAmp: 0.0055,
       });
-      pWater.rotation.x = -Math.PI / 2; pWater.position.set(sx, 0.52, 9.5);
-      eyeFallback.add(pRim, pWater);
-      addLocalBoxCollider(lm, gy, 0, sx, 0.75, 9.5, 26.5, 1.2, 7.6);
+      pWater.rotation.x = -Math.PI / 2; pWater.position.set(sx, 0.52, 11.2);
+      g.add(pRim, pWater);
+      addLocalBoxCollider(lm, gy, 0, sx, 0.75, 11.2, 24.5, 1.2, 7.2);
     }
 
     // 独立教室窗带，立柱放在相邻窗的接缝，避开前方楼梯与门洞。
@@ -2993,17 +2970,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     );
     sign.position.set(0, 5.18, 2.04);
     eyeFallback.add(atriumGlass, porticoBeam, porticoTrim, sign);
-    addEntryPortal(eyeFallback, 0, 0.26, -3.2, 0, { variant: 'teaching', width: 7.4, height: 3.7, bays: 3 });
+    // Interactive glass entrance portal persists directly on g cleanly inside Blender wisdom_eye.glb's atrium opening!
+    addEntryPortal(g, 0, 0.26, -3.2, 0, { variant: 'teaching', width: 7.4, height: 3.7, bays: 3 });
     addLocalDeck(lm, gy, 0, 0, -2.75, 8.6, 2.2, 0.42);
-    // Split facade colliders so player can walk under the portico up to the glass door without clipping wings/columns/stairs!
-    addLocalBoxCollider(lm, gy, 0, -16, 2.43, -16.1, 31.5, 4.35, 7.8);
-    addLocalBoxCollider(lm, gy, 0, -16, 9.95, -13.5, 31.5, 10.8, 13.0);
-    addLocalBoxCollider(lm, gy, 0, 18.5, 7, -10.5, 25, 14, 17);
-    addLocalBoxCollider(lm, gy, 0, 0, 6.2, -11.5, 12.2, 12.4, 16.4);
-    addLocalBoxCollider(lm, gy, 0, 16, 11.2, -25, 36.4, 22.4, 16.4);
-    addLocalBoxCollider(lm, gy, 0, -29.5, 7, -1.8, 5.9, 14, 5.4);
-    addLocalBoxCollider(lm, gy, 0, 26.0, 7, -0.6, 5.9, 14, 5.4);
-    for (const cx of [-6.4, 6.4]) addLocalBoxCollider(lm, gy, 0, cx, 2.7, 1.5, 0.95, 5.2, 0.95);
+    // Split facade colliders matched cleanly to Blender Huiyuan Building wings, atrium & open entrance canopy!
+    addLocalBoxCollider(lm, gy, 0, -23.0, 10.0, -8.9, 24.8, 19.6, 13.8);
+    addLocalBoxCollider(lm, gy, 0, 23.0, 10.0, -8.9, 24.8, 19.6, 13.8);
+    addLocalBoxCollider(lm, gy, 0, -37.9, 10.0, -8.2, 5.2, 19.6, 7.0);
+    addLocalBoxCollider(lm, gy, 0, 37.9, 10.0, -8.2, 5.2, 19.6, 7.0);
+    addLocalBoxCollider(lm, gy, 0, 0, 9.5, -10.8, 15.8, 19.0, 11.4);
+    for (const cx of [-5.2, 5.2]) addLocalBoxCollider(lm, gy, 0, cx, 2.24, -0.85, 0.42, 4.1, 0.42);
 
     modelManager?.registerSlot('wisdom_eye', {
       anchor: g,
@@ -3585,7 +3561,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         {track:true,finish:"rubber",colorStrength:.09,puddleStrength:.15,roughMin:.74,roughMax:.96}),
     );
     track.position.y = -.575; track.receiveShadow = true;
-    stFallback.add(track);
+    g.add(track);
     terrain.addFlatDeck(lm.x,lm.z,bound,straight/2,gy+.275);
     for(const side of [-1,1])terrain.addCircleDeck(lm.x,lm.z+side*straight/2,bound,gy+.275);
 
@@ -3596,10 +3572,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     );
     pitch.rotation.x = -Math.PI / 2;
     pitch.position.y = 0.32; pitch.receiveShadow = true;
-    stFallback.add(pitch);
+    g.add(pitch);
     terrain.addFlatDeck(lm.x, lm.z, 34, 54, gy + 0.32);
 
-    // Real white soccer goalposts at both ends of the pitch (seen in ref/wiki_1.jpg!)
+    // Real white soccer goalposts at both ends of the pitch (persist directly on g inside Blender stadium.glb!)
     const goalMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35, metalness: 0.4 });
     for (const gz of [-50, 50]) {
       const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.5, 8), goalMat);
@@ -3607,10 +3583,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const postR = postL.clone(); postR.position.x = 3.7;
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 7.5, 8), goalMat);
       bar.rotation.z = Math.PI / 2; bar.position.set(0, 2.8, gz);
-      stFallback.add(postL, postR, bar);
+      g.add(postL, postR, bar);
       for(const gx of [-3.7,3.7]){
         addLocalBoxCollider(lm,gy,0,gx,1.55,gz,.16,2.5,.16);
-        addBuildingBox(stFallback,goalMat,gx,.39,gz+Math.sign(gz)*.82,.08,.08,1.64);
+        addBuildingBox(g,goalMat,gx,.39,gz+Math.sign(gz)*.82,.08,.08,1.64);
       }
       addLocalBoxCollider(lm,gy,0,0,1.45,gz+Math.sign(gz)*1.45,7.36,2.2,.08);
       const direction = Math.sign(gz);
@@ -3627,7 +3603,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         for (const x of [-3.6,3.6]) strands.push(x,y,gz,x,y,rear);
       }
       const net = new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(strands,3));
-      stFallback.add(new THREE.LineSegments(net,new THREE.LineBasicMaterial({color:'#d1c9be',transparent:true,opacity:.68})));
+      g.add(new THREE.LineSegments(net,new THREE.LineBasicMaterial({color:'#d1c9be',transparent:true,opacity:.68})));
     }
 
     const seatBlue = new THREE.Color('#91bed2');
@@ -3666,7 +3642,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       finishSurface(stBrickMat,'pavers');
       const brickForecourt = new THREE.Mesh(new THREE.BoxGeometry(26, 0.44, 118), stBrickMat);
       brickForecourt.position.set(-86, -0.02, 0); brickForecourt.receiveShadow = true;
-      stFallback.add(brickForecourt);
+      g.add(brickForecourt);
       terrain.addFlatDeck(lm.x - 86, lm.z, 13, 59, gy + 0.20);
     }
     if(v31.castConcrete)finishSurface(standConcreteMat,'concrete');
@@ -3993,7 +3969,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addBuildingBox(gymFallback, structure, x, landingTop + 1.42, 33.6, 0.33, 2.84, 0.7);
       addLocalBoxCollider(lm, gy, 0, x, landingTop + 1.42, 33.6, 0.33, 2.84, 0.7);
     }
-    addEntryPortal(gymFallback, 0, landingTop, 33.58, 0, { variant: 'gym', width: 7.2, height: 2.8, bays: 3 });
+    // Interactive sliding glass doorway stays directly on g inside Blender gym_arena.glb's exact entrance portal!
+    addEntryPortal(g, 0, landingTop, 33.58, 0, { variant: 'gym', width: 7.2, height: 2.8, bays: 3 });
     addLocalDeck(lm, gy, 0, 0, 33.95, 11.8, 2.2, landingTop + 0.16);
     physics.addBox(lm.x, gy + 8, lm.z, 40.65, 8, 32.9, 0, 'exterior');
 

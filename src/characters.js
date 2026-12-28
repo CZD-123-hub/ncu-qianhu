@@ -456,10 +456,10 @@ export class CharacterSystem {
       // Peace Plaza promenade
       { pts: [[169, -235], [211, -235], [211, -292], [169, -292]], speed: 1.34, variant: 'female', topTint: '#fecdd3', bottomTint: '#475569', scale: 0.94, priority: 0.28 },
       { pts: [[205, -238], [177, -238], [177, -290], [205, -290]], speed: 1.30, variant: 'male', topTint: '#e2e8f0', bottomTint: '#1e293b', scale: 1.01, priority: 0.65 },
-      // Zhengqi Plaza rim
-      { pts: [[454, -478], [508, -478], [520, -510], [442, -510]], speed: 1.40, variant: 'male', topTint: '#cbd5e1', bottomTint: '#334155', scale: 0.98, priority: 0.18 },
-      { pts: [[456, -480], [506, -480], [518, -512], [444, -512]], speed: 1.40, variant: 'female', topTint: '#ddd6fe', bottomTint: '#334155', scale: 0.95, priority: 0.55 },
-      { pts: [[448, -568], [512, -568], [516, -592], [444, -592]], speed: 1.32, variant: 'male', topTint: '#bfdbfe', bottomTint: '#1e293b', scale: 1.00, priority: 0.85 },
+      // Zhengqi Plaza lakeside promenade & amphitheater rim
+      { pts: [[454, -486], [508, -486], [516, -496], [446, -496]], speed: 1.40, variant: 'male', topTint: '#cbd5e1', bottomTint: '#334155', scale: 0.98, priority: 0.18 },
+      { pts: [[456, -488], [506, -488], [514, -497], [448, -497]], speed: 1.40, variant: 'female', topTint: '#ddd6fe', bottomTint: '#334155', scale: 0.95, priority: 0.55 },
+      { pts: [[462, -542], [501, -542], [501, -562], [462, -562]], speed: 1.32, variant: 'male', topTint: '#bfdbfe', bottomTint: '#1e293b', scale: 1.00, priority: 0.85 },
       // Wisdom Eye south plaza (busy between-class student crowd!)
       { classBase:true, pts: [[274, -956], [326, -956], [326, -942], [274, -942]], speed: 1.44, variant: 'female', topTint: '#bfdbfe', bottomTint: '#1e293b', scale: 0.96, priority: 0.14 },
       { pts: [[276, -954], [324, -954], [324, -940], [276, -940]], speed: 1.44, variant: 'male', topTint: '#fef08a', bottomTint: '#334155', scale: 1.02, priority: 0.38 },

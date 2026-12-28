@@ -18,7 +18,7 @@ export const benches = [
   {x:165.5,z:-329.5,rot:Math.PI-0.25,name:'校训文化墙林荫长椅'},
   {x:288,z:-962,rot:Math.PI,name:'智慧之眼临湖长椅'},
   {x:174,z:-252,rot:Math.PI-0.75,name:'树人广场池畔长椅'},
-  {x:465,z:-522,rot:Math.PI-0.7,name:'正气广场水池观景椅'}
+  {x:468,z:-496,rot:Math.PI-0.3,name:'正气广场水池观景椅'}
 ];
 export const readers = [0,2,5,8,12];
 export function seatPose(b,terrain,side=0){

@@ -1,3 +1,14 @@
+# v257 第一批 Blender 4.2 核心地标真模型精建（体育馆、白帆体育场、正气广场、慧源楼）· 2026-12-28 16:35 北京时间
+
+基于 `main@b459583`（v256），建立本机 Blender 4.2 Python (`bpy`) 建筑建模 + Cycles 顶点色 AO 烘焙 + Meshopt/WebP 轻量化 `.glb` 生产流水线（`tools/blender/`），完成第一批 4 座最具辨识度核心地标 1:1 实景真模型替换：
+- **Blender 建模与压缩管线**：新增 `tools/blender/bake-signage.mjs`、`lib_arch.py`、`build_gym.py`、`build_stadium.py`、`build_zhengqi.py`、`build_wisdom_eye.py`，经 `tools/optimize-glb.mjs` 压缩输出 4 个超轻量真模型（总计仅 **2.86 MB**，全部 `< 1 MB`）：
+  - `public/models/gym_arena.glb`（0.88 MB / 20.8k tris / 8 DC）：双波峰 S 形起伏银灰金属立边屋顶、双侧标志性白色混凝土 W/V 形巨型斜撑柱廊、正面微弧檐口与外八字角框、退进蓝灰玻璃幕墙、双跑花岗岩台阶与居中阶梯绿植花池及金色「体 育 馆」标识，保留原可进室内门厅与全部碰撞台面；
+  - `public/models/stadium.glb`（0.51 MB / 24.0k tris / 12 DC）：360° 椭圆看台与分层蓝/沙/陶红座椅、9 跨白色 Y 形树状钢柱 + 弧形空间管桁架 + 透光鼓帆状白帆 PTFE 张拉膜顶、西看台退进通道与主席台「爱国 自强 创新 唯实」红色标语、4 座高耸泛光灯塔，完整保留原 400m 塑胶跑道、足球场与球门；
+  - `public/models/zhengqi_amphitheater.glb`（0.96 MB / 25.8k tris / 10 DC）+ 对齐 `zhengqi_dragon.glb`：西/北/东三段式 240° 12 级弧形花岗岩大看台、中央同心圆灰石广场与红石环道、升旗台与三根不锈钢旗杆、南侧弧形滨水花岗岩步道与不锈钢护栏、新月形实时倒影水池及居中暗红褐花岗岩「中华正气龙 / 《正气歌》」底座，同步校准 `seating.js` 观景椅与 `characters.js` 巡游路径；
+  - `public/models/wisdom_eye.glb`（0.51 MB / 9.4k tris / 9 DC）：对称 5 层陶红砖砌教学双翼、深凹白框多格教室窗与空调外机、端部镂空陶红折跑楼梯塔、中庭通高蓝灰幕墙与浅灰竖向楼梯间、银白「慧 源 楼」立体字与圆形蓝白青花樟树校徽、弧形背院教学楼与天桥，保留原可进教室门厅与双倒影池。
+- **加载器与验收**：`src/modelLoader.js` 新增 `preserveOrigin: true`（1:1 原点挂载零偏移缩放）与 Cycles `COLOR_0` 顶点色 AO / 玻璃环境反射校准；`npm run build`（含 `check-realism` 与 `mobile-assets`）及 `verify-athletics` 全绿；实机 Edge 1280×720 多视角复核 4 大地标（`gym_front` 236 DC、`stadium` 204 DC、`zhengqi` 250 DC、`wisdom_eye` 207 DC），体育馆与慧源楼室内门厅双向进出通过，**0 控制台报错、0 网络失败请求**。
+- **下一步建议**：可按同流水线继续推进第二批北院标志学院楼 Blender 真模型（理科生命大楼斜跨室外楼梯、环境/材料楼半圆玻璃中庭、信工/机电/建工楼、国际学术交流中心与游泳馆）。
+
 # v256 上线核验 · 2026-12-28 11:28 北京时间
 
 电脑 Codex，codex/v256-release-notes 基于 main@4532111d，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-28 11:28 已核验 [v256 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52217044000)。main@4532111d，Pages 部署 ca8371f9。[正式入口](https://ncu-qianhu.pages.dev/?v=256&cam=library_door)与 index-D_RA0khy.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

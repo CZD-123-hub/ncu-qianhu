@@ -51,18 +51,23 @@ export class CustomModelManager {
     wrapper.name = 'custom-glb-wrapper';
     wrapper.userData.noBatch = true;
 
-    // Enable crisp shadows & calibrate AI-exported PBR material response to our real HDRI + AgX lighting
+    // Enable crisp shadows & calibrate Blender / AI-exported PBR material response to our real HDRI + AgX lighting
     const roughMult = cfg.roughnessMult ?? 1.0;
     const envInt = cfg.envMapIntensity ?? 0.95;
     sceneRoot.traverse((obj) => {
       if (!obj.isMesh) return;
       obj.castShadow = true;
       obj.receiveShadow = true;
+      const hasColorAttr = Boolean(obj.geometry?.attributes?.color);
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
         if (!m) continue;
         if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-        if ('envMapIntensity' in m) m.envMapIntensity = envInt;
+        if (hasColorAttr && 'vertexColors' in m) m.vertexColors = true;
+        if ('envMapIntensity' in m) {
+          const isGlass = ('roughness' in m && m.roughness <= 0.24 && 'metalness' in m && m.metalness >= 0.5);
+          m.envMapIntensity = isGlass ? Math.max(envInt, 1.95) : envInt;
+        }
         if (m.normalMap && cfg.normalScale != null) {
           m.normalScale.setScalar(cfg.normalScale);
         }
@@ -72,6 +77,23 @@ export class CustomModelManager {
         m.needsUpdate = true;
       }
     });
+
+    const inner = new THREE.Group();
+    if (cfg.preserveOrigin) {
+      // Blender architectural models authored in exact local landmark meters (1:1 origin & scale)
+      sceneRoot.position.set(0, 0, 0);
+      const scale = cfg.scale ?? 1.0;
+      inner.add(sceneRoot);
+      inner.scale.set(
+        scale * (cfg.scaleX ?? 1.0),
+        scale * (cfg.scaleY ?? 1.0),
+        scale * (cfg.scaleZ ?? 1.0),
+      );
+      inner.rotation.y = ((cfg.rotYDeg ?? 0) * Math.PI) / 180;
+      inner.position.set(cfg.offsetX ?? 0, cfg.offsetY ?? 0, cfg.offsetZ ?? 0);
+      wrapper.add(inner);
+      return wrapper;
+    }
 
     // Compute exact model bounding box before scaling
     sceneRoot.updateMatrixWorld(true);
@@ -93,7 +115,6 @@ export class CustomModelManager {
       else if (targetH && size.y > 0.001) scale = targetH / size.y;
     }
 
-    const inner = new THREE.Group();
     inner.add(sceneRoot);
     inner.scale.set(
       scale * (cfg.scaleX ?? defaultTarget.scaleX ?? 1.0),

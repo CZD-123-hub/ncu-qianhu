@@ -1,5 +1,5 @@
 {
-  "_comment": "已集成 5 座腾讯混元 3D V3.6 实景重构地标真模型（Meshopt + 2K WebP PBR 压缩版）。其余地标可随时拖入 public/models/ 并将 enabled 设为 true！",
+  "_comment": "已集成首批 4 座 Blender 4.2 实景精建 + Cycles AO 烘焙核心地标（综合体育馆、白帆体育场、正气广场、慧源楼）+ 和平女神像/中华正气龙真模型（Meshopt + WebP 压缩）。",
   "landmarks": {
     "main_gate": {
       "enabled": false,
@@ -43,27 +43,29 @@
       "enabled": true,
       "file": "zhengqi_dragon.glb",
       "previewFile": "zhengqi_dragon.lod.glb",
-      "targetWidth": 22.5,
+      "targetWidth": 22.0,
       "scaleX": 1.55,
-      "scaleY": 1.35,
+      "scaleY": 1.32,
       "offsetX": 0,
-      "offsetY": 0.35,
-      "offsetZ": 0,
+      "offsetY": 1.98,
+      "offsetZ": 23.5,
       "rotYDeg": 90,
       "roughnessMult": 0.65,
       "envMapIntensity": 1.85
     },
+    "zhengqi_amphitheater": {
+      "enabled": true,
+      "file": "zhengqi_amphitheater.glb",
+      "preserveOrigin": true,
+      "roughnessMult": 1.0,
+      "envMapIntensity": 1.08
+    },
     "wisdom_eye": {
-      "enabled": false,
+      "enabled": true,
       "file": "wisdom_eye.glb",
-      "targetWidth": 96,
-      "scaleY": 1.32,
-      "offsetX": 0,
-      "offsetY": -1.8,
-      "offsetZ": -8,
-      "rotYDeg": 0,
-      "roughnessMult": 0.95,
-      "envMapIntensity": 1.05
+      "preserveOrigin": true,
+      "roughnessMult": 1.0,
+      "envMapIntensity": 1.12
     },
     "runxi_lake": {
       "enabled": false,
@@ -77,26 +79,18 @@
       "envMapIntensity": 0.95
     },
     "stadium": {
-      "enabled": false,
+      "enabled": true,
       "file": "stadium.glb",
-      "targetWidth": 165,
-      "offsetX": 0,
-      "offsetY": 0,
-      "offsetZ": 0,
-      "rotYDeg": 0,
+      "preserveOrigin": true,
       "roughnessMult": 1.0,
-      "envMapIntensity": 0.95
+      "envMapIntensity": 1.08
     },
     "gym_arena": {
-      "enabled": false,
+      "enabled": true,
       "file": "gym_arena.glb",
-      "targetWidth": 88,
-      "offsetX": 0,
-      "offsetY": 0,
-      "offsetZ": 0,
-      "rotYDeg": 0,
-      "roughnessMult": 0.9,
-      "envMapIntensity": 1.25
+      "preserveOrigin": true,
+      "roughnessMult": 1.0,
+      "envMapIntensity": 1.15
     },
     "canteen": {
       "enabled": false,

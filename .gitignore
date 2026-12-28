@@ -20,3 +20,7 @@ ref/check/
 ref/unused-models/
 ref/main_gate_pre_v6.glb
 ref/sat-z18.jpg.json
+
+# Blender intermediate raw exports & temporary PNG texture conversions
+tools/blender/.raw/
+tools/blender/.textures/
