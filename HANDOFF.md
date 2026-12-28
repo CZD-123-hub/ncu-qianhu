@@ -1,3 +1,11 @@
+# v255 图书馆转身与门口行人 · 2026-12-28 11:07 北京时间
+
+电脑 Codex，codex/v255-library-camera 基于 origin/main@dcd47713。目标是改善急转模糊、门口行人突然消失和手机过门成本。
+- doorViews 直接按屏幕投影，裁剪面与门平齐，过门低档纹理预算约 20.8 万像素。贴门路人沿视线等比变换并在绘制后还原。main 和 routines 分离观察点和避让位置，玩家入馆不再让门外通勤者全部失去观察点。
+- tools/record-library.mjs 录制进出、转身，记录附近角色编号和渲染统计。tools/verify-v255.mjs 验证横竖屏正面和斜视、行人投影、像素预算及异常恢复。同步维护任务、问题和更新记录。本地录像位于 .ci-shots/v255，不入库。
+- 构建退出 0，index-C23dKEo1.js。verify-distance、v200、v255 通过。verify-thresholds 双端五处入口直行、斜走与冲刺通过。桌面及竖屏模拟录像对比第 18、28、44 帧，急转细节改善，出馆前后附近通勤者编号一致。
+- 下一步需复查多人极近遮挡与低端真机负载。模拟不能确认实际帧率。已核对 origin/main@dcd47713，开发分支、主干推送及正式部署 ID 待核验。接手查看发布记录及后台结果。
+
 # v254 上线核验 · 2026-12-28 10:57 北京时间
 
 电脑 Codex，codex/v254-release-notes 基于 main@3b797eca，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-28 10:57 已核验 [v254 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52213162196)。main@3b797eca，Pages 部署 ad118479。[正式入口](https://ncu-qianhu.pages.dev/?v=254&cam=library_door)与 index-JnajDob4.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

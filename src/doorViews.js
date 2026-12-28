@@ -31,25 +31,68 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
   const facing=new THREE.Vector3();
   const frustum=new THREE.Frustum(),clip=new THREE.Matrix4(),bounds=new THREE.Box3();
   let key='',time=0;
-  // 近裁面穿过门口等待者时会只留下手和鞋。仅在门洞渲染期间按整人裁剪。
+  // 门外的人和相机沿同一条视线做等比变换，保留屏幕大小及骨骼姿态。
+  // 只在离屏绘制时把贴门的双手、鞋移过裁剪面，不改行人的仿真位置。
+  const corrections=[];
   function outsideView(outer,cam){
-    const hidden=[];
+    let count=0;
     const nx=Math.sin(outer.yaw),nz=Math.cos(outer.yaw);
+    const distance=(outer.x-cam.position.x)*nx+(outer.z-cam.position.z)*nz;
     try{
       for(const root of pedestrians?.children??[]){
         if(!root.visible)continue;
         const dx=root.position.x-outer.x,dz=root.position.z-outer.z;
         const depth=dx*nx+dz*nz;
-        if(depth>-.8&&depth<.82&&Math.abs(dx*nz-dz*nx)<3){
-          hidden.push(root);root.visible=false;
-        }
+        if(depth<-.05||depth>=.95||Math.abs(dx*nz-dz*nx)>3||distance<.25)continue;
+        const item=corrections[count]??={pos:new THREE.Vector3(),scale:new THREE.Vector3()};
+        count++;
+        item.root=root;item.pos.copy(root.position);item.scale.copy(root.scale);
+        const factor=(distance+.32)/Math.max(.12,distance+depth-.63);
+        root.position.sub(cam.position).multiplyScalar(factor).add(cam.position);
+        root.scale.multiplyScalar(factor);
       }
       renderOutside(renderer,scene,cam,env);
-    }finally{for(const root of hidden)root.visible=true;}
+    }finally{
+      for(let i=0;i<count;i++){
+        const item=corrections[i],root=item.root;
+        root.position.copy(item.pos);root.scale.copy(item.scale);
+        root.updateMatrixWorld(true);item.root=null;
+      }
+    }
   }
   const savedPosition=new THREE.Vector3(),savedRotation=new THREE.Quaternion();
   const trailing=new THREE.PerspectiveCamera(),up=new THREE.Vector3(0,1,0);
-  const ray=new THREE.Vector3();
+  // 过门时直接使用跟随相机的像素坐标。斜看门框不会再把大幅侧景压进窄纹理。
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(),new THREE.ShaderMaterial({
+    uniforms:{imageMap:{value:target.texture}},
+    vertexShader:`varying vec4 projected;
+      void main(){projected=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=projected;}`,
+    fragmentShader:`uniform sampler2D imageMap;
+      varying vec4 projected;
+      void main(){
+        gl_FragColor=texture2D(imageMap,projected.xy/projected.w*.5+.5);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  }));
+  screen.visible=false;scene.add(screen);
+  const plane=new THREE.Plane(),edge=new THREE.Vector3(),q=new THREE.Vector4(),cut=new THREE.Vector4();
+  const size=new THREE.Vector2();
+  function screenView(dest,sn,cs,bias){
+    view.copy(camera,false);
+    view.near=player.portalNear;
+    view.updateProjectionMatrix();
+    view.updateMatrixWorld();
+    // 门槛是倾斜近裁剪面。只替换投影深度行，保持横纵坐标与玩家镜头一致。
+    edge.set(dest.x+sn*bias,0,dest.z+cs*bias);
+    plane.setFromNormalAndCoplanarPoint(facing.set(sn,0,cs),edge).applyMatrix4(view.matrixWorldInverse);
+    cut.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
+    q.set(Math.sign(cut.x),Math.sign(cut.y),1,1).applyMatrix4(view.projectionMatrixInverse);
+    cut.multiplyScalar(2/cut.dot(q));
+    const e=view.projectionMatrix.elements;
+    e[2]=cut.x;e[6]=cut.y;e[10]=cut.z+1;e[14]=cut.w;
+    view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
+  }
   // 身体已换区时，把目的地与玩家投到原来的门洞，再从原空间画门框。
   function crossing(){
     const walk=player.walkThrough;
@@ -76,32 +119,11 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
     trailing.near=player.portalNear;
     trailing.updateProjectionMatrix();
     trailing.updateMatrixWorld();
-    // 镜头贴门时仅投影屏幕能看到的部分。固定纹理预算，避免放大整扇门造成糊屏。
     const offset=entering?.018:-.09;
-    let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
-    for(let i=0;i<4;i++){
-      ray.set(i&1?1:-1,i&2?1:-1,.5).unproject(trailing).sub(trailing.position);
-      const denom=-ray.x*nx-ray.z*nz;
-      if(denom<=0){left=-width/2;right=width/2;bottom=0;top=height;break;}
-      const k=(depth-offset)/denom;
-      const x=u+(ray.x*nz-ray.z*nx)*k,y=eye+ray.y*k;
-      left=Math.min(left,x);right=Math.max(right,x);
-      bottom=Math.min(bottom,y);top=Math.max(top,y);
-    }
-    left=Math.max(-width/2,left-.012);right=Math.min(width/2,right+.012);
-    bottom=Math.max(0,bottom-.012);top=Math.min(height,top+.012);
-    if(left>=right||bottom>=top)return false;
-    const portrait=camera.aspect<.85;
-    const pixels=low?384:640;
-    target.setSize(portrait?pixels:Math.round(pixels*1.6),portrait?Math.round(pixels*1.6):pixels);
-    view.position.copy(camera.position);
-    view.lookAt(view.position.x+sn,view.position.y,view.position.z+cs);
-    view.near=behind+(entering?.14:.32);
-    view.far=Math.max(camera.far,1000);
-    const scale=view.near/(depth-offset);
-    view.projectionMatrix.makePerspective((left-u)*scale,(right-u)*scale,
-      (top-eye)*scale,(bottom-eye)*scale,view.near,view.far);
-    view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
+    renderer.getDrawingBufferSize(size);
+    const ratio=Math.min(1,Math.sqrt((low?208000:910000)/(size.x*size.y)));
+    target.setSize(Math.max(1,Math.round(size.x*ratio)),Math.max(1,Math.round(size.y*ratio)));
+    screenView(dest,sn,cs,entering?.14:.32);
     const avatar=player.avatar.root,shown=avatar.visible;
     const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
     savedPosition.copy(avatar.position);
@@ -120,16 +142,15 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       exteriorRoot.visible=entering;
       interiors.root.visible=!entering;
       if(!entering){interiors.previewRoom('library');mounted=true;}
-      pane.visible=true;
-      const mid=(left+right)/2;
-      pane.position.set(from.x+nx*offset+nz*mid,base+(bottom+top)/2,from.z+nz*offset-nx*mid);
-      pane.rotation.y=from.yaw;
-      pane.scale.set(right-left,top-bottom,1);
+      screen.visible=true;
+      screen.position.set(from.x+nx*offset,base+height/2,from.z+nz*offset);
+      screen.rotation.y=from.yaw;
+      screen.scale.set(width,height,1);
       if(entering)renderOutside(renderer,scene,trailing,env);
       else renderRoom(renderer,scene,trailing,interiors,'library',env);
       return true;
     }finally{
-      key='';pane.visible=false;
+      key='';screen.visible=false;
       if(mounted)interiors.hidePreview();
       renderer.setRenderTarget(previous);
       renderer.shadowMap.needsUpdate=shadow;

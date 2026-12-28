@@ -1,5 +1,9 @@
 # 任务清单
 
+## v255 图书馆转身与门口行人 · 2026-12-28
+
+复核第三人称直行、急转、出馆及门口同行者。保留设备视口、行人编号、绘制次数和三角形记录。待真机复查密集人群遮挡与温升。
+
 ## v254 图书馆进出镜头 · 2026-12-28
 
 北京时间 2026-12-28 10:57 已核验 [v254 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52213162196)。main@3b797eca，Pages 部署 ad118479。[正式入口](https://ncu-qianhu.pages.dev/?v=254&cam=library_door)与 index-JnajDob4.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

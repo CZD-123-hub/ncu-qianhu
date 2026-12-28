@@ -1,5 +1,9 @@
 # 更新记录
 
+## v255 图书馆转身与门口行人 · 2026-12-28
+
+过门改为屏幕投影与沿门平面的斜裁剪，减少急转时的纹理放大。保留门外通勤者，避免近裁面将人整组隐藏。低画质过门纹理按实际绘图缓冲尺寸设上限。
+
 ## v254 图书馆进出镜头 · 2026-12-28
 
 北京时间 2026-12-28 10:57 已核验 [v254 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52213162196)。main@3b797eca，Pages 部署 ad118479。[正式入口](https://ncu-qianhu.pages.dev/?v=254&cam=library_door)与 index-JnajDob4.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

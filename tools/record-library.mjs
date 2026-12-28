@@ -3,7 +3,7 @@ import {preview} from 'vite';
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 const [label='test',phoneFlag='0']=process.argv.slice(2),phone=phoneFlag==='1',port=phone?4773:4772;
-const folder='.ci-shots/v254/'+label;
+const folder='.ci-shots/v255/'+label;
 fs.mkdirSync(folder,{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}});
 let browser;
@@ -27,10 +27,9 @@ try{
   const d=a.portals.find(t=>t.id==='library');
   if(p.mode!=='third')p.toggleMode();
   p.teleport(d.x+Math.sin(d.yaw)*3.8,d.z+Math.cos(d.yaw)*3.8,d.yaw,undefined,-.14);
-  const {journeys,env}=__gta;
-  const far={x:Infinity,z:Infinity};
+  const {journeys,renderer}=__gta;
   function advance(dt){
-   journeys.update(dt,env.timeHours,r.activeId?far:p.pos,env.weather==='rain');
+   __gta.updateJourneys(dt);
    a.update(dt);
   }
   function step(dt){advance(dt);p.update(dt)}
@@ -50,7 +49,7 @@ try{
    maxJump=Math.max(maxJump,Math.abs(lastDistance-p.camDistSmooth));
    lastDistance=p.camDistSmooth;
    if(!p.avatar.root.visible)throw Error('玩家消失 '+i);
-   await saveFrame(i,img,{inside,cross,depth:+depth.toFixed(3),dist:+p.camDistSmooth.toFixed(3),near:+p.camera.near.toFixed(3),shown:p.avatar.root.visible});
+   await saveFrame(i,img,{inside,cross,depth:+depth.toFixed(3),dist:+p.camDistSmooth.toFixed(3),near:+p.camera.near.toFixed(3),shown:p.avatar.root.visible,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,nearby:journeys.actors.filter(t=>t.inst.root.visible&&!t.inside&&t.inst.root.position.distanceTo(d)<8).map(t=>t.profile?.id)});
    prev=inside;
   }
   if(maxJump>.22)throw Error('镜头距离突变 '+maxJump);
