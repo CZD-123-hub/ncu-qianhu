@@ -1,3 +1,9 @@
+# v255 上线核验 · 2026-12-28 11:08 北京时间
+
+电脑 Codex，codex/v255-release-notes 基于 main@f65b6b0e，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-28 11:08 已核验 [v255 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52214485192)。main@f65b6b0e，Pages 部署 51e493ce。[正式入口](https://ncu-qianhu.pages.dev/?v=255&cam=library_door)与 index-C23dKEo1.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+- ls-remote 核对 codex/v255-library-camera@39a049b9 和 main@f65b6b0e。构建退出 0。桌面和手机模拟 64 帧录像均完整解码。按相邻采样计算镜头距离最大变化分别为 0.017 米和 0.011 米。文档提交待推送核对。
+- 后续查看[稳定性长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52214485261)与[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52214485310)。关注极近路人显隐、斜视清晰度与双场景渲染开销。手机为模拟，真机待测。
+
 # v255 图书馆转身与门口行人 · 2026-12-28 11:07 北京时间
 
 电脑 Codex，codex/v255-library-camera 基于 origin/main@dcd47713。目标是改善急转模糊、门口行人突然消失和手机过门成本。

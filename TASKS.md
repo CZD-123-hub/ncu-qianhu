@@ -2,6 +2,8 @@
 
 ## v255 图书馆转身与门口行人 · 2026-12-28
 
+北京时间 2026-12-28 11:08 已核验 [v255 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52214485192)。main@f65b6b0e，Pages 部署 51e493ce。[正式入口](https://ncu-qianhu.pages.dev/?v=255&cam=library_door)与 index-C23dKEo1.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 复核第三人称直行、急转、出馆及门口同行者。保留设备视口、行人编号、绘制次数和三角形记录。待真机复查密集人群遮挡与温升。
 
 ## v254 图书馆进出镜头 · 2026-12-28
