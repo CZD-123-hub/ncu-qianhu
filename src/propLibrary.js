@@ -71,6 +71,24 @@ export class PropLibrary {
   /**
    * Lazily loads interior props on demand (or quietly in background idle time after first frame!).
    */
+  libraryShell(lobby) {
+    const name=lobby?'library-hall':'library-reading';
+    this.shells??=new Map();
+    if(!this.shells.has(name)){
+      const task=this.loader.loadAsync('./models/'+name+'.glb').then(({scene})=>{
+        scene.name=name;
+        scene.traverse(m=>{if(m.isMesh)m.receiveShadow=true;});
+        return scene;
+      }).catch(error=>{
+        // 本次会话回退，避免网络故障时每帧重试。
+        console.warn('保留室内基础模型',name,error.message);
+        return null;
+      });
+      this.shells.set(name,task);
+    }
+    return this.shells.get(name);
+  }
+
   preloadInterior() {
     if (!this._interiorPromise) {
       this._interiorPromise = this.preload(['potted_plant', 'school_desk', 'school_chair', 'desk_lamp', 'books_set']);

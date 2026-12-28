@@ -206,6 +206,20 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       interiors.root.visible=entering;
     }
   }
+  // 近距离只为落在视口内的门面分配像素。侧看时若视线平行门面，保留整块玻璃。
+  function visiblePane(depth,u,eye,nx,nz,w,h){
+    let l=w/2,r=-l,b=h,t=0;
+    for(let i=0;i<4;i++){
+      ray.set(i&1?1:-1,i&2?1:-1,.5).unproject(camera).sub(camera.position);
+      const forward=-ray.x*nx-ray.z*nz;
+      if(forward<=0)return null;
+      const x=u+(ray.x*nz-ray.z*nx)*depth/forward,y=eye+ray.y*depth/forward;
+      l=Math.min(l,x);r=Math.max(r,x);b=Math.min(b,y);t=Math.max(t,y);
+    }
+    l=Math.max(-w/2,l-.04);r=Math.min(w/2,r+.04);
+    b=Math.max(0,b-.04);t=Math.min(h,t+.04);
+    return r-l>.05&&t-b>.05?{l,r,b,t}:null;
+  }
   function update(){
     pane.visible=false;
     if(!passages.ready()||player.autoTour||player.ridingShuttle)return;
@@ -218,7 +232,7 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       const dx=camera.position.x-source.x,dz=camera.position.z-source.z;
       const depth=nx*dx+nz*dz,u=dx*nz-dz*nx;
       if(depth<.15||depth>10||Math.abs(u)>5||facing.x*nx+facing.z*nz>-.12)continue;
-      if(!id&&(outer.door.open<.04||Math.abs(player.pos.y-source.y)>1))continue;
+      if(!id&&((outer.door.open<.04&&outer.id!=='library')||Math.abs(player.pos.y-source.y)>1))continue;
       const width=id?2.46:outer.door.glassWidth;
       const height=id?2.5:outer.door.leafH;
       const base=id?0:outer.y;
@@ -229,11 +243,17 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       if(!frustum.intersectsBox(bounds))continue;
       const eye=camera.position.y-base;
-      const tag=[id?'out':'in',outer.id,env.weather,env.season,Math.round(env.timeHours*12)].join('/');
+      const offset=id?-.09:.018;
+      const close=outer.id==='library'&&player.mode==='first'&&depth<3.6;
+      const crop=close&&visiblePane(depth-offset,u,eye,nx,nz,width,height);
+      const {l,r,b,t}=crop||{l:-width/2,r:width/2,b:0,t:height};
+      const cropKey=crop?[l,r,t,b,depth,u,eye].map(v=>v.toFixed(4)).join(','):'';
+      const tag=[cropKey,id?'out':'in',outer.id,env.weather,env.season,Math.round(env.timeHours*12)].join('/');
       const now=performance.now();
       const diner=!id&&outer.id==='canteen'&&interiors.commuter?.meal;
       const drift=prev.distanceToSquared(camera.position);
-      const moving=drift>.0025&&now-time>(drift>.14**2?(low?62:32):(low?115:55));
+      const crossing=outer.id==='library'&&depth<4.4&&Math.abs(u)<1.4&&drift>.0004;
+      const moving=crossing||drift>.0025&&now-time>(drift>.14**2?(low?62:32):(low?115:55));
       if(key!==tag||now-time>(outer.passing||diner?.remaining>105?85:380)||moving){
         const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
         const avatar=player.avatar?.root,shown=avatar?.visible;
@@ -242,24 +262,29 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
           const room=id?null:interiors.previewRoom(outer.id);
           // 展开至整幅玻璃，侧窗和门扇后使用同一相机，避免两幅不同大厅拼接。
           const pixels=low?320:576;
-          target.setSize(Math.min(low?960:1920,Math.round(pixels*width/height)),pixels);
+          if(crop){
+            renderer.getDrawingBufferSize(size);
+            const ratio=Math.min(1,Math.sqrt((low?265000:910000)/(size.x*size.y)));
+            target.setSize(Math.round(size.x*ratio),Math.round(size.y*ratio));
+          }else target.setSize(Math.min(low?960:1920,Math.round(pixels*width/height)),pixels);
           if(diner)restore=interiors.journeys.previewDiner(interiors.root);
           const dest=id?outer:room.door;
           const s=Math.sin(dest.yaw),c=Math.cos(dest.yaw);
           // 预览与落点使用同一碰撞余量，避免换区时大厅突然放大。
-          const gap=player.mode==='third'?(player.pos.x-source.x)*nx+(player.pos.z-source.z)*nz:Infinity;
-          const advance=outer.id==='library'&&player.mode==='third'&&Math.abs(u)<2.4?
+          const gap=(player.pos.x-source.x)*nx+(player.pos.z-source.z)*nz;
+          // 第一人称眼点可先越过门平面，投影仍以原门框的屏幕范围为准。
+          const advance=outer.id==='library'&&Math.abs(u)<2.4?
             1.39*(1-THREE.MathUtils.smootherstep(gap,.76,4.2)):0;
-          const distance=Math.max(.1,depth-advance);
+          const distance=depth-advance;
           view.position.set(dest.x-s*distance-c*u,(id?outer.y:0)+eye,dest.z-c*distance+s*u);
           view.lookAt(view.position.x+s,view.position.y,view.position.z+c);
           frame=room?.door.frame;
           if(frame){frameVisible=frame.visible;frame.visible=false;}
-          view.near=frame?distance:distance+.32;
+          view.near=Math.max(.055,frame?distance:distance+.32);
           view.far=Math.max(camera.far,1000);
-          const scale=view.near/depth;
-          view.projectionMatrix.makePerspective((-width/2-u)*scale,(width/2-u)*scale,
-            (height-eye)*scale,-eye*scale,view.near,view.far);
+          const scale=view.near/(crop?depth-offset:depth);
+          view.projectionMatrix.makePerspective((l-u)*scale,(r-u)*scale,
+            (t-eye)*scale,(b-eye)*scale,view.near,view.far);
           view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
           if(room&&room.panes.length&&!views.update(view,outer.id,room))
             previewWindows(room.panes,interiors.textures.windowView);
@@ -284,10 +309,10 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
         }
       }
       pane.visible=true;
-      const offset=id?-.09:.018;
-      pane.position.set(source.x+nx*offset,base+height/2,source.z+nz*offset);
+      const mid=(l+r)/2;
+      pane.position.set(source.x+nx*offset+nz*mid,base+(b+t)/2,source.z+nz*offset-nx*mid);
       pane.rotation.y=source.yaw;
-      pane.scale.set(width,height,1);
+      pane.scale.set(r-l,t-b,1);
       return;
     }
     key='';

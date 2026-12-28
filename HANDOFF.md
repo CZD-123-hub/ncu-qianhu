@@ -1,3 +1,11 @@
+# v258 图书馆 Blender 精建 · 2026-12-28 20:33 北京时间
+
+电脑 Codex，codex/v258-library-blender 基于 main@708a4268。目标是实景建模和连续步行进出。
+- tools/blender 下 build_library.py、library-plan.mjs、pack-library.mjs 复用校准窗格并生成三套模型。public/models 下 GLB 和 manifest 与 landmarks、modelLoader 接入米制外壳、动态幕墙及回退。保留原有动态门、题字、塔冠楼梯、桌椅、路人和电梯。
+- interiors、propLibrary、passages 预载与复用内壳。doorViews 统一第一人称预览位移并裁切近门画面。两套坐标继续通过门洞映射，无需点击。高层布局仍为推定，详见 CAMPUS_REFERENCE、任务、问题、路线及版本记录。
+- npm run build 退出 0，index-CBh7iyj-.js。verify-v258 检查压缩几何和净空，library-facade、v160、v200、v255–257、ground-contact 和双端模拟 thresholds 通过。首轮浏览器四机位无网络和控制台错误。record-library 录制桌面第三人称和模拟手机第一人称，按首轮录像修复近门模糊。产物在 .ci-shots/v258，原片未提交。
+- 最近核实 origin/main@708a4268。开发分支、main 和 Pages 部署待推送核验。接手先查上线记录与后台双端长测，再测真机与高层布局。
+
 # v257.1 上线核验 · 2026-12-28 20:12 北京时间
 
 电脑 Codex，codex/v257-release-notes 基于 main@d11dc616，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-28 20:12 已核验 [v257.1 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52292144674)。main@d11dc616，Pages 部署 2e24127e。[正式入口](https://ncu-qianhu.pages.dev/?v=257.1&cam=library_door)与 index-CTWISU2c.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

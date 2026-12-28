@@ -40,10 +40,10 @@ export class CustomModelManager {
    * Registers a landmark slot so a custom .glb can cleanly replace only the architectural mesh
    * while keeping plaza flooring, reflecting pools, hedges, and doorway portals intact.
    */
-  registerSlot(id, { anchor, fallbackGroup, landmark, defaultTarget = {} }) {
+  registerSlot(id, { anchor, fallbackGroup, overlay, finishes, landmark, defaultTarget = {} }) {
     if (anchor) anchor.userData.batchBoundary = true;
     if (fallbackGroup) fallbackGroup.userData.batchBoundary = true;
-    this.slots.set(id, { anchor, fallbackGroup, customGroup: null, landmark, defaultTarget });
+    this.slots.set(id, { anchor, fallbackGroup, overlay, finishes, customGroup: null, landmark, defaultTarget });
   }
 
   _normalizeAndCalibrate(sceneRoot, cfg = {}, defaultTarget = {}) {
@@ -143,7 +143,18 @@ export class CustomModelManager {
         try {
           const file = cfg.previewFile || cfg.file;
           const gltf = await this.loader.loadAsync('./models/' + file);
+          // 烘焙遮蔽使用顶点色，动态幕墙沿用昼夜材质。自选模型不走此映射。
           this._mountIntoSlot(slot, gltf.scene, cfg);
+          if(slot.finishes)gltf.scene.traverse(node=>{
+            if(!node.isMesh)return;
+            const finish=slot.finishes[node.material.name];
+            if(!finish)return;
+            if(['Ivory','Granite'].includes(node.material.name)){
+              node.material.map=finish.map;
+              node.material.normalMap=finish.normalMap;
+              node.material.needsUpdate=true;
+            }else node.material=finish;
+          });
           if (cfg.previewFile) slot.preview = slot.customGroup;
           console.info('[NCU Models] Mounted', file);
         } catch (err) {
@@ -190,8 +201,9 @@ export class CustomModelManager {
     const url = URL.createObjectURL(file);
     try {
       const gltf = await this.loader.loadAsync(url);
-      const cfg = this.manifest[landmarkId] || {};
+      const cfg = slot.overlay ? {} : this.manifest[landmarkId] || {};
       this._mountIntoSlot(slot, gltf.scene, cfg);
+      if(slot.overlay)slot.overlay.visible=false;
       return true;
     } finally {
       URL.revokeObjectURL(url);

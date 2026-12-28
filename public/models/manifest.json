@@ -28,16 +28,10 @@
       "envMapIntensity": 1.95
     },
     "library": {
-      "enabled": false,
+      "enabled": true,
       "file": "library.glb",
-      "targetWidth": 116,
-      "scaleY": 1.42,
-      "offsetX": 0,
-      "offsetY": -1.35,
-      "offsetZ": -10,
-      "rotYDeg": 0,
-      "roughnessMult": 0.95,
-      "envMapIntensity": 1.15
+      "preserveOrigin": true,
+      "envMapIntensity": 1.1
     },
     "zhengqi_plaza": {
       "enabled": true,

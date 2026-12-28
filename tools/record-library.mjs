@@ -3,7 +3,7 @@ import {preview} from 'vite';
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 const [label='test',phoneFlag='0']=process.argv.slice(2),phone=phoneFlag==='1',port=phone?4773:4772;
-const folder='.ci-shots/v257/'+label;
+const folder='.ci-shots/v258/'+label;
 fs.mkdirSync(folder,{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}});
 let browser;
@@ -20,12 +20,14 @@ try{
   if(i%8===0||row.cross)console.log(i,row);
  });
  fs.writeFileSync(folder+'/trace.jsonl','');
- await page.evaluate(async()=>{
+ await page.evaluate(async first=>{
   __setPaused(true);
   const {player:p,passages:a,interiors:r}=__gta;
   await a.preload();
+  await r.propLib.libraryShell(true);
+  if(!r.propLib.shells.has('library-hall'))throw Error('未预载大厅');
   const d=a.portals.find(t=>t.id==='library');
-  if(p.mode!=='third')p.toggleMode();
+  if(p.mode!==(first?'first':'third'))p.toggleMode();
   p.teleport(d.x+Math.sin(d.yaw)*3.8,d.z+Math.cos(d.yaw)*3.8,d.yaw,undefined,-.14);
   const {journeys,renderer}=__gta;
   function advance(dt){
@@ -46,9 +48,10 @@ try{
    const depth=(p.pos.x-door.x)*Math.sin(door.yaw)+(p.pos.z-door.z)*Math.cos(door.yaw);
    const cross=prev!==inside;
    if(cross)count++;
+   if(inside&&!r.root.getObjectByName('library-hall'))throw Error('未挂载大厅');
    maxJump=Math.max(maxJump,Math.abs(lastDistance-p.camDistSmooth));
    lastDistance=p.camDistSmooth;
-   if(!p.avatar.root.visible)throw Error('玩家消失 '+i);
+   if(!first&&!p.avatar.root.visible)throw Error('玩家消失 '+i);
    const crowd=[];
    const sn=Math.sin(d.yaw),cs=Math.cos(d.yaw);
    for(const actor of journeys.actors){
@@ -90,9 +93,9 @@ try{
    await saveFrame(i,img,{rain:__gta.env.weather==='rain',opened:canopies.length,rimGap,packGap,armGap,inside,cross,depth:+depth.toFixed(3),dist:+p.camDistSmooth.toFixed(3),near:+p.camera.near.toFixed(3),shown:p.avatar.root.visible,direct:p.singleDoorPass,pixels:p.portalPixels,buffer:renderer.domElement.width*renderer.domElement.height,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,nearby:crowd.map(t=>t[0]),crowd});
    prev=inside;
   }
-  if(maxJump>.22)throw Error('镜头距离突变 '+maxJump);
+  if(!first&&maxJump>.22)throw Error('镜头距离突变 '+maxJump);
   if(count!==2||prev)throw Error('过门次数异常 '+count);
- });
+ },process.env.QA_FIRST==='1');
  if(errors.length)throw Error(errors.join('/'));
  if(process.env.QA_FFMPEG){
   const images=Array.from({length:64},(_,i)=>fs.readFileSync(folder+'/'+String(i).padStart(3,'0')+'.jpg'));
