@@ -60,6 +60,10 @@ export function buildShoreDetails(water, terrain, quality, stone) {
       .replace('#include <common>','#include <common>\nuniform float uReedTime;\nuniform float uReedWind;')
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         float reedPhase = instanceMatrix[3].x*.22 + instanceMatrix[3].z*.31;
+        float gustBand=sin(reedPhase*.31-uReedTime*.76);
+        float tip=position.y*position.y;
+        transformed.y-=tip*.027*abs(gustBand)*uReedWind;
+        transformed.z+=tip*.061*gustBand*uReedWind;
         transformed.x += sin(uReedTime*1.65+reedPhase)*position.y*position.y*.18*uReedWind;
         transformed.z += cos(uReedTime*1.1+reedPhase)*position.y*.044*uReedWind;`);
   };
@@ -110,7 +114,15 @@ export function buildShoreDetails(water, terrain, quality, stone) {
             clusters.get(key).push({x:u,z:v,y:ground,s:.42+.17*Math.cos(b+j),rot:a+j*2.4,color:colors[(i+j)%4]});
           }
         }
-        clusters.get(key).push({x:a,z:b,y,s:.56+random()*.72,rot:random()*6.28,color:colors[i%colors.length]});
+        const band=.5+.5*Math.sin(a*.56+b*.33);
+        const height=.46+.39*band+random()*.51;
+        clusters.get(key).push({x:a,z:b,y,s:height,rot:random()*6.28,color:colors[Math.floor(band*3.99)]});
+        // 低水位侧的短叶与背坡高秆错开，共用原实例批次。
+        if(!low&&band>.27){
+          const u=a-nx*sign*.32,v=b-nz*sign*.32,h=terrain.getHeight(u,v);
+          if(h>-.14&&h<.48&&terrain.getWalkHeight(u,v)<=h+.02&&!Number.isFinite(terrain.street.height(u,v,-Infinity)))
+            clusters.get(key).push({x:u,z:v,y:h,s:height*.53,rot:b*.43,color:colors[1]});
+        }
       }
     }
   }

@@ -1,3 +1,11 @@
+# v244–v253 校园与人物联动 · 2026-12-28 10:39 北京时间
+
+电脑 Codex，codex/v244-v253-campus 基于 origin/main@87797c0a。目标是接续 v243，恢复食堂行程并改善近景人物、图书馆与湖岸。
+- routines 修复玩家先到食堂时离屏推进抢跑，加入候餐顺序、选座偏好与熟人注视。bodyShape、characterAppearance、characters、motion 调整体型、衣料、配件、制动与雨天间距。
+- roomLight、glassLight、libraryFacade、publicRooms、shoreDetails、landmarks、windowViews 分别改进室内采光、分片玻璃、窗框、桌边设施、芦苇、路口排水与移动窗景。依据与估算见 CAMPUS_REFERENCE，状态见任务、问题、路线和更新记录。
+- 构建退出 0，index-BQg6UxIu.js。v156、159、160、200 和 verify-body-shape 通过。verify-arrivals 加严食堂可见性检查，verify-v241 分开保存双端画面。桌面白天与手机模拟雨天快速浏览器测试通过，食堂桌面 1461 次、手机模拟 1417 次观测到目标学生。
+- 尚缺独立新人体扫描、实录动捕、高层测绘和手机真机长测。继续复查伞沿、急转窗景及连续借阅。已核对基线 main@87797c0a，开发分支、主干推送和正式部署 ID 待核实，接手先查最新发布和后台测试。
+
 # v243 上线核验 · 2026-12-27 22:30 北京时间
 
 电脑 Codex，codex/v243-release-notes 基于 main@7f1b18aa，核实正式站及测试状态。北京时间 2026-12-27 22:30，[v243 正式发布](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52122963123)成功，提交 7f1b18aa，Cloudflare Pages 部署 bb09c684。[图书馆入口](https://ncu-qianhu.pages.dev/?v=243&cam=library_door)及 index-qp7I51lJ.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

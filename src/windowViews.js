@@ -65,7 +65,7 @@ export function windowViews({renderer,scene,interiors,exteriorRoot,camera:mainCa
     const padX=Math.min(1.4,(right-left)*.12),padY=(top-bottom)*.10;
     if(key===stamp&&age<1800){
       // 由当前眼点穿过窗格的射线与估计背景相交，再投回上次渲染的近裁面。
-      const far=36,weight=far/(far+baseDepth),ratio=baseDepth/depth;
+      const far=preview?36:room.startsWith('library')&&room!=='library'?68:24,weight=far/(far+baseDepth),ratio=baseDepth/depth;
       const scale=1+weight*(ratio-1);
       const du=weight*((sideways?prev.z:prev.x)-ratio*lateral);
       const dv=weight*(prev.y-ratio*camera.position.y);
@@ -73,7 +73,7 @@ export function windowViews({renderer,scene,interiors,exteriorRoot,camera:mainCa
         bottom*scale+dv>=bottom-padY&&top*scale+dv<=top+padY;
       const fast=motion>(near?.09:.28)**2;
       const period=preview?(fast?(low?285:158):(low?650:350)):
-        fast?(low?155:82):near?(low?210:95):(low?420:175);
+        fast?(low?130:75):near?(low?210:95):(low?420:175);
       if(covered&&(age<period||motion<(near?.0025:.0225))){
         if(sampled.distanceToSquared(camera.position)>1e-8){
           project(panes,left-padX,right+padX,bottom-padY,top+padY,scale,du,dv);
