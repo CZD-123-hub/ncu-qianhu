@@ -93,8 +93,32 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
     e[2]=cut.x;e[6]=cut.y;e[10]=cut.z+1;e[14]=cut.w;
     view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
   }
+  // 维持完整投影与纹理尺寸，只给门洞投影覆盖的像素着色。斜切近面时保守回退。
+  const corner=new THREE.Vector4();
+  function clipDoor(width,height,from,base,nx,nz,offset){
+    const w=target.width,h=target.height;
+    target.scissorTest=false;
+    player.portalPixels=w*h;
+    if(!low)return;
+    let l=w,r=0,b=h,t=0;
+    for(let i=0;i<4;i++){
+      const side=i&1?width/2:-width/2;
+      corner.set(from.x+nx*offset+nz*side,base+(i&2?height:0),from.z+nz*offset-nx*side,1)
+        .applyMatrix4(trailing.matrixWorldInverse).applyMatrix4(trailing.projectionMatrix);
+      if(corner.w<=trailing.near)return;
+      const x=(corner.x/corner.w+1)*w/2,y=(corner.y/corner.w+1)*h/2;
+      l=Math.min(l,x);r=Math.max(r,x);b=Math.min(b,y);t=Math.max(t,y);
+    }
+    l=Math.max(0,Math.floor(l)-3);b=Math.max(0,Math.floor(b)-3);
+    r=Math.min(w,Math.ceil(r)+3);t=Math.min(h,Math.ceil(t)+3);
+    if(l>=r||b>=t)return;
+    target.scissor.set(l,b,r-l,t-b);
+    target.scissorTest=true;
+    player.portalPixels=(r-l)*(t-b);
+  }
   // 身体已换区时，把目的地与玩家投到原来的门洞，再从原空间画门框。
   function crossing(){
+    player.portalPixels=0;
     const walk=player.walkThrough;
     if(!walk)return false;
     const {from,dest,entering,delta,span}=walk;
@@ -124,6 +148,7 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
     const ratio=Math.min(1,Math.sqrt((low?208000:910000)/(size.x*size.y)));
     target.setSize(Math.max(1,Math.round(size.x*ratio)),Math.max(1,Math.round(size.y*ratio)));
     screenView(dest,sn,cs,entering?.14:.32);
+    clipDoor(width,height,from,base,nx,nz,offset);
     const avatar=player.avatar.root,shown=avatar.visible;
     const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
     savedPosition.copy(avatar.position);
@@ -150,7 +175,7 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
       else renderRoom(renderer,scene,trailing,interiors,'library',env);
       return true;
     }finally{
-      key='';screen.visible=false;
+      key='';screen.visible=false;target.scissorTest=false;
       if(mounted)interiors.hidePreview();
       renderer.setRenderTarget(previous);
       renderer.shadowMap.needsUpdate=shadow;

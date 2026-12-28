@@ -1,3 +1,11 @@
+# v256 图书馆门口分流与镜头 · 2026-12-28 11:27 北京时间
+
+电脑 Codex，codex/v256-library-crowd 基于 origin/main@a5bedabe。目标是减少近距离遮挡与肢体交叠，改善进出镜头及移动端开销。
+- routines 检查两侧出口占用、沿净空门廊散开，近身收肩。passages 标记门框，player 按距离缓动肩侧偏移并在通勤者近身时收臂。doorViews 为低档门景限制着色区域，斜切近面时保守回退。
+- tools/record-library.mjs 增加通勤者位置与绘制区域，tools/verify-v256.mjs 检查分流及离场障碍。录像仅留本地 .ci-shots/v256。同步更新任务、问题和更新记录。
+- 构建退出 0，index-D_RA0khy.js。v156、159、160、body-shape、distance、v200、v255、v256 与双端 verify-thresholds 均通过。64 帧同路线桌面样本内门口通勤学生中心间距小于 0.7 米的帧数从 48 降到 0，竖屏模拟新版也为 0。24 帧过门离屏着色矩形较全纹理累计面积桌面减少约 21%，竖屏模拟减少约 11%，不等同帧率增幅。
+- 未核实真机发热、密集背包与雨伞极限间距。接手时继续查后台长测与录像。已核对 origin/main@a5bedabe，开发分支、主干推送及正式部署 ID 待核验。
+
 # v255 上线核验 · 2026-12-28 11:08 北京时间
 
 电脑 Codex，codex/v255-release-notes 基于 main@f65b6b0e，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-28 11:08 已核验 [v255 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52214485192)。main@f65b6b0e，Pages 部署 51e493ce。[正式入口](https://ncu-qianhu.pages.dev/?v=255&cam=library_door)与 index-C23dKEo1.js 均为 HTTP 200，脚本 SHA-256 与本地一致。

@@ -3,7 +3,7 @@ import {preview} from 'vite';
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 const [label='test',phoneFlag='0']=process.argv.slice(2),phone=phoneFlag==='1',port=phone?4773:4772;
-const folder='.ci-shots/v255/'+label;
+const folder='.ci-shots/v256/'+label;
 fs.mkdirSync(folder,{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}});
 let browser;
@@ -49,7 +49,15 @@ try{
    maxJump=Math.max(maxJump,Math.abs(lastDistance-p.camDistSmooth));
    lastDistance=p.camDistSmooth;
    if(!p.avatar.root.visible)throw Error('玩家消失 '+i);
-   await saveFrame(i,img,{inside,cross,depth:+depth.toFixed(3),dist:+p.camDistSmooth.toFixed(3),near:+p.camera.near.toFixed(3),shown:p.avatar.root.visible,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,nearby:journeys.actors.filter(t=>t.inst.root.visible&&!t.inside&&t.inst.root.position.distanceTo(d)<8).map(t=>t.profile?.id)});
+   const crowd=[];
+   const sn=Math.sin(d.yaw),cs=Math.cos(d.yaw);
+   for(const actor of journeys.actors){
+    const q=actor.inst.root.position;
+    if(actor.inside||!actor.inst.root.visible||q.distanceTo(d)>8)continue;
+    const x=q.x-d.x,z=q.z-d.z;
+    crowd.push([actor.profile?.id,+(x*cs-z*sn).toFixed(2),+(x*sn+z*cs).toFixed(2)]);
+   }
+   await saveFrame(i,img,{inside,cross,depth:+depth.toFixed(3),dist:+p.camDistSmooth.toFixed(3),near:+p.camera.near.toFixed(3),shown:p.avatar.root.visible,pixels:p.portalPixels,buffer:renderer.domElement.width*renderer.domElement.height,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,nearby:crowd.map(t=>t[0]),crowd});
    prev=inside;
   }
   if(maxJump>.22)throw Error('镜头距离突变 '+maxJump);

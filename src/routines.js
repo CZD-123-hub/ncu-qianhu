@@ -125,7 +125,30 @@ export function commute(characters,physics,portals,low){
     if(near&&(!t.passSide||t.fresh||t.passSide*forecast>.14&&gap>.94))
       t.passSide=Math.abs(forecast)<.04?dir:-Math.sign(forecast);
     if(!near)t.passSide=0;
-    const side=near?t.passSide*Math.min(.85,span):lane;
+    // 图书馆门外的第一个路径点可能要等多帧才算出。出门前检查整条
+    // 缓冲通道，而非只看队首是否释放了门锁。
+    const leaving=t.id==='library'&&!t.enter;
+    const aisle=Math.min(.85,span);
+    if(leaving&&t.fresh){
+      const preferred=near?t.passSide:1;
+      const clear=sign=>{
+        if(near&&sign!==preferred&&sign*across>.05)return false;
+        for(const other of actors){
+          if(other===a||other.inside||!other.inst.root.visible||other.transfer?.enter)continue;
+          const q=other.inst.root.position,x=q.x-p.x,z=q.z-p.z;
+          const along=x*s+z*c,across=x*c-z*s;
+          if(along<-.2||along>2.7)continue;
+          if(Math.hypot(across-sign*aisle,Math.max(0,along-1.7))<1.04)return false;
+        }
+        return true;
+      };
+      if(clear(preferred))t.exitSide=preferred;
+      else if(clear(-preferred)){t.exitSide=-preferred;t.reserved=true;}
+      else return;
+    }
+    if(leaving&&near&&!t.reserved)t.exitSide=t.passSide;
+    const side=leaving?t.exitSide*aisle:
+      near?t.passSide*aisle:lane;
     if(t.fresh){
       if(near&&Math.hypot(across-side,along-t.depth)<.8)return;
       root.position.set(p.x+t.depth*s+side*c,p.y,p.z+t.depth*c-side*s);
@@ -140,7 +163,7 @@ export function commute(characters,physics,portals,low){
       t.depth=THREE.MathUtils.clamp(t.depth+dir*dt*1.22*t.speed,.04,1.7);
     }else t.speed=0;
     const target=dir*.49*THREE.MathUtils.smoothstep(t.depth,.04,.84);
-    const offset=near?nextSide:at+THREE.MathUtils.clamp(target-at,-1.22*dt,1.22*dt);
+    const offset=near||leaving?nextSide:at+THREE.MathUtils.clamp(target-at,-1.22*dt,1.22*dt);
     root.position.set(p.x+t.depth*s+offset*c,p.y,p.z+t.depth*c-offset*s);
     root.position.y=THREE.MathUtils.lerp(p.y,physics.terrain.getWalkHeight(root.position.x,root.position.z),
       THREE.MathUtils.smoothstep(t.depth,.15,1.65));
@@ -153,12 +176,26 @@ export function commute(characters,physics,portals,low){
     const pace=dt>0?Math.hypot(lateral,forward)/dt:0;
     const walking=pace>.08;
     a.inst.armGuard=THREE.MathUtils.damp(a.inst.armGuard||0,near?1-THREE.MathUtils.smoothstep(Math.hypot(across-offset,along-t.depth),.82,1.48):0,10,dt);
-    a.inst.passTurn=THREE.MathUtils.damp(a.inst.passTurn||0,near?dir*t.passSide*(1-THREE.MathUtils.smoothstep(Math.abs(along-t.depth),.3,1.55)):0,8,dt);
+    a.inst.passTurn=THREE.MathUtils.damp(a.inst.passTurn||0,near?dir*(t.exitSide||t.passSide)*(1-THREE.MathUtils.smoothstep(Math.abs(along-t.depth),.3,1.55)):0,8,dt);
     a.inst.setState(walking?'Walk':'Idle',.16,walking?THREE.MathUtils.clamp(pace/1.49,.28,1.3):1);
     a.inst.advance(dt);
     if(a.inst.bones)activityPose(a.inst,walking?'walk':'Idle',turn);
     if(t.enter?t.depth>.04:t.depth<1.7)return;
     queue.release(a);
+    // 先沿门廊散开，再从净空落点寻路，避免读者站在门口等长路径计算。
+    if(leaving&&physics._resolveHardBoxes){
+      let h=ground(root.position.x,root.position.z);
+      for(let i=1;i<=9;i++){
+        const forward=1.7+i*.24,across=offset+t.exitSide*(.055*i+.009*i*i);
+        const x=p.x+forward*s+across*c,z=p.z+forward*c-across*s;
+        const y=ground(x,z);
+        if(y<.12||Math.abs(y-h)>.3)break;
+        const [u,v]=exterior._resolveHardBoxes(x,y+.86,z);
+        if(Math.hypot(u-x,v-z)>.001)break;
+        (a.departure??=[[root.position.x,root.position.z]]).push([x,z]);
+        h=y;
+      }
+    }
     a.lastPassage={id:t.id,enter:t.enter};
     a.transfer=null;
     if(t.enter){
@@ -293,13 +330,17 @@ export function commute(characters,physics,portals,low){
       // 远距离通勤可能跨过几个课表时段。走出门前缓冲区后沿已验证的路线
       // 完成本次入楼，再按最新课表出发，避免在两栋楼之间反复掉头。
       // 尚未离开门口、遇阻撤销路径或寻路失败时仍可立即改选目的地。
-      if(a.path&&a.dest!==dest){
+      if(a.path&&a.dest!==dest&&a.path!==a.departure){
         const [x,z]=stops.get(a.origin);
         if(Math.hypot(pos.x-x,pos.z-z)>3.5)dest=a.dest;
       }
       if(a.dest!==dest){
         a.failures=0;a.dest=dest;a.step=3.5;a.failed=false;a.avoid=null;a.wait=0;
-        a.path=null;a.task=null;
+        if(a.path!==a.departure)a.path=null;
+        a.task=null;
+      }
+      if(a.departure&&a.path!==a.departure){
+        a.path=a.departure;a.index=1;a.task=null;
       }
       if(a.failed&&(a.retry-=dt)<=0){
         a.failed=false;a.step=3.5;a.avoid=null;
@@ -335,6 +376,7 @@ export function commute(characters,physics,portals,low){
       }
       const d=Math.hypot(observer.x-pos.x,observer.z-pos.z);
       let speed=0;
+      let clearance=d,turnAway=0;
       if(a.path){
         const [x,z]=a.path[a.index];
         const dx=x-pos.x,dz=z-pos.z,dist=Math.hypot(dx,dz);
@@ -345,6 +387,10 @@ export function commute(characters,physics,portals,low){
           if(other===a||other.inside||!other.path)continue;
           const q=other.inst.root.position;
           const gap=Math.hypot(q.x-pos.x,q.z-pos.z);
+          if(gap<clearance&&gap<1.6){
+            clearance=gap;
+            turnAway=Math.sign(dx*(q.z-pos.z)-dz*(q.x-pos.x))*(1-THREE.MathUtils.smoothstep(gap,.72,1.38));
+          }
           if(gap>3||dx*(q.x-pos.x)+dz*(q.z-pos.z)<dist*gap*.78)continue;
           follow=Math.min(follow,.45+.55*THREE.MathUtils.smoothstep(gap,1,rain?2.85:2.15));
         }
@@ -354,7 +400,7 @@ export function commute(characters,physics,portals,low){
         a.wait=wait?(a.wait||0)+dt:0;
         if(a.wait>(peer&&a.profile?.id>peer.profile?.id?1.05:2.05)){
           a.avoid={x:wait.x,z:wait.z};
-          a.path=null;a.wait=0;a.step=1.5;
+          a.departure=null;a.path=null;a.wait=0;a.step=1.5;
           continue;
         }
         if(!wait&&dist>.001){
@@ -368,9 +414,12 @@ export function commute(characters,physics,portals,low){
           steer(inst.root,Math.atan2(-dx,-dz),dt,!inst.root.visible);
         }
         if(dist<=speed*dt+.001&&++a.index===a.path.length){
+          if(a.path===a.departure)a.departure=null;
+          else{
+            a.transfer={id:dest,enter:true,depth:1.7};
+            doors.get(dest).passing=true;
+          }
           a.path=null;
-          a.transfer={id:dest,enter:true,depth:1.7};
-          doors.get(dest).passing=true;
         }
       }
       inst.root.visible=d<(low?55:85)&&(!!a.path||inst.root.visible&&d<35);
@@ -384,8 +433,8 @@ export function commute(characters,physics,portals,low){
         a.animTime=(a.animTime||0)+dt;
         if(d<22||a.animTime>=.085){
           inst.advance(a.animTime);a.animTime=0;
-          inst.armGuard=THREE.MathUtils.damp(inst.armGuard||0,1-THREE.MathUtils.smoothstep(d,.84,rain?1.64:1.32),10,dt);
-          inst.passTurn=THREE.MathUtils.damp(inst.passTurn||0,0,8,dt);
+          inst.armGuard=THREE.MathUtils.damp(inst.armGuard||0,1-THREE.MathUtils.smoothstep(clearance,.89,rain?1.64:1.4),12,dt);
+          inst.passTurn=THREE.MathUtils.damp(inst.passTurn||0,turnAway,8,dt);
           // 同行好友靠近时短暂互看，过门、避障时先看路。
           const mate=a.profile&&byStudent.get(a.profile.friend);
           const q=mate?.inst.root.position;

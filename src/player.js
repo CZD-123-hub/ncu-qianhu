@@ -556,6 +556,7 @@ export class PlayerController {
   teleport(x, z, yaw = this.yaw, y = undefined, pitch = -0.06, continuing = false) {
     this.walkThrough=null;
     this.portalOrbit=null;
+    if(!continuing)this.doorCenter=0;
     this.cancelShuttleTransfer();
     this.ridingShuttle = null;
     this.sittingBench = null;
@@ -865,6 +866,19 @@ export class PlayerController {
         }
       }
     } else if (this.characters && !this.physics.isInterior) {
+      // 通勤者单独调度，不在普通行人碰撞列表内。接近门洞时提前收臂。
+      for(const a of this.characters.commuters||[]){
+        const root=a.inst.root;
+        if(!root.visible||root.parent!==this.characters.pedGroup)continue;
+        const dx=this.pos.x+moveX-root.position.x,dz=this.pos.z+moveZ-root.position.z;
+        if(Math.abs(dx)>1.45||Math.abs(dz)>1.45||Math.abs(this.pos.y-root.position.y)>1.5)continue;
+        const d=Math.hypot(dx,dz);
+        nearbyArm=Math.max(nearbyArm,1-THREE.MathUtils.smoothstep(d,.82,1.42));
+        if(d>.001&&d<.7){
+          const shift=Math.min(.7-d,1.3*clampedDt)/d;
+          moveX+=dx*shift;moveZ+=dz*shift;
+        }
+      }
       const [px, pz] = this.characters.resolvePlayerPush(this.pos.x + moveX, this.pos.z + moveZ, 0.72);
       moveX += px;
       moveZ += pz;
@@ -1007,7 +1021,10 @@ export class PlayerController {
       const eased=THREE.MathUtils.clamp(previous+this.portalRate*clampedDt,0,1);
       this.indoorBlend=previous+THREE.MathUtils.clamp(eased-previous,-clampedDt,clampedDt);
       const portrait=this.camera.aspect<.8;
-      const shoulder = THREE.MathUtils.lerp(portrait?.28:.44,portrait?.12:.18,this.indoorBlend);
+      // 镜头接近门柱时逐渐回到人物背后，越过门后缓慢恢复原有肩侧构图。
+      const libraryFrame=frame&&(frame.id==='library'||frame.portalId==='library');
+      this.doorCenter=THREE.MathUtils.damp(this.doorCenter||0,libraryFrame?approach*2:0,5,clampedDt);
+      const shoulder = THREE.MathUtils.lerp(portrait?.28:.44,portrait?.12:.18,this.indoorBlend)*(1-.55*this.doorCenter);
       const shoulderX = this.pos.x + rightX * shoulder;
       // 独立缓冲镜头高度，跨室内坐标系时立即重建基准。
       if(this.viewIndoor!==indoor||Math.abs(this.viewFloor-footY)>.58){
