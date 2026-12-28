@@ -246,6 +246,7 @@ export function createPassages({player,interiors,doors,propLib,switchZone,change
         d.leafL.position.x=-shift;
         d.leafR.position.x=shift;
         d.ledMat.color.setHex(d.open>.25?0x22c55e:0xef4444);
+        if(outside.id==='library'&&distance<30)propLib.libraryShell?.(true);
         if(distance>14) continue;
         preload();
         if(!ready || Math.abs(player.pos.y-from.y)>.69) continue;

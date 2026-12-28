@@ -1,0 +1,161 @@
+# Blender 4.2 后台执行，保存可编辑工程和三套原始网格，再用 pack-library.mjs 压缩。
+import json, os, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib_arch import MeshBucket, make_pbr_material, reset_scene, bake_ao_and_export, RAW_OUT_DIR, bpy
+
+plan = json.loads(subprocess.check_output(['node', os.path.join(os.path.dirname(__file__), 'library-plan.mjs')]))
+palette = {
+    'Ivory': ((.89,.865,.804),.73,.025),
+    'Zinc': ((.048,.066,.083),.32,.63),
+    'Reveal': ((.27,.278,.275),.55,.16),
+    'Glass': ((.047,.097,.14),.19,.49),
+    'Curtain': ((.06,.124,.186),.17,.53),
+    'Granite': ((.414,.402,.383),.68,.06),
+    'Ash': ((.395,.204,.093),.55,.02),
+    'Linen': ((.77,.722,.642),.83,.0),
+    'Bronze': ((.56,.335,.138),.29,.73),
+    'Light': ((1,.878,.683),.38,.02),
+}
+
+palette['TowerPane']=palette['Curtain']
+palette['PodiumPane']=palette['Glass']
+
+def bucket(key):
+    if key not in parts:
+        rgb, rough, metal = palette[key]
+        mat = make_pbr_material(key, (*rgb,1), rough, metal, bake_ao=key not in ('Glass','Curtain','Light'),
+            emissive_color=(*rgb,1) if key=='Light' else None, emissive_strength=1.35 if key=='Light' else 0)
+        parts[key] = MeshBucket(key,mat)
+    return parts[key]
+
+def box(key,*dims):
+    bucket(key).add_box(*dims)
+
+def exterior():
+    # 退进式塔冠与贯穿梯廊，侧面膜墙留出楼板阴影
+    off = plan['galleryOffset']
+    for w,h,x,y in [(16,52.4,8.5,26.2),(16,8.8,8.5,67.6),
+                    (4.1+off,10.8,2.55+off/2,57.8),(5.7-off,10.8,13.65+off/2,57.8)]:
+        box('Ivory',x,y,-2,w,h,32)
+    box('TowerPane',-7.5,34.5,-2,19,68,30)
+    box('Ivory',.5,71.8,-2,37,2.6,33.6)
+    box('Ivory',-17.4,34.5,-2,2.4,69.2,33.6)
+    box('Ivory',2,74.8,-2,18,4.5,16)
+    for side in (-1,1):
+        for i in range(10):
+            box('Zinc',2,73.75+i*.224,-2+side*8.04,14,.108,.12)
+        box('Ivory',2,77.14,-2+side*7.89,18.22,.18,.43)
+    for i in range(16):
+        y=16+i*3.4
+        box('Zinc',-7.56,y,13.043,17.2,.083,.105)
+        for x in (-12.3,-5.9):
+            box('Reveal',x,y+.19,13.018,6.1,.21,.046)
+    for key,*dims in plan['west']:
+        box(key,*dims)
+    # 西侧宽窗内的层间遮阳，上部小窗按实景保留单格
+    for key,x,y,z,w,h,d in plan['west']:
+        if key=='Glass' and w>3 and z<-19:
+            for i in range(3):
+                box('Reveal',x,y+h*.34+i*.132,-19.09,w-.15,.045,.045)
+    for pane in plan['readingWindows']:
+        x,y=pane['x'],pane['y']
+        box('Zinc',x,y+.49,14.283,.91,.045,.047)
+        box('Zinc',x,y-.9,14.485,1.07,.033,.096)
+    # 裙楼，分节檐板与柱头，门洞上方首道板带退至玻璃之后
+    box('PodiumPane',-14,6.4,-2,82,12.6,31.6)
+    box('Ivory',-14,13.3,-2,85,1.35,36.4)
+    box('Granite',-14,.42,-2,84,.85,36)
+    for s in plan['slabs']:
+        box('Ivory',s['x'],s['y'],s['z'],s['w'],1.05,s['d'])
+    for x in range(-54,27,10):
+        for z in (15.2,-19.2):
+            cx = (7.11 if x>0 else -7.11) if abs(x)<7 and z>0 else x
+            box('Ivory',cx,6.8,z,1.45,13.4,1.4)
+            for y in (4.94,9.34,12.59):
+                box('Reveal',cx,y,z,1.51,.046,1.46)
+    for i in range(34):
+        x=-55.25+i*2.5
+        box('Ivory',x,14.11,-2,2.477,.27,36.44)
+        box('Reveal',x,12.71,16.21,2.47,.041,.05)
+    # 东门挑檐，板缝、滴水边、不锈钢雨水口与灯槽
+    box('Ivory',0,10.6,19.5,25,1.35,8.8)
+    box('Zinc',0,9.88,19.5,24.4,.14,8.2)
+    for i in range(41):
+        box('Ash',-12+i*.6,9.778,19.5,.565,.075,8.12)
+    for x in (-10,-6,-2,2,6,10):
+        for z in (17.2,21.8):
+            bucket('Zinc').add_cylinder(x,9.704,z,.173,.173,.083,16)
+            bucket('Light').add_cylinder(x,9.657,z,.128,.128,.018,16)
+    for i in range(5):
+        z=19.2-i*.55
+        d=10.5-i*1.1
+        box('Granite',0,.18+i*.28,z,26,.36,d)
+        box('Zinc',0,.35+i*.28,z+d/2-.04,26.04,.05,.14)
+        for j in range(1,26):
+            box('Reveal',j-13,.214+i*.28,z+d/2+.002,.011,.24,.009)
+        for j in range(2):
+            box('Reveal',0,.361+i*.28,z+d/2-.173-j*.047,25.98,.004,.018)
+
+def reading(h):
+    lobby=h>5
+    # 墙体按运行时 28×22 米碰撞边界建造，首层给双扇门留净空。
+    box('Linen',0,h+.08,0,28,.16,22)
+    box('Linen',0,h/2,-11.2,28.8,h,.4)
+    for s in (-1,1):
+        box('Linen',s*14.2,h/2,0,.4,h,22)
+        for i in range(11):
+            box('Ash',s*13.973,1.125,-10+2*i,.052,2.25,1.972)
+        box('Bronze',s*13.944,2.263,0,.052,.038,22)
+        if lobby:
+            box('Linen',s*7.82,h/2,11.2,13.16,h,.4)
+    if lobby:
+        box('Linen',0,(h+2.7)/2,11.2,2.48,h-2.7,.4)
+        for i in range(48):
+            box('Ash',3.977+i*.0946,.51,7.094,.069,.84,.044)
+        box('Bronze',6.2,.953,7.086,4.59,.023,.046)
+        box('Light',6.2,.12,7.081,4.46,.021,.017)
+    else:
+        box('Linen',0,h/2,11.2,28.8,h,.4)
+    for x in range(-10,11,5):
+        for side in (-1,1):
+            box('Ash',x+side*(2.06 if lobby else 2.21),3.05 if lobby else 2.13,-10.855,.11,5.3 if lobby else 2.78,.255)
+        if lobby:
+            box('Granite',x,.418,-10.837,4.23,.114,.32)
+    # 中轴吸音格栅和两翼平行灯槽
+    for x in (-11,-6,6,11):
+        box('Zinc',x,h-.055,0,.256,.119,21.8)
+        for j in range(7):
+            box('Light',x,h-.12,-9+j*3,.146,.027,2.78)
+    for i in range(-13,14):
+        box('Ash',i*.202,h-.088,0,.107,.188,21.94)
+    for z in range(-10,11,2):
+        for s in (-1,1):
+            box('Reveal',s*8.38,h-.018,z,11.2,.04,.026)
+
+for name,height in [('library',0),('library-hall',7.8),('library-reading',4.5)]:
+    scene=reset_scene()
+    parts={}
+    if height:
+        reading(height)
+    else:
+        exterior()
+    objects=[b.build_object(scene) for b in parts.values()]
+    for obj in objects:
+        if obj.name in ('TowerPane','PodiumPane','Curtain'):
+            # 原动态窗灯按单面 [0,1] 采样，避免多层重复贴图。
+            mesh=obj.data
+            uv=mesh.uv_layers.active.data
+            for poly in mesh.polygons:
+                for axis in (0,1):
+                    lo=min(uv[i].uv[axis] for i in poly.loop_indices)
+                    hi=max(uv[i].uv[axis] for i in poly.loop_indices)
+                    for i in poly.loop_indices:
+                        uv[i].uv[axis]=(uv[i].uv[axis]-lo)/max(.00001,hi-lo)
+        if obj.name in ('Ivory','Ash','Granite'):
+            bevel=obj.modifiers.new('Edge finish','BEVEL')
+            bevel.width=.012 if height else .022
+            bevel.segments=2
+            bpy.context.view_layer.objects.active=obj
+            bpy.ops.object.modifier_apply(modifier=bevel.name)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(RAW_OUT_DIR,name+'.blend'))
+    bake_ao_and_export(scene,objects,name+'.glb',samples=8,ao_lift=.62,ao_distance=3)

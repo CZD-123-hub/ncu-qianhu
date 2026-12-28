@@ -599,6 +599,7 @@ export class InteriorManager {
     const cl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilMat);
     cl.rotation.x = Math.PI / 2;
     cl.position.y = H;
+    const shellStart=this.root.children.length;
     this.root.add(cl);
 
     // 4 walls with collision + crisp architectural baseboards
@@ -607,9 +608,24 @@ export class InteriorManager {
     this._box(t, H, D, -W / 2 - t / 2, H / 2, 0, wallMat, true);
     this._box(t, H, D, W / 2 + t / 2, H / 2, 0, wallMat, true);
 
+    const lobby=this.activeId==='library';
+    const reading=lobby||/^library(5|9|13|17)$/.test(this.activeId);
+    if(reading && this.propLib?.libraryShell){
+      // 缓存节点本身，异步加载结束后即使已换楼层，也只更新原房间。
+      const holder=new THREE.Group();
+      holder.add(...this.root.children.slice(shellStart));
+      this.root.add(holder);
+      this.propLib.libraryShell(lobby).then(model=>{
+        if(!model)return;
+        for(const mesh of holder.children)mesh.geometry.dispose();
+        holder.clear().add(model.clone());
+      });
+    }
     const baseMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.5 });
     this._box(W, 0.16, 0.05, 0, 0.08, -D / 2 + 0.025, baseMat, false);
-    this._box(W, 0.16, 0.05, 0, 0.08, D / 2 - 0.025, baseMat, false);
+    if(lobby){
+      for(const side of [-1,1])this._box(12.68,.16,.05,side*7.66,.08,10.975,baseMat);
+    }else this._box(W, 0.16, 0.05, 0, 0.08, D / 2 - 0.025, baseMat, false);
     this._box(0.05, 0.16, D, -W / 2 + 0.025, 0.08, 0, baseMat, false);
     this._box(0.05, 0.16, D, W / 2 - 0.025, 0.08, 0, baseMat, false);
     this._addPerimeterFloorAO(W, D);

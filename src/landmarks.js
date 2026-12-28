@@ -2079,6 +2079,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // Pure snow-white minimalist horizontal reading colonnade + 21-story asymmetric snow-white/sapphire tower + hollow sky-window frame!
     const libFallback = new THREE.Group();
     g.add(libFallback);
+    // 精建只替换静态结构。题字、门扇、夜景、梯廊与物理台面独立常驻。
+    const shell = new THREE.Group();
+    libFallback.add(shell);
 
     const libCladSrc = clonePbrSet(v31.gateLimestone || {
       map: surfaces.whiteRender || textures.whiteGateStone,
@@ -2146,7 +2149,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     podiumRoof.position.set(-14, 13.3, -2); podiumRoof.castShadow = true; podiumRoof.receiveShadow = true;
     const podiumBasePlinth = new THREE.Mesh(createBeveledBoxGeometry(84, 0.85, 36.0, 0.06, { uTile: 10.0, vTile: 4.0 }), paleGranite);
     podiumBasePlinth.position.set(-14, 0.42, -2); podiumBasePlinth.receiveShadow = true;
-    libFallback.add(podiumCore, podiumRoof, podiumBasePlinth);
+    shell.add(podiumCore, podiumRoof, podiumBasePlinth);
     // 04:42 背面白墙压住玻璃裙房，右侧阅览翼保留通透的柱网。
     // 在原有碰撞范围内收口，不外推西侧独立楼栋的边界。
     for(let i=0;i<5;i++){
@@ -2170,7 +2173,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         const slab=new THREE.Mesh(createBeveledBoxGeometry(w,1.05,d,.06,{uTile:15,vTile:10}),pureWhiteLib);
         slab.position.set(x,y,z);
         slab.castShadow=slab.receiveShadow=true;
-        libFallback.add(slab);
+        shell.add(slab);
       }
     }
     for (let bx = -54; bx <= 26; bx += 10) {
@@ -2180,7 +2183,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       if(Math.abs(bx)<7){
         wPierF.position.x=Math.sign(bx)*7.11;
       }
-      libFallback.add(wPierF, wPierB);
+      shell.add(wPierF, wPierB);
     }
     // Exact world-aligned colliders for Library podium (rotated 90°!), 4 portico columns and side hedges!
     physics.addBox(lm.x - 2.5, gy + 7, lm.z + 14, 17.9, 7, 42.5, 0, 'exterior');
@@ -2203,7 +2206,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const panel = new THREE.Mesh(createBeveledBoxGeometry(width, height, 32, 0.06, { uTile: 15, vTile: 15 }), pureWhiteLib);
       panel.position.set(x, y, -2);
       panel.castShadow = panel.receiveShadow = true;
-      libFallback.add(panel);
+      shell.add(panel);
     }
     // Vertical recessed window slot + iconic 6x7 deeply recessed square punched window grid & sky-cutout diagonal gallery stair (matching NCU 360° Library!)
     const ribbonGlass=new THREE.MeshStandardMaterial({
@@ -2340,7 +2343,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     towerWash.userData.noBatch = true;
     towerWash.userData.cullDist = 380;
     towerWash.userData.cullCenter = [lm.x, lm.z];
-    libFallback.add(towerGlassHalf, vertSlot, towerFrameTop, towerFrameSide, libPenthouse, beacon, crownStripT, crownStripM, towerWash);
+    shell.add(towerGlassHalf, towerFrameTop, towerFrameSide, libPenthouse);
+    libFallback.add(vertSlot, beacon, crownStripT, crownStripM, towerWash);
 
     // Signature vertical gold "图 书 馆" calligraphy + authentic vermilion Fan Zeng artist seal stamp!
     const vCanvas = document.createElement('canvas');
@@ -2375,7 +2379,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       // Subtle dark anti-slip granite nosing + recessed riser shadow reveal on every step!
       const nosing = new THREE.Mesh(new THREE.BoxGeometry(26.04, 0.05, 0.14), darkGranite);
       nosing.position.set(0, 0.35 + st * 0.28, stepZ + stepD * 0.5 - 0.04);
-      libFallback.add(step, nosing);
+      shell.add(step, nosing);
       // Register exact walkable granite stair top (0.36 -> 1.48m) so player NEVER sinks into Library entrance steps!
       addLocalDeck(lm, gy, Math.PI / 2, 0, stepZ, 26, stepD, 0.36 + st * 0.28);
     }
@@ -2405,7 +2409,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       cheek.castShadow = true; cheek.receiveShadow = true;
       libFallback.add(cheek);
     }
-    libFallback.add(canopy,canopySoffit,trapGlass);
+    shell.add(canopy,canopySoffit);
+    libFallback.add(trapGlass);
     const lakeGlass=new THREE.MeshStandardMaterial({...lakeWindows(),metalness:.46,roughness:.19,
       envMapIntensity:1.18,emissive:0xffffff});
     architecturalGlass(lakeGlass,env);
@@ -2418,8 +2423,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         face.rotation.y=Math.PI;
         face.position.set(x,y,z-d/2);
         face.receiveShadow=true;
-        libFallback.add(face);
-      }else addBuildingBox(libFallback,mat,x,y,z,w,h,d,shadow);
+        shell.add(face);
+      }else addBuildingBox(shell,mat,x,y,z,w,h,d,shadow);
     },pureWhiteLib,libMullionMat,ribbonGlass,lakeGlass);
     buildLibraryEnvelope(libFallback,addBuildingBox,pureWhiteLib,libMullionMat,ribbonGlass,brushedSteel,entryGlow,lakeGlass);
     // Warm recessed portico ceiling downlights illuminating the monumental colonnade!
@@ -2549,7 +2554,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     modelManager?.registerSlot('library', {
       anchor: g,
-      fallbackGroup: libFallback,
+      fallbackGroup: shell,
+      overlay: libFallback,
+      finishes: {TowerPane:towerGlass,PodiumPane:podiumGlass,Curtain:lakeGlass,Glass:ribbonGlass,
+        Ivory:pureWhiteLib,Granite:paleGranite},
       landmark: lm,
       defaultTarget: { targetHeight: 78, offsetZ: -1 },
     });

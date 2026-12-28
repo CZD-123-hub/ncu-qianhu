@@ -1,5 +1,10 @@
 # 任务清单
 
+## v258 图书馆 Blender 精建 · 2026-12-28
+
+- 已完成外壳、首层和高层标准间三套 Blender 模型，保留 1、5、9、13、17 层互动布局，检查五级台阶与双向进出。
+- 待补逐层实景、真机性能和斜向快速回头时的门框边缘复核。
+
 ## v257.1 图书馆雨天交会 · 2026-12-28
 
 北京时间 2026-12-28 20:12 已核验 [v257.1 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52292144674)。main@d11dc616，Pages 部署 2e24127e。[正式入口](https://ncu-qianhu.pages.dev/?v=257.1&cam=library_door)与 index-CTWISU2c.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
