@@ -2,6 +2,8 @@
 
 ## v258 图书馆 Blender 精建 · 2026-12-28
 
+北京时间 2026-12-28 20:36 已核验 [v258 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52296144629)。main@7e60300e，Pages 部署 1015d621。[正式入口](https://ncu-qianhu.pages.dev/?v=258&cam=library_door)与 index-CBh7iyj-.js 均为 HTTP 200，脚本及三套 GLB 的 SHA-256 与本地一致。
+
 Blender 4.2 重建图书馆静态主体、阅览翼、门廊台阶、首层与高层标准间，加入烘焙遮蔽、动态玻璃和按需加载。第一人称近门按视口分配像素，双向通行沿用自动门、步速和连续相机。
 
 ## v257.1 图书馆雨天交会 · 2026-12-28

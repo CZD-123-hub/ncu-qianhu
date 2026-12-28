@@ -2,6 +2,8 @@
 
 ## v258 图书馆 Blender 精建 · 2026-12-28
 
+北京时间 2026-12-28 20:36 已核验 [v258 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52296144629)。main@7e60300e，Pages 部署 1015d621。[正式入口](https://ncu-qianhu.pages.dev/?v=258&cam=library_door)与 index-CBh7iyj-.js 均为 HTTP 200，脚本及三套 GLB 的 SHA-256 与本地一致。
+
 - 已完成外壳、首层和高层标准间三套 Blender 模型，保留 1、5、9、13、17 层互动布局，检查五级台阶与双向进出。
 - 待补逐层实景、真机性能和斜向快速回头时的门框边缘复核。
 

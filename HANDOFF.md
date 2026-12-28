@@ -1,3 +1,9 @@
+# v258 上线核验 · 2026-12-28 20:36 北京时间
+
+电脑 Codex，codex/v258-release-notes 基于 main@7e60300e，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-28 20:36 已核验 [v258 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52296144629)。main@7e60300e，Pages 部署 1015d621。[正式入口](https://ncu-qianhu.pages.dev/?v=258&cam=library_door)与 index-CBh7iyj-.js 均为 HTTP 200，脚本及三套 GLB 的 SHA-256 与本地一致。
+- ls-remote 核对 codex/v258-library-blender@4c144fad 和 main@7e60300e。构建退出 0。桌面第三人称、手机模拟第一人称各 64 帧，复查进出门和修复后的近门清晰度。三套 GLB 共 2707408 字节。文档提交待推送核对。
+- 后续查看[稳定性长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52296144627)与[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52296144609)。关注近门斜视角、真机帧耗时和高层布局。手机为模拟，真机待测。
+
 # v258 图书馆 Blender 精建 · 2026-12-28 20:33 北京时间
 
 电脑 Codex，codex/v258-library-blender 基于 main@708a4268。目标是实景建模和连续步行进出。
