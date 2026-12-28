@@ -478,6 +478,7 @@ async function boot() {
     doorPreview?.hide();
     views.update();
     windowCalls=renderer.info.render.calls;
+    if(doorPreview?.crossing())return;
     doorPreview?.update();
     doorCalls=renderer.info.render.calls-windowCalls;
     // Default Medium & Low tiers run direct hardware-MSAA + baked vertex AO + native AgX (fast on phones & laptops!).
@@ -725,7 +726,7 @@ async function boot() {
       ui.setInteriorState(id);
       renderer.shadowMap.needsUpdate=true;
     },canvas});
-  doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env,views});
+  doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env,views,pedestrians:characters.pedGroup});
   ui.entrances=passages.portals;
   const journeys=commute(characters,physics,passages.portals,quality.id==='low');
   characters.commuters=journeys.actors;
