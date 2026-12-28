@@ -2,6 +2,8 @@
 
 ## v254 图书馆进出镜头 · 2026-12-28
 
+北京时间 2026-12-28 10:57 已核验 [v254 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52213162196)。main@3b797eca，Pages 部署 ad118479。[正式入口](https://ncu-qianhu.pages.dev/?v=254&cam=library_door)与 index-JnajDob4.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+
 检查图书馆第三人称进门、转身与离开。录制脚本同时验证双向过门、角色可见与镜头距离。继续复查侧身贴门和真机。
 
 ## v244–v253 校园与人物联动 · 2026-12-28

@@ -1,3 +1,9 @@
+# v254 上线核验 · 2026-12-28 10:57 北京时间
+
+电脑 Codex，codex/v254-release-notes 基于 main@3b797eca，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-28 10:57 已核验 [v254 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52213162196)。main@3b797eca，Pages 部署 ad118479。[正式入口](https://ncu-qianhu.pages.dev/?v=254&cam=library_door)与 index-JnajDob4.js 均为 HTTP 200，脚本 SHA-256 与本地一致。
+- ls-remote 核对 codex/v254-library-walk@677aa731 和 main@3b797eca。构建退出 0。最终 verify-thresholds 双端直行、斜走、冲刺通过。文档提交待推送核对。
+- 后续查看[稳定性长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52213162166)与[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52213162136)。关注极近路人显隐、斜视清晰度与双场景渲染开销。手机为模拟，真机待测。
+
 # v254 图书馆进出镜头 · 2026-12-28 10:56 北京时间
 
 电脑 Codex，codex/v254-library-walk 基于 origin/main@696e4aa9。目标是复现并缓解第三人称进出图书馆画面跳切。
