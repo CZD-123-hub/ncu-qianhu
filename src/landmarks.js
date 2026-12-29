@@ -580,6 +580,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     signBack.position.set(0, clearH + 2.15, -R - (mainPierD - 0.88) / 2 - 0.04);
     // The upper lintel is a shadow recess. Mount a shallow bronze casting
     // traced from ref/wiki_0.jpg, keeping the canvas if the asset is unavailable.
+    // wiki_0 正面校名石板两侧分缝与内退的上下边，避开中间金字。
+    for(const face of [-1,1]){
+      const plane=-R+face*((mainPierD-.88)/2+.009);
+      for(const edge of [-1,1]){
+        addBuildingBox(gateModel,revealDarkMat,edge*8.91,clearH+2.15,plane,.027,2.59,.016);
+        addBuildingBox(gateModel,copingMat,0,clearH+2.15+edge*1.298,plane,openHalfW*2,.046,.058);
+      }
+    }
     signFront.userData.noBatch = true;
     gateModel.add(signFront, signBack);
     modelManager?.loader.load('./models/gate-relief.glb', ({ scene }) => {
@@ -821,10 +829,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
         const wave=Math.sin(1.38*z+sx)+.56*Math.sin(3.7*z+x);
         const top=y>.32,edge=Math.abs(x)>1.6;
-        const tone=.58+.58*(y+.36)/.72+.078*wave;
+        const sunlit=.5+.5*Math.sin(.59*z+sx*.62+.32*Math.cos(1.12*z));
+        const tone=.52+(.54+.21*sunlit)*(y+.36)/.72+.078*wave;
         colors.push(tone*.94,tone,tone*.81);
         uv.setXY(i,(Math.abs(n.getX(i))>.5?z:x)*.49,(Math.abs(n.getY(i))>.5?z:y)*.49);
-        if(top)p.setXYZ(i,x*(edge?.972:1),y+.019*wave-(edge?.031:0),z);
+        if(top)p.setXYZ(i,x*(edge?.966+.012*Math.sin(z*1.5):1),y+.019*wave-(edge?.031:0),z);
       }
       bank.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
       bank.computeVertexNormals();
@@ -1148,7 +1157,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         // 平齐路肩，伸缩缝留出沥青底色，排水口避开过街线。
         const gutter=x+edge*3.40;
         for(let i=0;i<23;i++)
-          addBuildingBox(g,innerWall,gutter,.218,-174+4*i,.174,.004,3.97);
+          addBuildingBox(g,i%5===2?copingMat:innerWall,gutter,.218,-174+4*i,.174,.004,3.97);
+        // 路肩与沥青间留暗缝，避开白线及雨水口。
+        addBuildingBox(g,grate,x+edge*3.30,.218,-130,.018,.004,92);
         for(const z of [-162,-148,-130,-106]){
           addBuildingBox(g,grate,gutter,.222,z,.17,.005,.62);
           if(!isLow)for(let i=-3;i<=3;i++)
@@ -1162,19 +1173,6 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(g,grate,gx,.218,z,.36,.004,.66);
         for(let j=-4;j<=4;j++)
           addBuildingBox(g,brushedSteel,gx,.221,z+j*.071,.33,.006,.028);
-      }
-      // 00:20 两侧灰色车道与绿岛相接，沿白线外侧补排水沟及分段接缝。
-      for(const edge of [-1,1]){
-        const gutter=x+edge*3.34;
-        addBuildingBox(g,darkGranite,gutter,.218,-123.5,.087,.004,60);
-        for(let j=0;j<10;j++){
-          addBuildingBox(g,grate,gutter,.222,-96.5-j*6,.09,.005,.044);
-        }
-      }
-      // 岛头收边，与两侧白线保持间隙。
-      for(const edge of [-1,1]){
-        for(let j=0;j<12;j++)
-          addBuildingBox(g,copingMat,x+edge*3.43,.228,-152+j*4.6,.12,.024,4.58);
       }
       booth(side*23,4.3,7);
       booth(side*8,5.8,5);

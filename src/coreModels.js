@@ -58,25 +58,29 @@ export function coreAnchor(root,physics,b,p,y){
 
 // 小构件只随附近地标请求。进入与离开采用不同距离，避免来回跳变。
 // 门区草床使用同一份 Blender 叶片。保留 Meshopt 解量化的局部变换。
-function plantGateBeds(scene,low){
-  const tuft=scene.children.find(n=>n.isMesh&&n.material.name.startsWith('Tufts'));
+function plantGateBeds(scene,low,shrubs=false){
+  const tuft=scene.children.find(n=>n.isMesh&&n.material.name.startsWith(shrubs?'Crown':'Tufts'));
   if(!tuft)return;
-  const rows=low?4:10;
-  const grass=new THREE.InstancedMesh(tuft.geometry,tuft.material,rows*6);
-  grass.name='gate-bed-grass';
+  const rows=shrubs?(low?5:12):(low?4:10);
+  const bands=shrubs?[9.88,12.12]:[4.18,9.52,12.42];
+  const grass=new THREE.InstancedMesh(tuft.geometry,tuft.material,rows*2*bands.length);
+  grass.name=shrubs?'gate-bed-shrubs':'gate-bed-grass';
   grass.receiveShadow=true;
   grass.userData.noBatch=true;
   tuft.updateMatrix();
   const pose=new THREE.Object3D();
   let index=0;
-  for(const side of [-1,1])for(const x of [4.18,9.52,12.42]){
+  for(const side of [-1,1])for(const x of bands){
     const center=x<5;
     for(let i=0;i<rows;i++){
       const a=i*2.4+x*3+side;
       const t=(i+.5+.32*Math.sin(a))/rows;
-      pose.position.set(side*x+.1*Math.cos(a),center?.506:1.012,center?-109-30*t:-105-36*t);
+      pose.position.set(side*x+.1*Math.cos(a),center?.506:shrubs?.93:.988,center?-109-30*t:-105-36*t);
       pose.rotation.y=a;
-      pose.scale.setScalar((center?.48:.92)+.19*Math.sin(a*3));
+      if(shrubs){
+        const width=1.35+.26*Math.sin(a*3);
+        pose.scale.set(width,.78+.16*Math.cos(a),width);
+      }else pose.scale.setScalar((center?.48:.92)+.19*Math.sin(a*3));
       pose.updateMatrix();
       grass.setMatrixAt(index++,pose.matrix.multiply(tuft.matrix));
       grass.setColorAt(index-1,new THREE.Color(1+.14*Math.sin(a),.93+.12*Math.cos(a),.87));
@@ -94,7 +98,7 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
     const offsets={portal:-82,arcade:-82,checkpoint:-156,'gate-verge':-126,'gate-island':-10,'guard-kit':-140};
     const offset=offsets[file]??0;
     const landscape=island||booth||file==='arcade'||file==='gate-verge';
-    const version=booth?'?v=286':landscape?'?v=284':'';
+    const version=booth?'?v=287':landscape?'?v=284':'';
     const url=name=>'./models/'+name+'.glb'+version;
     const lite=low||(booth&&['slow-2g','2g','3g'].includes(globalThis.navigator?.connection?.effectiveType));
     const asset=landscape&&lite?file+'.lod':file;
@@ -113,10 +117,12 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
       if(d>radius+preload||pending||globalThis.navigator?.connection?.saveData||performance.now()<retry)return;
       pending=true;
       // 高清文件不可用时仅降级一次，低档不反向请求大文件。
+      let useLite=lite;
       const fetchDetail=async()=>{
         try{return await loader.loadAsync(url(asset))}
         catch(error){
           if(!landscape||lite)throw error;
+          useLite=true;
           return loader.loadAsync(url(file+'.lod'));
         }
       };
@@ -151,7 +157,10 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
             mat.color.set(mat.name==='Pearl'?'#f6f7fa':'#fcfdff');
           }
         });
-        if(booth)plantGateBeds(scene,lite);
+        if(booth){
+          plantGateBeds(scene,useLite);
+          plantGateBeds(scene,useLite,true);
+        }
         mounted=scene;
         mounted.visible=false;
         parent.add(scene);

@@ -45,6 +45,8 @@ def asset(volume, category, name, slot=None):
 
 blind = asset(1, 'curtains', 'curtain_02_01')
 folder = asset(1, 'decor', 'decor_24')
+# 仅取树冠叶片，剔除花盆和基质。
+crown = asset(1, 'plants', 'plant_14', 3)
 grass = asset(2, 'plants', 'plant_37', 1)
 vent = asset(3, 'electronics', 'electronic_174')
 clock = asset(4, 'decor', 'decor_58_01')
@@ -71,6 +73,13 @@ for low in (False, True):
             colors.append((*color(p),1))
         faces.extend(tuple(start+i for i in f) for f in model[1])
 
+    # 折弯铝板雨眉：靠墙翻边、向外找坡、末端下折滴水。
+    profile = [(0,.052),(0,.004),(.193,-.024),(.193,-.056),(.173,-.056)]
+    hood = ([(u,v,h) for u in (-.5,.5) for v,h in profile],
+            [(i,i+1,i+6,i+5) for i in range(4)])
+    leaves = geometry(crown, 86 if low else 272)
+    place(leaves,'Crown',lambda u,v,h:(u,h-.332,-v),
+          lambda p:tuple(f*(.28+1.65*(p.z-.332)) for f in (.31,.49,.055)))
     slats = geometry(blind, 230 if low else 650)
     files = geometry(folder, 64 if low else 180)
     outlet = geometry(vent, 92 if low else 270)
@@ -81,6 +90,8 @@ for low in (False, True):
     for side in (-1,1):
         for x,w,d in [(side*8,5.8,5),(side*23,4.3,7)]:
             for face in (-1,1):
+                place(hood,'Shade',lambda u,v,h:(x+u*(w-.12),2.507+h,-156+face*(d/2+.014+v)),
+                      lambda p:(.42,.46,.45) if p[2]>-.04 else (.145,.165,.16))
                 z0 = -156 + face*(d/2-.21)
                 # 靠边窗半落帘，留出中间递件口。
                 place(slats,'Shade',lambda u,v,h:(x-side*w*.365+u*w*.395,2.49+.65*v,z0-face*h),
@@ -103,7 +114,7 @@ for low in (False, True):
             dst.color = col
         mat = bpy.data.materials.new(key)
         mat.diffuse_color = (1,1,1,1)
-        mat.use_backface_culling = key != 'Tufts'
+        mat.use_backface_culling = key not in ('Tufts','Crown')
         mesh.materials.append(mat)
         result = bpy.data.objects.new(key,mesh)
         scene.collection.objects.link(result)
