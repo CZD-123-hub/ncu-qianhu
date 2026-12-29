@@ -50,7 +50,9 @@ export function palmFactory(bark, frond, low) {
         leaf.position.z=.08*Math.cos(seed+angle);
         leaf.rotation.set(.59-.37*layer+.18*Math.sin(7*i+layer+seed),angle,.2*Math.cos(i*4),'YXZ');
         leaf.scale.setScalar([.76,1.02,.97,.77][layer]+.1*Math.cos(9*i+seed)+.055*Math.sin(seed));
-        leaf.castShadow=leaf.receiveShadow=true;
+        // 低档保留中层投影，减少上下层重叠的透明裁剪。
+        leaf.castShadow=!low||layer===1||layer===2;
+        leaf.receiveShadow=true;
         tree.add(leaf);
       }
     });
@@ -146,9 +148,11 @@ export function plantBeds(group, radius, low, foliage) {
   // 草坪基部的短草集中在边缘，不向石材压边和步行侧道扩散。
   for(let k=0;k<(low?360:1150);k++){
     const z=-139.5+random()*31;
-    const x=(k%2?1:-1)*(3.36+random()*.99);
+    const fringe=.5+.5*Math.sin(1.41*z+.68*Math.cos(z*.93)+k%2*2);
+    const x=(k%2?1:-1)*(4.39-(.43+.81*fringe)*random());
     const tone=.21+.064*Math.sin(z*1.45)+.042*random();
-    leaves.push([x,.512,z,.24+random()*.23,random()*6.28,new THREE.Color().setHSL(.211,.52,tone)]);
+    leaves.push([x,.515,z,.24+random()*.23,random()*6.28,
+      new THREE.Color().setHSL(.192+.034*fringe,.49,tone).convertSRGBToLinear(),true]);
   }
   function scatter(items,flower,hedge=false){
     const pos=[],indices=[],colors=[];
@@ -173,9 +177,10 @@ export function plantBeds(group, radius, low, foliage) {
       roughness:hedge?1:.86,envMapIntensity:hedge?.25:1});
     const mesh=new THREE.InstancedMesh(geo,mat,items.length);
     const obj=new THREE.Object3D();
-    items.forEach(([x,y,z,size,angle,color],i)=>{
+    items.forEach(([x,y,z,size,angle,color,grass],i)=>{
       obj.position.set(x,y,z);
-      obj.scale.setScalar(size);
+      if(grass)obj.scale.set(size*.58,size*1.55,size*.57);
+      else obj.scale.setScalar(size);
       obj.rotation.set(.24*Math.sin(angle*7),angle,.24*Math.cos(angle*3),'YXZ');
       obj.updateMatrix();
       mesh.setMatrixAt(i,obj.matrix);

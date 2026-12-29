@@ -97,15 +97,18 @@ for low in (False, True):
     place(([(u,v,h) for v in (-.83,-.50) for u,h in tray],
            [(i,i+1,i+5,i+4) for i in range(3)]),'Desk',
           lambda u,v,h:(.05+u,.002+h,v),lambda p:(.18,.22,.23))
+    # 单扇侧帘，归一化到窗格宽度。下轨保持在帘布最低点。
+    place(slats,'Blind',lambda u,v,h:(u/.5111,v,-h),
+          lambda p:(.56,.59,.54) if p.y>-.97 else (.26,.28,.25))
+    rail = [(-.019,.017),(-.019,-.017),(.019,-.017),(.019,.017),(-.019,.017)]
+    place(([(u,v,h) for u in (-.5,.5) for v,h in rail],
+           [(i,i+1,i+6,i+5) for i in range(4)]),'Blind',
+          lambda u,v,h:(u,-1.035+h,v-.045),lambda p:(.19,.21,.23))
     for side in (-1,1):
         for x,w,d in [(side*8,5.8,5),(side*23,4.3,7)]:
             for face in (-1,1):
                 place(hood,'Shade',lambda u,v,h:(x+u*(w-.12),2.507+h,-156+face*(d/2+.014+v)),
                       lambda p:(.42,.46,.45) if p[2]>-.04 else (.145,.165,.16))
-                z0 = -156 + face*(d/2-.21)
-                # 靠边窗半落帘，留出中间递件口。
-                place(slats,'Shade',lambda u,v,h:(x-side*w*.365+u*w*.395,2.49+.65*v,z0-face*h),
-                      lambda p:(.52,.57,.55))
             place(outlet,'Shade',lambda u,v,h:(x+u,2.745+h,-155.21+v),
                   lambda p:(.34,.39,.41) if abs(p.y)<.12 else (.73,.75,.71))
     # 仅导出局部原型，草带分布由运行时实例矩阵决定。

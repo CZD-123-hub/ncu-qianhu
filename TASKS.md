@@ -1,5 +1,9 @@
 # 任务清单
 
+## v289 门岗侧帘与过街线 · 2026-12-29
+
+已完成侧帘复用、窗格边界测试、临近门区时的网络档位判断和门区地表调整。继续跟进后台长测、三卷椅子包补传及真机体验。
+
 ## v288 门区植被与岗亭 · 2026-12-29
 
 [v288 已上线](https://ncu-qianhu.pages.dev/?v=288)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52523656961)，Pages f01c7ba0。入口 index-B17Nt0yq.js 和双档 GLB 的 SHA-256 与本地一致。

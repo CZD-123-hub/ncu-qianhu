@@ -559,9 +559,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     plaqueBacking.position.set(0, clearH + 2.15, -R);
     plaqueBacking.receiveShadow = true;
     gateModel.add(topBeam, topCoping, topSoffit, lowBeam, lowSoffit, plaqueBacking);
-    // Frontal photograph: continuous limestone fascia with vertical joints.
-    for (let i = -7; i <= 7; i++) {
-      addBuildingBox(gateModel, copingMat, i * 1.95, totalH - 0.95, -R + mainPierD / 2 + 0.08, 0.018, 2, 0.035);
+    // wiki_0：上下横梁的短竖缝在同一轴线上，贴着石材表面。
+    for(const face of [-1,1])for(let i=-7;i<=7;i++){
+      addBuildingBox(gateModel,copingMat,i*1.95,totalH-.95,-R+face*(mainPierD/2+.095),.021,2,.014);
+      if(Math.abs(i)<=5)
+        addBuildingBox(gateModel,copingMat,i*1.95,clearH+.46,-R+face*(mainPierD/2+.075),.021,.8,.014);
     }
     // Authentic bold Zhao Puchu metallic-gold "南 昌 大 学" calligraphy set cleanly inside the shadowed recess!
     const signFront = new THREE.Mesh(
@@ -992,12 +994,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       makeStoneMat(textures.asphaltPbr,2,26,'#dedee1',.92,.64),
       {asphalt:true,street:true,roughMin:.45,roughMax:.91,puddleStrength:.74},
     );
-    const crossingPaint=applyGroundMacroShader(
+    const paint=()=>applyGroundMacroShader(
       new THREE.MeshStandardMaterial({color:'#e5e3d9',roughness:.83}),
       {asphalt:true,roadPaint:true,roughMin:.62,roughMax:.89,puddleStrength:.46,colorStrength:.22},
     );
+    const crossingPaint=paint();
     const windowGlass = new THREE.MeshStandardMaterial({
-      color:'#60899c',metalness:.25,roughness:.17,transparent:true,opacity:.38,depthWrite:false,envMapIntensity:1.6,
+      color:'#90afb7',metalness:.13,roughness:.22,transparent:true,opacity:.29,depthWrite:false,envMapIntensity:1.2,
     });
     const innerWall=new THREE.MeshStandardMaterial({color:'#90978d',roughness:.82});
     const deskWood=new THREE.MeshStandardMaterial({color:'#806449',roughness:.68});
@@ -1056,6 +1059,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(g,brushedSteel,x,1.271,pane+edge*.254,.94,.055,.025);
       }
       box(innerWall,2,w-.23,1.6,.14);
+      // 光线从两侧窗进入，在隔板与柜台后形成明暗层次。
+      for(const face of [-1,1]){
+        addBuildingBox(g,deskWood,x,1.37,postZ+face*.096,w-.29,.076,.08);
+        addBuildingBox(g,brushedSteel,x,2.39,postZ+face*.094,w-.29,.044,.065);
+      }
       // 窗下深色踢脚与递件台侧面收口。
       for(const edge of [-1,1]){
         const sill=postZ+edge*(d/2+.07);
@@ -1152,6 +1160,18 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(g,darkGranite,side*4.7,.413,-138.6+i*2.66,.18,.006,.015);
       }
     }
+    // 过街线只保留顶面，沿轮迹压暗磨损，不改变车道碰撞高度。
+    const stripePaint=paint();
+    stripePaint.vertexColors=true;
+    const stripes=new THREE.PlaneGeometry(6,.38,isLow?12:28,2);
+    const marks=stripes.attributes.position,wear=[];
+    for(let i=0;i<marks.count;i++){
+      const u=marks.getX(i),v=marks.getY(i);
+      const scuff=(Math.abs(u)-.9)/.3;
+      const value=.96-.27*Math.exp(-scuff*scuff)-.043*Math.sin(21*u+8*v);
+      wear.push(value,value,value);
+    }
+    stripes.setAttribute('color',new THREE.Float32BufferAttribute(wear,3));
     for (const side of [-1,1]) {
       const x=side*17;
       // 岗亭后停止线、双边线和沥青接缝，减速带与过街口沿用原高度。
@@ -1191,8 +1211,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
             addBuildingBox(g,brushedSteel,gutter,.226,z+.08*i,.15,.004,.018);
         }
       }
-      for(let i=0;i<6;i++)
-        addBuildingBox(g,crossingPaint,x,0.221,-145+i*0.85,6,0.008,0.38);
+      for(let i=0;i<6;i++){
+        const stripe=new THREE.Mesh(stripes,stripePaint);
+        stripe.rotation.x=-Math.PI/2;
+        stripe.rotation.z=i%2*Math.PI;
+        stripe.position.set(x,.225,-145+i*.85);
+        stripe.receiveShadow=true;
+        g.add(stripe);
+      }
       for(const z of [-151,-136,-113,-92]){
         const gx=x+side*2.92;
         addBuildingBox(g,grate,gx,.218,z,.36,.004,.66);

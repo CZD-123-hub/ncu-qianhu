@@ -1,3 +1,8 @@
+# v289 门岗侧帘与过街线 · 2026-12-29 21:05 北京时间
+
+电脑 Codex，codex/v289-gate-windows 基于 origin/main@d9739e66。目标为门区近景与低档加载。v288 模拟周与手机机位通过，截图、完整回归和双档长测仍在运行。Release 核实 24/48 分类包和 57 件精选包字节数。第 2–4 卷椅子包首轮失败，接手检查 .ci-shots/share285.log 和 finish285.log 的长超时补传。
+tools/blender/guard_kit.py 及 public/models/guard-kit 双档改用单扇帘布，src/coreModels.js 分窗布置并在请求前判断网络档位。src/landmarks.js、gateGarden.js 调整门楣、玻璃、过街线和植被。catalog/interior 记录复建，估算见 CAMPUS_REFERENCE。npm run build 退出 0，入口 index-C04UY9q9.js。verify-v268、v283、v284、v286（窗口边界与网络切换）、ground-contact、axis、quick-v284 双端各六机位通过。手机为 Chrome 模拟，真机温升和现场尺寸待补。fetch 核实主干 d9739e66，分支、main 和 Pages ID 待核验。下一步核对长测与全量校验清单。
+
 # v288 发布核验 · 2026-12-29 20:48 北京时间
 
 电脑 Codex，codex/v288-release-notes 基于 main@48e73e0b。更新 HANDOFF、TASKS、CHANGELOG。ls-remote 已核对 codex/v288-gate-palms@c5858557 和 main@48e73e0b。[v288 已上线](https://ncu-qianhu.pages.dev/?v=288)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52523656961)，Pages f01c7ba0。入口 index-B17Nt0yq.js 和双档 GLB 的 SHA-256 与本地一致。首页和脚本 HTTP 200，快测见下。接手继续检查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52523656544)、[稳定性](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52523656571)及素材全量补传。真机和测绘仍待补。仅文档同步待核验，跳过重复部署。

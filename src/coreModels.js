@@ -90,6 +90,28 @@ function plantGateBeds(scene,low,shrubs=false){
   scene.add(grass);
 }
 
+function shadeBooths(scene){
+  const prototype=scene.children.find(n=>n.isMesh&&n.material.name.startsWith('Blind'));
+  if(!prototype)return;
+  const blinds=new THREE.InstancedMesh(prototype.geometry,prototype.material,8);
+  blinds.name='gate-blinds';
+  blinds.receiveShadow=true;
+  blinds.userData.noBatch=true;
+  prototype.updateMatrix();
+  const pose=new THREE.Object3D();
+  let i=0;
+  for(const side of [-1,1])for(const [x,width,depth] of [[8,5.8,5],[23,4.3,7]])for(const face of [-1,1]){
+    // 靠侧窗内收，中央递件口和桌面始终留空。
+    pose.position.set(side*(x-width*.365),2.39,-156+face*(depth/2-.16));
+    pose.rotation.y=face<0?Math.PI:0;
+    pose.scale.set(width*.19,.54+.20*Math.cos(i*2.4),1);
+    pose.updateMatrix();
+    blinds.setMatrixAt(i++,pose.matrix.multiply(prototype.matrix));
+  }
+  scene.remove(prototype);
+  scene.add(blinds);
+}
+
 function furnishBooths(scene){
   const prototype=scene.children.find(n=>n.isMesh&&n.material.name.startsWith('Desk'));
   if(!prototype)return;
@@ -119,10 +141,8 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
     const offsets={portal:-82,arcade:-82,checkpoint:-156,'gate-verge':-126,'gate-island':-10,'guard-kit':-140};
     const offset=offsets[file]??0;
     const landscape=island||booth||file==='arcade'||file==='gate-verge';
-    const version=booth?'?v=288':landscape?'?v=284':'';
+    const version=booth?'?v=289':landscape?'?v=284':'';
     const url=name=>'./models/'+name+'.glb'+version;
-    const lite=low||(booth&&['slow-2g','2g','3g'].includes(globalThis.navigator?.connection?.effectiveType));
-    const asset=landscape&&lite?file+'.lod':file;
     let radius=(low?65:113)+(file==='grandstand'?80:file==='arena'?47:0);
     if(landscape)radius=low?48:92;
     if(island)radius=low?31:54;
@@ -138,6 +158,9 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
       if(d>radius+preload||pending||globalThis.navigator?.connection?.saveData||performance.now()<retry)return;
       pending=true;
       // 高清文件不可用时仅降级一次，低档不反向请求大文件。
+      // 进入门区时再读取网络档位，支持途中切换网络及重试。
+      const lite=low||(booth&&['slow-2g','2g','3g'].includes(globalThis.navigator?.connection?.effectiveType));
+      const asset=landscape&&lite?file+'.lod':file;
       let useLite=lite;
       const fetchDetail=async()=>{
         try{return await loader.loadAsync(url(asset))}
@@ -180,6 +203,7 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
         });
         if(booth){
           furnishBooths(scene);
+          shadeBooths(scene);
           plantGateBeds(scene,useLite);
           plantGateBeds(scene,useLite,true);
         }

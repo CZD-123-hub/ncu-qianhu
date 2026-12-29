@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const server=await preview({preview:{host:'127.0.0.1',port:4593}});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--ignore-gpu-blocklist']});
-fs.mkdirSync('.ci-shots/288',{recursive:true});
+fs.mkdirSync('.ci-shots/289',{recursive:true});
 try{
   await Promise.all((process.env.DESKTOP_ONLY?[false]:[true,false]).map(async mobile=>{
     const id=mobile?'phone':'desktop';
     const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:900,height:506},isMobile:mobile,hasTouch:mobile});
-    // 固定网络档位以复核桌面高清包，弱网降级单独在 verify-v288 验证。
+    // 固定网络档位以复核桌面高清包，弱网降级单独在 verify-v289 验证。
     if(!mobile)await page.addInitScript(()=>{
       if(navigator.connection)Object.defineProperty(navigator.connection,'effectiveType',{value:'4g'});
     });
@@ -36,9 +36,9 @@ try{
           heights.push(t.street.height(x,z,-Infinity)-t.getHeight(x,z));
         }
         const visible=['arcade','gate-verge','gate-island','guard-kit'].map(key=>player.scene.getObjectByName('detail-'+key)?.visible);
-        return {desks:player.scene.getObjectByName('gate-workstations')?.count,shrubs:player.scene.getObjectByName('gate-bed-shrubs')?.count,tufts:player.scene.getObjectByName('gate-bed-grass')?.count,pic:__captureJpeg(.87),visible,heights,instances:meadow.group.children.map(c=>c.count)};
+        return {blinds:player.scene.getObjectByName('gate-blinds')?.count,desks:player.scene.getObjectByName('gate-workstations')?.count,shrubs:player.scene.getObjectByName('gate-bed-shrubs')?.count,tufts:player.scene.getObjectByName('gate-bed-grass')?.count,pic:__captureJpeg(.87),visible,heights,instances:meadow.group.children.map(c=>c.count)};
       },cam);
-      fs.writeFileSync('.ci-shots/288/'+id+'-'+cam+'.jpg',Buffer.from(result.pic.split(',')[1],'base64'));
+      fs.writeFileSync('.ci-shots/289/'+id+'-'+cam+'.jpg',Buffer.from(result.pic.split(',')[1],'base64'));
       console.log(id,cam,result.visible,result.instances,Math.min(...result.heights));
       if(cam==='gate_front'){
         assert(result.visible[0]);
@@ -52,11 +52,12 @@ try{
       }
       if(cam==='gate_booth'||cam==='gate_lane'){
         assert(result.visible[3]);
+        assert.equal(result.blinds,8);
         assert.equal(result.desks,8);
         assert.equal(result.shrubs,mobile?20:48);
         assert.equal(result.tufts,mobile?24:60);
         assert.equal(booths.length,1);
-        assert(booths[0].endsWith(mobile?'guard-kit.lod.glb?v=288':'guard-kit.glb?v=288'));
+        assert(booths[0].endsWith(mobile?'guard-kit.lod.glb?v=289':'guard-kit.glb?v=289'));
       }
       if(cam==='gate_verge')assert(result.visible[1]);
       assert(result.heights.every(h=>h>.195&&h<.26));
