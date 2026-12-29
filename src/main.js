@@ -1,3 +1,4 @@
+import {startGraphics,showStartupError} from './graphicsBoot.js';
 import {createMeadow} from './meadow.js';
 import {rainGear} from './rainGear.js';
 import {renderRoom} from './roomLight.js';
@@ -110,8 +111,12 @@ async function boot() {
   let aoEnabled = aoParam === '1' ? true : aoParam === '0' ? false : quality.id === 'high';
 
   setProgress(8, '初始化 AgX 电影级渲染管线…');
-  const canvas = document.getElementById('game-canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.antialias, powerPreference: 'high-performance' });
+  const {canvas,renderer,fallback}=await startGraphics(document.getElementById('game-canvas'),quality,
+    message=>setProgress(9,message));
+  if(fallback){
+    quality=QUALITY_PRESETS.low;
+    aoEnabled=false;
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -648,9 +653,9 @@ async function boot() {
   setTimeout(() => {
     stopSplashTips();
     const ls = document.getElementById('loading-screen');
-    if (ls) {
+    if (ls&&!ls.classList.contains('is-error')) {
       ls.classList.add('fade-out');
-      setTimeout(() => ls.remove(), 460);
+      setTimeout(() => {if(!ls.classList.contains('is-error'))ls.remove()}, 460);
     }
   }, 150);
 
@@ -857,22 +862,5 @@ async function boot() {
 boot().catch((err) => {
   console.error(err);
   stopSplashTips();
-  const ls = document.getElementById('loading-screen');
-  if (ls) {
-    ls.classList.add('is-error');
-    const retry = document.createElement('button');
-    retry.className = 'chip';
-    retry.textContent = '使用省电画质重试';
-    retry.style.cssText = 'position:absolute;top:45%;left:50%;transform:translateX(-50%);z-index:20;pointer-events:auto';
-    retry.onclick = () => {
-      const next = new URL(location.href);
-      next.searchParams.set('quality','low');
-      location.replace(next.href);
-    };
-    ls.appendChild(retry);
-  }
-  const pillLabel = document.getElementById('splash-pill-label');
-  if (pillLabel) pillLabel.textContent = '加载中断';
-  const reason = err?.message || (err?.target?.src ? `资源加载失败 (${err.target.src})` : (err?.type ? `网络资源中断 (${err.type})` : String(err || '未知错误')));
-  setProgress(100, `加载失败：${reason}（请刷新重试）`);
+  showStartupError(err);
 });

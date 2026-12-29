@@ -642,3 +642,14 @@ body.in-photo-mode .perf-debug-hud { top: max(58px, calc(52px + env(safe-area-in
   #panel-map .big-map-tip{display:none}
   #map-filter button{font-size:12px;padding:3px 2px}
 }
+
+.startup-options,.is-error .splash-telemetry>div:last-child,.is-error .splash-progress-track,.is-error #loading-tip{display:none}
+#loading-screen.is-error .splash-content{overflow-y:auto;pointer-events:auto;touch-action:pan-y;gap:18px}
+.is-error .splash-dock{width:min(440px,100%);padding:20px;border-radius:18px;background:#092f30f2;color:#fff}
+.is-error #loading-text{font-size:19px;font-weight:600;letter-spacing:.03em}
+.is-error .startup-options{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#startup-help{margin:9px 0 3px;line-height:1.65;color:#e0eeeb;font-size:14px;width:100%}
+.startup-options button,.startup-options a{font:600 14px system-ui;cursor:pointer;padding:12px;border-radius:12px;color:#ffedc8}
+#startup-retry{background:#ffe0a5;border:0;color:#103d34}
+@media(max-height:620px){.is-error .splash-brand{display:none}}
+@media(max-width:480px){.is-error .splash-brand{margin:0}.is-error .splash-dock{padding:16px}.is-error .startup-options{gap:6px}}
