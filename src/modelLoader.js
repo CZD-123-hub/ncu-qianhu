@@ -46,6 +46,19 @@ export class CustomModelManager {
     this.slots.set(id, { anchor, fallbackGroup, overlay, finishes, customGroup: null, landmark, defaultTarget });
   }
 
+  _applyFinishes(slot,scene){
+    if(slot.finishes)scene.traverse(node=>{
+      if(!node.isMesh)return;
+      const finish=slot.finishes[node.material.name];
+      if(!finish)return;
+      if(['Ivory','Granite'].includes(node.material.name)){
+        node.material.map=finish.map;
+        node.material.normalMap=finish.normalMap;
+        node.material.needsUpdate=true;
+      }else node.material=finish;
+    });
+  }
+
   _normalizeAndCalibrate(sceneRoot, cfg = {}, defaultTarget = {}) {
     const wrapper = new THREE.Group();
     wrapper.name = 'custom-glb-wrapper';
@@ -145,16 +158,7 @@ export class CustomModelManager {
           const gltf = await this.loader.loadAsync('./models/' + file);
           // 烘焙遮蔽使用顶点色，动态幕墙沿用昼夜材质。自选模型不走此映射。
           this._mountIntoSlot(slot, gltf.scene, cfg);
-          if(slot.finishes)gltf.scene.traverse(node=>{
-            if(!node.isMesh)return;
-            const finish=slot.finishes[node.material.name];
-            if(!finish)return;
-            if(['Ivory','Granite'].includes(node.material.name)){
-              node.material.map=finish.map;
-              node.material.normalMap=finish.normalMap;
-              node.material.needsUpdate=true;
-            }else node.material=finish;
-          });
+          this._applyFinishes(slot,gltf.scene);
           if (cfg.previewFile) slot.preview = slot.customGroup;
           console.info('[NCU Models] Mounted', file);
         } catch (err) {
@@ -183,6 +187,7 @@ export class CustomModelManager {
         slot.pending = this.loader.loadAsync('./models/' + cfg.file).then(({scene}) => {
           if (!slot.preview) return;
           slot.full = this._normalizeAndCalibrate(scene, cfg, slot.defaultTarget);
+          this._applyFinishes(slot,scene);
           slot.full.visible = false;
           slot.anchor.add(slot.full);
         }).catch(() => {

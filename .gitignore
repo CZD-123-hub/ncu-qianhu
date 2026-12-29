@@ -24,3 +24,4 @@ ref/sat-z18.jpg.json
 # Blender intermediate raw exports & temporary PNG texture conversions
 tools/blender/.raw/
 tools/blender/.textures/
+tools/blender/__pycache__/

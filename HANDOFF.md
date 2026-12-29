@@ -1,3 +1,11 @@
+# v259–v268 核心地标一期 · 2026-12-29 11:03 北京时间
+
+电脑 Codex，codex/v259-268-core 基于 origin/main@248b30ce。目标为核心室外地标精建、图书馆第二轮和手机分级加载。
+- tools/blender 共享材质、生成器与压缩流程，public/models 保留 7 组新建筑双档、9 组近景、图书馆轻量档及内装修订。详见 tools/blender/CORE.md 和 CAMPUS_REFERENCE。没有上传原片。
+- src/corePlan、coreModels、worldBuilder、main、modelLoader、landmarks 接入碰撞、台面、日夜玻璃、按距细节和回退。config 与 ci-screenshots 新增机位，verify-v268 检查压缩资产、档位切换与净空。同步任务、路线、风险与更新记录。
+- npm run build 退出 0，index-Hya48-M3.js。v255–258、v268、athletics、axis、facade-finish、ground-contact、library-facade、shore 通过。八组轻量档 1,454,840 字节，精细档 4,349,316 字节，不含独立附加件。初检后修正西塔竖屏取景和暂停时的门厅预载。
+- 远端最近 fetch 核对 main@248b30ce。功能分支、主干和 Pages 待推送核验。接手先核对后台截图及稳定性。手机仅模拟，新建筑外观不代表已开放室内，核实楼层、校内朝向和路网后再扩展。
+
 # v258 上线核验 · 2026-12-28 20:36 北京时间
 
 电脑 Codex，codex/v258-release-notes 基于 main@7e60300e，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-28 20:36 已核验 [v258 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52296144629)。main@7e60300e，Pages 部署 1015d621。[正式入口](https://ncu-qianhu.pages.dev/?v=258&cam=library_door)与 index-CBh7iyj-.js 均为 HTTP 200，脚本及三套 GLB 的 SHA-256 与本地一致。

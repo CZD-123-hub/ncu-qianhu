@@ -224,6 +224,10 @@ export const INTERIORS_META = {
  * Used by mobile/desktop visual regression tests and GitHub Actions CI screenshots.
  */
 export const CAM_PRESETS = {
+  exchange_west:{id:'exchange_west',label:'国际学术交流中心 · 西塔',x:-388,z:314,yaw:2.75,pitch:.34,minAspect:1.12},
+  exchange_hall:{id:'exchange_hall',label:'国际学术交流中心 · 圆厅',x:-299,z:309,yaw:2.85,pitch:.185,minAspect:1.16},
+  information:{id:'information',label:'信工楼 · 东立面',x:547,z:-932,yaw:1.83,pitch:.167,minAspect:1.24},
+  teaching_north:{id:'teaching_north',label:'主教学楼北翼',x:330,z:-1092,yaw:3.06,pitch:.15,minAspect:1.2},
   library_shore_photo:{id:'library_shore_photo',label:'图书馆 · 湖岸实拍视角',x:92,z:-115,yaw:1.05414,pitch:.05766,minAspect:.77,photoFov:38.53},
   library_lakeside:{id:'library_lakeside',label:'隔水望图书馆',x:-14,z:-35,yaw:.49,pitch:.095},
   library_slope:{id:'library_slope',label:'图书馆南岸草坡',x:-54,z:-170,yaw:-2.55,pitch:-.17},

@@ -4,19 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_arch import MeshBucket, make_pbr_material, reset_scene, bake_ao_and_export, RAW_OUT_DIR, bpy
 
 plan = json.loads(subprocess.check_output(['node', os.path.join(os.path.dirname(__file__), 'library-plan.mjs')]))
-palette = {
-    'Ivory': ((.89,.865,.804),.73,.025),
-    'Zinc': ((.048,.066,.083),.32,.63),
-    'Reveal': ((.27,.278,.275),.55,.16),
-    'Glass': ((.047,.097,.14),.19,.49),
-    'Curtain': ((.06,.124,.186),.17,.53),
-    'Granite': ((.414,.402,.383),.68,.06),
-    'Ash': ((.395,.204,.093),.55,.02),
-    'Linen': ((.77,.722,.642),.83,.0),
-    'Bronze': ((.56,.335,.138),.29,.73),
-    'Light': ((1,.878,.683),.38,.02),
-}
-
+from core_palette import palette
 palette['TowerPane']=palette['Curtain']
 palette['PodiumPane']=palette['Glass']
 
@@ -121,6 +109,16 @@ def reading(h):
             box('Ash',x+side*(2.06 if lobby else 2.21),3.05 if lobby else 2.13,-10.855,.11,5.3 if lobby else 2.78,.255)
         if lobby:
             box('Granite',x,.418,-10.837,4.23,.114,.32)
+    # 两侧木饰面收边、首层服务台侧封板、阅览室窗上回风格栅。
+    for side in (-1,1):
+        for i in range(-5,6):
+            box('Bronze',side*13.942,1.22,2*i,.022,1.91,.022)
+        if lobby:
+            box('Ash',6.2+side*2.312,.53,6.4,.023,.94,1.35)
+            box('Zinc',side*1.256,1.31,10.98,.046,2.62,.075)
+    for x in range(-10,11,5):
+        for k in range(4):
+            box('Reveal',x,h-.46+k*.061,-10.93,3.84,.025,.12)
     # 中轴吸音格栅和两翼平行灯槽
     for x in (-11,-6,6,11):
         box('Zinc',x,h-.055,0,.256,.119,21.8)
@@ -132,7 +130,7 @@ def reading(h):
         for s in (-1,1):
             box('Reveal',s*8.38,h-.018,z,11.2,.04,.026)
 
-for name,height in [('library',0),('library-hall',7.8),('library-reading',4.5)]:
+for name,height in [('library.lod',0),('library',0),('library-hall',7.8),('library-reading',4.5)]:
     scene=reset_scene()
     parts={}
     if height:
@@ -151,7 +149,7 @@ for name,height in [('library',0),('library-hall',7.8),('library-reading',4.5)]:
                     hi=max(uv[i].uv[axis] for i in poly.loop_indices)
                     for i in poly.loop_indices:
                         uv[i].uv[axis]=(uv[i].uv[axis]-lo)/max(.00001,hi-lo)
-        if obj.name in ('Ivory','Ash','Granite'):
+        if name!='library.lod' and obj.name in ('Ivory','Ash','Granite'):
             bevel=obj.modifiers.new('Edge finish','BEVEL')
             bevel.width=.012 if height else .022
             bevel.segments=2

@@ -1,5 +1,9 @@
 # 更新记录
 
+## v259–v268 核心地标一期 · 2026-12-29
+
+Blender 新建交流中心两塔、裙房、圆厅、信工楼、主教学北翼，增加九组近景细节和图书馆轻量外壳。新外壳与图书馆共八组精度切换，保留动态窗景、自动门和原有室内行为。新增四个实景核对机位。
+
 ## v258 图书馆 Blender 精建 · 2026-12-28
 
 北京时间 2026-12-28 20:36 已核验 [v258 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52296144629)。main@7e60300e，Pages 部署 1015d621。[正式入口](https://ncu-qianhu.pages.dev/?v=258&cam=library_door)与 index-CBh7iyj-.js 均为 HTTP 200，脚本及三套 GLB 的 SHA-256 与本地一致。

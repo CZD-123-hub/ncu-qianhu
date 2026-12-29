@@ -1,3 +1,4 @@
+import {registerTrim} from './coreModels.js';
 import {gardenFringe} from './mottoGarden.js';
 import {plazaFold} from './plazaFold.js';
 import {architecturalGlass} from './glassLight.js';
@@ -1127,6 +1128,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       landmark: lm,
       defaultTarget: { targetHeight: 15.8, scaleX: 1.25, scaleZ: 3.4, offsetY: 0.14, offsetZ: -82 },
     });
+    registerTrim(lm,g,modelManager?.loader,isLow,inserts,insertLoads);
     root.add(g);
   }
 
@@ -1478,6 +1480,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(g,inlay,0,.229,side*(14.4+gap),20.8+2*gap-width,.029,width);
       }
     }
+    registerTrim(lm,g,modelManager?.loader,isLow,inserts,insertLoads);
     root.add(g);
   }
 
@@ -2001,6 +2004,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       g.add(hillForestMesh);
     }
 
+    registerTrim(lm,g,modelManager?.loader,isLow,inserts,insertLoads);
     root.add(g);
   }
 
@@ -2561,6 +2565,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       landmark: lm,
       defaultTarget: { targetHeight: 78, offsetZ: -1 },
     });
+    registerTrim(lm,g,modelManager?.loader,isLow,inserts,insertLoads);
     root.add(g);
   }
 
@@ -2995,6 +3000,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       landmark: lm,
       defaultTarget: { targetWidth: 82, offsetY: 0.1 },
     });
+    registerTrim(lm,g,modelManager?.loader,isLow,inserts,insertLoads);
     root.add(g);
   }
 
@@ -3533,6 +3539,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       landmark: lm,
       defaultTarget: { targetHeight: 8.5, offsetX: 5, offsetY: 0.48 },
     });
+    registerTrim(lm,g,modelManager?.loader,isLow,inserts,insertLoads);
     root.add(g);
   }
 
@@ -3767,6 +3774,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       landmark: lm,
       defaultTarget: { targetWidth: 165 },
     });
+    registerTrim(lm,g,modelManager?.loader,isLow,inserts,insertLoads);
     root.add(g);
   }
 
@@ -3988,6 +3996,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       landmark: lm,
       defaultTarget: { targetWidth: 88 },
     });
+    registerTrim(lm,g,modelManager?.loader,isLow,inserts,insertLoads);
     root.add(g);
   }
 
@@ -4483,6 +4492,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
   return {
     root,
     autoDoors,
+    roomFinish:rooms,
     async prepareInserts(pos) {
       for (const fn of inserts) fn(pos);
       await Promise.all([...insertLoads]);
