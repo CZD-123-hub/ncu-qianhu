@@ -1,5 +1,9 @@
 # 更新记录
 
+## v279 上线核验 · 2026-12-29 13:38 北京时间
+
+ChatGPT Work 经用户确认发布，codex/v279-gatehouse@bf1ab009 已合入 main@194ccf50。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52457859104)，Cloudflare Pages 69b07f7d。固定首页与[正门入口](https://ncu-qianhu.pages.dev/?v=279&cam=gate_front) 返回 200。index-BgTMIOzm.js 与 models/portal.glb 均为 200，逐字节匹配本地构建。
+
 ## v279 正门双柱与横梁 · 2026-12-29
 
 Blender 重建双柱石板、题字槽收边、梁底与檐口。去除旧柱身叠加线条，碰撞随面层外扩。沿用原门洞轴线、柱脚、铜字及低流量回退。新增单件复建和压缩网格回归测试。

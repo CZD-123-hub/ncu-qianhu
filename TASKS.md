@@ -1,8 +1,12 @@
 # 任务清单
 
+## v279 上线核验 · 2026-12-29 13:38 北京时间
+
+ChatGPT Work 经用户确认发布，codex/v279-gatehouse@bf1ab009 已合入 main@194ccf50。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52457859104)，Cloudflare Pages 69b07f7d。固定首页与[正门入口](https://ncu-qianhu.pages.dev/?v=279&cam=gate_front) 返回 200。index-BgTMIOzm.js 与 models/portal.glb 均为 200，逐字节匹配本地构建。
+
 ## v279 正门双柱与横梁 · 2026-12-29
 
-已完成 Blender 单件复建、柱身碰撞、分缝和门洞射线检查。双端模拟 gate_front、gate_detail 与 verify-gate-walk 通过。待明确发布授权，低档分缝亮点待优化。后续对照背面实拍和真机性能，复核弧廊接点。
+已完成 Blender 单件复建、柱身碰撞、分缝和门洞射线检查。双端模拟 gate_front、gate_detail 与 verify-gate-walk 通过。已发布，低档分缝亮点待优化。后续对照背面实拍和真机性能，复核弧廊接点。
 
 ## v269–v278 道路、草地与校园地图 · 2026-12-29
 

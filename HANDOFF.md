@@ -1,3 +1,9 @@
+## v279 上线核验 · 2026-12-29 13:38 北京时间
+
+ChatGPT Work 经用户确认发布，codex/v279-gatehouse@bf1ab009 已合入 main@194ccf50。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52457859104)，Cloudflare Pages 69b07f7d。固定首页与[正门入口](https://ncu-qianhu.pages.dev/?v=279&cam=gate_front) 返回 200。index-BgTMIOzm.js 与 models/portal.glb 均为 200，逐字节匹配本地构建。
+
+codex/v279-release-notes 基于已 fetch 核对的 main@194ccf50，仅更新交接、任务与更新记录，推送后待核。verify-v279 复跑通过。接手复查[双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52457859151)及[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52457859075)，核验时仍运行中。低档亮点与手机真机温升待核。
+
 # v279 双端复测 · 2026-12-29 13:12 北京时间
 
 ChatGPT Work，codex/v279-gatehouse@5e60cf37，基线 main@c75c72ad，已用 ls-remote 及 fetch 核对。此提交仅更新交接和任务，待复核分支。自动审批拒绝更新 main，需用户明确授权发布。正式站仍为 v278，v279 无部署 ID。
