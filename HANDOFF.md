@@ -1,3 +1,16 @@
+# v279 双端复测 · 2026-12-29 13:12 北京时间
+
+ChatGPT Work，codex/v279-gatehouse@5e60cf37，基线 main@c75c72ad，已用 ls-remote 及 fetch 核对。此提交仅更新交接和任务，待复核分支。自动审批拒绝更新 main，需用户明确授权发布。正式站仍为 v278，v279 无部署 ID。
+- npm run build 退出 0，index-BgTMIOzm.js。Chromium 软件渲染低档电脑与触屏模拟 gate_front、gate_detail 均通过，无资源失败或脚本错误。verify-gate-walk 电脑与手机分别走完 127.48、127.47 米，最大单步均小于 0.094 米，无报错。步测启动于补衬板前，碰撞未变。旧版并行浏览器崩溃，未取得可靠同机位基线。
+- 低档远处部分接缝仍有亮点。后续核对侧背照片、真机表现及近景石材纹理。获准后核对 main 最新提交后发布，复核入口与模型散列。
+
+# v279 正校门石材 · 2026-12-29 13:07 北京时间
+
+ChatGPT Work，codex/v279-gatehouse，基于 origin/main@c75c72ad（fetch、ls-remote 已核对）。目标为正校门首轮 Blender 精修。
+- tools/blender/build_core.py 与 public/models/portal.glb 更新两侧门柱、檐口、题字槽和梁底。正面参考 wiki_0，侧背面推定，未改轴线。src/landmarks.js 去掉叠加描线，按面层厚度更新柱身碰撞。复建见 tools/blender/CORE.md，依据和风险见 CAMPUS_REFERENCE、KNOWN_ISSUES。后续核对两翼与门岗。
+- npm run build 退出 0，index-BgTMIOzm.js。verify-v279、verify-v268、verify-ground-contact 通过，压缩模型 356504 字节、11304 三角面、6 批次。手机版初测发现亮缝后增加衬板。并行软件渲染出现浏览器崩溃，双端重测与穿行结果见后续验收。未测真机。
+- 提交前开发分支同步待核，正式部署和 ID 待确认。交接时核对远端 SHA、主分支及正式站模型，勿用旧版截图验收。
+
 # v278 上线核验 · 2026-12-29 11:42 北京时间
 
 电脑 Codex，codex/v278-release-notes 基于 main@340be0eb。更新 HANDOFF、TASKS、CHANGELOG 核验发布，保留之前的建模记录。北京时间 2026-12-29 11:42，[v278 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52442446208)。main@340be0eb，Cloudflare Pages ca33eb8d。[正式站](https://ncu-qianhu.pages.dev/?v=278&cam=red_path)和 index-C5FHyIsA.js 返回 200，脚本 SHA-256 与本地构建一致。

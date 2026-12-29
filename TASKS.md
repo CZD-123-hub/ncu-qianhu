@@ -1,5 +1,9 @@
 # 任务清单
 
+## v279 正门双柱与横梁 · 2026-12-29
+
+已完成 Blender 单件复建、柱身碰撞、分缝和门洞射线检查。双端模拟 gate_front、gate_detail 与 verify-gate-walk 通过。待明确发布授权，低档分缝亮点待优化。后续对照背面实拍和真机性能，复核弧廊接点。
+
 ## v269–v278 道路、草地与校园地图 · 2026-12-29
 
 北京时间 2026-12-29 11:42，[v278 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52442446208)。main@340be0eb，Cloudflare Pages ca33eb8d。[正式站](https://ncu-qianhu.pages.dev/?v=278&cam=red_path)和 index-C5FHyIsA.js 返回 200，脚本 SHA-256 与本地构建一致。

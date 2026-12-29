@@ -477,30 +477,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       pier.castShadow = true; pier.receiveShadow = true;
       gateModel.add(pier);
 
-      // Subtle architectural chamfered corner trims catching sunlight cleanly along vertical pier edges
-      for (const cx of [-1, 1]) for (const cz of [-1, 1]) {
-        const bevelTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, totalH - 0.8, 6), whiteStone);
-        bevelTrim.position.set(px + cx * (mainPierW / 2 - 0.02), totalH / 2 + 0.35, -R + cz * (mainPierD / 2 - 0.02));
-        gateModel.add(bevelTrim);
-      }
-
       // Clean low honed granite plinth base + soft floor-contact AO shadow collar
       const plinth = new THREE.Mesh(createBeveledBoxGeometry(mainPierW + 0.38, 0.52, mainPierD + 0.38, 0.05, { uTile: 3.0, vTile: 2.0 }), copingMat);
       plinth.position.set(px, 0.40, -R); plinth.castShadow = true; plinth.receiveShadow = true;
       gateModel.add(plinth);
-      // 00:16 白翼石材分板，包边在原有柱脚上方，不伸入门洞。
-      for(const side of [-1,1]){
-        const x=px+side*(mainPierW*.5+.002);
-        for(let j=1;j<8;j++){
-          addBuildingBox(gateModel,whiteRecessMat,x,.62+j*(clearH-.6)/8,-R,.009,.016,mainPierD-.08);
-        }
-      }
-      // 柱脚收口和分板缝，沿原有碰撞边界布置。
+      // v279 柱身分缝由 Blender 石板几何提供，远景沿用石材贴图。
       for(const sign of [-1,1]){
-        const z=-R+sign*(mainPierD/2+.008);
-        for(let j=1;j<4;j++)
-          addBuildingBox(gateModel,whiteRecessMat,px+mainPierW*(j/4-.5),clearH/2+.31,z,.014,clearH-.72,.014);
-        addBuildingBox(gateModel,revealDarkMat,px,.673,z,mainPierW-.14,.019,.037);
+        addBuildingBox(gateModel,revealDarkMat,px,.673,-R+sign*1.433,mainPierW-.14,.019,.037);
       }
       addFooting(gateModel,px,-R,mainPierW+.38,mainPierD+.38);
 
@@ -545,7 +528,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           armPole.position.y+t*Math.sin(armPole.rotation.z),barrierZ,0.53,0.40,0.12);
       }
 
-      addLocalBoxCollider(lm, gy, facing, px, totalH / 2 + 0.15, -R, mainPierW, totalH, mainPierD);
+      addLocalBoxCollider(lm, gy, facing, px, totalH / 2 + 0.15, -R, mainPierW + .106, totalH, mainPierD + .114);
       addLocalBoxCollider(lm, gy, facing, px, 0.40, -R, mainPierW + 0.38, 0.52, mainPierD + 0.38);
     }
 
