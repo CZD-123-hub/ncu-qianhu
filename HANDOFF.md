@@ -1,3 +1,9 @@
+# v282 WebGL 启动兼容 · 2026-12-29 14:42 北京时间
+
+电脑 Codex，codex/v282-webgl-start，基线 origin/main@22019163（fetch 核对）。针对截图中无法创建 WebGL 且显示 100% 的问题，src/graphicsBoot.js 与 src/main.js 在创建阶段最多尝试三次，复用成功的上下文，恢复后切低档并关闭 AO。index.html、src/style.css 分开呈现资源和图形失败，提供省电重试及静态校园影像。四份管理文档记录范围与未测项。
+
+npm run build 退出 0，入口 index-BNvaNxE5.js。tools/verify-v282.mjs 在 Chrome 验证桌面首次成功，手机模拟先返回空再抛异常后第三次进入正门，持续失败时横竖屏提示和重试参数正确。已看截图，v280、v281 回归通过。GitHub 开发分支及 main 推送、Pages 部署 ID 待核验。下一步记录真机系统、浏览器与图形加速情况，另测后台恢复。设备禁用 WebGL 2 时无法强制进入 3D，未确定用户设备根因。
+
 # v281 上线核验 · 2026-12-29 14:23 北京时间
 
 电脑 Codex，codex/v281-release-notes 基于 main@18940520。更新 HANDOFF、TASKS、CHANGELOG 核验发布，保留之前的建模记录。北京时间 2026-12-29 14:23，[v281 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52463650898)。main@18940520，Cloudflare Pages 50ca4a2d。[正式站](https://ncu-qianhu.pages.dev/?v=281&cam=gate_verge)和 index-CfHGqKer.js 返回 200，首次脚本哈希不符，重取正式域和部署域完整响应后均与本地 SHA-256 一致，正式站四个新增模型也匹配。

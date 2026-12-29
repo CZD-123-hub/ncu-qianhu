@@ -1,5 +1,9 @@
 # 更新记录
 
+## v282 WebGL 启动兼容 · 2026-12-29
+
+启动图形环境失败时自动更换画布和功耗偏好，关闭抗锯齿并切换省电画质。持续失败时隐藏进度，提供重试与校园影像入口。保留原机位参数。
+
 ## v281 正门弧廊与桥头绿化 · 2026-12-29
 
 北京时间 2026-12-29 14:23，[v281 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52463650898)。main@18940520，Cloudflare Pages 50ca4a2d。[正式站](https://ncu-qianhu.pages.dev/?v=281&cam=gate_verge)和 index-CfHGqKer.js 返回 200，首次脚本哈希不符，重取正式域和部署域完整响应后均与本地 SHA-256 一致，正式站四个新增模型也匹配。
