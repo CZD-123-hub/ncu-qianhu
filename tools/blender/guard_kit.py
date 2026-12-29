@@ -3,7 +3,6 @@ import sys
 import tempfile
 import shutil
 import zipfile
-import math
 from pathlib import Path
 import bpy
 import bmesh
@@ -16,10 +15,15 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def asset(volume, category, name, slot=None):
-    archive = source / f'vol{volume:02}-{category}.zip'
+    filename = f'1000_{category}_vol{volume:02}.blend' if volume <= 2 else f'{category}.blend'
+    archive = source / 'campus-picks-57.zip'
+    member = f'vol{volume:02}/{filename}'
+    if not archive.exists():
+        archive = source / f'vol{volume:02}-{category}.zip'
+        member = filename
     with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(archive) as package:
         path = Path(tmp) / 'source.blend'
-        with package.open(next(k for k in package.namelist() if k.endswith('.blend'))) as data:
+        with package.open(member) as data:
             with path.open('wb') as target:
                 shutil.copyfileobj(data, target, 1024 * 1024)
         with bpy.data.libraries.load(str(path)) as (available, chosen):
@@ -43,6 +47,7 @@ blind = asset(1, 'curtains', 'curtain_02_01')
 folder = asset(1, 'decor', 'decor_24')
 grass = asset(2, 'plants', 'plant_37', 1)
 vent = asset(3, 'electronics', 'electronic_174')
+clock = asset(4, 'decor', 'decor_58_01')
 for low in (False, True):
     scene = bpy.context.scene
     groups = {}
@@ -70,6 +75,9 @@ for low in (False, True):
     files = geometry(folder, 64 if low else 180)
     outlet = geometry(vent, 92 if low else 270)
     blades = geometry(grass, 100 if low else 325)
+    dial = geometry(clock, 48 if low else 200)
+    bounds = [(min(axis), max(axis)) for axis in zip(*dial[0])]
+    dial = ([Vector([(v-a)/(b-a) for v,(a,b) in zip(p,bounds)]) for p in dial[0]],dial[1])
     for side in (-1,1):
         for x,w,d in [(side*8,5.8,5),(side*23,4.3,7)]:
             for face in (-1,1):
@@ -77,17 +85,15 @@ for low in (False, True):
                 # 靠边窗半落帘，留出中间递件口。
                 place(slats,'Shade',lambda u,v,h:(x-side*w*.365+u*w*.395,2.49+.65*v,z0-face*h),
                       lambda p:(.52,.57,.55))
+                place(dial,'Desk',lambda u,v,h:(x+face*(.25+.18*u),1.331+.16*h,-156+face*(d/2-.34-.07*v)),
+                      lambda p:(.12,.075,.043) if .09<min(p.x,1-p.x,p.z,1-p.z) else (.43,.29,.17))
                 place(files,'Desk',lambda u,v,h:(x+side*.58+u,1.331+h,-156+face*(d/2-.67)+v),
                       lambda p:(.055,.115,.18))
             place(outlet,'Shade',lambda u,v,h:(x+u,2.745+h,-155.21+v),
                   lambda p:(.34,.39,.41) if abs(p.y)<.12 else (.73,.75,.71))
-        for i in range(9 if low else 19):
-            a = i*2.4
-            c,s = math.cos(a),math.sin(a)
-            z0 = -104.6-36*i/(8 if low else 18)
-            scale = .8+.24*math.cos(i*4.1)
-            place(blades,'Tufts',lambda u,v,h:(side*9.47+(u*c-v*s)*scale,1.012+(h-.48)*scale,z0+(u*s+v*c)*scale),
-                  lambda p:tuple(f*max(.28,(p.z-.35)*3.1) for f in (.22,.34,.048)))
+    # 仅导出局部原型，草带分布由运行时实例矩阵决定。
+    place(blades,'Tufts',lambda u,v,h:(u,h-.48,-v),
+          lambda p:tuple(f*max(.28,(p.z-.35)*3.1) for f in (.22,.34,.048)))
     bpy.ops.object.select_all(action='DESELECT')
     for key,(verts,faces,colors) in groups.items():
         mesh = bpy.data.meshes.new(key)

@@ -483,6 +483,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const plinth = new THREE.Mesh(createBeveledBoxGeometry(mainPierW + 0.38, 0.52, mainPierD + 0.38, 0.05, { uTile: 3.0, vTile: 2.0 }), copingMat);
       plinth.position.set(px, 0.40, -R); plinth.castShadow = true; plinth.receiveShadow = true;
       gateModel.add(plinth);
+      // 基座与柱身之间的退台阴缝，收在原基座轮廓内。
+      addBuildingBox(gateModel,portalFrameMat,px,.674,-R,mainPierW+.085,.032,mainPierD+.085);
       // v279 柱身分缝由 Blender 石板几何提供，远景沿用石材贴图。
       for(const sign of [-1,1]){
         addBuildingBox(gateModel,revealDarkMat,px,.673,-R+sign*1.433,mainPierW-.14,.019,.037);
@@ -1021,7 +1023,19 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           addBuildingBox(g,portalFrameMat,x+side*(w/2-.085),1.91,front,.048,1.33,.046);
         }
       }
-      addBuildingBox(g,windowGlass,x,2,postZ,w-.14,1.6,d-.14);
+      // 分面玻璃，递件口中间净宽 86 厘米，窗沿以下不封玻璃。
+      for(const edge of [-1,1]){
+        const pane=postZ+edge*(d/2-.07);
+        addBuildingBox(g,windowGlass,x+edge*(w/2-.07),2,postZ,.018,1.6,d-.14);
+        addBuildingBox(g,windowGlass,x,2.21,pane,w-.14,1.16,.018);
+        for(const sign of [-1,1]){
+          const width=(w-1)/2;
+          addBuildingBox(g,windowGlass,x+sign*(.43+width/2),1.448,pane,width,.364,.018);
+          addBuildingBox(g,portalFrameMat,x+sign*.45,1.456,pane,.04,.37,.14);
+        }
+        addBuildingBox(g,portalFrameMat,x,1.61,pane,w-.16,.04,.05);
+        addBuildingBox(g,brushedSteel,x,1.271,pane+edge*.254,.94,.055,.025);
+      }
       box(innerWall,2,w-.23,1.6,.14);
       // 窗下深色踢脚与递件台侧面收口。
       for(const edge of [-1,1]){
@@ -1050,7 +1064,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         }
         addBuildingBox(g,portalFrameMat,x,2.79,postZ+edge*(d/2+.11),w+.54,.052,.34,true);
         addBuildingBox(g,brushedSteel,x,3.15,postZ+edge*(d/2+.38),w+.72,.034,.033);
-        for(let i=-1;i<=1;i++){
+        for(const i of [-1,1]){
           addBuildingBox(g,brushedSteel,x+i*(w-.16)/4,1.87,face,.043,1.22,.07);
         }
       }
@@ -1081,7 +1095,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const rear=new THREE.Mesh(new THREE.PlaneGeometry(2.46,.39),boothLabel);
       rear.rotation.y=Math.PI;rear.position.set(x,2.97,postZ-d/2-.39);g.add(rear);
       for (const edge of [-1,1]) {
-        for (let i=-2;i<=2;i++)
+        for (const i of [-2,-1,1,2])
           addBuildingBox(g,whitePierMat,x+i*(w-0.16)/4,2,postZ+edge*(d-0.14)/2,0.16,1.62,0.16);
         for (const i of [-1,1])
           addBuildingBox(g,whitePierMat,x+edge*(w-0.14)/2,2,postZ+i*d/4,0.16,1.62,0.16);
@@ -1129,8 +1143,18 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(g,crossingPaint,x,.22,z,6.16,.007,.24);
       addBuildingBox(g,roadSurface,x,0.186,-130,7,0.06,92);
       addLocalDeck(lm,gy,facing,x,-130,7,92,0.216);
-      for (const edge of [-1,1])
+      for (const edge of [-1,1]){
         addBuildingBox(g,crossingPaint,x+edge*3.22,0.221,-130,0.12,0.008,92);
+        // 平齐路肩，伸缩缝留出沥青底色，排水口避开过街线。
+        const gutter=x+edge*3.40;
+        for(let i=0;i<23;i++)
+          addBuildingBox(g,innerWall,gutter,.218,-174+4*i,.174,.004,3.97);
+        for(const z of [-162,-148,-130,-106]){
+          addBuildingBox(g,grate,gutter,.222,z,.17,.005,.62);
+          if(!isLow)for(let i=-3;i<=3;i++)
+            addBuildingBox(g,brushedSteel,gutter,.226,z+.08*i,.15,.004,.018);
+        }
+      }
       for(let i=0;i<6;i++)
         addBuildingBox(g,crossingPaint,x,0.221,-145+i*0.85,6,0.008,0.38);
       for(const z of [-151,-136,-113,-92]){
@@ -1191,7 +1215,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     shade.position.set(0,.195,postZ);
     g.add(shade);
     const banner=new THREE.Mesh(new THREE.PlaneGeometry(19,0.91),signal);
-    banner.position.set(0,3.8,postZ+4.22);
+    banner.position.set(0,3.89,postZ+4.34);
     g.add(banner);
 
     modelManager?.registerSlot('main_gate', {

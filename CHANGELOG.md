@@ -1,5 +1,9 @@
 # 更新记录
 
+## v286 正门与草带 · 2026-12-29
+
+正门柱脚增加退台阴缝，岗亭清除递件口横挡和横幅遮挡，车道补分段路肩与排水口。四卷精选包可直接复建两档门岗模型。
+
 ## v285 岗亭与资产库 · 2026-12-29
 
 [v285 已部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52515021037)，Cloudflare Pages 42b8db97。[岗亭](https://ncu-qianhu.pages.dev/?v=285&cam=gate_booth)与 index-DnVKLkbM.js 返回 200，脚本、双档 GLB 哈希匹配。[素材图册](https://ncu-qianhu.pages.dev/interior-catalog/)及预览数据均返回 200，统一换行后 SHA-256 一致。
