@@ -650,6 +650,9 @@ body.in-photo-mode .perf-debug-hud { top: max(58px, calc(52px + env(safe-area-in
 .is-error .startup-options{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 #startup-help{margin:9px 0 3px;line-height:1.65;color:#e0eeeb;font-size:14px;width:100%}
 .startup-options button,.startup-options a{font:600 14px system-ui;cursor:pointer;padding:12px;border-radius:12px;color:#ffedc8}
+#startup-details{width:100%;font-size:13px;overflow-wrap:anywhere;color:#deebe8}
+#startup-details summary{cursor:pointer;padding:4px 0}
+#startup-details p{margin:6px 0;user-select:text}
 #startup-retry{background:#ffe0a5;border:0;color:#103d34}
 @media(max-height:620px){.is-error .splash-brand{display:none}}
 @media(max-width:480px){.is-error .splash-brand{margin:0}.is-error .splash-dock{padding:16px}.is-error .startup-options{gap:6px}}
