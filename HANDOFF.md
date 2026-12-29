@@ -1,3 +1,9 @@
+# v268 上线核验 · 2026-12-29 11:09 北京时间
+
+电脑 Codex，codex/v268-release-notes 基于 main@93d22d61，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-29 11:09 已核验 [v268 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52438248697)。main@93d22d61，Pages 部署 8a461b06。[正式入口](https://ncu-qianhu.pages.dev/?v=268&cam=exchange_west)与 index-Hya48-M3.js 均为 HTTP 200，脚本与 26 个更新模型 SHA-256 均与本地一致，清单统一换行后相同。
+- ls-remote 核对 codex/v259-268-core@147aa39c 和 main@93d22d61。构建退出 0。候选版桌面 12 个机位、手机模拟 7 个机位，西塔取景与图书馆预载修正后双端各补拍 2 个机位，均无请求或控制台错误。文档提交待推送核对。
+- 后续查看[稳定性长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52438248866)与[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52438248773)。关注交流中心层高、院楼朝向、道路边缘贴地与手机真机性能。
+
 # v259–v268 核心地标一期 · 2026-12-29 11:03 北京时间
 
 电脑 Codex，codex/v259-268-core 基于 origin/main@248b30ce。目标为核心室外地标精建、图书馆第二轮和手机分级加载。
