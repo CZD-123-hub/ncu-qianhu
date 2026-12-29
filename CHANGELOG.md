@@ -1,5 +1,9 @@
 # 更新记录
 
+## v280 正式上线 · 2026-12-29 13:54 北京时间
+
+已发布 main@65d6bc88，[Cloudflare Pages 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52459884421)，部署编号 58a2151e。固定首页和[正校门直达页](https://ncu-qianhu.pages.dev/?v=280&cam=gate_front) 均返回 200。index-GlhYyOH4.js 与 models/portal.glb 逐字节匹配本地构建。
+
 ## v280 正门石灰石与接缝 · 2026-12-29
 
 正校门近景石板使用原石灰石图集，加入颗粒、法线与粗糙度。倒角和板侧单独调暗。门楼 311248 字节，保留 6 个绘制批次、11304 个三角面。

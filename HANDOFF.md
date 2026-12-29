@@ -1,3 +1,9 @@
+## v280 正式上线 · 2026-12-29 13:54 北京时间
+
+已发布 main@65d6bc88，[Cloudflare Pages 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52459884421)，部署编号 58a2151e。固定首页和[正校门直达页](https://ncu-qianhu.pages.dev/?v=280&cam=gate_front) 均返回 200。index-GlhYyOH4.js 与 models/portal.glb 逐字节匹配本地构建。
+
+ChatGPT Work，经用户明确授权合入 codex/v280-gate-stone@26e14495，已 fetch 验证发布内容一致。verify-v279、verify-v280 通过。codex/v280-release-notes 仅同步发布记录，待复核远端。继续关注[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52459884383)和[双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52459884380)，低档横缝细亮边和真机表现待复核。
+
 ## v280 门楼板材 · 2026-12-29 13:47 北京时间
 
 ChatGPT Work，codex/v280-gate-stone，基于 main@0a304896，ls-remote 已复核。目标为改善近景石材与细边。tools/blender/build_core.py 逐板展开 UV，lib_arch.py 提供烘焙后回调，仅门楼使用。public/models/portal.glb 已重新导出，src/landmarks.js 和 coreModels.js 复用原贴图。脚本见 tools/blender/CORE.md。
