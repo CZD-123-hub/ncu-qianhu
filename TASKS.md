@@ -1,5 +1,9 @@
 # 任务清单
 
+## v286 正门与草带 · 2026-12-29
+
+已完成四卷精选包复建、门岗开窗、门柱基座与路肩、草带实例化。继续核对 48 个分类包和真机温升。
+
 ## v285 岗亭与资产库 · 2026-12-29
 
 [v285 已部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52515021037)，Cloudflare Pages 42b8db97。[岗亭](https://ncu-qianhu.pages.dev/?v=285&cam=gate_booth)与 index-DnVKLkbM.js 返回 200，脚本、双档 GLB 哈希匹配。[素材图册](https://ncu-qianhu.pages.dev/interior-catalog/)及预览数据均返回 200，统一换行后 SHA-256 一致。

@@ -1,3 +1,8 @@
+# v286 正门与草带 · 2026-12-29 20:12 北京时间
+
+电脑 Codex，codex/v286-gate-detail 基于 origin/main@240e6dcf。目标为正门近景与手机加载。catalog/interior 与图册增加精选包入口，tools/blender/guard_kit.py 从四卷精选包重建 public/models/guard-kit 双档。src/landmarks.js 调整柱脚、分面玻璃、递件口、横幅及路肩。src/coreModels.js 复用单丛叶片并在慢网选低档。实景依据及估算见 CAMPUS_REFERENCE。
+npm run build 退出 0，入口 index-B-mcbTu0.js。verify-v268、v283、v284、v286、ground-contact、axis 通过。quick-v284 手机模拟六机位通过，首次桌面加载轻量版与高清断言不符，固定 4G 档复测六机位通过。真机温升、实测尺寸待补。GitHub Release 已核实 12/48 分类包及 57 件精选包字节数，后台继续上传，接手检查 SHA256SUMS.txt 和截图长测。fetch 已核对主干基线，功能分支与 main 推送核验、Pages ID 待补。
+
 # v285 正式站与素材同步 · 2026-12-29 19:58 北京时间
 
 电脑 Codex，codex/v285-release-notes 基于 main@4fb462d3。更新 HANDOFF、TASKS、CHANGELOG 与素材说明。ls-remote 已核对 codex/v285-gate-booths@96c5b50f 及 main@4fb462d3。[v285 已部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52515021037)，Cloudflare Pages 42b8db97。[岗亭](https://ncu-qianhu.pages.dev/?v=285&cam=gate_booth)与 index-DnVKLkbM.js 返回 200，脚本、双档 GLB 哈希匹配。[素材图册](https://ncu-qianhu.pages.dev/interior-catalog/)及预览数据均返回 200，统一换行后 SHA-256 一致。
