@@ -2,6 +2,8 @@
 
 ## v287 门岗与绿篱 · 2026-12-29
 
+[v287 已上线](https://ncu-qianhu.pages.dev/?v=287)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52522185390)，Pages a221c25d。入口 index-BT_Czapy.js 及双档 GLB 哈希与本地一致。
+
 校名石板补分缝，岗亭增加折板雨眉。移除与路肩重叠的沟盖和压顶，保留排水口。Blender 追加四卷精选中的 plant_14 树冠，加载回退同步降低实例密度。
 
 ## v286 正门与草带 · 2026-12-29

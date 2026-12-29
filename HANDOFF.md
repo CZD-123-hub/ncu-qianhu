@@ -1,3 +1,7 @@
+# v287 发布核验 · 2026-12-29 20:39 北京时间
+
+电脑 Codex，codex/v287-release-notes 基于 main@fb6c4b6d。更新 HANDOFF、TASKS、CHANGELOG。ls-remote 已核对 codex/v287-gate-landscape@614b928b 与 main@fb6c4b6d。[v287 已上线](https://ncu-qianhu.pages.dev/?v=287)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52522185390)，Pages a221c25d。入口 index-BT_Czapy.js 及双档 GLB 哈希与本地一致。首页和脚本 HTTP 200。快测见下。接手跟踪[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52522185379)、[长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52522185378)和分类包补传。真机性能、现场尺寸仍待验证。文档提交待同步核验，跳过重复部署。
+
 # v287 门岗与绿篱 · 2026-12-29 20:37 北京时间
 
 电脑 Codex，codex/v287-gate-landscape 基于 origin/main@ee102d50。目标为门区实景、加载回退和 v286 遗留排查。v286 步行回归、模拟周与手机机位通过，截图和两项 120 分钟长测进行中。Release 已核实 18/48 分类包及精选包字节数，继续跟踪 .ci-shots/share285.log 与 finish285.log。

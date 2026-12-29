@@ -2,6 +2,8 @@
 
 ## v287 门岗与绿篱 · 2026-12-29
 
+[v287 已上线](https://ncu-qianhu.pages.dev/?v=287)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52522185390)，Pages a221c25d。入口 index-BT_Czapy.js 及双档 GLB 哈希与本地一致。
+
 已完成岗亭折板雨眉、绿篱树冠、路肩去重和失败降档。真机与源包全量核验仍待完成。
 
 ## v286 正门与草带 · 2026-12-29
