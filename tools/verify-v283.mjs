@@ -8,7 +8,8 @@ for(const low of [true,false]){
   for(const missing of [false,true]){
     const root=new Group(), loads=new Set(),updates=[],urls=[];
     const loader={async loadAsync(url){
-      urls.push(url);
+      urls.push(url.split('?')[0]);
+      url=url.split('?')[0];
       if(url.endsWith('gate-verge.glb')||(missing&&url.endsWith('gate-verge.lod.glb')))throw Error('模拟断连');
       return {scene:new Group()};
     }};

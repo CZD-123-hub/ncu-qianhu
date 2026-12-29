@@ -4,6 +4,10 @@ from random import Random
 
 
 def finish(name, plan, box, part, cylinder, compact):
+    if name == 'gate-island':
+        from gate_island import build_island
+        build_island(plan,part,compact)
+        return
     rng = Random(281)
     guard = plan['guard']
     if name == 'arcade':

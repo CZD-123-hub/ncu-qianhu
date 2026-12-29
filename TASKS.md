@@ -1,5 +1,9 @@
 # 任务清单
 
+## v284 正门半环草岛与铺装 · 2026-12-29
+
+v283 后台截图与双端稳定性均通过。本轮完成正门外场半环铺装、路缘草簇、灌木碰撞与门区模型缓存更新。复核 gate_court 和 gate_garden，保留手机真机长测。
+
 ## v283 正门草坪与车道路缘 · 2026-12-29
 
 [v283 已部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52480954026)，Cloudflare Pages 1e4b7797。[正式站](https://ncu-qianhu.pages.dev/?v=283&cam=gate_lawn)及 index-BYhqu6Ck.js 返回 200，脚本与四个 GLB 的 SHA-256 均匹配。

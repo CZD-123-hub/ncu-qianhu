@@ -60,10 +60,13 @@ export function coreAnchor(root,physics,b,p,y){
 export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
   if(!loader)return;
   for(const file of coreTrim[lm.id]||[]){
-    const offset=file==='portal'||file==='arcade'?-82:file==='checkpoint'?-156:file==='gate-verge'?-126:0;
-    const landscape=file==='arcade'||file==='gate-verge';
+    const island=file==='gate-island';
+    const offset=island?-10:file==='portal'||file==='arcade'?-82:file==='checkpoint'?-156:file==='gate-verge'?-126:0;
+    const landscape=island||file==='arcade'||file==='gate-verge';
+    // /models 缓存七天，门区每次重烘焙时同步更新资源版本。
+    const url=name=>'./models/'+name+'.glb'+(landscape?'?v=284':'');
     const asset=landscape&&low?file+'.lod':file;
-    const radius=landscape?(low?48:92):(low?65:113)+(file==='grandstand'?80:file==='arena'?47:0);
+    const radius=island?(low?31:54):landscape?(low?48:92):(low?65:113)+(file==='grandstand'?80:file==='arena'?47:0);
     let mounted,pending=false,retry=0;
     inserts.push(pos=>{
       const d=Math.hypot(pos.x-lm.x,pos.z-lm.z-offset);
@@ -71,14 +74,14 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
         mounted.visible=d<radius+(mounted.visible?18:0);
         return;
       }
-      if(d>radius+24||pending||globalThis.navigator?.connection?.saveData||performance.now()<retry)return;
+      if(d>radius+(island?(low?2:8):24)||pending||globalThis.navigator?.connection?.saveData||performance.now()<retry)return;
       pending=true;
       // 高清文件不可用时仅降级一次，低档不反向请求大文件。
       const fetchDetail=async()=>{
-        try{return await loader.loadAsync('./models/'+asset+'.glb')}
+        try{return await loader.loadAsync(url(asset))}
         catch(error){
           if(!landscape||low)throw error;
-          return loader.loadAsync('./models/'+file+'.lod.glb');
+          return loader.loadAsync(url(file+'.lod'));
         }
       };
       const request=fetchDetail().then(({scene})=>{
@@ -90,7 +93,7 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
           node.receiveShadow=true;
           const mat=node.material;
           mat.envMapIntensity=1.04;
-          if(file==='gate-verge'&&['Young','Laurel'].includes(mat.name)){
+          if((file==='gate-verge'||island)&&['Young','Laurel'].includes(mat.name)){
             mat.side=THREE.DoubleSide;
             mat.envMapIntensity=.68;
             node.castShadow=false;

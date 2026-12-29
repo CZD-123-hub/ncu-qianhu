@@ -7,7 +7,7 @@ const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'
 const assets=process.argv.slice(2);
 for(const name of assets.length?assets:['library','library.lod','library-hall','library-reading']){
   const doc=await io.read('tools/blender/.raw/'+name+'.glb');
-  if(/^(arcade|gate-verge)(\.lod)?$/.test(name)){
+  if(/^(arcade|gate-verge|gate-island)(\.lod)?$/.test(name)){
     for(const mesh of doc.getRoot().listMeshes())for(const p of mesh.listPrimitives()){
       if(!['Porcelain','Pearl'].includes(p.getMaterial()?.getName()))p.setAttribute('TEXCOORD_0',null);
     }

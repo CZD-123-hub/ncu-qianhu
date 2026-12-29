@@ -8,6 +8,16 @@ export const gateRadius = 82;
 // z18 门洞与桥面共轴。局部 -Z 向校内，门外广场中心为原点。
 export const gateAnchor = {x:191,z:-20};
 export const gateWorld = (x,z) => [gateAnchor.x+x,gateAnchor.z+z];
+// 00:08、05:17–19 的相对分布。沿用旧半环半径，局部坐标单位为米，非测量值。
+export const forecourt={z:5,inner:11,outer:23,steps:32};
+export const islandShrubs=[
+  [-81,14,.78],[-72,20,.91],[-57,15.1,1.14],[-42,18.8,.88],[-29,14.3,1.02],
+  [26,18.6,.95],[38,14.7,1.16],[54,20,.83],[64,15.3,1.02],[80,18.8,.86],
+].map(([deg,r,size])=>{
+  const angle=deg*Math.PI/180;
+  const {x,z}=gatePoint(angle,r);
+  return {x,z:z+forecourt.z,angle,size};
+});
 export const guardZ = -176;
 export const redDepth = 5.8;
 export const wingBays = side => side < 0 ? 17 : 3;

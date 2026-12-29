@@ -185,3 +185,39 @@ export function plantBeds(group, radius, low, foliage) {
   scatter(leaves,false);
   scatter(petals,true);
 }
+
+// 草岛十株共用一个几何体。新梢从三角面内部生出，避免缩放后与树冠脱离。
+export function clippedCrown(base,low){
+  const {position:p,uv,color}=base.attributes;
+  const xyz=Array.from(p.array),st=Array.from(uv.array),rgb=Array.from(color.array);
+  const a=new THREE.Vector3(),b=a.clone(),c=a.clone(),up=new THREE.Vector3(0,1,0);
+  const normals=[];
+  for(let i=0;i<p.count;i++){
+    a.fromBufferAttribute(p,i).normalize();
+    normals.push(a.x,a.y,a.z);
+  }
+  const vertex=(pt,n,t,u,v)=>{
+    xyz.push(pt.x,pt.y,pt.z);
+    normals.push(n.x,n.y,n.z);
+    rgb.push(t*.91,t,t*.74);
+    st.push(u,v);
+  };
+  for(let i=0;i<p.count;i+=low?6:3){
+    const root=a.fromBufferAttribute(p,i).add(b.fromBufferAttribute(p,i+1))
+      .add(c.fromBufferAttribute(p,i+2)).multiplyScalar(1/3);
+    if(root.y<-.32)continue;
+    const n=root.clone().normalize();
+    const side=new THREE.Vector3().crossVectors(up,n).normalize().applyAxisAngle(n,i*2.4);
+    const along=new THREE.Vector3().crossVectors(n,side);
+    const mid=root.clone().addScaledVector(n,.044).addScaledVector(along,.026);
+    const left=mid.clone().addScaledVector(side,-.031),right=mid.clone().addScaledVector(side,.031);
+    const tip=root.clone().addScaledVector(n,.064+.021*Math.cos(i)).addScaledVector(along,.083);
+    const t=.97+.24*Math.sin(i*1.64)+.13*n.y;
+    vertex(root,n,.58,0,0);vertex(right,n,t,.18,0);vertex(tip,n,t*1.14,.18,.24);
+    vertex(root,n,.58,0,0);vertex(tip,n,t*1.14,.18,.24);vertex(left,n,t,0,.24);
+  }
+  const geo=new THREE.BufferGeometry();
+  for(const [key,data,size] of [['position',xyz,3],['normal',normals,3],['color',rgb,3],['uv',st,2]])
+    geo.setAttribute(key,new THREE.Float32BufferAttribute(data,size));
+  return geo;
+}

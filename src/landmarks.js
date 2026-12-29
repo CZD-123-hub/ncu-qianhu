@@ -9,7 +9,7 @@ import { paveConnections } from './pavement.js';
 import {gymExit,dormLink,dormTrees} from './districtPaths.js';
 import { straight, radius, laneWidth } from './athletics.js';
 import { plazaHedge,bedSurface,buildAxisGarden,exposedRoot } from './axisGarden.js';
-import { guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
+import { forecourt, islandShrubs, guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { axisKerbs, runxiHeight } from './roadApproaches.js';
 import {buildRedBend} from './redBend.js';
 import {courtArc,wallGrove,bendGrove} from './axisSurvey.js';
@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { libraryEntrance, readingSlabs, readingWindows, galleryOffset, plaqueX, buildTowerReturn, buildLibraryEnvelope } from './libraryFacade.js';
 import { plantLibraryCourt } from './libraryCourt.js';
 import { buildEastEntrance, libraryInscription } from './libraryEntrance.js';
-import { palmFactory, plantBeds } from './gateGarden.js';
+import { palmFactory, plantBeds, clippedCrown } from './gateGarden.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clonePbrSet, makeParallaxGlassMaterial, makeLobbyParallaxGlassMaterial, makeSignTexture } from './textures.js';
 import { applyGroundMacroShader, applyArchitectureWeatheringShader, applyArchitecturalGIShader, getSoftContactAoTexture } from './photoRealShader.js';
@@ -375,8 +375,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       { pavingCells:v31.redGranitePaver?4:6, macroScale: 0.05, colorStrength: 0.14, roughMin: 0.36, roughMax: 0.78 },
     );
     for (const [bx, bw] of [[-11.5, 1.85], [0, 1.45], [11.5, 1.85]]) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.05, 86), bandMat);
-      band.position.set(bx, 0.155, -38); band.receiveShadow = true;
+      // 收在外缘下方，不让直铺带穿进内圈的同心铺地。
+      const end=forecourt.z-Math.sqrt(forecourt.outer**2-bx*bx)+.75;
+      const band = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.05, end+81), bandMat);
+      band.position.set(bx, 0.155, (end-81)/2); band.receiveShadow = true;
       g.add(band);
     }
 
@@ -870,9 +872,23 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
 
     // 05:18 路侧半环绿岛，内圈留出步行区。草面、路缘与碰撞共用分段坐标。
-    const islandZ = 5, islandRadius = 17, steps = 32;
+    const {z:islandZ,inner,outer,steps}=forecourt;
+    const islandRadius=(inner+outer)/2;
     const delta = Math.PI/steps;
-    const lawn = new THREE.Mesh(new THREE.RingGeometry(11,23,steps,1,0,Math.PI),turf);
+    const islandTurf=turf.clone();
+    islandTurf.vertexColors=true;
+    const ring=new THREE.RingGeometry(inner,outer,steps,isLow?6:12,0,Math.PI);
+    const rp=ring.attributes.position,grassColors=[];
+    for(let i=0;i<rp.count;i++){
+      const x=rp.getX(i),z=islandZ-rp.getY(i),radius=Math.hypot(x,z-islandZ);
+      const edge=1-THREE.MathUtils.smoothstep(Math.min(radius-inner,outer-radius,islandZ-z),0,2.4);
+      const shade=islandShrubs.reduce((s,b)=>Math.max(s,1-THREE.MathUtils.smoothstep(
+        Math.hypot(x-b.x,z-b.z)/b.size,.65,2.5)),0);
+      const patch=.98+.084*Math.cos(.7*x+Math.sin(z))+.09*Math.sin(.44*z+.48*x)-.42*shade;
+      grassColors.push(patch+.19*edge,patch-.12*edge,patch-.21*edge);
+    }
+    ring.setAttribute('color',new THREE.Float32BufferAttribute(grassColors,3));
+    const lawn = new THREE.Mesh(ring,islandTurf);
     lawn.rotation.x = -Math.PI/2;
     lawn.position.set(0,0.30,islandZ);
     lawn.receiveShadow = true;
@@ -880,21 +896,27 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     for (let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*8,uv.getY(i)*8);
     g.add(lawn);
     (terrain.lawnBeds??=[]).push({x:lm.x,z:lm.z+islandZ,y:gy+.30,ring:true,radius:islandRadius});
-    terrain.addCircleDeck(lm.x+islandZ*Math.sin(facing),lm.z+islandZ*Math.cos(facing),23,gy+0.30,11,facing);
+    terrain.addCircleDeck(lm.x+islandZ*Math.sin(facing),lm.z+islandZ*Math.cos(facing),outer,gy+0.30,inner,facing);
     for (let i=0;i<steps;i++) {
       const a = -Math.PI/2+(i+0.5)*delta;
-      const {x,z} = gatePoint(a,islandRadius);
       const w = 2*islandRadius*Math.tan(delta/2);
-      for (const r of [11,23]) {
+      for (const r of [inner,outer]) {
         const p = gatePoint(a,r*Math.cos(delta/2));
         wingBox(copingMat,p.x,0.24,p.z+islandZ,w*r/islandRadius+0.04,0.18,0.32,-a);
       }
-      if (i%4===1 && Math.abs(x)>6) {
-        addLushShrubCluster(g,x,0.52,z+islandZ,5,1.14,-a);
-        addLocalBoxCollider(lm,gy,facing,x,0.78,z+islandZ,3.42,1.0,1.64,-a);
-      }
     }
-    for (const side of [-1,1]) wingBox(copingMat,side*17,0.24,islandZ,12,0.18,0.32,0);
+    // 航拍 05:17–19，大小不同的圆剪灌木分散在内外圈，阴影与碰撞共用中心。
+    const crown=clippedCrown(bushGeo,isLow);
+    for(const {x,z,angle,size:s} of islandShrubs){
+      const bush=new THREE.Mesh(crown,x>0&&z>-4?foliageLightMat:foliageMoundMat);
+      bush.scale.set(1.92*s,1.38*s,1.59*s);
+      bush.rotation.y=-angle;
+      bush.position.set(x,.30+.68*s,z);
+      bush.castShadow=bush.receiveShadow=true;
+      g.add(bush);
+      addLocalBoxCollider(lm,gy,facing,x,.30+.78*s,z,2.52*s,1.56*s,2.08*s,-angle);
+    }
+    for (const side of [-1,1]) wingBox(copingMat,side*islandRadius,0.24,islandZ,outer-inner,0.18,0.32,0);
 
     // 保留 peace_plaza 模型槽和分级加载，按雕像的新位置计算距离。
     const monument = new THREE.Group();
