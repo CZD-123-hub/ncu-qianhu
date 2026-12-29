@@ -1,3 +1,7 @@
+# v291 发布核验 · 2026-12-29 22:32 北京时间
+
+电脑 Codex，codex/v291-release-notes 基于 main@49561828。更新 HANDOFF、TASKS、CHANGELOG。ls-remote 已核对 codex/v291-webgl-recovery@af592df2 和 main@49561828。[v291 兼容启动](https://ncu-qianhu.pages.dev/?v=291&release=49561828&compat=1&quality=low&ao=0) 已核验，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52541841273)，Pages 4ae37316。入口 index-C9CVrAcq.js 哈希与本地一致。首页、脚本、影集和首图 HTTP 200。快测见下，用户设备实际失败原因待确认。接手复查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52541841237)和[长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52541841216)。文档同步待核验，跳过重复部署。
+
 # v291 图形启动恢复 · 2026-12-29 22:30 北京时间
 
 电脑 Codex，codex/v291-webgl-recovery 基于 origin/main@52a0d6b5。目标是修复连续三次临时拒绝后无法进入 3D 的问题。src/graphicsBoot.js 增加延迟小画布重试、失败阶段和诊断信息。index.html、src/style.css 与 public/campus-view 增加无 WebGL 影集，使用本项目 v290 六张截图。tools/verify-v282.mjs 扩展错误、恢复与兼容参数验证。

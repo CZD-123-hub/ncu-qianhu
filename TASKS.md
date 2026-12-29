@@ -2,6 +2,8 @@
 
 ## v291 图形启动恢复 · 2026-12-29
 
+[v291 兼容启动](https://ncu-qianhu.pages.dev/?v=291&release=49561828&compat=1&quality=low&ao=0) 已核验，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52541841273)，Pages 4ae37316。入口 index-C9CVrAcq.js 哈希与本地一致。
+
 复现 WebGL 2 被拒，增加延迟恢复、失败诊断和无 WebGL 截图浏览。用户设备原因待确认。
 
 ## v290 门岗屋面与中轴草坪 · 2026-12-29
