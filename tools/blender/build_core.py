@@ -134,7 +134,7 @@ def envelope(p,low):
             panel('Brass',mid,4.02,-.286,10.12,.053,.076)
 
 def accents(name):
-    if name in ('arcade','gate-verge'):
+    if name in ('arcade','gate-verge','gate-island'):
         from gate_finish import finish
         finish(name,plan,box,part,cylinder,compact=False)
         return
@@ -369,11 +369,12 @@ def export(name,build,low=False):
 # 单独重建门楼，避免改写其他地标。
 only_portal='--portal-only' in sys.argv
 gate_only='--gate-finish' in sys.argv
-for p in ([] if only_portal or gate_only else plan['blocks']):
+island_only='--island-only' in sys.argv
+for p in ([] if only_portal or gate_only or island_only else plan['blocks']):
     for low in (True,False):
         export(p['id']+('.lod' if low else ''),lambda:envelope(p,low),low)
-for name in (['arcade','gate-verge'] if gate_only else ['portal'] if only_portal else plan['trim']):
+for name in (['gate-island'] if island_only else ['arcade','gate-verge'] if gate_only else ['portal'] if only_portal else plan['trim']):
     export(name,lambda:accents(name))
-    if name in ('arcade','gate-verge'):
+    if name in ('arcade','gate-verge','gate-island'):
         from gate_finish import finish
         export(name+'.lod',lambda:finish(name,plan,box,part,cylinder,compact=True),True)

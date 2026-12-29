@@ -1,3 +1,9 @@
+# v284 正门半环草岛与铺装 · 2026-12-29 19:10 北京时间
+
+电脑 Codex，codex/v284-gate-island 基于 origin/main@1c42749f。v283 两项后台检查均成功。本轮用航拍和实景图校准校门外场，详见 CAMPUS_REFERENCE。entranceProfile 共享草岛及灌木坐标，landmarks、gateGarden 调整直带、草色、球灌及碰撞。tools/blender 生成并压缩 gate-island 双档 GLB。corePlan、coreModels 处理资源版本、预取与回退。config 与 ci-screenshots 新增两机位，验证脚本与管理文档同步。
+npm run build 退出 0，index-BWTiUZg6.js。首轮检查发现低档提前预取和球灌棱角，已收窄范围并平滑树冠。quick-v284 复测桌面与手机模拟各五机位、网络请求及车道采样通过。verify-v284、v283 含 v281、v268、v280、ground-contact、axis 通过。低档正门起点不下载新模型，靠近加载 22,704 字节。未实测真机及道路宽度。
+最近 fetch 基线 main@1c42749f，开发分支和主干推送、Pages 部署 ID 待核验。接手复核双端后台测试、路缘近照和真机切后台重新进入。
+
 # v283 发布核验 · 2026-12-29 16:24 北京时间
 
 电脑 Codex，codex/v283-release-notes 基于 main@9afeb572。更新 HANDOFF、TASKS 和 CHANGELOG 记录核验，生产代码不变。ls-remote 已核对 codex/v283-gate-garden@9f23dc3f 和 main@9afeb572。[v283 已部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52480954026)，Cloudflare Pages 1e4b7797。[正式站](https://ncu-qianhu.pages.dev/?v=283&cam=gate_lawn)及 index-BYhqu6Ck.js 返回 200，脚本与四个 GLB 的 SHA-256 均匹配。

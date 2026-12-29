@@ -47,3 +47,7 @@ Blender 4.2 在根目录执行 `blender -b --python-exit-code 1 -P tools/blender
 ## v283 正门草坪与车道路缘
 
 沿用 v281 双档命令。路缘顶片只画已有实体的可见面，省出的预算用于窄叶草和外垂叶。运行 node tools/verify-v283.mjs 复查模型预算、净空及加载回退。精细档两件合计 663,640 字节，轻量档 222,292 字节。
+
+## v284 半环草岛
+
+在根目录执行 `blender -b --python-exit-code 1 -P tools/blender/build_core.py -- --island-only`，再运行 `node tools/blender/pack-library.mjs gate-island gate-island.lod`。位置与灌木避让读取 entranceProfile 的 forecourt 和 islandShrubs。烘焙后更新 coreModels 中的缓存版本并运行 node tools/verify-v284.mjs。构建后运行 node tools/quick-v284.mjs。
