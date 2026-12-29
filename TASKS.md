@@ -1,5 +1,10 @@
 # 任务清单
 
+## v281 正门弧廊与桥头绿化 · 2026-12-29
+
+- 已实现门区两套双档近景、桥面衔接和绿化，核对原片与校门照片。运行 node tools/verify-v281.mjs 及构建后的 node tools/quick-v281.mjs。
+- 继续查看远端截图及长测，在低端真机核对门前转身、绿篱接近和快速往返时的帧时、材质变化。
+
 ## v280 正式上线 · 2026-12-29 13:54 北京时间
 
 已发布 main@65d6bc88，[Cloudflare Pages 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52459884421)，部署编号 58a2151e。固定首页和[正校门直达页](https://ncu-qianhu.pages.dev/?v=280&cam=gate_front) 均返回 200。index-GlhYyOH4.js 与 models/portal.glb 逐字节匹配本地构建。

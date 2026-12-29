@@ -1,5 +1,10 @@
 # 更新记录
 
+## v281 正门弧廊与桥头绿化 · 2026-12-29
+
+- Blender 精修正门相邻白廊和红廊首段、柱脚、岗亭及绿带，新增两套双档模型。沿用 v280 门楼分板、石灰石和原门洞。
+- 补充车道停止线和井盖，修正岗亭后桥面盖住车道的问题。半环草坪、十座弧廊树池接入动态草地，调整棕榈叶鞘、绿篱和灌丛轮廓。
+
 ## v280 正式上线 · 2026-12-29 13:54 北京时间
 
 已发布 main@65d6bc88，[Cloudflare Pages 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52459884421)，部署编号 58a2151e。固定首页和[正校门直达页](https://ncu-qianhu.pages.dev/?v=280&cam=gate_front) 均返回 200。index-GlhYyOH4.js 与 models/portal.glb 逐字节匹配本地构建。

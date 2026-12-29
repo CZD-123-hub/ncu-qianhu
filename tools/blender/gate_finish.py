@@ -1,0 +1,112 @@
+"""门区近景套件。局部坐标与正门组共享，结构和通行边界沿用原场景。"""
+from math import sin, cos, hypot, atan2, pi
+from random import Random
+
+
+def finish(name, plan, box, part, cylinder, compact):
+    rng = Random(281)
+    guard = plan['guard']
+    if name == 'arcade':
+        for bay in plan['bays']:
+            p, q = bay['p'], bay['q']
+            if compact and bay['red'] and abs(q['x'])>45:
+                continue
+            dx, dz = q['x']-p['x'], q['z']-p['z']
+            length = hypot(dx, dz)
+            rot = atan2(-dz, dx)
+            red, top, width = bay['red'], bay['top'], bay['width']
+            def panel(key, u, y, d, w, h, depth):
+                box(key, p['x']+u*cos(rot)+d*sin(rot), y,
+                    p['z']-u*sin(rot)+d*cos(rot), w, h, depth, rot_y=rot)
+            # 正面和背面梁底凹缝及上檐滴水。保留红廊现有英文字和花岗岩。
+            for face in (-1,1):
+                panel('Reveal' if not red else 'Slate',length/2,top-.335,face*1.164,
+                      length-.04,.051,.058)
+                panel('Granite' if not red else 'Wine',length/2,top-2.39,face*1.09,
+                      length-.05,.046,.19)
+                if not red:
+                    n = round(length/1.88)
+                    for i in range(n):
+                        for j in range(2):
+                            panel('Pearl' if (i+j)%4==0 else 'Porcelain',
+                                  (i+.5)*length/n,top-.86-1.01*j,face*1.163,
+                                  length/n-.018,.99,.036)
+                        panel('Porcelain',(i+.5)*length/n,top-4.84,face*1.063,
+                              length/n-.018,1.26,.036)
+                # 柱脚包边与竖板。顶面不越过已有矮墙和路缘。
+                b = bay['b']
+                def pier(key, u, y, v, w, h, d):
+                    box(key,q['x']+u*cos(b)-v*sin(b),y,q['z']+u*sin(b)+v*cos(b),
+                        w,h,d,rot_y=-b)
+                pier('Slate',0,.62,1.30*face,width+.24,.031,.046)
+                if red:
+                    for j in range(1,6):
+                        pier('Wine',0,.68+1.54*j,1.158*face,width-.03,.026,.023)
+                else:
+                    for j in range(6):
+                        for k in (-1,1):
+                            pier('Pearl' if (j+k)%5==0 else 'Porcelain',k*width/4,
+                                 1.50+1.65*j,face*1.163,width/2-.016,1.63,.04)
+        # 门柱底座分块与毛面防溅带，深色接触压边不盖住铭牌。
+        for side in (-1,1):
+            for f in (-1,1):
+                x=side*12.9
+                for j in range(4):
+                    box('Granite',x+(j-1.5)*1.21,.426,-82+f*1.623,1.196,.344,.028)
+                box('Reveal',x,.246,-82+f*1.618,4.86,.045,.042)
+                box('Granite',x+f*2.496,.426,-82,.028,.344,3.1)
+        return
+
+    for side in (-1,1):
+        # 岗亭侧窗防雨檐、铝框和防溅勒脚，保持行人通道。
+        for x,w,d in ((side*8,5.8,5),(side*23,4.3,7)):
+            for face in (-1,1):
+                edge=x+face*(w/2+.018)
+                box('Zinc',edge,2.695,guard,.113,.06,d-.14)
+                box('Granite',edge,.537,guard,.05,.114,d-.11)
+                for k in range(-3,4,2 if compact else 1):
+                    box('Zinc',edge,1.94,guard+k*d/8,.055,1.32,.033)
+                for j in range(5):
+                    box('Ivory',edge+face*.04,2.49+j*.047,guard,.164,.021,d-.18,rot_z=-face*.23)
+        # 绿篱外沿每块压顶与排水口错位，车行道标线及斑马线留白。
+        for j in range(26):
+            z=-104.25-1.5*j
+            for offset in (9.19,12.81):
+                box('Granite',side*offset,.524,z,.16,.018,1.485)
+        for z in (-102,-123,-132,-158):
+            x=side*15.2
+            cylinder('Zinc',x,.222,z,.332,.012,24)
+            cylinder('Slate',x,.231,z,.29,.01,24)
+            for k in range(-3,4):
+                box('Zinc',x,.238,z+k*.062,.39-.012*k*k,.004,.014)
+        # 棕榈的老叶鞘呈螺旋上升，阴面为断叶基部，轮廓贴合现有树干。
+        for z in (-106,-117,-128,-139):
+            for j in range(0,54,2 if compact else 1):
+                a=j*2.40+z
+                r=.295+.067*j/54
+                def husk(u,h,v):
+                    return (side*11+sin(a)*(r+v)+cos(a)*u,5.38+j*.021+h,
+                            z+cos(a)*(r+v)-sin(a)*u)
+                tip=.095+rng.random()*.045
+                mesh=part('Ash')
+                for f in (-1,1):
+                    points=[husk(0,-.162,-.068),husk(f*.082,-.024,-.007),
+                            husk(f*.033,tip,.026),husk(0,.078,.061)]
+                    mesh.add_quad_plate(*(points if f>0 else points[::-1]))
+        # 花池内侧伸至人行道的常绿阔叶，用折面和两种叶色区分新梢。
+        for i in range(41 if compact else 124):
+            z=-104-rng.random()*37.8
+            x=side*(9.44+rng.random()*.19)
+            for j in range(5):
+                a=rng.random()*pi*2
+                w=.034+rng.random()*.032
+                l=.12+rng.random()*.19
+                h=.08+rng.random()*.21
+                def leaf(t,b,y):
+                    return (x+cos(a)*t+sin(a)*b,1.01+y,z+sin(a)*t-cos(a)*b)
+                mesh=part('Young' if j==0 else 'Laurel')
+                root=leaf(0,0,0)
+                mid=leaf(l*.48,0,h*.76)
+                tip=leaf(l,0,h*.66)
+                mesh.add_quad_plate(root,mid,tip,leaf(l*.47,w,h*.62))
+                mesh.add_quad_plate(root,leaf(l*.47,-w,h*.62),tip,mid)

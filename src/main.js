@@ -684,6 +684,7 @@ async function boot() {
     env.update(0.016, player.pos, inInterior, player.avatar?.root || null);
     if (!inInterior) {
       culler.update(1, player.pos, true);
+      meadow.update(water.uniforms.uTime.value,player.pos,.016);
       water.update(0.016, env);
       shoreDetails.update(water.uniforms.uTime.value,env.weather);
       updateWaterReflectors(0.016, env);

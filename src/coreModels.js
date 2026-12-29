@@ -60,8 +60,10 @@ export function coreAnchor(root,physics,b,p,y){
 export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
   if(!loader)return;
   for(const file of coreTrim[lm.id]||[]){
-    const offset=file==='portal'?-82:file==='checkpoint'?-156:0;
-    const radius=(low?65:113)+(file==='grandstand'?80:file==='arena'?47:0);
+    const offset=file==='portal'||file==='arcade'?-82:file==='checkpoint'?-156:file==='gate-verge'?-126:0;
+    const landscape=file==='arcade'||file==='gate-verge';
+    const asset=landscape&&low?file+'.lod':file;
+    const radius=landscape?(low?48:92):(low?65:113)+(file==='grandstand'?80:file==='arena'?47:0);
     let mounted,pending=false,retry=0;
     inserts.push(pos=>{
       const d=Math.hypot(pos.x-lm.x,pos.z-lm.z-offset);
@@ -71,7 +73,7 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
       }
       if(d>radius+24||pending||globalThis.navigator?.connection?.saveData||performance.now()<retry)return;
       pending=true;
-      const request=loader.loadAsync('./models/'+file+'.glb').then(({scene})=>{
+      const request=loader.loadAsync('./models/'+asset+'.glb').then(({scene})=>{
         scene.name='detail-'+file;
         scene.userData.noBatch=true;
         scene.traverse(node=>{
@@ -80,8 +82,13 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
           node.receiveShadow=true;
           const mat=node.material;
           mat.envMapIntensity=1.04;
+          if(file==='gate-verge'&&['Young','Laurel'].includes(mat.name)){
+            mat.side=THREE.DoubleSide;
+            mat.envMapIntensity=.68;
+            node.castShadow=false;
+          }
           // 复用已载入的门楼贴图，不影响旗杆、阴缝和其他地标。
-          if(file==='portal' && limestone?.map && !limestone.map.isDataTexture &&
+          if((file==='portal'||file==='arcade') && limestone?.map && !limestone.map.isDataTexture &&
               (mat.name==='Porcelain'||mat.name==='Pearl')){
             mat.map=limestone.map;
             mat.normalMap=limestone.normalMap||null;
