@@ -1,3 +1,7 @@
+# v290 发布核验 · 2026-12-29 22:20 北京时间
+
+电脑 Codex，codex/v290-release-notes 基于 main@0a14f27b。更新 HANDOFF、TASKS、CHANGELOG。ls-remote 已核对 codex/v290-gate-axis@4dca15cb 和 main@0a14f27b。[v290 已上线](https://ncu-qianhu.pages.dev/?v=290)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52539780464)，Pages 90cc8035。入口 index-Deb7Xj6r.js 和双档 GLB 哈希与本地一致。首页与脚本 HTTP 200，快测见下。接手复查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52539780400)、[长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52539780303)和 .ci-shots/retry290.log。椅子包逐个补传，完成后还需生成全量校验清单。真机及实测尺寸待补。仅文档同步待核验，跳过重复部署。
+
 # v290 门岗屋面与中轴草坪 · 2026-12-29 22:18 北京时间
 
 电脑 Codex，codex/v290-gate-axis 基于 origin/main@60ce3af0。目标为门区实景与手机加载。v289 模拟周、手机视角和完整回归通过，截图与双档长测在运行。Release 45/48 分类包及 57 件精选包已核对字节数。沙发包已完成，三份椅子包改为单路重试，跟进 .ci-shots/retry290.log。

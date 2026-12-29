@@ -2,6 +2,8 @@
 
 ## v290 门岗屋面与中轴草坪 · 2026-12-29
 
+[v290 已上线](https://ncu-qianhu.pages.dev/?v=290)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52539780464)，Pages 90cc8035。入口 index-Deb7Xj6r.js 和双档 GLB 哈希与本地一致。
+
 补门岗雨棚和两侧值班亭的浅色屋面、折边及板缝，调整出风口。中央绿篱按曲线计算草地接触阴影。精简道路网格，增加航拍对照截图。
 
 ## v289 门岗侧帘与过街线 · 2026-12-29
