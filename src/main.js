@@ -1,3 +1,4 @@
+import {createMeadow} from './meadow.js';
 import {rainGear} from './rainGear.js';
 import {renderRoom} from './roomLight.js';
 import {fitSurfaceUV} from './surfaceFinish.js';
@@ -298,6 +299,8 @@ async function boot() {
   const landmarkGroup = buildCampusLandmarks({ landmarks, terrain, textures, env, physics, modelManager, propLib, quality });
   setWaterReflectorsEnabled(quality.id !== 'low');
   exteriorRoot.add(landmarkGroup.root);
+  const meadow=createMeadow(terrain,world,modelManager.loader,quality.id==='low');
+  exteriorRoot.add(meadow.group);
   for(const slot of worldBuilt.coreSlots){
     modelManager.registerSlot(slot.landmark.id,{...slot,finishes:{Room:landmarkGroup.roomFinish}});
   }
@@ -359,6 +362,7 @@ async function boot() {
     grassField.setSeason?.(season);
     shoreDetails.setSeason(season);
     terrain.setSeason?.(season);
+    meadow.season(season);
   };
   const weatherParam = params.get('weather');
   if (weatherParam && ['clear', 'after_rain', 'overcast', 'rain', 'fog'].includes(weatherParam)) {
@@ -743,7 +747,7 @@ async function boot() {
   interiors.commuter=journeys.actors[0];
   ui.currentEntrance=()=>passages.portals.find(d=>d.id===({lab:'classroom',laundry:'dorm',stairs:'library',sampleDorm:'dorm'}[interiors.activeId]||(interiors.activeId?.startsWith('library')?'library':interiors.activeId)));
   const activities=roomActivities(interiors,player,audio);
-  window.__gta = { renderer, journeys, activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
+  window.__gta = { meadow, renderer, journeys, activities, passages, interiors, player, characters, ui, env, physics, perfMonitor, campusLife };
   window.__boardShuttle = () => {
     const s = campusLife.shuttles?.[0];
     return s ? player.boardShuttle(s) : false;
@@ -808,6 +812,7 @@ async function boot() {
       shoreDetails.update(elapsed,env.weather);
       updateWaterReflectors(dt, env);
       grassField.update(elapsed);
+      meadow.update(elapsed,player.pos,dt);
       landmarkGroup.update(elapsed, player.pos);
       worldBuilt.update(elapsed, env);
       characters.update(dt, player.pos, inInterior, env.timeHours, env.weather);

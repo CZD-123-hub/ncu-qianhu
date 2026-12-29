@@ -314,7 +314,7 @@ export class CampusTerrain {
       shader.uniforms.uSoilWet=GROUND_ENV_UNIFORMS.uWetness;
       shader.uniforms.uOrthoMap = { value: orthoTex };
       shader.uniforms.uBankMap = { value: bank.map };
-      shader.uniforms.uBounds = { value: new THREE.Vector4(x0, z0, width, depth) };
+      shader.uniforms.uBounds = { value: new THREE.Vector4(-1800, -1788, 3600, 3576) };
       shader.uniforms.uCloudTime = GROUND_ENV_UNIFORMS.uCloudTime;
       shader.uniforms.uCloudStrength = GROUND_ENV_UNIFORMS.uCloudStrength;
       shader.uniforms.uSeasonTint = this.seasonTintUniform;
@@ -371,7 +371,10 @@ export class CampusTerrain {
           float soil=dampMargin*(1.-smoothstep(.10,.31,groundCover))*
             (1.-smoothstep(18.,65.,distance(cameraPosition,vGroundWorld)));
           vec3 earth=vec3(.21,.139,.079)*(.65+turfLuma);
-          photoGrass=mix(photoGrass,earth,.73*soil);
+          // 局部干斑和成片草色变化，避免远处重复条纹。
+          float wear=smoothstep(.56,.92,organicPatch)*(.24+.36*(1.-microSpeckle));
+          photoGrass=mix(photoGrass,earth,max(.73*soil,wear*(1.-smoothstep(.10,.39,groundCover))));
+          photoGrass*=mix(.86,1.08,smoothstep(.07,.28,groundCover));
           photoGrass*=1.-uSoilWet*(.105+.25*soil+.074*dampMargin);
           // Sample satellite orthophoto ONLY for subtle macro regional color variation (never blurry closeup pixels!)
           vec2 orthoUv = vec2(
@@ -432,6 +435,24 @@ export class CampusTerrain {
     const group = new THREE.Group();
     group.name = 'campus-terrain';
     const tiles = 4;
+    const surfaces=[];
+    // 直接采样渲染三角形，解决 DEM 和水岸细分的高度差造成的悬草。
+    this.lawnHeight=(x,z)=>{
+      const i=Math.floor((x-x0)/tileW),j=Math.floor((z-z0)/tileD);
+      const tile=surfaces[j*tiles+i];
+      if(!tile)return -Infinity;
+      const {positions,index,cells}=tile;
+      const key=Math.floor(x/12)*4096+Math.floor(z/12);
+      for(const t of cells.get(key)||[]){
+        const a=index[t]*3,b=index[t+1]*3,c=index[t+2]*3;
+        const dx=x-positions[a],dz=z-positions[a+2];
+        const u=positions[b]-positions[a],v=positions[b+2]-positions[a+2];
+        const r=positions[c]-positions[a],s=positions[c+2]-positions[a+2],det=u*s-v*r;
+        const p=(dx*s-dz*r)/det,q=(dz*u-dx*v)/det;
+        if(p>=0&&q>=0&&p+q<=1)return (1-p-q)*positions[a+1]+p*positions[b+1]+q*positions[c+1];
+      }
+      return -Infinity;
+    };
     const tileW = width / tiles;
     const tileD = depth / tiles;
     const segX = Math.max(24, Math.round((nx - 1) / (tiles * 2)));
@@ -460,6 +481,18 @@ export class CampusTerrain {
         geo.computeVertexNormals();
         geo.computeBoundingBox();
         geo.computeBoundingSphere();
+        const positions=geo.attributes.position.array,index=geo.index.array,cells=new Map();
+        surfaces.push({positions,index,cells});
+        for(let t=0;t<index.length;t+=3){
+          const a=index[t]*3,b=index[t+1]*3,c=index[t+2]*3;
+          const x=positions[a],u=positions[b],r=positions[c],z=positions[a+2],v=positions[b+2],s=positions[c+2];
+          for(let i=Math.floor(Math.min(x,u,r)/12);i<=Math.floor(Math.max(x,u,r)/12);i++)
+            for(let j=Math.floor(Math.min(z,v,s)/12);j<=Math.floor(Math.max(z,v,s)/12);j++){
+              const key=i*4096+j;
+              if(!cells.has(key))cells.set(key,[]);
+              cells.get(key).push(t);
+            }
+        }
         const tileMesh = new THREE.Mesh(geo, mat);
         tileMesh.receiveShadow = true;
         group.add(tileMesh);
@@ -480,8 +513,8 @@ export class CampusTerrain {
     for (let b = 0; b < 6; b++) {
       const ang = (b / 6) * Math.PI * 2 + (b % 3) * 0.45;
       const rad = 0.06 + (b % 3) * 0.095;
-      const bh = 0.30 + (b % 4) * 0.06;
-      const bw = 0.062;
+      const bh = 0.125 + (b % 4) * 0.024;
+      const bw = 0.014;
       const lean = 0.075 + (b % 3) * 0.045;
 
       const geo = new THREE.BufferGeometry();
@@ -571,6 +604,7 @@ export class CampusTerrain {
       return false;
     };
 
+    this.meadowBlocked=blocked;
     // Focus 3D grass tufts densely around the Core Sightseeing Axis & lakeside promenades!
     const focusZones = [
       { x: 172, z: -110, rx: 140, rz: 120 }, // Around Main Gate & Entrance Boulevard
@@ -592,7 +626,7 @@ export class CampusTerrain {
         tries++;
         const x = fz.x + (rand() - 0.5) * 2 * fz.rx;
         const z = fz.z + (rand() - 0.5) * 2 * fz.rz;
-        const y = this.getHeight(x, z);
+        const y = this.lawnHeight?.(x,z)??this.getHeight(x,z);
         if (y < 0.72 || onConnector(x,z) || blocked(x, z)) continue;
         // Skip very steep masonry embankments
         const sy = Math.abs(this.getHeight(x + 1.5, z) - this.getHeight(x - 1.5, z)) +

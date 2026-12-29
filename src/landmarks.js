@@ -1055,6 +1055,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     wingBox(copingMat,0,0.3,-124,9.6,0.22,32,0);
     wingBox(turf,0,0.44,-124,9.2,0.16,31.6,0);
+    (terrain.lawnBeds??=[]).push({x:lm.x,z:lm.z-124,w:9.2,d:31.6,y:gy+.52});
 
     for(const side of [-1,1]){
       for(let i=0;i<12;i++){
@@ -1408,6 +1409,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     for(const [x,z,w,d] of [[-19,0,16,54],[19,0,16,54],[0,-21,22,12],[0,21,22,12]]) {
       floor(lm.x+x,lm.z+z,w,d,0.19,turf);
       lawns.push({x:lm.x+x,z:lm.z+z,w,d,y:.195});
+      (terrain.lawnBeds??=[]).push({x:lm.x+x,z:lm.z+z,w,d,y:gy+.19,axis:lm});
       for(let i=-1;i<=1;i++){
         const vertical=!!x;
         addBuildingBox(g,inlay,x+(vertical?i*4+2*Math.sign(x):0),0.196,z+(vertical?0:i*3+Math.sign(z)),

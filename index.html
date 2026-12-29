@@ -180,19 +180,21 @@
     <!-- Full Campus Map & Landmark Teleport Modal -->
     <div id="panel-map" class="modal-full hidden">
       <div class="sheet-head">
-        <h3>前湖导览</h3><span class="atlas-en">CAMPUS MAP</span>
+        <h3>前湖校区</h3><span class="atlas-en">QIANHU CAMPUS</span>
         <button id="share-campus" class="chip" type="button">分享附近地标</button>
         <button class="sheet-close" data-close="panel-map">✕</button>
       </div>
       <div class="map-modal-body">
         <div class="big-map-box">
           <canvas id="bigmap-canvas" aria-label="校园地图，可拖动和点击传送"></canvas>
+          <div class="map-layers" role="group" aria-label="地图模式"><button aria-pressed="true">航拍</button><button>导览</button><button>立体</button></div>
+          <div id="map-orbit" hidden><button aria-label="向左旋转">↶</button><button aria-label="切换倾角">倾角</button><button aria-label="向右旋转">↷</button></div>
           <button id="map-walk" aria-pressed="false">步行导航</button><div class="map-tools"><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-out" aria-label="缩小">−</button><button id="zoom-home" aria-label="全校视图">全览</button></div>
           <div class="north" aria-hidden="true">N</div>
           <div class="big-map-tip">点选地点传送 · 拖动浏览</div>
         </div>
         <aside class="atlas-index"><label>⌕ <input type="search" id="map-search" placeholder="查找地标" aria-label="查找地标"></label>
-          <div class="landmark-list" id="landmark-list"></div></aside>
+          <div id="map-filter"><button>全部</button><button>地标</button><button>场馆</button><button>生活</button></div><div class="landmark-list" id="landmark-list"></div></aside>
       </div>
     </div>
 

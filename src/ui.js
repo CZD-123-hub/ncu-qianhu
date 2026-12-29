@@ -50,7 +50,7 @@ export class UIManager {
     // Pre-render static campus map backdrops once: clean pins for minimap, full labeled map for modal
     this.mapBounds = { minX: -1350, maxX: 1350, minZ: -1550, maxZ: 1550 };
     this.miniMapBase = this._bakeCampusMap(600, 680, false);
-    this.mapCanvasBase = this._bakeCampusMap(600, 680, true);
+
 
     this._bindButtons();
     this._populateLandmarkList();
@@ -80,7 +80,7 @@ export class UIManager {
 
     ctx.fillStyle = '#f1f1e8';
     ctx.fillRect(0,0,c.width,c.height);
-    if(withLabels)ctx.setTransform(2,0,0,2,680,480);
+
     ctx.lineJoin='round';
 
     // Campus boundary fill

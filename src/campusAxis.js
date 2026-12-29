@@ -8,6 +8,21 @@ export const beds = [-288,-268,-248].flatMap(z =>
 // 树心落在既有花坛内，沿两条步行带分布。
 export const axisBedTrees = beds.filter(({x,z}) => x === 28 || x === 66 || x === 104 ? z !== -268 : x === 47 && z === -268);
 export const northRoad = [[-239.6,-314.4],[-58,-315],[139.8,-311.2],[246.1,-308.7]];
+// 航拍 00:20、04:46–05:08 与 z18 底图。只延伸有连续铺装证据的区段。
+export const links=[
+  {id:'plaza-south',kind:'service',w:8.6,level:.224,pts:[[146.8,-215],[161,-214],[191,-214],[220,-214],[242,-214.4]]},
+  {id:'library-garden',kind:'footway',w:3.4,pts:[[-103,-237],[-103,-215],[-103,-193],[-104,-171]]},
+  {id:'runxi-north',kind:'footway',w:3,pts:[[482,-1093],[495,-1097],[517,-1102],[545,-1105],[564,-1106],[588,-1105],[608,-1101],[625,-1094],[636,-1089]]},
+  {id:'west-court',kind:'footway',w:3.6,pts:[[-448.1,-270],[-430,-270],[-407,-268],[-383,-268],[-352,-268]]}
+];
+export function roadWidth(r){
+  return r.id&&links.some(l=>l.id===r.id)?r.w:
+    ['primary','secondary','tertiary','unclassified','residential'].includes(r.kind)?Math.max(9.6,(r.w||9.2)*1.08):Math.max(5.2,r.w||5.2);
+}
+export function promenadeLoop(a,b){
+  const lane=id=>walks.find(w=>w.id===id).z;
+  return [[a,lane('century')],[b,lane('century')],[b,lane('century_north')],[a,lane('century_north')]];
+}
 // 旧数据的无名道路在西北角折回，与隆基路西段重复。只替换匹配的段。
 export function alignAxisRoads(roads) {
   const starts = (p,x,z) => p?.[0]===x && p[1]===z;
@@ -15,16 +30,18 @@ export function alignAxisRoads(roads) {
     const p=r.pts;
     if (!p?.length) return r;
     if (starts(p[0],204.5,31.2) && starts(p.at(-1),175.2,-199.4))
-      return {...r,w:7,pts:[...p.slice(0,3),[174,-103],[174,-190],p.at(-1)]};
+      return {...r,w:7,pts:[...p.slice(0,3),[174,-103],[174,-195],p.at(-1)]};
     if (starts(p[0],175.2,-199.4) && starts(p.at(-1),-239.6,-314.4))
       return {...r,w:9.4,pts:p.slice(0,-2)};
     if (r.name==='隆基路' && starts(p[0],-239.6,-314.4) && starts(p.at(-1),139.8,-311.2))
       return {...r,w:8.8,pts:northRoad.slice(0,3)};
     if (r.name==='隆基路' && starts(p[0],139.8,-311.2)) return {...r,w:8.8};
     if (starts(p[0],248.1,-20.5) && starts(p.at(-1),246.1,-308.7))
-      return {...r,w:8.6,pts:[...p.slice(0,3),[208,-103],[208,-190],...p.slice(3)]};
+      return {...r,w:8.6,pts:[...p.slice(0,3),[208,-103],[208,-195],[209.5,-200],...p.slice(4)]};
+    if (r.name==='际銮路'&&starts(p[0],246.1,-308.7))
+      return {...r,pts:[p[0],[254,-314.5],[261,-323],p[1],[281,-340],[294,-347],...p.slice(2)]};
     return r;
-  });
+  }).concat(links.filter(l=>!roads.some(r=>r.id===l.id)));
 }
 function path(id,x1,z1,x2,z2,width,level,kind='stone') {
   const dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz);
