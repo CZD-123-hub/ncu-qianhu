@@ -1,5 +1,9 @@
 # 更新记录
 
+## v288 门区植被与岗亭 · 2026-12-29
+
+门楣阴缝、轮迹与路肩积尘、草坪边缘、棕榈羽叶与灌木明暗调整。四亭共用 Blender 桌面原型，高清及轻量模型降至 164632 和 62580 字节。
+
 ## v287 门岗与绿篱 · 2026-12-29
 
 [v287 已上线](https://ncu-qianhu.pages.dev/?v=287)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52522185390)，Pages a221c25d。入口 index-BT_Czapy.js 及双档 GLB 哈希与本地一致。

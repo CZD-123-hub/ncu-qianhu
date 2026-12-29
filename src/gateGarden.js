@@ -3,11 +3,16 @@ import * as THREE from 'three';
 // 折叠的羽叶沿着叶轴弯曲。叶根在 UV 底端，叶尖下垂，避免从地面仰视只剩一条线。
 export function palmFactory(bark, frond, low) {
   const blade = new THREE.PlaneGeometry(1, 1, 2, low?7:10);
-  const p = blade.attributes.position;
+  const p = blade.attributes.position, shades=[];
+  frond.vertexColors=true;
   for (let i=0; i<p.count; i++) {
     const x = p.getX(i), t = p.getY(i)+.5;
-    p.setXYZ(i, x*2.14*( .38+.69*Math.sin(Math.PI*Math.pow(t,.82)))+.14*t*t, 5.78*t-6.64*t*t-Math.abs(x)*.78*Math.sin(Math.PI*t), 4.35*t);
+    // 叶心背光偏深，叶尖日晒泛黄，两侧羽片弯折略有差异。
+    const sun=.65+.4*t+.09*Math.sin(t*9+x*3);
+    shades.push(sun+.16*t*t,sun,sun*(1-.24*t));
+    p.setXYZ(i, x*2.14*( .38+.69*Math.sin(Math.PI*Math.pow(t,.82)))+.14*t*t, 5.78*t-6.64*t*t-Math.abs(x)*.78*Math.sin(Math.PI*t)+x*.29*Math.sin(5*t), 4.35*t);
   }
+  blade.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
   blade.computeVertexNormals();
   const trunkGeo = new THREE.CylinderGeometry(.245,.36,6.2,14,12);
   const tp=trunkGeo.attributes.position;
@@ -150,7 +155,8 @@ export function plantBeds(group, radius, low, foliage) {
     const count=low?3:5;
     for(let i=0;i<count;i++){
       const a=i*2*Math.PI/count,c=Math.cos(a),s=Math.sin(a);
-      const r=flower?.064:.154,h=flower?.05:.085+.072*Math.sin(i*8);
+      const r=flower?.064:hedge?.154:.127+.032*Math.cos(i*3.7);
+      const h=flower?.05:.105+.055*Math.sin(i*8);
       const w=flower?.042:.039;
       const k=pos.length/3;
       const lift=flower?.99:.73+.19*Math.sin(i*31);

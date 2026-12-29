@@ -588,6 +588,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(gateModel,copingMat,0,clearH+2.15+edge*1.298,plane,openHalfW*2,.046,.058);
       }
     }
+    // 凹槽上沿在白色石板下投出一道窄暗边，前后对应。
+    for(const face of [-1,1])
+      addBuildingBox(gateModel,revealDarkMat,0,clearH+3.402,-R+face*1.01,openHalfW*2,.034,.08);
     signFront.userData.noBatch = true;
     gateModel.add(signFront, signBack);
     modelManager?.loader.load('./models/gate-relief.glb', ({ scene }) => {
@@ -786,7 +789,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       tones.push(light*.96,light,light*.88);
     }
     bushGeo.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
-    bushGeo.computeVertexNormals();
+    // 非索引球面的三角片共用径向法线，消除整块绿篱上的硬折面。
+    const bn=bushGeo.attributes.normal;
+    for(let k=0;k<bp.count;k++){
+      const x=bp.getX(k),y=bp.getY(k),z=bp.getZ(k);
+      const length=Math.hypot(x,y,z);
+      bn.setXYZ(k,x/length,y/length,z/length);
+    }
     foliageMoundMat.vertexColors=foliageLightMat.vertexColors=true;
     const addLushShrubCluster = (parent, cx, cy, cz, count = 4, spanX = 2.6, rotY = 0) => {
       const ca = Math.cos(rotY), sa = Math.sin(rotY);
@@ -796,7 +805,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         const oz = ((i % 2) * 2 - 1) * 0.22;
         const m = new THREE.Mesh(bushGeo, i % 2 === 0 ? foliageMoundMat : foliageLightMat);
         m.position.set(cx + ox * ca + oz * sa, cy + 0.26, cz - ox * sa + oz * ca);
-        m.scale.set(1.05 + (i % 3) * 0.14, 0.72 + (i % 2) * 0.16, 0.96);
+        const spread=Math.sin(cx*2.73+cz*.83+i*1.3);
+        m.scale.set(1.12+.21*spread,.62+.125*Math.cos(cz+cx),.91-.14*spread);
         m.rotation.y = i * 1.3+Math.sin(cx*3.7+cz)*2.1;
         m.castShadow = true; m.receiveShadow = true;
         parent.add(m);
@@ -1125,7 +1135,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       // 00:19 棕榈影下的中央草坪有纵向深浅带，靠路肩偏浅。
       const stripe=Math.cos(x*3.36+.13*Math.sin(z*.52));
       const t=1.02+.065*stripe+.09*Math.cos(x*1.72+Math.sin(z*.39))+.08*Math.sin(z*.81+x*.61);
-      const dry=Math.max(0,Math.abs(x)-3.6);
+      const dry=Math.max(0,Math.abs(x)-3.6)*(.68+.29*Math.sin(z*1.37+x));
       sodTones.push(t+.13*dry,t,t-.11*dry);
       su.setXY(i,x/3.1,z/3.1+sp.getY(i)*.3);
     }
@@ -1150,7 +1160,22 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
       for(const z of [-166,-137.6])
         addBuildingBox(g,crossingPaint,x,.22,z,6.16,.007,.24);
-      addBuildingBox(g,roadSurface,x,0.186,-130,7,0.06,92);
+      // 直接在原车道路面着色，轮迹随纵向轻微偏移，不叠透明平面。
+      const asphalt=new THREE.BoxGeometry(7,.06,92,isLow?12:22,1,isLow?16:38);
+      const pos=asphalt.attributes.position,tones=[];
+      for(let i=0;i<pos.count;i++){
+        const u=pos.getX(i),v=pos.getZ(i);
+        const wheel=(Math.abs(u+.16*Math.sin(v*.21+side))-.87)/.29;
+        const dust=THREE.MathUtils.smoothstep(Math.abs(u),2.56,3.5);
+        const shade=.98-.093*Math.exp(-wheel*wheel)+.028*Math.sin(.53*v+u*2);
+        tones.push(shade+dust*.09,shade+dust*.057,shade-dust*.012);
+      }
+      asphalt.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
+      roadSurface.vertexColors=true;
+      const lane=new THREE.Mesh(asphalt,roadSurface);
+      lane.position.set(x,.186,-130);
+      lane.receiveShadow=true;
+      g.add(lane);
       addLocalDeck(lm,gy,facing,x,-130,7,92,0.216);
       for (const edge of [-1,1]){
         addBuildingBox(g,crossingPaint,x+edge*3.22,0.221,-130,0.12,0.008,92);

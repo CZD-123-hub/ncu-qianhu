@@ -87,6 +87,16 @@ for low in (False, True):
     dial = geometry(clock, 48 if low else 200)
     bounds = [(min(axis), max(axis)) for axis in zip(*dial[0])]
     dial = ([Vector([(v-a)/(b-a) for v,(a,b) in zip(p,bounds)]) for p in dial[0]],dial[1])
+    # 以玻璃外沿中点和台面为原点，只存一套，运行时沿四亭八窗布置。
+    place(dial,'Desk',lambda u,v,h:(.17+.18*u,.001+.16*h,-.34-.07*v),
+          lambda p:(.12,.075,.043) if .09<min(p.x,1-p.x,p.z,1-p.z) else (.43,.29,.17))
+    place(files,'Desk',lambda u,v,h:(-.25+u,.001+h,-.67+v),
+          lambda p:(.055,.115,.18))
+    # 折边文件托盘，开放侧朝向值班员。
+    tray = [(-.145,.039),(-.145,0),(.145,0),(.145,.039)]
+    place(([(u,v,h) for v in (-.83,-.50) for u,h in tray],
+           [(i,i+1,i+5,i+4) for i in range(3)]),'Desk',
+          lambda u,v,h:(.05+u,.002+h,v),lambda p:(.18,.22,.23))
     for side in (-1,1):
         for x,w,d in [(side*8,5.8,5),(side*23,4.3,7)]:
             for face in (-1,1):
@@ -96,10 +106,6 @@ for low in (False, True):
                 # 靠边窗半落帘，留出中间递件口。
                 place(slats,'Shade',lambda u,v,h:(x-side*w*.365+u*w*.395,2.49+.65*v,z0-face*h),
                       lambda p:(.52,.57,.55))
-                place(dial,'Desk',lambda u,v,h:(x+face*(.25+.18*u),1.331+.16*h,-156+face*(d/2-.34-.07*v)),
-                      lambda p:(.12,.075,.043) if .09<min(p.x,1-p.x,p.z,1-p.z) else (.43,.29,.17))
-                place(files,'Desk',lambda u,v,h:(x+side*.58+u,1.331+h,-156+face*(d/2-.67)+v),
-                      lambda p:(.055,.115,.18))
             place(outlet,'Shade',lambda u,v,h:(x+u,2.745+h,-155.21+v),
                   lambda p:(.34,.39,.41) if abs(p.y)<.12 else (.73,.75,.71))
     # 仅导出局部原型，草带分布由运行时实例矩阵决定。
