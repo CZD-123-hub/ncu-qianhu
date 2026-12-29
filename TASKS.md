@@ -2,6 +2,8 @@
 
 ## v284 正门半环草岛与铺装 · 2026-12-29
 
+[v284 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52508087808)，Cloudflare Pages 423f6067。[正式站](https://ncu-qianhu.pages.dev/?v=284&cam=gate_court)与 index-BWTiUZg6.js 返回 200，脚本和草岛双档 GLB 的 SHA-256 均与本地构建一致。
+
 v283 后台截图与双端稳定性均通过。本轮完成正门外场半环铺装、路缘草簇、灌木碰撞与门区模型缓存更新。复核 gate_court 和 gate_garden，保留手机真机长测。
 
 ## v283 正门草坪与车道路缘 · 2026-12-29

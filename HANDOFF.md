@@ -1,3 +1,9 @@
+# v284 发布核验 · 2026-12-29 19:12 北京时间
+
+电脑 Codex，codex/v284-release-notes 基于 main@c89855ef。仅同步 HANDOFF、TASKS、CHANGELOG，跳过重复部署。git ls-remote 已核对 codex/v284-gate-island@a1428383 和 main@c89855ef。[v284 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52508087808)，Cloudflare Pages 423f6067。[正式站](https://ncu-qianhu.pages.dev/?v=284&cam=gate_court)与 index-BWTiUZg6.js 返回 200，脚本和草岛双档 GLB 的 SHA-256 均与本地构建一致。
+
+构建与双端快速检查通过，结果见下。[截图回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52508087757)与[双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52508087702)仍在运行，接手先核对。实测道路尺寸和真机热测仍待补，当前文档提交待推送核验。
+
 # v284 正门半环草岛与铺装 · 2026-12-29 19:10 北京时间
 
 电脑 Codex，codex/v284-gate-island 基于 origin/main@1c42749f。v283 两项后台检查均成功。本轮用航拍和实景图校准校门外场，详见 CAMPUS_REFERENCE。entranceProfile 共享草岛及灌木坐标，landmarks、gateGarden 调整直带、草色、球灌及碰撞。tools/blender 生成并压缩 gate-island 双档 GLB。corePlan、coreModels 处理资源版本、预取与回退。config 与 ci-screenshots 新增两机位，验证脚本与管理文档同步。

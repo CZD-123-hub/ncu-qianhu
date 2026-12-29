@@ -2,6 +2,8 @@
 
 ## v284 正门半环草岛与铺装 · 2026-12-29
 
+[v284 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52508087808)，Cloudflare Pages 423f6067。[正式站](https://ncu-qianhu.pages.dev/?v=284&cam=gate_court)与 index-BWTiUZg6.js 返回 200，脚本和草岛双档 GLB 的 SHA-256 均与本地构建一致。
+
 门前直铺带止于草岛外沿，新增 Blender 同心嵌线、分段压顶和窄叶草，调整球灌分布、阴影、枝叶和碰撞。门区三组双档模型采用带版本的请求，低档从正门起点不预取草岛。
 
 ## v283 正门草坪与车道路缘 · 2026-12-29
