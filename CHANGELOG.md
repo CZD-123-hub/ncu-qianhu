@@ -2,6 +2,8 @@
 
 ## v285 岗亭与资产库 · 2026-12-29
 
+[v285 已部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52515021037)，Cloudflare Pages 42b8db97。[岗亭](https://ncu-qianhu.pages.dev/?v=285&cam=gate_booth)与 index-DnVKLkbM.js 返回 200，脚本、双档 GLB 哈希匹配。[素材图册](https://ncu-qianhu.pages.dev/interior-catalog/)及预览数据均返回 200，统一换行后 SHA-256 一致。
+
 上线独立素材图册与门岗双档模型，更新玻璃窗内陈设、绿化带细叶草和道路边沟。
 
 ## v284 正门半环草岛与铺装 · 2026-12-29

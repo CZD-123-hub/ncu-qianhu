@@ -1,3 +1,8 @@
+# v285 正式站与素材同步 · 2026-12-29 19:58 北京时间
+
+电脑 Codex，codex/v285-release-notes 基于 main@4fb462d3。更新 HANDOFF、TASKS、CHANGELOG 与素材说明。ls-remote 已核对 codex/v285-gate-booths@96c5b50f 及 main@4fb462d3。[v285 已部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52515021037)，Cloudflare Pages 42b8db97。[岗亭](https://ncu-qianhu.pages.dev/?v=285&cam=gate_booth)与 index-DnVKLkbM.js 返回 200，脚本、双档 GLB 哈希匹配。[素材图册](https://ncu-qianhu.pages.dev/interior-catalog/)及预览数据均返回 200，统一换行后 SHA-256 一致。
+本地双端快速验收通过，接手核对[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52515020889)、[长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52515021367)与[源文件](https://github.com/CZD-123-hub/ncu-qianhu/releases/tag/interior-assets-v1)。本机 .ci-shots/share285.log 跟踪上传，finish285.log 跟踪补传和清单。等待 SHA256SUMS.txt 确认 48 类完成。真机测试待补。文档同步待核验。
+
 # v285 岗亭与资产库 · 2026-12-29 19:52 北京时间
 
 电脑 Codex，codex/v285-gate-booths 基于 origin/main@aca1ed24。目标为双端资产共享与正门近景。catalog/interior、public/interior-catalog、AGENTS 记录共享图册和来源。tools/blender/guard_kit.py 从四个对象复建双档 GLB，corePlan、coreModels、Blender 批处理脚本隔离按需加载，landmarks 调整路沟、岗亭收边与草色。config、截图及验证脚本补岗亭车道验收。
