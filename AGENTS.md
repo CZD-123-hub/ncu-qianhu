@@ -25,6 +25,8 @@
 
 ## 双端技能调用
 
+两端制作模型前检索[四卷 Blender 长期资产库](catalog/interior/README.md)，记录卷号、对象名与用途。
+
 电脑 Codex 和手机 ChatGPT Work 接手时，查看当前分支的 [技能目录](ai/README.md)。针对实际任务按需读取对应 SKILL.md。网页环境没有原生技能注册时，直接读取同一仓库文件及必要引用，按正文执行。无需把技能文件复制到场景或生产包。
 
 - 校园实景、道路和建筑校准先看 [ncu-campus-reconstruction](ai/skills/ncu-campus-reconstruction/SKILL.md)。

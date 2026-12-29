@@ -17,5 +17,5 @@ for(const side of [-1,1])for(let i=0;i<Math.min(4,wingBays(side));i++){
     bays.push({p,q,b,red,top:red?redTop:whiteTop,width:i<=2?2.75:1.85});
   }
 }
-console.log(JSON.stringify({forecourt,islandShrubs,bays,blocks,trim:Object.values(coreTrim).flat(),wallProfile,
+console.log(JSON.stringify({forecourt,islandShrubs,bays,blocks,trim:Object.values(coreTrim).flat().filter(name=>name!=='guard-kit'),wallProfile,
   guard:guardZ-gateAnchor.z,gateRadius,bridge:Array.from({length:33},(_,i)=>runxiHeight(i-16))}));

@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>前湖校园 · Blender 素材检索</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#193d36;font:15px/1.6 system-ui}main,header{padding:20px 5vw}header{background:#113e38;color:white}h1{font-size:26px;margin:0}small{opacity:.85}nav{display:flex;flex-wrap:wrap;gap:8px;padding:14px 5vw;background:#e5eae1}select,input,button{font:inherit;background:white;border:1px solid #bccbc0;border-radius:7px;padding:7px 10px;max-width:100%}button{cursor:pointer}input{flex:1;min-width:190px}article{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:12px}section{background:white;padding:10px;border-radius:10px;overflow-wrap:anywhere;cursor:pointer;border:1px solid #dce2d9}section:hover{border-color:#39735d}img{width:100%;border-radius:6px}dialog{border:0;width:min(500px,95vw);border-radius:12px;color:inherit;overflow-wrap:anywhere}dialog img{width:200px;display:block;margin:auto}dialog::backdrop{background:#10292499}footer{padding:20px 0}#stats{margin-bottom:16px}b{display:block}label{padding:6px}</style>
+<header><h1>前湖校园 · Blender 素材检索</h1><small>VOL 01–04　/　点击查看来源、材质与贴图。三角形数取自基础网格，修改器可能改变最终开销。预览来自资产库。</small></header>
+<nav><input id="query" placeholder="模型、材质、用途，例如 空调 / Oak"><select id="cat"><option value="">全部类别</option></select><select id="vol"><option value="">全部卷</option></select><select id="cost"><option value="">全部面数</option><option value="2000">≤ 2,000</option><option value="5000">≤ 5,000</option><option value="15000">≤ 15,000</option></select><label><input type="checkbox" id="pick" style="min-width:0"> 只看推荐</label><button id="reset">重置</button></nav>
+<main><div id="stats"></div><article></article><footer><button id="more">继续显示</button></footer><small>原始素材位于四套 interior models blender 文件夹。卷 01 的单件包可能与合集重复。面数、UV 层和贴图信息用于初筛，最终效果需在目标场景验证。</small></main><dialog><button onclick="this.parentNode.close()">关闭</button><img><h3></h3><a id="download" target="_blank" rel="noopener"></a><div style="white-space:pre-line"></div></dialog>
+<script src="./assets.js"></script>
+<script>
+
+const release='https://github.com/CZD-123-hub/ncu-qianhu/releases';
+const files=fetch('https://api.github.com/repos/CZD-123-hub/ncu-qianhu/releases/tags/interior-assets-v1')
+  .then(response=>response.json())
+  .then(result=>new Map(result.assets.filter(f=>f.state==='uploaded').map(f=>[f.name,f.size])))
+  .catch(()=>null);
+async function showDownload(name){
+  const link=document.getElementById('download');
+  link.href=release+'/tag/interior-assets-v1';
+  link.textContent='查看分类源文件 · '+name;
+  const sizes=await files;
+  if(!sizes)return;
+  if(sizes.has(name)){
+    link.href=release+'/download/interior-assets-v1/'+name;
+    link.textContent='下载 '+name+' · '+Math.ceil(sizes.get(name)/1048576)+' MiB';
+  }else{
+    link.textContent=name+' 待同步 · 查看发布页';
+  }
+}
+const $=s=>document.querySelector(s),q=$('#query'),v=$('#vol'),c=$('#cat'),t=$('#cost'),p=$('#pick'),m=$('#more'),grid=$('article'),dlg=$('dialog');
+for(const cat of new Set(data.map(r=>r.cat)))c.add(new Option(cat,cat));
+for(let i=1;i<=4;i++)v.add(new Option('VOL 0'+i,i));
+let hits=[],at=0;
+function draw(){
+ for(const r of hits.slice(at,at+60)){
+ const el=document.createElement('section');el.tabIndex=0;
+ el.innerHTML='<img loading="lazy"><b></b><small></small><div></div>';
+ el.querySelector('img').src=r.pic;
+ el.querySelector('b').textContent='0'+r.v+' / '+r.n;
+ el.querySelector('small').textContent=r.cat+' · '+r.t.toLocaleString()+' 三角形';
+ el.lastChild.textContent=r.use;
+ el.onclick=()=>{dlg.querySelector('img').src=r.pic;dlg.querySelector('h3').textContent=r.n;
+ dlg.querySelector('div').textContent=[r.use,'VOL 0'+r.v+' / '+r.file,r.t.toLocaleString()+' 三角形 · '+r.uv+' 层 UV · '+r.m.length+' 个材质槽','修改器 '+(r.mods.join('、')||'无'),'已打包 '+r.packed+' / '+r.im.length+' 张直接引用的图像','材质',...r.m,'贴图',...r.im].join('\n');showDownload(r.zip);dlg.showModal()};
+ el.onkeydown=e=>{if(e.key==='Enter')el.click()};grid.append(el)}
+ at=Math.min(at+60,hits.length);m.hidden=at>=hits.length;$('#stats').textContent='匹配 '+hits.length+' / '+data.length+' 件　已显示 '+at;
+}
+function filter(){hits=data.filter(r=>(!v.value||v.value==r.v)&&(!c.value||c.value===r.cat)&&(!t.value||r.t<=+t.value)&&(!p.checked||r.use)&&[r.n,r.use,r.cat,...r.m,...r.im].join(' ').toLowerCase().includes(q.value.trim().toLowerCase()));at=0;grid.replaceChildren();draw()}
+$('nav').oninput=filter;m.onclick=draw;$('#reset').onclick=()=>{v.value=c.value=t.value=q.value='';p.checked=false;filter()};filter();
+</script></html>

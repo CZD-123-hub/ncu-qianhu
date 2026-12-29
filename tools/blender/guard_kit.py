@@ -1,0 +1,107 @@
+"""Blender 4.2 后台执行。参数为素材 Release 分类 ZIP 所在目录。"""
+import sys
+import tempfile
+import shutil
+import zipfile
+import math
+from pathlib import Path
+import bpy
+import bmesh
+from mathutils import Vector
+
+source = Path(sys.argv[sys.argv.index('--') + 1])
+output = Path(__file__).parent / '.raw'
+output.mkdir(exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def asset(volume, category, name, slot=None):
+    archive = source / f'vol{volume:02}-{category}.zip'
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(archive) as package:
+        path = Path(tmp) / 'source.blend'
+        with package.open(next(k for k in package.namelist() if k.endswith('.blend'))) as data:
+            with path.open('wb') as target:
+                shutil.copyfileobj(data, target, 1024 * 1024)
+        with bpy.data.libraries.load(str(path)) as (available, chosen):
+            assert name in available.objects
+            chosen.objects = [name]
+    obj = chosen.objects[0]
+    mesh = bmesh.new()
+    mesh.from_mesh(obj.data)
+    if slot is not None:
+        bmesh.ops.delete(mesh, geom=[f for f in mesh.faces if f.material_index != slot], context='FACES')
+    bmesh.ops.remove_doubles(mesh, verts=list(mesh.verts), dist=.00005)
+    bmesh.ops.dissolve_limit(mesh, angle_limit=.04, verts=list(mesh.verts), edges=list(mesh.edges))
+    mesh.to_mesh(obj.data)
+    mesh.free()
+    obj.modifiers.clear()
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+blind = asset(1, 'curtains', 'curtain_02_01')
+folder = asset(1, 'decor', 'decor_24')
+grass = asset(2, 'plants', 'plant_37', 1)
+vent = asset(3, 'electronics', 'electronic_174')
+for low in (False, True):
+    scene = bpy.context.scene
+    groups = {}
+    def geometry(obj, limit):
+        dec = obj.modifiers.new('Budget', 'DECIMATE')
+        dec.ratio = min(1, limit / max(1, len(obj.data.loop_triangles)))
+        evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        m = evaluated.to_mesh()
+        points = [v.co.copy() for v in m.vertices]
+        faces = [tuple(t.vertices) for t in m.loop_triangles]
+        evaluated.to_mesh_clear()
+        obj.modifiers.clear()
+        return points, faces
+
+    def place(model, key, transform, color):
+        verts, faces, colors = groups.setdefault(key, ([], [], []))
+        start = len(verts)
+        for p in model[0]:
+            x,y,z = transform(*p)
+            verts.append((x,-z,y))
+            colors.append((*color(p),1))
+        faces.extend(tuple(start+i for i in f) for f in model[1])
+
+    slats = geometry(blind, 230 if low else 650)
+    files = geometry(folder, 64 if low else 180)
+    outlet = geometry(vent, 92 if low else 270)
+    blades = geometry(grass, 100 if low else 325)
+    for side in (-1,1):
+        for x,w,d in [(side*8,5.8,5),(side*23,4.3,7)]:
+            for face in (-1,1):
+                z0 = -156 + face*(d/2-.21)
+                # 靠边窗半落帘，留出中间递件口。
+                place(slats,'Shade',lambda u,v,h:(x-side*w*.365+u*w*.395,2.49+.65*v,z0-face*h),
+                      lambda p:(.52,.57,.55))
+                place(files,'Desk',lambda u,v,h:(x+side*.58+u,1.331+h,-156+face*(d/2-.67)+v),
+                      lambda p:(.055,.115,.18))
+            place(outlet,'Shade',lambda u,v,h:(x+u,2.745+h,-155.21+v),
+                  lambda p:(.34,.39,.41) if abs(p.y)<.12 else (.73,.75,.71))
+        for i in range(9 if low else 19):
+            a = i*2.4
+            c,s = math.cos(a),math.sin(a)
+            z0 = -104.6-36*i/(8 if low else 18)
+            scale = .8+.24*math.cos(i*4.1)
+            place(blades,'Tufts',lambda u,v,h:(side*9.47+(u*c-v*s)*scale,1.012+(h-.48)*scale,z0+(u*s+v*c)*scale),
+                  lambda p:tuple(f*max(.28,(p.z-.35)*3.1) for f in (.22,.34,.048)))
+    bpy.ops.object.select_all(action='DESELECT')
+    for key,(verts,faces,colors) in groups.items():
+        mesh = bpy.data.meshes.new(key)
+        mesh.from_pydata(verts,[],faces)
+        attr = mesh.color_attributes.new(name='Color',type='BYTE_COLOR',domain='POINT')
+        for dst,col in zip(attr.data,colors):
+            dst.color = col
+        mat = bpy.data.materials.new(key)
+        mat.diffuse_color = (1,1,1,1)
+        mat.use_backface_culling = key != 'Tufts'
+        mesh.materials.append(mat)
+        result = bpy.data.objects.new(key,mesh)
+        scene.collection.objects.link(result)
+        result.select_set(True)
+        print(key,len(faces))
+    filename = 'guard-kit.lod.glb' if low else 'guard-kit.glb'
+    bpy.ops.export_scene.gltf(filepath=str(output/filename),use_selection=True,export_vertex_color='ACTIVE',export_yup=True)

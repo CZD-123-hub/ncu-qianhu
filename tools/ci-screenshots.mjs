@@ -60,6 +60,8 @@ const SHOTS = [
   { file: 'gate_guard', cam: 'gate_guard' },
   { file: 'gate_court', cam: 'gate_court' },
   { file: 'gate_garden', cam: 'gate_garden' },
+  { file: 'gate_booth', cam: 'gate_booth' },
+  { file: 'gate_lane', cam: 'gate_lane' },
   { file: 'gate_lawn', cam: 'gate_lawn' },
   { file: 'gate_verge', cam: 'gate_verge' },
   { file: 'gate_exit', cam: 'gate_exit' },

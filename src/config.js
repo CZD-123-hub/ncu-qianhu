@@ -242,6 +242,8 @@ export const CAM_PRESETS = {
   gate_lawn: {id:'gate_lawn',label:'中央绿带与门楼',x:197.1,z:-153,yaw:Math.PI-.44,pitch:-.12,minAspect:.76},
   gate_verge: {id:'gate_verge',label:'岗亭前棕榈步道',x:197.7,z:-141,yaw:-.32,pitch:-.06,minAspect:.73},
   gate_exit: {id:'gate_exit',label:'岗亭后车道分流',x:207.8,z:-189,yaw:-.18,pitch:-.16,minAspect:.78},
+  gate_booth: {id:'gate_booth',label:'正门值班窗口',x:198.1,z:-167.8,yaw:-.11,pitch:-.04,minAspect:.76},
+  gate_lane: {id:'gate_lane',label:'门岗车行道',x:207.4,z:-155,yaw:.12,pitch:-.12,minAspect:.78},
   gate_guard: {id:'gate_guard',label:'一号门岗亭',x:197.5,z:-154,yaw:-0.08,pitch:0.025,minAspect:0.88},
   causeway: { id: 'causeway', label: '迎宾步道', x:198, z:-142, yaw:0, pitch:0.015 },
   library_corner:{id:'library_corner',label:'图书馆 · 红道仰望塔楼',x:-103,z:-322.5,yaw:2.668,pitch:.53,minAspect:.83,photoFov:69},

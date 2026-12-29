@@ -12,7 +12,7 @@ export function coreBlock(b){
   return b.src==='traced'&&coreBlocks.find(p=>p.x===b.cx&&p.z===b.cz);
 }
 export const coreTrim={
-  main_gate:['portal','checkpoint','arcade','gate-verge','gate-island'],peace_plaza:['court'],motto_wall:['motto'],
+  main_gate:['portal','checkpoint','arcade','gate-verge','gate-island','guard-kit'],peace_plaza:['court'],motto_wall:['motto'],
   library:['library-trim'],wisdom_eye:['teaching'],runxi_lake:['waterfront'],
   stadium:['grandstand'],gym_arena:['arena']
 };

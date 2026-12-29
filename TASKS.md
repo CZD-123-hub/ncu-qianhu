@@ -1,5 +1,9 @@
 # 任务清单
 
+## v285 岗亭与资产库 · 2026-12-29
+
+图册、岗亭双档、道路与草坪细节已完成。跟进 GitHub Release 分类源包上传及手机真机复核。
+
 ## v284 正门半环草岛与铺装 · 2026-12-29
 
 [v284 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52508087808)，Cloudflare Pages 423f6067。[正式站](https://ncu-qianhu.pages.dev/?v=284&cam=gate_court)与 index-BWTiUZg6.js 返回 200，脚本和草岛双档 GLB 的 SHA-256 均与本地构建一致。
