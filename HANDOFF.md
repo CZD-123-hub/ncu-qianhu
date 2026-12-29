@@ -1,3 +1,9 @@
+# v279 双端复测 · 2026-12-29 13:12 北京时间
+
+ChatGPT Work，codex/v279-gatehouse@5e60cf37，基线 main@c75c72ad，已用 ls-remote 及 fetch 核对。此提交仅更新交接和任务，待复核分支。自动审批拒绝更新 main，需用户明确授权发布。正式站仍为 v278，v279 无部署 ID。
+- npm run build 退出 0，index-BgTMIOzm.js。Chromium 软件渲染低档电脑与触屏模拟 gate_front、gate_detail 均通过，无资源失败或脚本错误。verify-gate-walk 电脑与手机分别走完 127.48、127.47 米，最大单步均小于 0.094 米，无报错。步测启动于补衬板前，碰撞未变。旧版并行浏览器崩溃，未取得可靠同机位基线。
+- 低档远处部分接缝仍有亮点。后续核对侧背照片、真机表现及近景石材纹理。获准后核对 main 最新提交后发布，复核入口与模型散列。
+
 # v279 正校门石材 · 2026-12-29 13:07 北京时间
 
 ChatGPT Work，codex/v279-gatehouse，基于 origin/main@c75c72ad（fetch、ls-remote 已核对）。目标为正校门首轮 Blender 精修。
