@@ -43,3 +43,7 @@ node tools/verify-gate-walk.mjs
 ## v281 门区套件
 
 Blender 4.2 在根目录执行 `blender -b --python-exit-code 1 -P tools/blender/build_core.py -- --gate-finish`，再运行 `node tools/blender/pack-library.mjs arcade arcade.lod gate-verge gate-verge.lod`。只生成这两组模型。弧廊从 core-plan.mjs 读取正校门柱网，保留原有碰撞，低档精简叶鞘和百叶、去掉倒角。轻量档 231,076 字节，精细档 640,496 字节。门楼本体仍用 --portal-only 单独导出。
+
+## v283 正门草坪与车道路缘
+
+沿用 v281 双档命令。路缘顶片只画已有实体的可见面，省出的预算用于窄叶草和外垂叶。运行 node tools/verify-v283.mjs 复查模型预算、净空及加载回退。精细档两件合计 663,640 字节，轻量档 222,292 字节。

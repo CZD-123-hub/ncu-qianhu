@@ -1,5 +1,9 @@
 # 任务清单
 
+## v283 正门草坪与车道路缘 · 2026-12-29
+
+已做柱基转角、车道雨水口、中央草坪、棕榈带及双档资源回退。用 gate_lawn 回看门楼，gate_verge 看步道，gate_exit 看岗亭后分流。后续核对真机连续进出。
+
 ## v282 WebGL 启动兼容 · 2026-12-29
 
 [v282 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52478400080)，Cloudflare Pages dc932c77。[正式站](https://ncu-qianhu.pages.dev/?v=282)与 index-BNvaNxE5.js 均返回 HTTP 200，脚本 SHA-256 与本地构建一致。

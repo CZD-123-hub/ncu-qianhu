@@ -1,3 +1,9 @@
+# v283 正门草坪与车道路缘 · 2026-12-29 16:22 北京时间
+
+电脑 Codex，codex/v283-gate-garden 基于 origin/main@9ac6eaa6。目标是对照航拍优化门区与手机加载。参考依据见 CAMPUS_REFERENCE。tools/blender/gate_finish.py 与 CORE.md 记录双档复建，更新 arcade、gate-verge 四个 GLB。landmarks 改绿篱和草坪，保持车道和碰撞，coreModels 高清失败时改取轻量装饰，config、ci-screenshots 增加 gate_lawn。更新管理文档及 verify-v283。
+首次构建变量重名已修复，npm run build 退出 0，index-BYhqu6Ck.js。v283 含 v281 模型预算与断连模拟、v268、v280、axis、ground-contact 通过。Chrome 桌面与手机模拟各四机位截图及 16 个车道采样通过。长距离步行复核、手机真机和地面尺寸待确认。接手关注弱网与真机发热，勿将模拟数据作实测。
+最近 fetch 核实 main@9ac6eaa6，开发分支、main 推送及 Pages 部署 ID 待核验。
+
 # v282 上线核验 · 2026-12-29 16:07 北京时间
 
 电脑 Codex，codex/v282-release-notes 基于 main@82abc487。更新 HANDOFF、TASKS、CHANGELOG 记录上线，未改动生产代码。git ls-remote 已核对 codex/v282-webgl-start@3bcdb16a 与 main@82abc487。[v282 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52478400080)，Cloudflare Pages dc932c77。[正式站](https://ncu-qianhu.pages.dev/?v=282)与 index-BNvaNxE5.js 均返回 HTTP 200，脚本 SHA-256 与本地构建一致。

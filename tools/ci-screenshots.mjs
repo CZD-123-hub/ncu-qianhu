@@ -58,6 +58,7 @@ const SHOTS = [
   { file: 'shuttle_ride', shuttle: true },
   { file: 'gate_entry', cam: 'gate_entry' },
   { file: 'gate_guard', cam: 'gate_guard' },
+  { file: 'gate_lawn', cam: 'gate_lawn' },
   { file: 'gate_verge', cam: 'gate_verge' },
   { file: 'gate_exit', cam: 'gate_exit' },
   { file: 'causeway', cam: 'causeway' },

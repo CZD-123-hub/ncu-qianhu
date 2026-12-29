@@ -804,16 +804,27 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
 
     const hedgeSurface = hedgeMat.clone();
-    const hedgePbr=clonePbrSet(textures.grassPbr,17,1);
-    hedgeSurface.map=hedgePbr.map;
-    hedgeSurface.normalMap=hedgePbr.normalMap;
+    hedgeSurface.map=textures.grassPbr.map;
+    hedgeSurface.normalMap=textures.grassPbr.normalMap;
+    hedgeSurface.vertexColors=true;
     for (const sx of [-11, 11]) {
       const sideCurb = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.38, 39), copingMat);
       sideCurb.position.set(sx, 0.33, -R - 41); sideCurb.castShadow = true; sideCurb.receiveShadow = true;
-      const sideHedge = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.72, 38.6), hedgeSurface);
-      // 侧面沿长边平铺，端面保持一块纹理。
-      const hedgeUv=sideHedge.geometry.attributes.uv;
-      for(let i=8;i<hedgeUv.count;i++)hedgeUv.setX(i,hedgeUv.getX(i)/17);
+      // 顶面和侧面都按米铺纹理，肩部内收，底部保留暗色枝叶。
+      const bank=new THREE.BoxGeometry(3.4,.72,38.6,4,3,isLow?28:72);
+      const {position:p,normal:n,uv}=bank.attributes,colors=[];
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+        const wave=Math.sin(1.38*z+sx)+.56*Math.sin(3.7*z+x);
+        const top=y>.32,edge=Math.abs(x)>1.6;
+        const tone=.58+.58*(y+.36)/.72+.078*wave;
+        colors.push(tone*.94,tone,tone*.81);
+        uv.setXY(i,(Math.abs(n.getX(i))>.5?z:x)*.49,(Math.abs(n.getY(i))>.5?z:y)*.49);
+        if(top)p.setXYZ(i,x*(edge?.972:1),y+.019*wave-(edge?.031:0),z);
+      }
+      bank.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      bank.computeVertexNormals();
+      const sideHedge = new THREE.Mesh(bank,hedgeSurface);
       sideHedge.position.set(sx, 0.68, -R - 41); sideHedge.castShadow = true; sideHedge.receiveShadow = true;
       g.add(sideCurb, sideHedge);
       addLocalBoxCollider(lm, gy, facing, sx, 0.65, -R - 41, 3.8, 1.3, 39);
@@ -1053,7 +1064,24 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       addLocalBoxCollider(lm,gy,facing,x,1.72,postZ,w,3.06,d);
     }
     wingBox(copingMat,0,0.3,-124,9.6,0.22,32,0);
-    wingBox(turf,0,0.44,-124,9.2,0.16,31.6,0);
+    // 00:19 草坪沿长度方向有深浅变化，草根高度和原碰撞面共用 0.52。
+    const median=turf.clone();
+    median.vertexColors=true;
+    const sod=new THREE.BoxGeometry(9.2,.16,31.6,isLow?6:14,1,isLow?20:54);
+    const {position:sp,uv:su}=sod.attributes,sodTones=[];
+    for(let i=0;i<sp.count;i++){
+      const x=sp.getX(i),z=sp.getZ(i);
+      const t=.96+.09*Math.cos(x*1.72+Math.sin(z*.39))+.08*Math.sin(z*.81+x*.61);
+      const dry=Math.max(0,Math.abs(x)-3.6);
+      sodTones.push(t+.13*dry,t,t-.11*dry);
+      su.setXY(i,x/3.1,z/3.1+sp.getY(i)*.3);
+    }
+    sod.setAttribute('color',new THREE.Float32BufferAttribute(sodTones,3));
+    const lawnStrip=new THREE.Mesh(sod,median);
+    lawnStrip.position.set(0,.44,-124);
+    lawnStrip.receiveShadow=true;
+    gateWings.add(lawnStrip);
+    addLocalBoxCollider(lm,gy,facing,0,.44,-124,9.2,.16,31.6,0);
     (terrain.lawnBeds??=[]).push({x:lm.x,z:lm.z-124,w:9.2,d:31.6,y:gy+.52});
 
     for(const side of [-1,1]){
