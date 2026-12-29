@@ -1,3 +1,4 @@
+import {roadWidth} from './campusAxis.js';
 import {coreBlock} from './corePlan.js';
 import {coreAnchor,courtAprons} from './coreModels.js';
 import {nearbyLamps,nearbyInstances} from './perfOptimizer.js';
@@ -76,7 +77,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
   for (const r of roads) {
     if (!r.pts || r.pts.length < 2 || r.kind === 'waterway' || r.kind === 'trackline') continue;
     const isMain = ['primary', 'secondary', 'tertiary', 'unclassified', 'residential'].includes(r.kind);
-    const hw = isMain ? Math.max(4.8, (r.w || 9.2) * 0.54) : Math.max(2.6, (r.w || 5.2) * 0.5);
+    const hw = roadWidth(r)*.5;
 
     const dense = [];
     for (let i = 0; i < r.pts.length - 1; i++) {
@@ -117,7 +118,7 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
         (zq && Math.hypot(x - zq.x, z - zq.z) < 92) ||
         (st && Math.hypot(x - st.x, z - st.z) < 104);
 
-      const y = h + (isMain ? 0.18 : 0.14);
+      const y = h + (r.level ?? (isMain ? 0.18 : 0.14));
       const baseIdx = positions.length / 3;
       positions.push(x - nx * hw, y, z - nz * hw);
       positions.push(x + nx * hw, y, z + nz * hw);
@@ -203,7 +204,8 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
     geo.setIndex(indices);
     geo.computeVertexNormals();
     const ni = geo.toNonIndexed();
-    if (isMain) aveGeos.push(ni);
+    if (r.kind==='footway') sidewalkGeos.push(ni);
+    else if (isMain) aveGeos.push(ni);
     else laneGeos.push(ni);
 
     if (isMain && swIdxL.length) {
@@ -294,6 +296,22 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
   const trayGeo = new THREE.BoxGeometry(.32,.009,.57);
   const slatGeo = mergeGeometries(Array.from({length:7},(_,i)=>
     new THREE.BoxGeometry(.271,.008,.022).translate(0,.006,(i-3)*.072)));
+  // 井盖只落在平整沥青上。沿既有排水点法向内收，边缘与防滑条合批。
+  const rings=[],plates=[];
+  for(let i=0;i<drains.length;i+=8){
+    const {x,y,z,yaw}=drains[i],dx=Math.cos(yaw),dz=-Math.sin(yaw);
+    for(const side of [-1,1]){
+      const u=x+side*dx*1.08,v=z+side*dz*1.08;
+      const h=terrain.street.height(u,v,-Infinity);
+      if(!Number.isFinite(h)||Math.abs(h-y+.018)>.012)continue;
+      if([[.38,0],[-.38,0],[0,.38],[0,-.38]].some(([a,b])=>Math.abs(terrain.street.height(u+a,v+b,-Infinity)-h)>.006))continue;
+      rings.push(new THREE.CylinderGeometry(.37,.37,.012,20).translate(u,h+.006,v));
+      plates.push(new THREE.CylinderGeometry(.324,.324,.01,20).translate(u,h+.014,v));
+      for(let k=-2;k<=2;k++)rings.push(new THREE.BoxGeometry(.42,.004,.018).translate(u,h+.021,v+k*.087));
+      break;
+    }
+  }
+  if(rings.length)root.add(new THREE.Mesh(mergeGeometries(rings),recessed),new THREE.Mesh(mergeGeometries(plates),castIron));
   const drainPlacement = new THREE.Object3D();
   for (const items of drainCells.values()) {
     const row = new THREE.Group();

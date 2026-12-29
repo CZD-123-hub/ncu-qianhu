@@ -1,3 +1,4 @@
+import {promenadeLoop} from './campusAxis.js';
 import {gateAnchor,gateRadius} from './entranceProfile.js';
 import {DayPlan,waitForPartner} from './dayPlan.js';
 import {CampusRoster} from './campusRhythm.js';
@@ -446,9 +447,9 @@ export class CharacterSystem {
       // Century Plaza & Motto Wall vibrant student flows
       { pts: [[-82, -252], [-18, -252], [-18, -276], [-82, -276]], speed: 1.42, variant: 'female', topTint: '#fde68a', bottomTint: '#334155', scale: 0.94, priority: 0.15 },
       { pts: [[-80, -250], [-16, -250], [-16, -274], [-80, -274]], speed: 1.42, variant: 'female', topTint: '#fbcfe8', bottomTint: '#475569', scale: 0.92, priority: 0.35 },
-      { pts: [[14,-258],[75,-258],[75,-278],[14,-278]], speed: 1.36, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b', scale: 1.03, priority: 0.25 },
-      { pts: [[38,-258],[75,-258],[75,-278],[38,-278]], speed: 1.24, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.95, priority: 0.6 },
-      { pts: [[57,-258],[95,-258],[95,-278],[57,-278]], speed: 1.24, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.8 },
+      { pts: promenadeLoop(14,75), speed: 1.36, variant: 'male', topTint: '#93c5fd', bottomTint: '#1e293b', scale: 1.03, priority: 0.25 },
+      { pts: promenadeLoop(38,75), speed: 1.24, variant: 'female', topTint: '#e0f2fe', bottomTint: '#334155', scale: 0.95, priority: 0.6 },
+      { pts: promenadeLoop(57,95), speed: 1.24, variant: 'male', topTint: '#cbd5e1', bottomTint: '#1e293b', scale: 0.99, priority: 0.8 },
       // Library forecourt & entrance rush
       { pts: [[-94, -244], [-42, -244], [-42, -284], [-94, -284]], speed: 1.30, variant: 'male', topTint: '#a7f3d0', bottomTint: '#334155', scale: 0.97, priority: 0.12 },
       { pts: [[-60, -240], [-20, -240], [-20, -250], [-60, -250]], speed: 1.35, variant: 'female', topTint: '#fed7aa', bottomTint: '#475569', scale: 0.95, priority: 0.45 },

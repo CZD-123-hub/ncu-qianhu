@@ -54,7 +54,8 @@ for (const w of walks) {
 assert.ok(!onWalk(490,-620));
 for(const p of beds) assert.ok(!onWalk(p.x,p.z,2.8));
 const aligned=alignAxisRoads(world.roads);
-assert.equal(aligned.filter((r,i)=>r!==world.roads[i]).length,5);
+assert.deepEqual(aligned.slice(0,world.roads.length).flatMap((r,i)=>r!==world.roads[i]?[i]:[]),[19,20,21,82,83,89]);
+assert.deepEqual(aligned.slice(world.roads.length).map(r=>r.id),['plaza-south','library-garden','runxi-north','west-court']);
 assert.equal(aligned.filter(r=>r.pts.some(([x,z])=>x===-239.6&&z===-314.4) &&
   r.pts.some(([x,z])=>x===139.8&&z===-311.2)).length,1);
 import {guardZ, gateWorld} from '../src/entranceProfile.js';

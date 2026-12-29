@@ -1,3 +1,4 @@
+import {campusLayers,projection,ortho} from './cartography.js';
 // 地图以 CSS 像素排版。底图、点选逆变换和地标引线共用同一投影。
 export const shortTitle = lm => lm.name.split(/[（ &]/)[0].replace('前湖校区图书馆','图书馆');
 const anchors = {
@@ -9,35 +10,65 @@ export function bindAtlas(ui) {
   const cv=document.getElementById('bigmap-canvas'), panel=document.getElementById('panel-map');
   const items=[...document.querySelectorAll('#landmark-list button')];
   const filter=document.getElementById('map-search');
+  const layers=campusLayers(ui.world),image=new Image();
+  let mode=0,angle=0,tilt=.68,category=0;
+  const choices=[...document.querySelectorAll('#map-filter button')];
+  const modes=[...document.querySelectorAll('.map-layers button')];
+  const orbit=document.getElementById('map-orbit');
+  const thumbs=items.map(b=>{
+    const c=document.createElement('canvas');c.width=112;c.height=86;c.className='map-photo';
+    b.prepend(c);return c;
+  });
+  image.onload=()=>{
+    thumbs.forEach((canvas,i)=>{
+      const {x,z}=ui.landmarks[i],r=88;
+      canvas.getContext('2d').drawImage(image,(x-r-ortho[0])*image.width/ortho[2],(z-66-ortho[1])*image.height/ortho[3],
+        2*r*image.width/ortho[2],132*image.height/ortho[3],0,0,112,86);
+      canvas.classList.add('loaded');
+    });
+    draw();
+  };
+  choices.forEach((b,i)=>b.onclick=()=>{category=i;filter.oninput()});
+  modes.forEach((b,i)=>b.onclick=()=>{
+    mode=i;orbit.hidden=i!==2;
+    modes.forEach((el,k)=>el.setAttribute('aria-pressed',k===i));
+    draw();
+  });
+  [...orbit.children].forEach((b,i)=>b.onclick=()=>{
+    if(i===1)tilt=tilt>.8?.48:tilt+.24;else angle+=(i-1)*Math.PI/6;
+    draw();
+  });
   filter.oninput=()=>{
+    choices.forEach((b,i)=>b.setAttribute('aria-pressed',category===i));
     let count=0;
     items.forEach((b,i)=>{
-      b.hidden=!ui.landmarks[i].name.includes(filter.value.trim());
+      const lm=ui.landmarks[i];
+      const group=['canteen','dorm_zone'].includes(lm.id)?3:['library','stadium','gym_arena','wisdom_eye'].includes(lm.id)?2:1;
+      b.hidden=!!(category&&category!==group)||!(lm.name+lm.tag).includes(filter.value.trim());
       if(!b.hidden) count++;
     });
     filter.parentElement.parentElement.classList.toggle('empty',!count);
+    draw();
   };
   let zoom=1, dx=0, dy=0, drag, hits=[], view, active=-1;
   const limit=(x,n)=>Math.min(n,Math.max(-n,x));
   function draw(){
     const W=cv.clientWidth,H=cv.clientHeight;
     if(!W||!H)return;
-    const dpr=Math.min(3,Math.max(2,devicePixelRatio));
+    const dpr=Math.min(2,devicePixelRatio||1);
     if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){
       cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
     }
     const ctx=cv.getContext('2d');
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    const s=Math.min(W/600,H/680)*zoom;
-    dx=limit(dx,300*s);dy=limit(dy,340*s);
-    const left=W/2-300*s+dx,top=H/2-340*s+dy;
-    view={left,top,s};
-    const project=(x,z)=>{
-      const [u,v]=ui._worldToMap(x,z,600,680);
-      return [left+u*s,top+v*s];
-    };
-    ctx.fillStyle='#f1f1e8';ctx.fillRect(0,0,W,H);
-    ctx.drawImage(ui.mapCanvasBase,left-340*s,top-240*s,1280*s,1160*s);
+    const s=Math.min(W/2700,H/3100)*zoom;
+    dx=limit(dx,1700*s);dy=limit(dy,1700*s);
+    const a=mode===2?angle:0;
+    view=projection(W/2+dx,H/2+dy,s,a,mode===2?tilt:0);
+    const {project}=view;
+    panel.querySelector('.north').style.transform='rotate('+a+'rad)';
+    ctx.fillStyle=mode===0?'#283f37':'#e9eee4';ctx.fillRect(0,0,W,H);
+    layers(ctx,view,mode,image,s,W,H);
     if(ui.guide.points.length){
       ctx.beginPath();ctx.moveTo(...project(ui.player.pos.x,ui.player.pos.z));
       for(const p of ui.guide.points)ctx.lineTo(...project(...p));
@@ -55,26 +86,30 @@ export function bindAtlas(ui) {
     // 先放置靠近边界和中轴的文字，避免长引线穿过其他标签。
     const order=[...ui.landmarks.entries()].sort(([,a],[,b])=>Number(b.id==='gym_arena')-Number(a.id==='gym_arena'));
     for(const [i,lm] of order){
+      if(items[i].hidden)continue;
       const [x,y]=project(lm.x,lm.z);
       const [side,offset]=anchors[lm.id]||[1,0];
       const title=shortTitle(lm),w=Math.ceil(ctx.measureText(title).width)+18,h=fs+11;
       const preferred=lm.id==='library'?x-w*.55:x+(side>0?14:-14-w);
       const l=Math.min(W-w-5,Math.max(5,preferred));
       if(x<0||y<0||x>W||y>H)continue;
-      let cy=y+offset;
+      let cy=null;
       for(const d of [0,-1,1,-2,2,-3,3,-4,4]){
         const v=y+offset+d*(h+3);
         if(ui.landmarks.some(other=>{
           const [a,b]=project(other.x,other.z);
           return a>l-6&&a<l+w+6&&Math.abs(v-b)<h/2+6;
         }))continue;
-        if((Math.abs(v-y)<h/2+5&&x>l-4&&x<l+w+4)||v<h/2+2||v>H-h/2-3||taken.some(b=>l<b.r+1&&l+w>b.l-1&&Math.abs(v-b.cy)<h+3))continue;
+        if((Math.abs(v-y)<h/2+5&&x>l-4&&x<l+w+4)||v<h/2+(l<190||l+w>W-110?50:6)||v>H-h/2-42||taken.some(b=>l<b.r+1&&l+w>b.l-1&&Math.abs(v-b.cy)<h+3))continue;
         cy=v;break;
+      }
+      if(cy===null){
+        hits.push({x,y,i,l:-100,cy:-100,w:0,h:0});ctx.fillStyle="#f4b65a";ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();ctx.stroke();continue;
       }
       taken.push({l,r:l+w,cy});
       hits.push({x,y,l,cy,w,h,i});
       const ink=active===i?'#b5502c':'#155b51';
-      ctx.strokeStyle=ink;ctx.lineWidth=1.25;
+      ctx.strokeStyle=mode===0?'#ffffffc9':ink;ctx.lineWidth=1.25;
       ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(Math.max(l+6,Math.min(l+w-6,x)),cy);ctx.stroke();
       ctx.fillStyle=ink;ctx.strokeStyle='white';ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -84,12 +119,13 @@ export function bindAtlas(ui) {
       ctx.shadowBlur=ctx.shadowOffsetY=0;
       ctx.fillStyle=active===i?'white':'#163f39';ctx.fillText(title,l+w/2,cy+.5);
     }
-    ctx.save();ctx.translate(px,py);ctx.rotate(-ui.player.yaw);
+    ctx.save();ctx.translate(px,py);ctx.rotate(a-ui.player.yaw);
     ctx.fillStyle='#eb60282b';ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#e65521';ctx.strokeStyle='white';ctx.lineWidth=2.4;
     ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(8,8);ctx.lineTo(0,5);ctx.lineTo(-8,8);ctx.closePath();ctx.fill();ctx.stroke();
     ctx.restore();
-    const metres=zoom>2?100:250,len=metres*s/4.5;
+    const metres=zoom>6?25:zoom>2?100:250,len=metres*s;
+    ctx.fillStyle='#ffffffdf';ctx.beginPath();ctx.roundRect(8,H-38,len+16,31,7);ctx.fill();
     ctx.fillStyle='#28534b';ctx.font='bold 10px Arial';ctx.textAlign='left';
     ctx.fillRect(15,H-16,len,2);ctx.fillText(metres+' m',15,H-26);
   }
@@ -97,40 +133,63 @@ export function bindAtlas(ui) {
     b.onmouseenter=b.onfocus=()=>{active=i;draw()};
     b.onmouseleave=b.onblur=()=>{active=-1;draw()};
   });
-  const reset=()=>{zoom=1;dx=dy=0;active=-1;draw()};
+  const reset=()=>{zoom=1;dx=dy=angle=0;active=-1;draw()};
   function resize(f,x=0,y=0){
-    const next=Math.max(1,Math.min(4,zoom*f));
+    const next=Math.max(1,Math.min(14,zoom*f));
     dx=x+(dx-x)*next/zoom;dy=y+(dy-y)*next/zoom;zoom=next;draw();
   }
   document.getElementById('zoom-in').onclick=()=>resize(1.45);
   document.getElementById('zoom-out').onclick=()=>resize(1/1.45);
   document.getElementById('zoom-home').onclick=reset;
   cv.onwheel=e=>{e.preventDefault();resize(e.deltaY>0?.8:1.25,e.offsetX-cv.clientWidth/2,e.offsetY-cv.clientHeight/2)};
+  const touches=new Map();
+  const pinch=()=>{
+    const [a,b]=touches.values();
+    return Math.hypot(a.x-b.x,a.y-b.y);
+  };
   cv.onpointerdown=e=>{
-    if(e.button!==0||!e.isPrimary)return;
+    if(e.button!==0)return;
     cv.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,y:e.clientY,dx,dy,id:e.pointerId};
+    touches.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+    drag={x:e.offsetX,y:e.offsetY,dx,dy,moved:touches.size>1};
   };
   cv.onpointermove=e=>{
-    if(drag?.id!==e.pointerId)return;
-    const x=e.clientX-drag.x,y=e.clientY-drag.y;
+    if(!touches.has(e.pointerId)||!drag)return;
+    if(touches.size===2){
+      const d=pinch();touches.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+      const [a,b]=touches.values();
+      if(d>2)resize(pinch()/d,(a.x+b.x-cv.clientWidth)/2,(a.y+b.y-cv.clientHeight)/2);
+      return;
+    }
+    touches.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+    const x=e.offsetX-drag.x,y=e.offsetY-drag.y;
     if(Math.hypot(x,y)>5)drag.moved=true;
     if(drag.moved){dx=drag.dx+x;dy=drag.dy+y;draw()}
   };
-  cv.onpointercancel=()=>{drag=null};
+  cv.onpointercancel=()=>{drag=null;touches.clear()};
   cv.onpointerup=e=>{
-    if(drag?.id!==e.pointerId)return;
+    if(!touches.delete(e.pointerId)||!drag)return;
+    if(touches.size){drag={...touches.values().next().value,dx,dy,moved:true};return}
     const moved=drag.moved;drag=null;
     if(moved)return;
     const rect=cv.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
     const hit=hits.find(b=>x>=b.l&&x<=b.l+b.w&&Math.abs(y-b.cy)<=b.h/2)
       ||hits.find(b=>Math.hypot(x-b.x,y-b.y)<9);
     if(hit){items[hit.i].click();return}
-    const [wx,wz]=ui._mapToWorld((x-view.left)/view.s,(y-view.top)/view.s,600,680);
+    const [wx,wz]=view.inverse(x,y);
     if(Math.abs(wx)>1350||Math.abs(wz)>1550)return;
     ui.travelToPoint(wx,wz);
     panel.classList.add('hidden');
   };
   new ResizeObserver(draw).observe(cv);
-  return ()=>{filter.value='';filter.oninput();reset()};
+  let last='';
+  setInterval(()=>{
+    if(panel.classList.contains('hidden'))return;
+    const p=ui.player.pos,key=[p.x,p.z,ui.player.yaw,ui.guide.points.length].join();
+    if(key!==last){last=key;draw()}
+  },240);
+  return ()=>{
+    if(!image.src)image.src='./world/campus-ortho'+(matchMedia('(pointer:coarse)').matches?'-low':'')+'.webp';
+    category=0;filter.value='';filter.oninput();reset()
+  };
 }

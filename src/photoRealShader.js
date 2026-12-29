@@ -153,6 +153,14 @@ export function applyGroundMacroShader(mat, {
         prWheel *= smoothstep(.16,.68,prN3*.62+prN2*.38);
         prWearRough = .08*prShoulder - .12*prWheel + .13*prAggregate*prNear;` : ''}
         float prSlabVar = 0.96 + 0.075 * smoothstep(0.35,0.63,prN2) + prAggregate*0.16*prNear ${street ? '- .052*prWheel + .028*prShoulder' : ''};
+        ${street ? `
+        // 局部修补的接缝随噪声偏移。按像素足迹抗锯齿，远景不画细缝。
+        float sealNoise=prN2*.7+prN3*.3;
+        float scar=abs(sealNoise-.51);
+        float seam=(1.-smoothstep(.002,.006+fwidth(sealNoise),scar))*smoothstep(.54,.72,prN1);
+        float patchTone=smoothstep(.50,.52,sealNoise)*smoothstep(.51,.76,prN1);
+        prSlabVar*=1.-.18*patchTone-.36*seam*prNear;
+        prWearRough-=.07*patchTone+.09*seam*prNear;` : ''}
         // 雨后粗糙路面也会吸水，不只在积水区改变光泽。
         prDamp=max(prDamp,prWet*(.32+.27*prN3));
         ${roadPaint ? `

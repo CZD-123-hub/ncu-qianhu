@@ -17,3 +17,7 @@ npm run build
 - [位置表](../../src/corePlan.js)与 world.json 共用轮廓。core-plan.mjs 输出桥面和墙顶数据。Room 使用已有 8×8 昼夜房间图集，低档和精细档保持同一窗号。
 - 编辑 coreBlocks 后同步修改 public/models/manifest.json。低画质或省流模式使用 .lod.glb。常规档靠近 175 米开始请求，115 米内显示精细，超过 145 米切回。附加构件另按地标距离加载，缺失时保留原场景。
 - 碰撞由 coreModels 和已有地标体系负责，随版本检查门洞、道路和桥面。新增建筑无可进入标记。单文件小于 25 MB。浏览器复查可设置 QA_VIEWS 为 exchange_west,exchange_hall,information,teaching_north 并运行 node tools/ci-screenshots.mjs。
+
+## 二期草地复建
+
+在仓库根目录运行 `blender -b --python-exit-code 1 -P tools/blender/build_meadow.py` 和 `node tools/blender/pack-library.mjs sedge clover straw turf tuft`。五种草簇共 19,444 字节，使用顶点色和 Meshopt。编辑器文件位于 tools/blender/.raw/meadow.blend，不随公开仓库分发。运行时按六米格分批采样，近中远档共用五个实例批次，风动和脚步压弯在顶点着色器完成。

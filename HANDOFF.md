@@ -1,3 +1,12 @@
+# v269–v278 道路、草地与校园地图 · 2026-12-29 11:37 北京时间
+
+电脑 Codex，codex/v269-278-landscape，基线 origin/main@c7c75c6b。目标为对照航拍校准道路、制作 Blender 草地并重建地图。
+- campusAxis、worldBuilder、characters 共同修订门区、广场横路、际銮路及图书馆等步道，保留原过街点和导航。photoRealShader 与道路实例增加修补接缝和井盖。CAMPUS_REFERENCE 记录原片时间和影像配准方法。
+- tools/blender/build_meadow.py、五个公开 GLB、terrain、landmarks、meadow 和 main 按渲染三角形贴地，分档加载草簇，脚步压弯。改正长方形场地按圆排除误伤林下草地，矮草简模改窄并增加分段。
+- index、style、ui、atlas、cartography 实现影像、导览、立体地图，分类缩略图和触控。check-realism、verify-v278 与项目文档同步。原片未上传。
+- npm run build 退出 0，入口 index-C5FHyIsA.js。9 项回归通过。Chromium 桌面 940×620、触屏模拟 390×844 复查草地、三图层、旋转、模拟双指手势、缩放、搜索分类和传送。四条路面中心采样均覆盖，未核实现场尺寸。待查真机帧时、长时间移动与校园其他支路。接手按 CORE.md 复建，避免用估算数据替代实测。
+- 提交前 fetch 确认 origin/main@c7c75c6b。功能分支、主干推送和正式站待核验，部署 ID 待确认。截图与稳定性长测随主干部署触发。
+
 # v268 上线核验 · 2026-12-29 11:09 北京时间
 
 电脑 Codex，codex/v268-release-notes 基于 main@93d22d61，更新 HANDOFF、TASKS、CHANGELOG 记录发布。北京时间 2026-12-29 11:09 已核验 [v268 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52438248697)。main@93d22d61，Pages 部署 8a461b06。[正式入口](https://ncu-qianhu.pages.dev/?v=268&cam=exchange_west)与 index-Hya48-M3.js 均为 HTTP 200，脚本与 26 个更新模型 SHA-256 均与本地一致，清单统一换行后相同。

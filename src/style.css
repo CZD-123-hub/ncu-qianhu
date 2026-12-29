@@ -617,3 +617,28 @@ body.in-photo-mode .perf-debug-hud { top: max(58px, calc(52px + env(safe-area-in
 #map-walk[aria-pressed=true]{background:#943f25}
 #walk-hint{top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap}
 @media(max-width:700px){#walk-hint{top:calc(105px + env(safe-area-inset-top));font-size:12px}}
+
+/* 校园图层与地标索引 */
+.map-layers,#map-orbit,#map-filter{display:flex;gap:2px;background:#edf2ed;border-radius:14px;padding:4px}
+.map-layers,#map-orbit{position:absolute;top:12px;left:56px;box-shadow:0 3px 14px #18393238;background:#fffffff2}
+#map-orbit{top:58px}
+#map-orbit[hidden]{display:none}
+.map-layers button,#map-orbit button,#map-filter button{flex:1;white-space:nowrap;border:0;background:none;border-radius:10px;color:#345b52;font:600 13px system-ui;cursor:pointer;padding:7px 13px}
+#map-filter button{padding:6px 2px}
+.map-layers button[aria-pressed=true],#map-filter button[aria-pressed=true]{color:#fff;background:#145547}
+.map-photo{display:none;width:49px;height:38px;border-radius:8px}
+.map-photo.loaded{display:block}
+#panel-map .lm-index{display:none}
+#panel-map .lm-name{font-size:13px}
+#panel-map .lm-badge{font-size:10px}
+#panel-map .lm-item{gap:7px;padding:7px 4px}
+#panel-map .north{left:9px;top:12px;padding:6px 10px}
+@media(max-width:760px),(max-height:500px){
+  .map-layers,#map-orbit{left:46px}
+  .map-layers button,#map-orbit button{padding:6px 9px;font-size:12px}
+  #map-walk{padding:9px;font-size:12px;right:7px}
+  .map-photo{width:32px;height:30px}
+  #panel-map .lm-name{font-size:12px}
+  #panel-map .big-map-tip{display:none}
+  #map-filter button{font-size:12px;padding:3px 2px}
+}

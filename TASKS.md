@@ -1,5 +1,10 @@
 # 任务清单
 
+## v269–v278 道路、草地与校园地图 · 2026-12-29
+
+- 已实现底图配准、核心路网修订、五种草簇分档、三种地图视图。复建见 tools/blender/CORE.md，浏览器复查使用 npm run build 后运行 node tools/verify-v278.mjs。
+- 待实测校准其余支路、湖岸遮挡段和移动设备持续性能。核对主干 CI 截图和稳定性结果。
+
 ## v259–v268 核心地标一期 · 2026-12-29
 
 北京时间 2026-12-29 11:09 已核验 [v268 发布流程](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52438248697)。main@93d22d61，Pages 部署 8a461b06。[正式入口](https://ncu-qianhu.pages.dev/?v=268&cam=exchange_west)与 index-Hya48-M3.js 均为 HTTP 200，脚本与 26 个更新模型 SHA-256 均与本地一致，清单统一换行后相同。
