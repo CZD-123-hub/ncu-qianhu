@@ -1,5 +1,9 @@
 # 任务清单
 
+## v291 图形启动恢复 · 2026-12-29
+
+复现 WebGL 2 被拒，增加延迟恢复、失败诊断和无 WebGL 截图浏览。用户设备原因待确认。
+
 ## v290 门岗屋面与中轴草坪 · 2026-12-29
 
 [v290 已上线](https://ncu-qianhu.pages.dev/?v=290)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52539780464)，Pages 90cc8035。入口 index-Deb7Xj6r.js 和双档 GLB 哈希与本地一致。

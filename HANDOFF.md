@@ -1,3 +1,8 @@
+# v291 图形启动恢复 · 2026-12-29 22:30 北京时间
+
+电脑 Codex，codex/v291-webgl-recovery 基于 origin/main@52a0d6b5。目标是修复连续三次临时拒绝后无法进入 3D 的问题。src/graphicsBoot.js 增加延迟小画布重试、失败阶段和诊断信息。index.html、src/style.css 与 public/campus-view 增加无 WebGL 影集，使用本项目 v290 六张截图。tools/verify-v282.mjs 扩展错误、恢复与兼容参数验证。
+npm run build 退出 0，入口 index-C9CVrAcq.js。Chrome 默认桌面、模拟手机连续三次失败后第四次恢复、持续失败重试和影集检查通过。单独禁用 WebGL 的 Chrome 仍可查看截图。真实用户设备原因待诊断，浏览器持续禁用无法进入 3D。fetch 核对主干 52a0d6b5，分支和 main 推送及 Pages ID 待确认。接手复核诊断、长测和 .ci-shots/retry290.log。
+
 # v290 发布核验 · 2026-12-29 22:20 北京时间
 
 电脑 Codex，codex/v290-release-notes 基于 main@0a14f27b。更新 HANDOFF、TASKS、CHANGELOG。ls-remote 已核对 codex/v290-gate-axis@4dca15cb 和 main@0a14f27b。[v290 已上线](https://ncu-qianhu.pages.dev/?v=290)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52539780464)，Pages 90cc8035。入口 index-Deb7Xj6r.js 和双档 GLB 哈希与本地一致。首页与脚本 HTTP 200，快测见下。接手复查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52539780400)、[长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52539780303)和 .ci-shots/retry290.log。椅子包逐个补传，完成后还需生成全量校验清单。真机及实测尺寸待补。仅文档同步待核验，跳过重复部署。
