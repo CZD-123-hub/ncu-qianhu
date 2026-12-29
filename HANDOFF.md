@@ -1,3 +1,9 @@
+# v278 上线核验 · 2026-12-29 11:42 北京时间
+
+电脑 Codex，codex/v278-release-notes 基于 main@340be0eb。更新 HANDOFF、TASKS、CHANGELOG 核验发布，保留之前的建模记录。北京时间 2026-12-29 11:42，[v278 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52442446208)。main@340be0eb，Cloudflare Pages ca33eb8d。[正式站](https://ncu-qianhu.pages.dev/?v=278&cam=red_path)和 index-C5FHyIsA.js 返回 200，脚本 SHA-256 与本地构建一致。
+- ls-remote 确认开发分支 codex/v269-278-landscape@f33805e5 和 main@340be0eb。构建退出 0，双端模拟和 9 项回归通过。仅同步文档，推送后核对远端。
+- 接手复查[双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52442446141)和[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52442446086)。其余支路现场位置、手机真机长时间性能待核。
+
 # v269–v278 道路、草地与校园地图 · 2026-12-29 11:37 北京时间
 
 电脑 Codex，codex/v269-278-landscape，基线 origin/main@c7c75c6b。目标为对照航拍校准道路、制作 Blender 草地并重建地图。

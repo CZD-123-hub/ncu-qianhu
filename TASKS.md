@@ -2,6 +2,8 @@
 
 ## v269–v278 道路、草地与校园地图 · 2026-12-29
 
+北京时间 2026-12-29 11:42，[v278 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52442446208)。main@340be0eb，Cloudflare Pages ca33eb8d。[正式站](https://ncu-qianhu.pages.dev/?v=278&cam=red_path)和 index-C5FHyIsA.js 返回 200，脚本 SHA-256 与本地构建一致。
+
 - 已实现底图配准、核心路网修订、五种草簇分档、三种地图视图。复建见 tools/blender/CORE.md，浏览器复查使用 npm run build 后运行 node tools/verify-v278.mjs。
 - 待实测校准其余支路、湖岸遮挡段和移动设备持续性能。核对主干 CI 截图和稳定性结果。
 
