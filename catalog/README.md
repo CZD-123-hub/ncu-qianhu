@@ -1,5 +1,7 @@
 # 前湖校区实景资料库
 
+[四卷 Blender 长期资产库](interior/README.md)
+
 [高清精选和视频来源](high.md) · [原片时间轴](flight.md) · [结构化索引](index.json) · [本地检索页](view.html)
 
 手机可直接点下方主题，再点图片名称看校方发布图，点编号查原文。ChatGPT Work 读取同一分支的 `catalog/index.json`，按 topic（从 0 开始）、subject、id 筛选。无法访问图片或原片时只引用索引，注明未验图。GitHub 网页直接使用 Markdown，HTML 需下载后在浏览器打开。

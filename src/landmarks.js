@@ -1023,6 +1023,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
       addBuildingBox(g,windowGlass,x,2,postZ,w-.14,1.6,d-.14);
       box(innerWall,2,w-.23,1.6,.14);
+      // 窗下深色踢脚与递件台侧面收口。
+      for(const edge of [-1,1]){
+        const sill=postZ+edge*(d/2+.07);
+        addBuildingBox(g,portalFrameMat,x,.565,sill,w-.08,.082,.025);
+        addBuildingBox(g,brushedSteel,x,1.18,sill,w-.12,.031,.045);
+      }
       for(const edge of [-1,1]){
         const workZ=postZ+edge*(d/2-.63);
         addBuildingBox(g,deskWood,x,1.29,workZ,w-.28,.08,.84);
@@ -1093,7 +1099,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const {position:sp,uv:su}=sod.attributes,sodTones=[];
     for(let i=0;i<sp.count;i++){
       const x=sp.getX(i),z=sp.getZ(i);
-      const t=.96+.09*Math.cos(x*1.72+Math.sin(z*.39))+.08*Math.sin(z*.81+x*.61);
+      // 00:19 棕榈影下的中央草坪有纵向深浅带，靠路肩偏浅。
+      const stripe=Math.cos(x*3.36+.13*Math.sin(z*.52));
+      const t=1.02+.065*stripe+.09*Math.cos(x*1.72+Math.sin(z*.39))+.08*Math.sin(z*.81+x*.61);
       const dry=Math.max(0,Math.abs(x)-3.6);
       sodTones.push(t+.13*dry,t,t-.11*dry);
       su.setXY(i,x/3.1,z/3.1+sp.getY(i)*.3);
@@ -1130,6 +1138,14 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(g,grate,gx,.218,z,.36,.004,.66);
         for(let j=-4;j<=4;j++)
           addBuildingBox(g,brushedSteel,gx,.221,z+j*.071,.33,.006,.028);
+      }
+      // 00:20 两侧灰色车道与绿岛相接，沿白线外侧补排水沟及分段接缝。
+      for(const edge of [-1,1]){
+        const gutter=x+edge*3.34;
+        addBuildingBox(g,darkGranite,gutter,.218,-123.5,.087,.004,60);
+        for(let j=0;j<10;j++){
+          addBuildingBox(g,grate,gutter,.222,-96.5-j*6,.09,.005,.044);
+        }
       }
       // 岛头收边，与两侧白线保持间隙。
       for(const edge of [-1,1]){

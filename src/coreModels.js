@@ -61,12 +61,18 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
   if(!loader)return;
   for(const file of coreTrim[lm.id]||[]){
     const island=file==='gate-island';
-    const offset=island?-10:file==='portal'||file==='arcade'?-82:file==='checkpoint'?-156:file==='gate-verge'?-126:0;
-    const landscape=island||file==='arcade'||file==='gate-verge';
-    // /models 缓存七天，门区每次重烘焙时同步更新资源版本。
-    const url=name=>'./models/'+name+'.glb'+(landscape?'?v=284':'');
+    const booth=file==='guard-kit';
+    const offsets={portal:-82,arcade:-82,checkpoint:-156,'gate-verge':-126,'gate-island':-10,'guard-kit':-140};
+    const offset=offsets[file]??0;
+    const landscape=island||booth||file==='arcade'||file==='gate-verge';
+    const version=booth?'?v=285':landscape?'?v=284':'';
+    const url=name=>'./models/'+name+'.glb'+version;
     const asset=landscape&&low?file+'.lod':file;
-    const radius=island?(low?31:54):landscape?(low?48:92):(low?65:113)+(file==='grandstand'?80:file==='arena'?47:0);
+    let radius=(low?65:113)+(file==='grandstand'?80:file==='arena'?47:0);
+    if(landscape)radius=low?48:92;
+    if(island)radius=low?31:54;
+    if(booth)radius=low?40:63;
+    const preload=booth?10:island?(low?2:8):24;
     let mounted,pending=false,retry=0;
     inserts.push(pos=>{
       const d=Math.hypot(pos.x-lm.x,pos.z-lm.z-offset);
@@ -74,7 +80,7 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
         mounted.visible=d<radius+(mounted.visible?18:0);
         return;
       }
-      if(d>radius+(island?(low?2:8):24)||pending||globalThis.navigator?.connection?.saveData||performance.now()<retry)return;
+      if(d>radius+preload||pending||globalThis.navigator?.connection?.saveData||performance.now()<retry)return;
       pending=true;
       // 高清文件不可用时仅降级一次，低档不反向请求大文件。
       const fetchDetail=async()=>{
@@ -93,6 +99,11 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
           node.receiveShadow=true;
           const mat=node.material;
           mat.envMapIntensity=1.04;
+          if(booth){
+            mat.side=THREE.DoubleSide;
+            mat.envMapIntensity=.66;
+            node.castShadow=false;
+          }
           if((file==='gate-verge'||island)&&['Young','Laurel'].includes(mat.name)){
             mat.side=THREE.DoubleSide;
             mat.envMapIntensity=.68;

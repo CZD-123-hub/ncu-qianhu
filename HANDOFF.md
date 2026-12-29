@@ -1,3 +1,8 @@
+# v285 岗亭与资产库 · 2026-12-29 19:52 北京时间
+
+电脑 Codex，codex/v285-gate-booths 基于 origin/main@aca1ed24。目标为双端资产共享与正门近景。catalog/interior、public/interior-catalog、AGENTS 记录共享图册和来源。tools/blender/guard_kit.py 从四个对象复建双档 GLB，corePlan、coreModels、Blender 批处理脚本隔离按需加载，landmarks 调整路沟、岗亭收边与草色。config、截图及验证脚本补岗亭车道验收。
+npm run build 退出 0，入口 index-DnVKLkbM.js。Chrome 双端模拟各六机位通过，图册检索通过。v268、v283、v284、ground-contact、axis 通过。真机热测、现场尺寸待核。最近 fetch 核对 main@aca1ed24，分支、主干及 Pages ID 待核验。源包上传进行中，接手核对 interior-assets-v1 的 48 类及后台测试。
+
 # v284 发布核验 · 2026-12-29 19:12 北京时间
 
 电脑 Codex，codex/v284-release-notes 基于 main@c89855ef。仅同步 HANDOFF、TASKS、CHANGELOG，跳过重复部署。git ls-remote 已核对 codex/v284-gate-island@a1428383 和 main@c89855ef。[v284 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52508087808)，Cloudflare Pages 423f6067。[正式站](https://ncu-qianhu.pages.dev/?v=284&cam=gate_court)与 index-BWTiUZg6.js 返回 200，脚本和草岛双档 GLB 的 SHA-256 均与本地构建一致。

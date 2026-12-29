@@ -66,7 +66,7 @@ for(const [id,files] of Object.entries(coreTrim)){
   const loads=new Set(),inserts=[],root=new Group();
   for(const f of files){
     await read(f+'.glb');
-    if(['arcade','gate-verge','gate-island'].includes(f))await read(f+'.lod.glb');
+    if(['arcade','gate-verge','gate-island','guard-kit'].includes(f))await read(f+'.lod.glb');
   }
   registerTrim({id,x:0,z:0},{add:o=>root.add(o)},{loadAsync:async path=>({scene:models.get(path.split('?')[0].split('/').pop())})},true,inserts,loads);
   for(const z of [0,-82,-156]){
@@ -86,6 +86,8 @@ for(const x of [-.64,0,.64]){
   clear('library-trim',x,3.04,25,0,-1,11);
   clear('library.lod',x,3.04,25,0,-1,10);
   clear('portal',x,1.7,-68,0,-1,25);
+  clear('guard-kit',x,1.7,-145,0,-1,26);
+  clear('guard-kit.lod',x,1.7,-145,0,-1,26);
   clear('checkpoint',x,1.7,-145,0,-1,26);
   clear('teaching',x,1.7,4,0,-1,8);
   for(let k=-16;k<16;k++)clear('waterfront',k-28.5,runxiHeight(k)+1.4,x,1,0,1);
