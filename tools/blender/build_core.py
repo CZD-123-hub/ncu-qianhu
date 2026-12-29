@@ -5,6 +5,7 @@ from lib_arch import MeshBucket, make_pbr_material, reset_scene, bake_ao_and_exp
 from core_palette import palette
 from build_gym import roof_y
 
+palette['Pearl']=((.711,.687,.633),.61,.065)
 palette['Room']=palette['Glass']
 plan=json.loads(subprocess.check_output(['node',os.path.join(os.path.dirname(__file__),'core-plan.mjs')]))
 
@@ -134,16 +135,47 @@ def envelope(p,low):
 
 def accents(name):
     if name=='portal':
+        # wiki_0 正面两列、六层大板。侧面和背面参照正面推定。
         r=plan['gateRadius']
+        joint=.016
         for sign in (-1,1):
             x=sign*12.9
-            for z in (-r-1.46,-r+1.46):
-                for j in range(1,9):
-                    box('Porcelain',x,.69+j*1.15,z,4.55,.038,.074)
-                for side in (-1,1):
-                    box('Ivory',x+side*2.2,5.53,z,.125,9.56,.12)
-            for side in (-1,1):
-                box('Zinc',x+side*1.94,10.41,-r,.26,.123,2.81)
+            for face in (-1,1):
+                z=-r+face*1.456
+                # 退缝底色与外层分开，保持柱脚、碰撞和净宽。
+                box('Reveal',x,5.56,-r+face*1.426,4.56,9.75,.014)
+                for row in range(6):
+                    y=.69+(row+.5)*1.62
+                    for col in (-1,1):
+                        stone='Porcelain' if (row+col*sign)%4 else 'Pearl'
+                        box(stone,x+col*1.145,y,z,2.29-joint,1.62-joint,.052)
+                # 柱头凹槽两侧包边。原正面凸石保留，背面以薄板收口。
+                for edge in (-1,1):
+                    box('Porcelain',x+edge*1.44,12.22,z+face*(.12 if face>0 else 0),1.61,3.19,.053)
+                box('Reveal',x,13.84,z,4.55,.032,.08)
+                # 下梁、檐口和题字槽的边框避开原铜字和背面校训。
+                # 深色衬板遮住旧梁的亮色贴图，远处采到板缝时仍保持阴影。
+                box('Reveal',sign*7.76,14.89,-r+face*1.535,15.52,2.12,.017)
+                box('Reveal',sign*5.3,10.94,-r+face*1.513,10.6,.818,.018)
+                for i in range(5):
+                    u=sign*(i+.5)*2.12
+                    box('Porcelain',u,10.94,-r+face*1.522,2.12-joint,.818,.062)
+                    box('Reveal',u,11.358,-r+face*1.237,2.12-joint,.028,.50)
+                    box('Granite',u,13.82,-r+face*1.224,2.12-joint,.04,.47)
+                for i in range(8):
+                    for row in range(2):
+                        box('Pearl' if (i+row)%5==0 else 'Porcelain',
+                            sign*(i+.5)*1.94,14.36+row*1.06,-r+face*1.548,
+                            1.94-joint,1.06-joint,.062)
+                box('Reveal',sign*7.75,15.981,-r+face*1.615,15.49,.034,.22)
+                sx=x+face*2.326
+                box('Reveal',sx-face*.024,5.56,-r,.014,9.75,2.81)
+                for row in range(6):
+                    for col in (-1,1):
+                        box('Porcelain',sx,.69+(row+.5)*1.62,-r+col*.708,.054,1.62-joint,1.416-joint)
+            box('Reveal',sign*5.3,10.387,-r,10.6,.018,2.86)
+            for j in range(5):
+                box('Granite',sign*(j+.5)*2.12,10.39,-r,2.12-joint,.055,2.87)
         for j in range(-15,16):
             box('Ivory',j,16.32,-r,.986,.086,3.55)
         # 旗杆鼓座压边
@@ -280,17 +312,19 @@ def export(name,build,low=False):
     objects=[bucket.build_object(scene) for bucket in parts.values()]
     if not low:
         for obj in objects:
-            if obj.name in ('Porcelain','Wine','Ash','Ivory') and len(obj.data.polygons)<1400:
+            if obj.name in ('Pearl','Porcelain','Wine','Ash','Ivory') and len(obj.data.polygons)<1400:
                 mod=obj.modifiers.new('Edge finish','BEVEL')
-                mod.width=.015
+                mod.width=.008 if name=='portal' else .015
                 mod.segments=1
                 bpy.context.view_layer.objects.active=obj
                 bpy.ops.object.modifier_apply(modifier=mod.name)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(RAW_OUT_DIR,name+'.blend'))
     bake_ao_and_export(scene,objects,name+'.glb',samples=5,ao_lift=.63,ao_distance=2.4)
 
-for p in plan['blocks']:
+# 单独重建门楼，避免改写其他地标。
+only_portal='--portal-only' in sys.argv
+for p in ([] if only_portal else plan['blocks']):
     for low in (True,False):
         export(p['id']+('.lod' if low else ''),lambda:envelope(p,low),low)
-for name in plan['trim']:
+for name in (['portal'] if only_portal else plan['trim']):
     export(name,lambda:accents(name))

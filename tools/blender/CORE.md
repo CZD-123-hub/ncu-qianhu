@@ -21,3 +21,17 @@ npm run build
 ## 二期草地复建
 
 在仓库根目录运行 `blender -b --python-exit-code 1 -P tools/blender/build_meadow.py` 和 `node tools/blender/pack-library.mjs sedge clover straw turf tuft`。五种草簇共 19,444 字节，使用顶点色和 Meshopt。编辑器文件位于 tools/blender/.raw/meadow.blend，不随公开仓库分发。运行时按六米格分批采样，近中远档共用五个实例批次，风动和脚步压弯在顶点着色器完成。
+
+## v279 单独复建正校门
+
+在仓库根目录用 Blender 4.3.2 生成可编辑的 `.raw/portal.blend` 和带顶点遮蔽的网格。只压缩 portal，避免其他地标被重写。
+
+```sh
+blender -b -t 4 --python-exit-code 1 -P tools/blender/build_core.py -- --portal-only
+node tools/blender/pack-library.mjs portal
+node tools/verify-v279.mjs
+npm run build
+node tools/verify-gate-walk.mjs
+```
+
+门楼沿用局部坐标和近景加载机制。改柱宽、厚度时同步检查 landmarks.js 中的柱身碰撞和柱脚范围。

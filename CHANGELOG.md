@@ -1,5 +1,9 @@
 # 更新记录
 
+## v279 正门双柱与横梁 · 2026-12-29
+
+Blender 重建双柱石板、题字槽收边、梁底与檐口。去除旧柱身叠加线条，碰撞随面层外扩。沿用原门洞轴线、柱脚、铜字及低流量回退。新增单件复建和压缩网格回归测试。
+
 ## v269–v278 道路、草地与校园地图 · 2026-12-29
 
 北京时间 2026-12-29 11:42，[v278 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52442446208)。main@340be0eb，Cloudflare Pages ca33eb8d。[正式站](https://ncu-qianhu.pages.dev/?v=278&cam=red_path)和 index-C5FHyIsA.js 返回 200，脚本 SHA-256 与本地构建一致。

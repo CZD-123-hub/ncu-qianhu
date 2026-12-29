@@ -1,3 +1,10 @@
+# v279 正校门石材 · 2026-12-29 13:07 北京时间
+
+ChatGPT Work，codex/v279-gatehouse，基于 origin/main@c75c72ad（fetch、ls-remote 已核对）。目标为正校门首轮 Blender 精修。
+- tools/blender/build_core.py 与 public/models/portal.glb 更新两侧门柱、檐口、题字槽和梁底。正面参考 wiki_0，侧背面推定，未改轴线。src/landmarks.js 去掉叠加描线，按面层厚度更新柱身碰撞。复建见 tools/blender/CORE.md，依据和风险见 CAMPUS_REFERENCE、KNOWN_ISSUES。后续核对两翼与门岗。
+- npm run build 退出 0，index-BgTMIOzm.js。verify-v279、verify-v268、verify-ground-contact 通过，压缩模型 356504 字节、11304 三角面、6 批次。手机版初测发现亮缝后增加衬板。并行软件渲染出现浏览器崩溃，双端重测与穿行结果见后续验收。未测真机。
+- 提交前开发分支同步待核，正式部署和 ID 待确认。交接时核对远端 SHA、主分支及正式站模型，勿用旧版截图验收。
+
 # v278 上线核验 · 2026-12-29 11:42 北京时间
 
 电脑 Codex，codex/v278-release-notes 基于 main@340be0eb。更新 HANDOFF、TASKS、CHANGELOG 核验发布，保留之前的建模记录。北京时间 2026-12-29 11:42，[v278 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52442446208)。main@340be0eb，Cloudflare Pages ca33eb8d。[正式站](https://ncu-qianhu.pages.dev/?v=278&cam=red_path)和 index-C5FHyIsA.js 返回 200，脚本 SHA-256 与本地构建一致。
