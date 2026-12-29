@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const server=await preview({preview:{host:'127.0.0.1',port:4593}});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--ignore-gpu-blocklist']});
-fs.mkdirSync('.ci-shots/289',{recursive:true});
+fs.mkdirSync('.ci-shots/290',{recursive:true});
 try{
   await Promise.all((process.env.DESKTOP_ONLY?[false]:[true,false]).map(async mobile=>{
     const id=mobile?'phone':'desktop';
     const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:900,height:506},isMobile:mobile,hasTouch:mobile});
-    // 固定网络档位以复核桌面高清包，弱网降级单独在 verify-v289 验证。
+    // 固定网络档位以复核桌面高清包，弱网降级单独在 verify-v290 验证。
     if(!mobile)await page.addInitScript(()=>{
       if(navigator.connection)Object.defineProperty(navigator.connection,'effectiveType',{value:'4g'});
     });
@@ -36,9 +36,11 @@ try{
           heights.push(t.street.height(x,z,-Infinity)-t.getHeight(x,z));
         }
         const visible=['arcade','gate-verge','gate-island','guard-kit'].map(key=>player.scene.getObjectByName('detail-'+key)?.visible);
-        return {blinds:player.scene.getObjectByName('gate-blinds')?.count,desks:player.scene.getObjectByName('gate-workstations')?.count,shrubs:player.scene.getObjectByName('gate-bed-shrubs')?.count,tufts:player.scene.getObjectByName('gate-bed-grass')?.count,pic:__captureJpeg(.87),visible,heights,instances:meadow.group.children.map(c=>c.count)};
+        const aerial=name==='gate_verge'?__captureJpeg(.9,[191,t.getHeight(191,-122)+15,-122,191,t.getHeight(191,-176)+1,-176],49):null;
+        return {aerial,blinds:player.scene.getObjectByName('gate-blinds')?.count,desks:player.scene.getObjectByName('gate-workstations')?.count,shrubs:player.scene.getObjectByName('gate-bed-shrubs')?.count,tufts:player.scene.getObjectByName('gate-bed-grass')?.count,pic:__captureJpeg(.87),visible,heights,instances:meadow.group.children.map(c=>c.count)};
       },cam);
-      fs.writeFileSync('.ci-shots/289/'+id+'-'+cam+'.jpg',Buffer.from(result.pic.split(',')[1],'base64'));
+      fs.writeFileSync('.ci-shots/290/'+id+'-'+cam+'.jpg',Buffer.from(result.pic.split(',')[1],'base64'));
+      if(result.aerial)fs.writeFileSync('.ci-shots/290/'+id+'-gate_axis.jpg',Buffer.from(result.aerial.split(',')[1],'base64'));
       console.log(id,cam,result.visible,result.instances,Math.min(...result.heights));
       if(cam==='gate_front'){
         assert(result.visible[0]);
@@ -57,7 +59,7 @@ try{
         assert.equal(result.shrubs,mobile?20:48);
         assert.equal(result.tufts,mobile?24:60);
         assert.equal(booths.length,1);
-        assert(booths[0].endsWith(mobile?'guard-kit.lod.glb?v=289':'guard-kit.glb?v=289'));
+        assert(booths[0].endsWith(mobile?'guard-kit.lod.glb?v=290':'guard-kit.glb?v=290'));
       }
       if(cam==='gate_verge')assert(result.visible[1]);
       assert(result.heights.every(h=>h>.195&&h<.26));

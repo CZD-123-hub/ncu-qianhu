@@ -1,5 +1,9 @@
 # 任务清单
 
+## v290 门岗屋面与中轴草坪 · 2026-12-29
+
+三段屋面、绿篱接触阴影、车道路面及航拍对照机位已加入。跟进双端长测、真机热测及源文件补传。
+
 ## v289 门岗侧帘与过街线 · 2026-12-29
 
 [v289 已上线](https://ncu-qianhu.pages.dev/?v=289)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52526825571)，Pages 5dfdd649。入口 index-C04UY9q9.js 和双档 GLB 的 SHA-256 与本地一致。

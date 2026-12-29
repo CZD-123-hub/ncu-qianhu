@@ -566,6 +566,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         addBuildingBox(gateModel,copingMat,i*1.95,clearH+.46,-R+face*(mainPierD/2+.075),.021,.8,.014);
     }
     // Authentic bold Zhao Puchu metallic-gold "南 昌 大 学" calligraphy set cleanly inside the shadowed recess!
+    // 顶部盖板侧缘留滴水槽，前后门楣使用同一标高。
+    for(const face of [-1,1])
+      addBuildingBox(gateModel,copingMat,0,totalH+.079,-R+face*(mainPierD/2+.224),topBeamW+.41,.032,.047);
     const signFront = new THREE.Mesh(
       new THREE.PlaneGeometry(openHalfW * 2 - 0.2, 2.55),
       new THREE.MeshBasicMaterial({ map: textures.gateCalligraphy, transparent: true }),
@@ -820,7 +823,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const parterreTurf = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.42, 4.4), hedgeMat);
     parterreTurf.position.set(0, 0.38, -R - 11.2); parterreTurf.receiveShadow = true;
     g.add(parterreCurb,parterreTurf);
-    plantBeds(g,R,isLow,hedgeMat);
+    const hedgeShade=plantBeds(g,R,isLow,hedgeMat);
     addPierContactShadow(g, 0, -R - 11.2, 11.0, 6.4);
     addLocalBoxCollider(lm, gy, facing, 0, 0.55, -R - 11.2, 9.6, 1.1, 5.2);
     for (const [ox, oz] of [[-3.5, -1.0], [3.5, -1.0], [-3.5, 1.0], [3.5, 1.0]]) {
@@ -1136,7 +1139,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // 00:19 草坪沿长度方向有深浅变化，草根高度和原碰撞面共用 0.52。
     const median=turf.clone();
     median.vertexColors=true;
-    const sod=new THREE.BoxGeometry(9.2,.16,31.6,isLow?6:14,1,isLow?20:54);
+    const sod=new THREE.BoxGeometry(9.2,.16,31.6,isLow?12:22,1,isLow?34:70);
     const {position:sp,uv:su}=sod.attributes,sodTones=[];
     for(let i=0;i<sp.count;i++){
       const x=sp.getX(i),z=sp.getZ(i);
@@ -1144,7 +1147,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       const stripe=Math.cos(x*3.36+.13*Math.sin(z*.52));
       const t=1.02+.065*stripe+.09*Math.cos(x*1.72+Math.sin(z*.39))+.08*Math.sin(z*.81+x*.61);
       const dry=Math.max(0,Math.abs(x)-3.6)*(.68+.29*Math.sin(z*1.37+x));
-      sodTones.push(t+.13*dry,t,t-.11*dry);
+      const occlusion=hedgeShade(x,z-124);
+      sodTones.push((t+.13*dry)*occlusion,t*occlusion,(t-.11*dry)*occlusion);
       su.setXY(i,x/3.1,z/3.1+sp.getY(i)*.3);
     }
     sod.setAttribute('color',new THREE.Float32BufferAttribute(sodTones,3));
@@ -1181,7 +1185,10 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       for(const z of [-166,-137.6])
         addBuildingBox(g,crossingPaint,x,.22,z,6.16,.007,.24);
       // 直接在原车道路面着色，轮迹随纵向轻微偏移，不叠透明平面。
-      const asphalt=new THREE.BoxGeometry(7,.06,92,isLow?12:22,1,isLow?16:38);
+      // 仅细分道路顶面，侧壁与底面保留基础分段。
+      const asphalt=new THREE.PlaneGeometry(7,92,isLow?12:22,isLow?16:38);
+      asphalt.rotateX(-Math.PI/2);
+      asphalt.translate(0,.03,0);
       const pos=asphalt.attributes.position,tones=[];
       for(let i=0;i<pos.count;i++){
         const u=pos.getX(i),v=pos.getZ(i);
@@ -1196,6 +1203,11 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       lane.position.set(x,.186,-130);
       lane.receiveShadow=true;
       g.add(lane);
+      // 桥上车道边缘维持原高度，封闭侧壁，底板由桥身提供。
+      for(const edge of [-1,1]){
+        addBuildingBox(g,darkGranite,x+edge*3.49,.185,-130,.02,.059,92);
+        addBuildingBox(g,darkGranite,x,.185,-130+edge*45.99,7,.059,.02);
+      }
       addLocalDeck(lm,gy,facing,x,-130,7,92,0.216);
       for (const edge of [-1,1]){
         addBuildingBox(g,crossingPaint,x+edge*3.22,0.221,-130,0.12,0.008,92);

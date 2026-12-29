@@ -141,7 +141,7 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
     const offsets={portal:-82,arcade:-82,checkpoint:-156,'gate-verge':-126,'gate-island':-10,'guard-kit':-140};
     const offset=offsets[file]??0;
     const landscape=island||booth||file==='arcade'||file==='gate-verge';
-    const version=booth?'?v=289':landscape?'?v=284':'';
+    const version=booth?'?v=290':landscape?'?v=284':'';
     const url=name=>'./models/'+name+'.glb'+version;
     let radius=(low?65:113)+(file==='grandstand'?80:file==='arena'?47:0);
     if(landscape)radius=low?48:92;

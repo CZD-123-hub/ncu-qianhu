@@ -104,6 +104,7 @@ export function plantBeds(group, radius, low, foliage) {
     [[-2.6,-120.4],[-2.75,-117.1],[-1,-115.1],[1,-113.9],[1.9,-111.7],[1.2,-109.3]],
     [[-2.5,-114],[-2.8,-112.6],[-2.47,-111.5]]
   ];
+  const footprint=[];
   for(const points of ribbons){
     const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,0,z)));
     const n=Math.ceil(curve.getLength()*(low?4:7)),coords=[],indices=[],colors=[],uv=[];
@@ -111,6 +112,7 @@ export function plantBeds(group, radius, low, foliage) {
       const u=i/n,{x,z}=curve.getPointAt(u),dir=curve.getTangentAt(u);
       const h=1.15+.032*Math.cos(z*1.4)+.021*Math.sin(z*12);
       const w=(points.length>3?1.04:.62)*(.72+.28*Math.sin(Math.PI*u))+.025*Math.sin(42*u);
+      if(i%2===0||i===n)footprint.push({x,z,w});
       for(const [dx,y,k] of [[-w,.50,.49],[-w*.94,h-.05,1.02],[0,h,1.16],[w*.94,h-.05,1.02],[w,.50,.49]]){
         coords.push(x+dx*dir.z,y,z-dx*dir.x);
         uv.push(curve.getLength()*u*1.8,(dx+y)*1.8);
@@ -195,6 +197,15 @@ export function plantBeds(group, radius, low, foliage) {
   scatter(tufts,false,true);
   scatter(leaves,false);
   scatter(petals,true);
+  // 静态草面烘入绿篱根部的接触暗部，沿用实际曲线和剪口宽度。
+  return (x,z)=>{
+    let distance=1;
+    for(const p of footprint){
+      if(Math.abs(p.z-z)>2.2)continue;
+      distance=Math.min(distance,Math.hypot(x-p.x,z-p.z)-p.w);
+    }
+    return 1-.36*(1-THREE.MathUtils.smoothstep(distance,-.1,.57));
+  };
 }
 
 // 草岛十株共用一个几何体。新梢从三角面内部生出，避免缩放后与树冠脱离。
