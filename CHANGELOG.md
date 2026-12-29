@@ -1,5 +1,9 @@
 # 更新记录
 
+## v283 正门草坪与车道路缘 · 2026-12-29
+
+Blender 双档门柱基座、车道雨水口和花池垂叶，中央草坪改为分区着色，绿篱内收并按实际长度铺纹理。门区高清装饰加载失败后尝试对应轻量文件。两组轻量模型共 222,292 字节，10,420 三角形，13 个绘制批次。
+
 ## v282 WebGL 启动兼容 · 2026-12-29
 
 [v282 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52478400080)，Cloudflare Pages dc932c77。[正式站](https://ncu-qianhu.pages.dev/?v=282)与 index-BNvaNxE5.js 均返回 HTTP 200，脚本 SHA-256 与本地构建一致。

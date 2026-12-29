@@ -55,7 +55,17 @@ def finish(name, plan, box, part, cylinder, compact):
                     box('Granite',x+(j-1.5)*1.21,.426,-82+f*1.623,1.196,.344,.028)
                 box('Reveal',x,.246,-82+f*1.618,4.86,.045,.042)
                 box('Granite',x+f*2.496,.426,-82,.028,.344,3.1)
+                # 侧面三块基座压边与正面齐高，保留柱身原有分板。
+                for k in (-1,1):
+                    box('Reveal',x+f*2.511,.426,-82+k*.51,.012,.332,.018)
+                box('Reveal',x+f*2.49,.246,-82,.046,.045,3.16)
+                box('Granite',x+f*2.42,.612,-82,.18,.024,3.17)
         return
+
+    def surface(key,x,y,z,w,d):
+        # 贴在既有实体上的薄面，只导出可见顶面，释放草叶预算。
+        a,b=w/2,d/2
+        part(key).add_quad_plate((x-a,y,z+b),(x+a,y,z+b),(x+a,y,z-b),(x-a,y,z-b))
 
     for side in (-1,1):
         # 岗亭侧窗防雨檐、铝框和防溅勒脚，保持行人通道。
@@ -72,13 +82,32 @@ def finish(name, plan, box, part, cylinder, compact):
         for j in range(26):
             z=-104.25-1.5*j
             for offset in (9.19,12.81):
-                box('Granite',side*offset,.524,z,.16,.018,1.485)
+                surface('Granite',side*offset,.526,z,.16,1.485)
         for z in (-102,-123,-132,-158):
             x=side*15.2
             cylinder('Zinc',x,.222,z,.332,.012,24)
             cylinder('Slate',x,.231,z,.29,.01,24)
             for k in range(-3,4):
-                box('Zinc',x,.238,z+k*.062,.39-.012*k*k,.004,.014)
+                surface('Zinc',x,.240,z+k*.062,.39-.012*k*k,.014)
+        # 车道外沿雨水口的沉槽和铸铁框，沿用原格栅。
+        for z in (-151,-136,-113,-92):
+            x=side*19.92
+            for f in (-1,1):
+                surface('Slate',x+f*.195,.224,z,.03,.72)
+                surface('Zinc',x,.225,z+f*.348,.36,.024)
+        # 00:19 中央草坪两边保留石边。成簇的窄叶由根部向外弯，草尖不侵入步道。
+        for i in range(49 if compact else 134):
+            z=-139.36+31*(i+rng.random())/(49 if compact else 134)
+            x=side*(4.14+.19*sin(z*1.3)+.09*rng.random())
+            for j in range(3 if compact else 4):
+                a=rng.random()*2*pi
+                h=.065+.102*rng.random()+.025*sin(z*1.3)
+                w=.009+.012*rng.random()
+                def blade(t,b,y):
+                    return (x+t*sin(a)+b*cos(a),.513+y,z+t*cos(a)-b*sin(a))
+                mesh=part('Young' if j==1 else 'Laurel')
+                mesh.add_quad_plate(blade(0,-w,0),blade(h*.29,-w*.72,h*.77),
+                                    blade(h*.87,0,h),blade(h*.18,w,h*.46))
         # 棕榈的老叶鞘呈螺旋上升，阴面为断叶基部，轮廓贴合现有树干。
         for z in (-106,-117,-128,-139):
             for j in range(0,54,2 if compact else 1):
@@ -96,17 +125,21 @@ def finish(name, plan, box, part, cylinder, compact):
         # 花池内侧伸至人行道的常绿阔叶，用折面和两种叶色区分新梢。
         for i in range(41 if compact else 124):
             z=-104-rng.random()*37.8
-            x=side*(9.44+rng.random()*.19)
+            outer=i%4==0
+            x=side*(12.66 if outer else 9.34)
+            x+=.025*sin(z*1.5)
             for j in range(5):
-                a=rng.random()*pi*2
+                a=side*(1 if outer else -1)*(.98*rng.random()-.49)*pi
+                if (side<0) != outer:
+                    a+=pi
                 w=.034+rng.random()*.032
                 l=.12+rng.random()*.19
-                h=.08+rng.random()*.21
+                h=(-.42 if j in (1,3) else .26)*(.38+rng.random()*.62)
                 def leaf(t,b,y):
-                    return (x+cos(a)*t+sin(a)*b,1.01+y,z+sin(a)*t-cos(a)*b)
+                    return (x+cos(a)*t+sin(a)*b,1.022+y,z+sin(a)*t-cos(a)*b)
                 mesh=part('Young' if j==0 else 'Laurel')
                 root=leaf(0,0,0)
-                mid=leaf(l*.48,0,h*.76)
+                mid=leaf(l*.48,0,max(.018,h*.76))
                 tip=leaf(l,0,h*.66)
-                mesh.add_quad_plate(root,mid,tip,leaf(l*.47,w,h*.62))
-                mesh.add_quad_plate(root,leaf(l*.47,-w,h*.62),tip,mid)
+                mesh.add_quad_plate(root,mid,tip,leaf(l*.47,w,max(-.028,h*.62)))
+                mesh.add_quad_plate(root,leaf(l*.47,-w,max(-.028,h*.62)),tip,mid)

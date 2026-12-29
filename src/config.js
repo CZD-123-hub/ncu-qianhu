@@ -237,6 +237,7 @@ export const CAM_PRESETS = {
   motto_front: {id:'motto_front',label:'校训墙正立面',x:190,z:-308,yaw:0,pitch:0.025,minAspect:0.98},
   bench_study: {id:'bench_study',label:'世纪广场长椅',x:-80.6,z:-239.5,yaw:.65,pitch:-.29,minAspect:.82},
   gate_entry: {id:'gate_entry',label:'一号门内侧',x:198,z:-106,yaw:0,pitch:0},
+  gate_lawn: {id:'gate_lawn',label:'中央绿带与门楼',x:197.1,z:-153,yaw:Math.PI-.44,pitch:-.12,minAspect:.76},
   gate_verge: {id:'gate_verge',label:'岗亭前棕榈步道',x:197.7,z:-141,yaw:-.32,pitch:-.06,minAspect:.73},
   gate_exit: {id:'gate_exit',label:'岗亭后车道分流',x:207.8,z:-189,yaw:-.18,pitch:-.16,minAspect:.78},
   gate_guard: {id:'gate_guard',label:'一号门岗亭',x:197.5,z:-154,yaw:-0.08,pitch:0.025,minAspect:0.88},

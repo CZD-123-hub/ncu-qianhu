@@ -73,7 +73,15 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
       }
       if(d>radius+24||pending||globalThis.navigator?.connection?.saveData||performance.now()<retry)return;
       pending=true;
-      const request=loader.loadAsync('./models/'+asset+'.glb').then(({scene})=>{
+      // 高清文件不可用时仅降级一次，低档不反向请求大文件。
+      const fetchDetail=async()=>{
+        try{return await loader.loadAsync('./models/'+asset+'.glb')}
+        catch(error){
+          if(!landscape||low)throw error;
+          return loader.loadAsync('./models/'+file+'.lod.glb');
+        }
+      };
+      const request=fetchDetail().then(({scene})=>{
         scene.name='detail-'+file;
         scene.userData.noBatch=true;
         scene.traverse(node=>{
