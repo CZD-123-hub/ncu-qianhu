@@ -2,6 +2,8 @@
 
 ## v289 门岗侧帘与过街线 · 2026-12-29
 
+[v289 已上线](https://ncu-qianhu.pages.dev/?v=289)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52526825571)，Pages 5dfdd649。入口 index-C04UY9q9.js 和双档 GLB 的 SHA-256 与本地一致。
+
 岗亭侧帘共用 Blender 原型，门区模型降至高清 81480、轻量 34172 字节。临近门区再判网络档位。调整门楣板缝、玻璃、草坪边缘、棕榈投影和斑马线磨损。
 
 ## v288 门区植被与岗亭 · 2026-12-29
