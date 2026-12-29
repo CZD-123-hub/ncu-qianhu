@@ -1,3 +1,9 @@
+## v280 门楼板材 · 2026-12-29 13:47 北京时间
+
+ChatGPT Work，codex/v280-gate-stone，基于 main@0a304896，ls-remote 已复核。目标为改善近景石材与细边。tools/blender/build_core.py 逐板展开 UV，lib_arch.py 提供烘焙后回调，仅门楼使用。public/models/portal.glb 已重新导出，src/landmarks.js 和 coreModels.js 复用原贴图。脚本见 tools/blender/CORE.md。
+- npm run build 退出 0，index-GlhYyOH4.js。verify-v268、verify-v279、verify-v280、verify-ground-contact 通过。基于 verify-gate-walk 增加正面截图和近景等待，两端均低档。电脑 127.48 米，触屏模拟 127.47 米，无脚本错误。横缝仍可见细亮边。未测真机，后续查斜视与两翼接点。
+- 开发分支同步待远端核验，发布授权待确认，正式站 v279，v280 部署编号待确认。上轮长测、截图仍需核对。
+
 ## v279 上线核验 · 2026-12-29 13:38 北京时间
 
 ChatGPT Work 经用户确认发布，codex/v279-gatehouse@bf1ab009 已合入 main@194ccf50。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52457859104)，Cloudflare Pages 69b07f7d。固定首页与[正门入口](https://ncu-qianhu.pages.dev/?v=279&cam=gate_front) 返回 200。index-BgTMIOzm.js 与 models/portal.glb 均为 200，逐字节匹配本地构建。

@@ -1112,7 +1112,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       landmark: lm,
       defaultTarget: { targetHeight: 15.8, scaleX: 1.25, scaleZ: 3.4, offsetY: 0.14, offsetZ: -82 },
     });
-    registerTrim(lm,g,modelManager?.loader,isLow,inserts,insertLoads);
+    registerTrim(lm,g,modelManager?.loader,isLow,inserts,insertLoads,v31.gateLimestone);
     root.add(g);
   }
 

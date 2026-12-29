@@ -57,7 +57,7 @@ export function coreAnchor(root,physics,b,p,y){
 }
 
 // 小构件只随附近地标请求。进入与离开采用不同距离，避免来回跳变。
-export function registerTrim(lm,parent,loader,low,inserts,loads){
+export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
   if(!loader)return;
   for(const file of coreTrim[lm.id]||[]){
     const offset=file==='portal'?-82:file==='checkpoint'?-156:0;
@@ -78,7 +78,19 @@ export function registerTrim(lm,parent,loader,low,inserts,loads){
           if(!node.isMesh)return;
           node.castShadow=!low;
           node.receiveShadow=true;
-          node.material.envMapIntensity=1.04;
+          const mat=node.material;
+          mat.envMapIntensity=1.04;
+          // 复用已载入的门楼贴图，不影响旗杆、阴缝和其他地标。
+          if(file==='portal' && limestone?.map && !limestone.map.isDataTexture &&
+              (mat.name==='Porcelain'||mat.name==='Pearl')){
+            mat.map=limestone.map;
+            mat.normalMap=limestone.normalMap||null;
+            mat.normalScale.set(.38,.38);
+            mat.roughnessMap=limestone.roughnessMap||null;
+            mat.roughness=.94;
+            mat.metalness=0;
+            mat.color.set(mat.name==='Pearl'?'#f6f7fa':'#fcfdff');
+          }
         });
         mounted=scene;
         mounted.visible=false;

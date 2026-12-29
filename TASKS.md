@@ -1,5 +1,9 @@
 # 任务清单
 
+## v280 正门石材 · 2026-12-29
+
+已完成单板 UV、边缘遮蔽、低档双端穿行和材质降级验证。待核对真机斜视亮边及弧廊衔接。
+
 ## v279 上线核验 · 2026-12-29 13:38 北京时间
 
 ChatGPT Work 经用户确认发布，codex/v279-gatehouse@bf1ab009 已合入 main@194ccf50。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52457859104)，Cloudflare Pages 69b07f7d。固定首页与[正门入口](https://ncu-qianhu.pages.dev/?v=279&cam=gate_front) 返回 200。index-BgTMIOzm.js 与 models/portal.glb 均为 200，逐字节匹配本地构建。

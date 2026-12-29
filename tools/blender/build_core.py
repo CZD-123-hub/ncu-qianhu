@@ -304,6 +304,41 @@ def accents(name):
             for j in range(7):
                 box('Zinc',-50.526,1.43,s*26+(j-3)*1.101,.078,1.79,.081)
 
+def dress_portal(obj):
+    """石灰石图集每格内缩，真实分缝由网格提供。"""
+    if obj.name not in ('Porcelain','Pearl'):
+        return
+    mesh=obj.data
+    uv=mesh.uv_layers.active.data
+    for face in mesh.polygons:
+        # 按板中心稳定选取 4×4 样本，避开原图中线和四周接缝。
+        c=face.center
+        tile=(round(c.x*13)+round(c.y*7)+round(c.z*11))%16
+        u,v=tile%4,tile//4
+        axis=1 if abs(face.normal.x)>.9 else 0
+        vertices=[mesh.vertices[i].co for i in face.vertices]
+        left=min(p[axis] for p in vertices)
+        bottom=min(p.z for p in vertices)
+        w=max(p[axis] for p in vertices)-left
+        h=max(p.z for p in vertices)-bottom
+        for i,p in zip(face.loop_indices,vertices):
+            if face.area<.25:
+                # 窄边保留原投影的局部比例，避免法线在毫米宽度内急剧变化。
+                uv[i].uv=((u+.5+(p[axis]-c[axis])*.20)/4,(v+.5+(p.z-c.z)*.20)/4)
+            else:
+                uv[i].uv=((u+.11+.78*(p[axis]-left)/w)/4,(v+.11+.78*(p.z-bottom)/h)/4)
+
+def shade_joints(obj):
+    if obj.name not in ('Porcelain','Pearl'):
+        return
+    colors=obj.data.color_attributes.active_color.data
+    for face in obj.data.polygons:
+        if face.area>=.25:
+            continue
+        for i in face.loop_indices:
+            value=colors[i].color[0]*.32
+            colors[i].color=(value,value,value,1)
+
 def export(name,build,low=False):
     global parts
     scene=reset_scene()
@@ -318,8 +353,11 @@ def export(name,build,low=False):
                 mod.segments=1
                 bpy.context.view_layer.objects.active=obj
                 bpy.ops.object.modifier_apply(modifier=mod.name)
+            if name=='portal':
+                dress_portal(obj)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(RAW_OUT_DIR,name+'.blend'))
-    bake_ao_and_export(scene,objects,name+'.glb',samples=5,ao_lift=.63,ao_distance=2.4)
+    bake_ao_and_export(scene,objects,name+'.glb',samples=5,ao_lift=.63,ao_distance=2.4,
+                       finish_colors=shade_joints if name=='portal' else None)
 
 # 单独重建门楼，避免改写其他地标。
 only_portal='--portal-only' in sys.argv

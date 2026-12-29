@@ -1,5 +1,9 @@
 # 更新记录
 
+## v280 正门石灰石与接缝 · 2026-12-29
+
+正校门近景石板使用原石灰石图集，加入颗粒、法线与粗糙度。倒角和板侧单独调暗。门楼 311248 字节，保留 6 个绘制批次、11304 个三角面。
+
 ## v279 上线核验 · 2026-12-29 13:38 北京时间
 
 ChatGPT Work 经用户确认发布，codex/v279-gatehouse@bf1ab009 已合入 main@194ccf50。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52457859104)，Cloudflare Pages 69b07f7d。固定首页与[正门入口](https://ncu-qianhu.pages.dev/?v=279&cam=gate_front) 返回 200。index-BgTMIOzm.js 与 models/portal.glb 均为 200，逐字节匹配本地构建。
