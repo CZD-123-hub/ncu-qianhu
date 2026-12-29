@@ -90,6 +90,27 @@ function plantGateBeds(scene,low,shrubs=false){
   scene.add(grass);
 }
 
+function furnishBooths(scene){
+  const prototype=scene.children.find(n=>n.isMesh&&n.material.name.startsWith('Desk'));
+  if(!prototype)return;
+  const desks=new THREE.InstancedMesh(prototype.geometry,prototype.material,8);
+  desks.name='gate-workstations';
+  desks.receiveShadow=true;
+  desks.userData.noBatch=true;
+  prototype.updateMatrix();
+  const pose=new THREE.Object3D();
+  let i=0;
+  for(const side of [-1,1])for(const [x,depth] of [[8,5],[23,7]])for(const face of [-1,1]){
+    pose.position.set(side*x,1.33,-156+face*depth/2);
+    pose.rotation.y=face<0?Math.PI:0;
+    pose.updateMatrix();
+    desks.setMatrixAt(i,pose.matrix.multiply(prototype.matrix));
+    desks.setColorAt(i++,new THREE.Color(1,.94+.05*face,.89+.08*side));
+  }
+  scene.remove(prototype);
+  scene.add(desks);
+}
+
 export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
   if(!loader)return;
   for(const file of coreTrim[lm.id]||[]){
@@ -98,7 +119,7 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
     const offsets={portal:-82,arcade:-82,checkpoint:-156,'gate-verge':-126,'gate-island':-10,'guard-kit':-140};
     const offset=offsets[file]??0;
     const landscape=island||booth||file==='arcade'||file==='gate-verge';
-    const version=booth?'?v=287':landscape?'?v=284':'';
+    const version=booth?'?v=288':landscape?'?v=284':'';
     const url=name=>'./models/'+name+'.glb'+version;
     const lite=low||(booth&&['slow-2g','2g','3g'].includes(globalThis.navigator?.connection?.effectiveType));
     const asset=landscape&&lite?file+'.lod':file;
@@ -158,6 +179,7 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
           }
         });
         if(booth){
+          furnishBooths(scene);
           plantGateBeds(scene,useLite);
           plantGateBeds(scene,useLite,true);
         }

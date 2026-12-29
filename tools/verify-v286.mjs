@@ -23,6 +23,28 @@ for(const mode of ['full','low','fallback','3g','saveData']){
   assert.equal(calls.length,mode==='saveData'?0:mode==='fallback'?2:1);
   if(!calls.length)continue;
   assert.equal(calls.at(-1).includes('.lod.'),mode!=='full');
+  const desks=root.getObjectByName('gate-workstations');
+  assert.equal(desks.count,8);
+  desks.geometry.computeBoundingBox();
+  const windows=new Set();
+  for(let i=0;i<desks.count;i++){
+    const matrix=new Matrix4();
+    desks.getMatrixAt(i,matrix);
+    const box=desks.geometry.boundingBox.clone().applyMatrix4(matrix);
+    const x=(box.min.x+box.max.x)/2;
+    const z=(box.min.z+box.max.z)/2;
+    const center=Math.abs(x)>15?23:8;
+    const face=Math.sign(z+156);
+    const edge=center===23?3.5:2.5;
+    assert.ok(Math.abs(Math.abs(x)-center)<.15);
+    assert.ok(Math.abs(box.min.y-1.33)<.004&&box.max.y<1.65);
+    for(const p of [box.min.z,box.max.z]){
+      const inset=edge-face*(p+156);
+      assert.ok(inset>.21&&inset<1.05);
+    }
+    windows.add([Math.sign(x)*center,face].join(','));
+  }
+  assert.equal(windows.size,8);
   const grass=root.getObjectByName('gate-bed-grass');
   assert.equal(grass.count,mode==='full'?60:24);
   const shrubs=root.getObjectByName('gate-bed-shrubs');
@@ -48,6 +70,7 @@ for(const mode of ['full','low','fallback','3g','saveData']){
     assert.equal(mounted.visible,true);
     assert.equal(calls.length,count);
     assert.equal(root.getObjectByName('gate-bed-shrubs'),shrubs);
+    assert.equal(root.getObjectByName('gate-workstations'),desks);
   }
   console.log(mode,grass.count,shrubs.count);
 }

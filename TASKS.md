@@ -1,5 +1,9 @@
 # 任务清单
 
+## v288 门区植被与岗亭 · 2026-12-29
+
+完成岗亭八窗桌面复用、门楣收边、棕榈与路面调整。接手核验两代后台长测、分类源包和真机表现。
+
 ## v287 门岗与绿篱 · 2026-12-29
 
 [v287 已上线](https://ncu-qianhu.pages.dev/?v=287)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52522185390)，Pages a221c25d。入口 index-BT_Czapy.js 及双档 GLB 哈希与本地一致。

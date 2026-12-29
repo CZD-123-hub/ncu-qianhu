@@ -1,3 +1,8 @@
+# v288 门区植被与岗亭 · 2026-12-29 20:46 北京时间
+
+电脑 Codex，codex/v288-gate-palms 基于 origin/main@ecedc6ed。目标为改进门区实景和移动端加载。v287 模拟周、手机视角已过，完整回归、截图和两项 120 分钟测试进行中。Release 已核实 19/48 个分类包及精选包字节数，后续看 .ci-shots/share285.log 与 finish285.log。
+tools/blender/guard_kit.py、public/models/guard-kit 两档及 src/coreModels.js 改用单套工作台物件实例，新增文件托盘；src/gateGarden.js、landmarks.js 调整棕榈明暗、灌木、草坪、路面与门楣。catalog/interior 更新复建版本，估算见 CAMPUS_REFERENCE。npm run build 退出 0，入口 index-B17Nt0yq.js。verify-v268、v283、v284、v286（八窗台面与 30 次模拟进出）、ground-contact、axis 和 quick-v284 双端各六视角通过。手机为 Chrome 模拟，真机热测和现场尺寸仍待核实。fetch 核对主干 ecedc6ed，分支与 main 推送及 Pages ID 待核验。接手复查长测和上传。
+
 # v287 发布核验 · 2026-12-29 20:39 北京时间
 
 电脑 Codex，codex/v287-release-notes 基于 main@fb6c4b6d。更新 HANDOFF、TASKS、CHANGELOG。ls-remote 已核对 codex/v287-gate-landscape@614b928b 与 main@fb6c4b6d。[v287 已上线](https://ncu-qianhu.pages.dev/?v=287)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52522185390)，Pages a221c25d。入口 index-BT_Czapy.js 及双档 GLB 哈希与本地一致。首页和脚本 HTTP 200。快测见下。接手跟踪[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52522185379)、[长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52522185378)和分类包补传。真机性能、现场尺寸仍待验证。文档提交待同步核验，跳过重复部署。
