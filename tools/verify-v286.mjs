@@ -6,7 +6,7 @@ import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import {registerTrim} from '../src/coreModels.js';
 
 const decoder=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-for(const mode of ['full','low','fallback','3g','saveData']){
+for(const mode of ['full','low','fallback','switch','3g','saveData']){
   Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
     connection:{saveData:mode==='saveData',effectiveType:mode==='3g'?'3g':'4g'}
   }});
@@ -18,11 +18,28 @@ for(const mode of ['full','low','fallback','3g','saveData']){
     const bytes=fs.readFileSync('public/'+url.split('?')[0]);
     return decoder.parseAsync(Uint8Array.from(bytes).buffer,'');
   }},mode==='low',updates,loads);
+  if(mode==='switch')navigator.connection.effectiveType='3g';
   for(let i=0;i<2;i++)updates.forEach(f=>f({x:0,z:-156}));
   await Promise.all([...loads]);
   assert.equal(calls.length,mode==='saveData'?0:mode==='fallback'?2:1);
   if(!calls.length)continue;
   assert.equal(calls.at(-1).includes('.lod.'),mode!=='full');
+  const blinds=root.getObjectByName('gate-blinds');
+  assert.equal(blinds.count,8);
+  blinds.geometry.computeBoundingBox();
+  for(let i=0;i<8;i++){
+    const matrix=new Matrix4();
+    blinds.getMatrixAt(i,matrix);
+    const box=blinds.geometry.boundingBox.clone().applyMatrix4(matrix);
+    const outer=Math.abs(box.min.x)>15;
+    const center=outer?23:8, half=outer?3.5:2.5;
+    for(const x of [box.min.x,box.max.x]){
+      const offset=center-Math.abs(x);
+      assert.ok(offset>.86&&offset<(outer?2.06:2.81));
+    }
+    for(const z of [box.min.z,box.max.z])assert.ok(Math.abs(z+156)<half-.1&&Math.abs(z+156)>half-.31);
+    assert.ok(box.min.y>1.55&&box.max.y<2.45);
+  }
   const desks=root.getObjectByName('gate-workstations');
   assert.equal(desks.count,8);
   desks.geometry.computeBoundingBox();
