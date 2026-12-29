@@ -1,3 +1,8 @@
+# v286 正式发布 · 2026-12-29 20:15 北京时间
+
+电脑 Codex，codex/v286-release-notes 基于 main@af4459bd，更新 HANDOFF、TASKS、CHANGELOG 记录上线结果。git ls-remote 核对开发分支 codex/v286-gate-detail@edecd857 与 main@af4459bd。[v286 正式站](https://ncu-qianhu.pages.dev/?v=286&cam=gate_booth) 已核验，[部署任务](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52518089765)成功，Pages 98fc4c6a。入口 index-B-mcbTu0.js 与双档岗亭模型 SHA-256 匹配。
+快速测试见下。首页及脚本 HTTP 200，初取脚本哈希异常，随后两次核对一致。接手复查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52518089711)及[稳定性](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52518089702)，真机性能待测。已确认 13/48 分类包及精选包字节数，继续跟踪后台上传和清单。仅文档同步待核验，跳过重复部署。
+
 # v286 正门与草带 · 2026-12-29 20:12 北京时间
 
 电脑 Codex，codex/v286-gate-detail 基于 origin/main@240e6dcf。目标为正门近景与手机加载。catalog/interior 与图册增加精选包入口，tools/blender/guard_kit.py 从四卷精选包重建 public/models/guard-kit 双档。src/landmarks.js 调整柱脚、分面玻璃、递件口、横幅及路肩。src/coreModels.js 复用单丛叶片并在慢网选低档。实景依据及估算见 CAMPUS_REFERENCE。

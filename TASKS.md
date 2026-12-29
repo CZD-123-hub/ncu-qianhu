@@ -2,6 +2,8 @@
 
 ## v286 正门与草带 · 2026-12-29
 
+[v286 正式站](https://ncu-qianhu.pages.dev/?v=286&cam=gate_booth) 已核验，[部署任务](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52518089765)成功，Pages 98fc4c6a。入口 index-B-mcbTu0.js 与双档岗亭模型 SHA-256 匹配。
+
 已完成四卷精选包复建、门岗开窗、门柱基座与路肩、草带实例化。继续核对 48 个分类包和真机温升。
 
 ## v285 岗亭与资产库 · 2026-12-29

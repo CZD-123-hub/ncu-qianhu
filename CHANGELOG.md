@@ -2,6 +2,8 @@
 
 ## v286 正门与草带 · 2026-12-29
 
+[v286 正式站](https://ncu-qianhu.pages.dev/?v=286&cam=gate_booth) 已核验，[部署任务](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52518089765)成功，Pages 98fc4c6a。入口 index-B-mcbTu0.js 与双档岗亭模型 SHA-256 匹配。
+
 正门柱脚增加退台阴缝，岗亭清除递件口横挡和横幅遮挡，车道补分段路肩与排水口。四卷精选包可直接复建两档门岗模型。
 
 ## v285 岗亭与资产库 · 2026-12-29
