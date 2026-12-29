@@ -1,3 +1,9 @@
+# v282 上线核验 · 2026-12-29 16:07 北京时间
+
+电脑 Codex，codex/v282-release-notes 基于 main@82abc487。更新 HANDOFF、TASKS、CHANGELOG 记录上线，未改动生产代码。git ls-remote 已核对 codex/v282-webgl-start@3bcdb16a 与 main@82abc487。[v282 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52478400080)，Cloudflare Pages dc932c77。[正式站](https://ncu-qianhu.pages.dev/?v=282)与 index-BNvaNxE5.js 均返回 HTTP 200，脚本 SHA-256 与本地构建一致。
+
+构建和本地浏览器测试通过，详情见下。文档提交待同步核验，跳过重复部署。接手时检查[截图回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52478399888)和[双端稳定性](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52478399863)，发布时仍在运行。用户设备未实测，持续禁用 WebGL 2 时只能看静态影像。
+
 # v282 WebGL 启动兼容 · 2026-12-29 14:42 北京时间
 
 电脑 Codex，codex/v282-webgl-start，基线 origin/main@22019163（fetch 核对）。针对截图中无法创建 WebGL 且显示 100% 的问题，src/graphicsBoot.js 与 src/main.js 在创建阶段最多尝试三次，复用成功的上下文，恢复后切低档并关闭 AO。index.html、src/style.css 分开呈现资源和图形失败，提供省电重试及静态校园影像。四份管理文档记录范围与未测项。

@@ -2,6 +2,8 @@
 
 ## v282 WebGL 启动兼容 · 2026-12-29
 
+[v282 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52478400080)，Cloudflare Pages dc932c77。[正式站](https://ncu-qianhu.pages.dev/?v=282)与 index-BNvaNxE5.js 均返回 HTTP 200，脚本 SHA-256 与本地构建一致。
+
 已完成启动重试、低画质回退和独立错误界面。真机复查需记录浏览器版本、图形加速状态及是否同时打开其他 3D 页面。
 
 ## v281 正门弧廊与桥头绿化 · 2026-12-29

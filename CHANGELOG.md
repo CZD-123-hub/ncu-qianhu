@@ -2,6 +2,8 @@
 
 ## v282 WebGL 启动兼容 · 2026-12-29
 
+[v282 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52478400080)，Cloudflare Pages dc932c77。[正式站](https://ncu-qianhu.pages.dev/?v=282)与 index-BNvaNxE5.js 均返回 HTTP 200，脚本 SHA-256 与本地构建一致。
+
 启动图形环境失败时自动更换画布和功耗偏好，关闭抗锯齿并切换省电画质。持续失败时隐藏进度，提供重试与校园影像入口。保留原机位参数。
 
 ## v281 正门弧廊与桥头绿化 · 2026-12-29
