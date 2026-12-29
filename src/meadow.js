@@ -16,6 +16,18 @@ export function meadowGeometry(scene){
   return geo;
 }
 
+export function insideLawn(b,x,z){
+  const dx=x-b.x,dz=z-b.z;
+  if(b.ring){
+    const r=dx*dx+dz*dz;
+    return dz<-.46&&r>11.55**2&&r<22.45**2&&
+      (Math.abs(dx)>4.35||Math.abs(dz+b.radius)>3.84);
+  }
+  if(b.palm)return dx*dx+dz*dz>.46**2&&Math.abs(dx*b.c+dz*b.s)<b.w/2-.27&&
+    Math.abs(dz*b.c-dx*b.s)<b.d/2-.27;
+  return Math.abs(dx)<b.w/2-.25&&Math.abs(dz)<b.d/2-.25;
+}
+
 export function createMeadow(terrain,world,loader,low){
   const group=new T.Group(), time={value:0}, feet={value:new T.Vector2()};
   const mat=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.88});
@@ -52,6 +64,8 @@ export function createMeadow(terrain,world,loader,low){
     const x0=i*size,z0=j*size;
     const near=b=>Math.abs(b.cx-x0-3)+Math.abs(b.cz-z0-3)<(b.hw+b.hd)*1.5+8;
     const pads=decks.filter(near);
+    const beds=terrain.lawnBeds?.filter(b=>Math.abs(b.x-x0-3)+Math.abs(b.z-z0-3)<
+      (b.ring?42:b.w+b.d+8));
     const blocks=buildings.filter(b=>(b.cx-x0-3)**2+(b.cz-z0-3)**2<b.radius*b.radius);
     let seed=(Math.imul(i,73856093)^Math.imul(j,19349663)^278)>>>0;
     const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
@@ -60,14 +74,17 @@ export function createMeadow(terrain,world,loader,low){
     const n=lod?(low?[0,6,1]:[0,10,1])[lod]:fine*(low?3:4);
     for(let k=0;k<n;k++){
       const x=x0+size*random(),z=z0+size*random(),r=random(),angle=random()*6.283;
-      const bed=terrain.lawnBeds?.find(b=>Math.abs(x-b.x)<b.w/2-.25&&Math.abs(z-b.z)<b.d/2-.25);
+      const bed=beds?.find(b=>insideLawn(b,x,z));
       if(bed){
         if(bed.axis){
           const u=Math.abs(x-bed.axis.x),v=Math.abs(z-bed.axis.z);
           if((bed.w<bed.d?[17,21,25].some(n=>Math.abs(u-n)<.35):[19,22,25].some(n=>Math.abs(v-n)<.35))||
             Math.max(u-10.4,v-14.4)<3.2)continue;
         }
-        plants.push({x,y:bed.y,z,angle,scale:.52+.24*r,type:k>=fine?4:lod?lod+2:r<.36?1:0});
+        const patch=Math.sin(x*1.18+Math.sin(z*.71))*Math.cos(z*.88);
+        const mown=bed.ring||bed.palm;
+        const scale=mown?.39+.36*r+.13*patch:.52+.24*r;
+        plants.push({x,y:bed.y,z,angle,scale,type:k>=fine?4:lod?lod+2:mown&&r<.07?2:r<.36?1:0});
         continue;
       }
       if(onWalk(x,z,.34)||onConnector(x,z)||terrain.meadowBlocked(x,z))continue;

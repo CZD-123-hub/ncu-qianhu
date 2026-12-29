@@ -762,7 +762,20 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const foliageLightMat = new THREE.MeshStandardMaterial({
       map: textures.grassPbr.map, normalMap: textures.grassPbr.normalMap, normalScale: new THREE.Vector2(1.4, 1.4), color: '#a6b966', roughness: 0.86,
     });
-    const bushGeo = new THREE.IcosahedronGeometry(0.68, 2);
+    // 按球面方向扰动修剪面，重复顶点取同一偏移，保留树丛底部阴影。
+    const bushGeo = new THREE.IcosahedronGeometry(.68, isLow?2:3);
+    const bp=bushGeo.attributes.position,tones=[];
+    for(let k=0;k<bp.count;k++){
+      const x=bp.getX(k),y=bp.getY(k),z=bp.getZ(k);
+      const noise=Math.cos(13*x+7*z)*Math.sin(19*y-8*z)+.58*Math.sin(x*28+z*22);
+      const r=1+.082*noise;
+      bp.setXYZ(k,x*r,y*r,z*r);
+      const light=.48+.51*THREE.MathUtils.smoothstep(y,-.56,.29)+.094*noise;
+      tones.push(light*.96,light,light*.88);
+    }
+    bushGeo.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
+    bushGeo.computeVertexNormals();
+    foliageMoundMat.vertexColors=foliageLightMat.vertexColors=true;
     const addLushShrubCluster = (parent, cx, cy, cz, count = 4, spanX = 2.6, rotY = 0) => {
       const ca = Math.cos(rotY), sa = Math.sin(rotY);
       for (let i = 0; i < count; i++) {
@@ -772,7 +785,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         const m = new THREE.Mesh(bushGeo, i % 2 === 0 ? foliageMoundMat : foliageLightMat);
         m.position.set(cx + ox * ca + oz * sa, cy + 0.26, cz - ox * sa + oz * ca);
         m.scale.set(1.05 + (i % 3) * 0.14, 0.72 + (i % 2) * 0.16, 0.96);
-        m.rotation.y = i * 1.3;
+        m.rotation.y = i * 1.3+Math.sin(cx*3.7+cz)*2.1;
         m.castShadow = true; m.receiveShadow = true;
         parent.add(m);
       }
@@ -836,6 +849,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     for (const {x,z,w,d,angle} of palmBeds) {
       wingBox(copingMat,x,0.35,z,w,0.40,d,-angle);
       wingBox(turf,x,0.58,z,w-0.42,0.12,d-0.42,-angle);
+      (terrain.lawnBeds??=[]).push({x:lm.x+x,z:lm.z+z,y:gy+.64,w:w-.42,d:d-.42,
+        palm:true,c:Math.cos(angle),s:Math.sin(angle)});
       const palm = buildPalmTree(palmBark,palmFrondMat);
       palm.position.set(x,0.64,z);
       palm.rotation.y = angle*3;
@@ -853,6 +868,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const uv = lawn.geometry.attributes.uv;
     for (let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*8,uv.getY(i)*8);
     g.add(lawn);
+    (terrain.lawnBeds??=[]).push({x:lm.x,z:lm.z+islandZ,y:gy+.30,ring:true,radius:islandRadius});
     terrain.addCircleDeck(lm.x+islandZ*Math.sin(facing),lm.z+islandZ*Math.cos(facing),23,gy+0.30,11,facing);
     for (let i=0;i<steps;i++) {
       const a = -Math.PI/2+(i+0.5)*delta;
@@ -1047,6 +1063,12 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     for (const side of [-1,1]) {
       const x=side*17;
+      // 岗亭后停止线、双边线和沥青接缝，减速带与过街口沿用原高度。
+      for(const z of [-164,-128,-117,-99]){
+        addBuildingBox(g,grate,x,.218,z,6.38,.006,.034);
+      }
+      for(const z of [-166,-137.6])
+        addBuildingBox(g,crossingPaint,x,.22,z,6.16,.007,.24);
       addBuildingBox(g,roadSurface,x,0.186,-130,7,0.06,92);
       addLocalDeck(lm,gy,facing,x,-130,7,92,0.216);
       for (const edge of [-1,1])

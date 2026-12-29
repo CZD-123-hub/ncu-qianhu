@@ -39,3 +39,7 @@ node tools/verify-gate-walk.mjs
 ## v280 门楼石材
 
 继续使用上面的单件复建命令。构建前再运行 `node tools/verify-v280.mjs`，核对解码后的 UV、顶点色和缺图回退。Porcelain、Pearl 大板取 gate_limestone 四行四列中的单格，每边内缩 11%。若更换贴图，先重新检查格线位置。细边在 AO 烘焙后单独压暗，其他地标不调用这一处理。
+
+## v281 门区套件
+
+Blender 4.2 在根目录执行 `blender -b --python-exit-code 1 -P tools/blender/build_core.py -- --gate-finish`，再运行 `node tools/blender/pack-library.mjs arcade arcade.lod gate-verge gate-verge.lod`。只生成这两组模型。弧廊从 core-plan.mjs 读取正校门柱网，保留原有碰撞，低档精简叶鞘和百叶、去掉倒角。轻量档 231,076 字节，精细档 640,496 字节。门楼本体仍用 --portal-only 单独导出。

@@ -64,7 +64,10 @@ for(const p of coreBlocks){
 physics.syncWorld();
 for(const [id,files] of Object.entries(coreTrim)){
   const loads=new Set(),inserts=[],root=new Group();
-  for(const f of files)await read(f+'.glb');
+  for(const f of files){
+    await read(f+'.glb');
+    if(['arcade','gate-verge'].includes(f))await read(f+'.lod.glb');
+  }
   registerTrim({id,x:0,z:0},{add:o=>root.add(o)},{loadAsync:async path=>({scene:models.get(path.split('/').pop())})},true,inserts,loads);
   for(const z of [0,-82,-156]){
     for(const f of inserts)f({x:0,z});

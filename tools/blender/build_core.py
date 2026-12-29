@@ -134,6 +134,10 @@ def envelope(p,low):
             panel('Brass',mid,4.02,-.286,10.12,.053,.076)
 
 def accents(name):
+    if name in ('arcade','gate-verge'):
+        from gate_finish import finish
+        finish(name,plan,box,part,cylinder,compact=False)
+        return
     if name=='portal':
         # wiki_0 正面两列、六层大板。侧面和背面参照正面推定。
         r=plan['gateRadius']
@@ -326,7 +330,7 @@ def dress_portal(obj):
                 # 窄边保留原投影的局部比例，避免法线在毫米宽度内急剧变化。
                 uv[i].uv=((u+.5+(p[axis]-c[axis])*.20)/4,(v+.5+(p.z-c.z)*.20)/4)
             else:
-                uv[i].uv=((u+.11+.78*(p[axis]-left)/w)/4,(v+.11+.78*(p.z-bottom)/h)/4)
+                uv[i].uv=((u+.11+.78*(p[axis]-left)/max(.0001,w))/4,(v+.11+.78*(p.z-bottom)/max(.0001,h))/4)
 
 def shade_joints(obj):
     if obj.name not in ('Porcelain','Pearl'):
@@ -349,20 +353,27 @@ def export(name,build,low=False):
         for obj in objects:
             if obj.name in ('Pearl','Porcelain','Wine','Ash','Ivory') and len(obj.data.polygons)<1400:
                 mod=obj.modifiers.new('Edge finish','BEVEL')
-                mod.width=.008 if name=='portal' else .015
+                mod.width=.006 if name in ('portal','arcade','gate-verge') else .015
                 mod.segments=1
                 bpy.context.view_layer.objects.active=obj
                 bpy.ops.object.modifier_apply(modifier=mod.name)
-            if name=='portal':
+            if name in ('portal','arcade'):
                 dress_portal(obj)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(RAW_OUT_DIR,name+'.blend'))
+    elif name=='arcade.lod':
+        for obj in objects:
+            dress_portal(obj)
     bake_ao_and_export(scene,objects,name+'.glb',samples=5,ao_lift=.63,ao_distance=2.4,
-                       finish_colors=shade_joints if name=='portal' else None)
+                       finish_colors=shade_joints if name in ('portal','arcade') else None)
 
 # 单独重建门楼，避免改写其他地标。
 only_portal='--portal-only' in sys.argv
-for p in ([] if only_portal else plan['blocks']):
+gate_only='--gate-finish' in sys.argv
+for p in ([] if only_portal or gate_only else plan['blocks']):
     for low in (True,False):
         export(p['id']+('.lod' if low else ''),lambda:envelope(p,low),low)
-for name in (['portal'] if only_portal else plan['trim']):
+for name in (['arcade','gate-verge'] if gate_only else ['portal'] if only_portal else plan['trim']):
     export(name,lambda:accents(name))
+    if name in ('arcade','gate-verge'):
+        from gate_finish import finish
+        export(name+'.lod',lambda:finish(name,plan,box,part,cylinder,compact=True),True)

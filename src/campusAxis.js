@@ -30,14 +30,14 @@ export function alignAxisRoads(roads) {
     const p=r.pts;
     if (!p?.length) return r;
     if (starts(p[0],204.5,31.2) && starts(p.at(-1),175.2,-199.4))
-      return {...r,w:7,pts:[...p.slice(0,3),[174,-103],[174,-195],p.at(-1)]};
+      return {...r,gateExit:true,w:7,pts:[...p.slice(0,3),[174,-103],[174,-195],p.at(-1)]};
     if (starts(p[0],175.2,-199.4) && starts(p.at(-1),-239.6,-314.4))
-      return {...r,w:9.4,pts:p.slice(0,-2)};
+      return {...r,gateExit:true,w:9.4,pts:p.slice(0,-2)};
     if (r.name==='隆基路' && starts(p[0],-239.6,-314.4) && starts(p.at(-1),139.8,-311.2))
       return {...r,w:8.8,pts:northRoad.slice(0,3)};
     if (r.name==='隆基路' && starts(p[0],139.8,-311.2)) return {...r,w:8.8};
     if (starts(p[0],248.1,-20.5) && starts(p.at(-1),246.1,-308.7))
-      return {...r,w:8.6,pts:[...p.slice(0,3),[208,-103],[208,-195],[209.5,-200],...p.slice(4)]};
+      return {...r,gateExit:true,w:8.6,pts:[...p.slice(0,3),[208,-103],[208,-195],[209.5,-200],...p.slice(4)]};
     if (r.name==='际銮路'&&starts(p[0],246.1,-308.7))
       return {...r,pts:[p[0],[254,-314.5],[261,-323],p[1],[281,-340],[294,-347],...p.slice(2)]};
     return r;

@@ -1,3 +1,11 @@
+## v281 正门弧廊与桥头绿化 · 2026-12-29 14:21 北京时间
+
+电脑 Codex，main 安全快进至 v280@6cc5f118，功能分支 codex/v281-gate-landscape。目标为对照实景精修正校门与道路植被，兼顾手机。
+- Blender 复建见 tools/blender/CORE.md。gate_finish、build_core、配色、位置表与压缩脚本生成 arcade、gate-verge 双档，corePlan 与 coreModels 控制加载。保持 v280 门楼本体，靠近时显示翼廊包板、岗亭与绿化细节。
+- landmarks、meadow、main 补种弧廊树池及绿岛、调整绿篱和截图草层。campusAxis、worldBuilder 让岗亭后原有沥青支路连续露出。参考依据见 CAMPUS_REFERENCE，更新项目管理文档。config、ci-screenshots 增加 gate_verge、gate_exit。
+- npm run build 退出 0，index-CfHGqKer.js。axis、ground-contact、shore、v268、v279、v280、v281 通过。首轮双端各 7 机位，修正棕榈叶鞘和取景后 quick-v281 桌面与手机模拟各 4 机位，16 处车道高度采样、近景切换与网络检查通过。未做手机真机热测。
+- 提交前 fetch 确认 origin/main@6cc5f118。待推送功能分支、主干，Pages 部署 ID 待核验。接手检查远端长测、弧廊接头和雨天车道分流，侧立面与道路设施属于推定。
+
 ## v280 正式上线 · 2026-12-29 13:54 北京时间
 
 已发布 main@65d6bc88，[Cloudflare Pages 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52459884421)，部署编号 58a2151e。固定首页和[正校门直达页](https://ncu-qianhu.pages.dev/?v=280&cam=gate_front) 均返回 200。index-GlhYyOH4.js 与 models/portal.glb 逐字节匹配本地构建。

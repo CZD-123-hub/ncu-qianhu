@@ -7,6 +7,11 @@ const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'
 const assets=process.argv.slice(2);
 for(const name of assets.length?assets:['library','library.lod','library-hall','library-reading']){
   const doc=await io.read('tools/blender/.raw/'+name+'.glb');
+  if(/^(arcade|gate-verge)(\.lod)?$/.test(name)){
+    for(const mesh of doc.getRoot().listMeshes())for(const p of mesh.listPrimitives()){
+      if(!['Porcelain','Pearl'].includes(p.getMaterial()?.getName()))p.setAttribute('TEXCOORD_0',null);
+    }
+  }
   // 16 位保留 85 米体量上的细压条，避免门框微小错层。
   await doc.transform(weld(),meshopt({encoder:MeshoptEncoder,level:'medium',quantizePosition:16}));
   await io.write('public/models/'+name+'.glb',doc);

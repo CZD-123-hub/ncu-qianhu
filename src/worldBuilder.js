@@ -118,7 +118,11 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
         (zq && Math.hypot(x - zq.x, z - zq.z) < 92) ||
         (st && Math.hypot(x - st.x, z - st.z) < 104);
 
-      const y = h + (r.level ?? (isMain ? 0.18 : 0.14));
+      // 岗亭后两股车道原本低于桥面 5.5 厘米，转弯时被桥面截断。
+      // 复用路网网格和脚底采样，在桥面尽端平缓回落到支路。
+      const ramp=r.gateExit?THREE.MathUtils.smoothstep(-z,191,195)*
+        (1-THREE.MathUtils.smoothstep(-z,216,225)):0;
+      const y = h + (r.level ?? (isMain ? 0.18 : 0.14)) + .071*ramp;
       const baseIdx = positions.length / 3;
       positions.push(x - nx * hw, y, z - nz * hw);
       positions.push(x + nx * hw, y, z + nz * hw);
