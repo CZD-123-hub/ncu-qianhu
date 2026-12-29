@@ -2,6 +2,8 @@
 
 ## v283 正门草坪与车道路缘 · 2026-12-29
 
+[v283 已部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52480954026)，Cloudflare Pages 1e4b7797。[正式站](https://ncu-qianhu.pages.dev/?v=283&cam=gate_lawn)及 index-BYhqu6Ck.js 返回 200，脚本与四个 GLB 的 SHA-256 均匹配。
+
 已做柱基转角、车道雨水口、中央草坪、棕榈带及双档资源回退。用 gate_lawn 回看门楼，gate_verge 看步道，gate_exit 看岗亭后分流。后续核对真机连续进出。
 
 ## v282 WebGL 启动兼容 · 2026-12-29

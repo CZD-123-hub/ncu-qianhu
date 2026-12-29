@@ -2,6 +2,8 @@
 
 ## v283 正门草坪与车道路缘 · 2026-12-29
 
+[v283 已部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52480954026)，Cloudflare Pages 1e4b7797。[正式站](https://ncu-qianhu.pages.dev/?v=283&cam=gate_lawn)及 index-BYhqu6Ck.js 返回 200，脚本与四个 GLB 的 SHA-256 均匹配。
+
 Blender 双档门柱基座、车道雨水口和花池垂叶，中央草坪改为分区着色，绿篱内收并按实际长度铺纹理。门区高清装饰加载失败后尝试对应轻量文件。两组轻量模型共 222,292 字节，10,420 三角形，13 个绘制批次。
 
 ## v282 WebGL 启动兼容 · 2026-12-29

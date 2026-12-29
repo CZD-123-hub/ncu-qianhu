@@ -1,3 +1,9 @@
+# v283 发布核验 · 2026-12-29 16:24 北京时间
+
+电脑 Codex，codex/v283-release-notes 基于 main@9afeb572。更新 HANDOFF、TASKS 和 CHANGELOG 记录核验，生产代码不变。ls-remote 已核对 codex/v283-gate-garden@9f23dc3f 和 main@9afeb572。[v283 已部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52480954026)，Cloudflare Pages 1e4b7797。[正式站](https://ncu-qianhu.pages.dev/?v=283&cam=gate_lawn)及 index-BYhqu6Ck.js 返回 200，脚本与四个 GLB 的 SHA-256 均匹配。
+
+构建和快速测试见下。verify-gate-walk 双端模拟各走约 127.48 米，无页面错误。[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52480953972)及[双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52480953979)仍在运行，接手时复查。旧设备可能缓存同名模型七天，复查时禁用缓存。真机性能和路缘尺寸待确认。文档提交待同步，跳过重复部署。
+
 # v283 正门草坪与车道路缘 · 2026-12-29 16:22 北京时间
 
 电脑 Codex，codex/v283-gate-garden 基于 origin/main@9ac6eaa6。目标是对照航拍优化门区与手机加载。参考依据见 CAMPUS_REFERENCE。tools/blender/gate_finish.py 与 CORE.md 记录双档复建，更新 arcade、gate-verge 四个 GLB。landmarks 改绿篱和草坪，保持车道和碰撞，coreModels 高清失败时改取轻量装饰，config、ci-screenshots 增加 gate_lawn。更新管理文档及 verify-v283。
