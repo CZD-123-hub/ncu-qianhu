@@ -1,3 +1,5 @@
+import {coreBlock} from './corePlan.js';
+import {coreAnchor,courtAprons} from './coreModels.js';
 import {nearbyLamps,nearbyInstances} from './perfOptimizer.js';
 import {photoWindows,stoneCourses} from './facadeFinish.js';
 import {apronShade} from './apronShade.js';
@@ -33,7 +35,9 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
   _buildPavedRoads(root, world.roads || [], terrain, textures, landmarks);
   addCourts(root,world.fields||[],terrain,physics);
   _buildLakeBridges(root, world.roads || [], terrain, textures);
-  _buildBuildings(root, world.buildings || [], terrain, textures, env, physics, inExclusion, quality, landmarks);
+  courtAprons(root,terrain,physics,textures,propLib);
+  const coreSlots=[];
+  _buildBuildings(root, world.buildings || [], terrain, textures, env, physics, inExclusion, quality, landmarks, coreSlots);
 
   // Outer 4260-mu forest + curated core photo-scanned CC0 3D hero broadleaf trees, conifers, shrubs & lakeside boulders!
   const trees = buildRealisticTrees(world, terrain, quality.treeCount, exclusions, textures, env, quality, physics);
@@ -48,6 +52,7 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
 
   return {
     root,
+    coreSlots,
     canopy:trees.canopy,
     leafTexture: trees.leafTexture,
     setSeason(season) {
@@ -480,7 +485,7 @@ function _buildLakeBridges(root, roads, terrain, textures) {
   }
 }
 
-function _buildBuildings(root, buildings, terrain, textures, env, physics, inExclusion, quality, landmarks) {
+function _buildBuildings(root, buildings, terrain, textures, env, physics, inExclusion, quality, landmarks, coreSlots) {
   // Coarser spatial cell chunking cuts building DCs dramatically on both mobile low & desktop!
   const isLow = quality?.id === 'low';
   const CELL = isLow ? 520 : 410;
@@ -531,6 +536,11 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
 
     if (cx == null || cz == null || inExclusion(cx, cz)) continue;
 
+    const core=coreBlock(b);
+    if(core){
+      coreSlots.push(coreAnchor(root,physics,b,core,terrain.getHeight(cx,cz)-.35));
+      continue;
+    }
     const kind = getKind(b.kind);
     const spec = resolveBuildingSpec(b, cx, cz, w, d, kind);
     const { floors, floorH, H } = spec;

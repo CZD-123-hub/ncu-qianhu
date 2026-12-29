@@ -1,0 +1,19 @@
+# 一期地标资产复建
+
+使用 Blender 4.2、Node 和项目锁定依赖。在项目根目录依次执行，脚本会更新对应模型。
+
+```powershell
+blender -b --python-exit-code 1 -P tools/blender/build_library.py
+blender -b --python-exit-code 1 -P tools/blender/build_core.py
+node tools/blender/pack-library.mjs
+node tools/blender/pack-core.mjs
+node tools/verify-v258.mjs
+node tools/verify-v268.mjs
+npm run build
+```
+
+- [参考依据](../../CAMPUS_REFERENCE.md)记录实拍和估算范围。编辑器工程保存在本机 tools/blender/.raw/，两端以脚本为可复建源。改动工程须同步回生成器。不要上传私人参考素材。
+- 局部单位为米，Three.js 的 (x,y,z) 通过 lib_arch 映射为 Blender 的 (x,-z,y)。core_palette 统一线性颜色、粗糙度和金属度。保持模型原点，不进行二次归一化。
+- [位置表](../../src/corePlan.js)与 world.json 共用轮廓。core-plan.mjs 输出桥面和墙顶数据。Room 使用已有 8×8 昼夜房间图集，低档和精细档保持同一窗号。
+- 编辑 coreBlocks 后同步修改 public/models/manifest.json。低画质或省流模式使用 .lod.glb。常规档靠近 175 米开始请求，115 米内显示精细，超过 145 米切回。附加构件另按地标距离加载，缺失时保留原场景。
+- 碰撞由 coreModels 和已有地标体系负责，随版本检查门洞、道路和桥面。新增建筑无可进入标记。单文件小于 25 MB。浏览器复查可设置 QA_VIEWS 为 exchange_west,exchange_hall,information,teaching_north 并运行 node tools/ci-screenshots.mjs。

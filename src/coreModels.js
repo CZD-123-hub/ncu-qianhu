@@ -1,0 +1,134 @@
+import * as THREE from 'three';
+import {makeSignTexture} from './textures.js';
+import {coreTrim} from './corePlan.js';
+
+// 原楼只保留为加载回退，碰撞不随显示精度变化。
+export function coreAnchor(root,physics,b,p,y){
+  const anchor=new THREE.Group();
+  anchor.position.set(p.x,y,p.z);
+  anchor.rotation.y=-(b.rot||0)*Math.PI/180;
+  anchor.name='core-'+p.id;
+  anchor.userData.noBatch=true;
+  anchor.userData.cullCenter=[p.x,p.z];
+  anchor.userData.cullDist=p.height>30?820:470;
+  root.add(anchor);
+  let geometry;
+  if(b.poly){
+    const outline=new THREE.Shape(b.poly.map(([x,z])=>new THREE.Vector2(x-p.x,p.z-z)));
+    geometry=new THREE.ExtrudeGeometry(outline,{depth:p.height,bevelEnabled:false});
+    geometry.rotateX(-Math.PI/2);
+    // 弧形外墙逐边布置薄碰撞盒，保留转角前的人行空间。
+    for(let i=0;i<b.poly.length;i++){
+      const [x,z]=b.poly[i],[u,v]=b.poly[(i+1)%b.poly.length];
+      physics.addBox((x+u)/2,y+p.height/2,(z+v)/2,Math.hypot(u-x,v-z)/2+.08,
+        p.height/2,.23,-Math.atan2(v-z,u-x), 'exterior');
+    }
+  }else{
+    geometry=new THREE.BoxGeometry(b.w,p.height,b.d).translate(0,p.height/2,0);
+    physics.addBox(p.x,y+p.height/2,p.z,b.w/2,p.height/2,b.d/2,anchor.rotation.y,'exterior');
+  }
+  const fallbackGroup=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:b.wall||'#d3d1ca'}));
+  fallbackGroup.castShadow=fallbackGroup.receiveShadow=true;
+  anchor.add(fallbackGroup);
+  if(p.id==='information'&&typeof document!=='undefined'){
+    const plaque=new THREE.Mesh(new THREE.PlaneGeometry(9.8,1.14),
+        new THREE.MeshBasicMaterial({map:makeSignTexture('信息工程学院',{bg:'#12395c',fg:'#faf6e6',w:1024,h:128,fontSize:84})}));
+    plaque.rotation.y=Math.PI/2;
+    plaque.position.set(10.28,4.58,0);
+    anchor.add(plaque);
+    // 面向东侧道路，题字单独绘制，不把文字烘进远景贴图。
+    for(const side of [-1,1]){
+      const label=side<0?'信工楼':'信息工程学院';
+      const canvas=document.createElement('canvas');
+      canvas.width=128;canvas.height=768;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#222530';ctx.font='bold 78px STKaiti,KaiTi,serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      [...label].forEach((c,i)=>ctx.fillText(c,64,65+i*121));
+      const map=new THREE.CanvasTexture(canvas);
+      const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.04,12.24),
+        new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+      sign.rotation.y=Math.PI/2;
+      sign.position.set(10.185,12.15,side*15.4);
+      anchor.add(sign);
+    }
+  }
+  return {anchor,fallbackGroup,landmark:p};
+}
+
+// 小构件只随附近地标请求。进入与离开采用不同距离，避免来回跳变。
+export function registerTrim(lm,parent,loader,low,inserts,loads){
+  if(!loader)return;
+  for(const file of coreTrim[lm.id]||[]){
+    const offset=file==='portal'?-82:file==='checkpoint'?-156:0;
+    const radius=(low?65:113)+(file==='grandstand'?80:file==='arena'?47:0);
+    let mounted,pending=false,retry=0;
+    inserts.push(pos=>{
+      const d=Math.hypot(pos.x-lm.x,pos.z-lm.z-offset);
+      if(mounted){
+        mounted.visible=d<radius+(mounted.visible?18:0);
+        return;
+      }
+      if(d>radius+24||pending||globalThis.navigator?.connection?.saveData||performance.now()<retry)return;
+      pending=true;
+      const request=loader.loadAsync('./models/'+file+'.glb').then(({scene})=>{
+        scene.name='detail-'+file;
+        scene.userData.noBatch=true;
+        scene.traverse(node=>{
+          if(!node.isMesh)return;
+          node.castShadow=!low;
+          node.receiveShadow=true;
+          node.material.envMapIntensity=1.04;
+        });
+        mounted=scene;
+        mounted.visible=false;
+        parent.add(scene);
+      }).catch(e=>{
+        retry=performance.now()+60000;
+        console.warn('地标细节暂未加载',file,e.message);
+      }).finally(()=>{pending=false;loads.delete(request);});
+      loads.add(request);
+    });
+  }
+}
+
+// 入口铺地与台面使用同一组尺寸。绿植按距道路的位置布置，入口中线保持畅通。
+export function courtAprons(root,terrain,physics,textures,props){
+  const paving=textures.pbr.granite_paving;
+  const trees=[],shrubs=[];
+  for(const [x,z,w,d,angle,side] of [
+    [503,-917.5,6,40,0,1],[325,-1055.4,44,7,.10472,0],
+    [-318.5,340.5,26,9,0,0],[-421,365,38,6,.391,0],
+  ]){
+    const y=terrain.getHeight(x,z)+.088;
+    const map=paving.map.clone();
+    map.repeat.set(w/4,d/4);
+    map.needsUpdate=true;
+    const base=new THREE.Mesh(new THREE.BoxGeometry(w,.22,d),new THREE.MeshStandardMaterial({
+      map,color:'#ded7ca',roughness:.74
+    }));
+    base.rotation.y=angle;
+    base.position.set(x,y-.11,z);
+    base.receiveShadow=true;
+    root.add(base);
+    terrain.addFlatDeck(x,z,w/2,d/2,y,angle);
+    const c=Math.cos(angle),s=Math.sin(angle);
+    for(const sign of [-1,1]){
+      const u=side?w/2-1:sign*(w/2-2),v=side?sign*(d/2-3):-d/2+1;
+      const tx=x+c*u+s*v,tz=z-s*u+c*v;
+      if(props?.has('tree_tall')){
+        trees.push({x:tx,y,z:tz,scale:.71+.04*sign,rotY:tx});
+        physics.addBox(tx,y+1.5,tz,.17,1.5,.17,0,'exterior');
+        for(const t of [-1,0,1])shrubs.push({x:tx+t*c,y,z:tz-t*s,scale:.72,rotY:tz+t});
+      }else if(props?.has('planter_stone')){
+        const pot=props.cloneProp('planter_stone',{x:tx,y,z:tz,scale:.83});
+        if(pot){
+          root.add(pot);
+          physics.addBox(tx,y+.31,tz,.58,.31,.58,0,'exterior');
+        }
+      }
+    }
+  }
+  if(trees.length)root.add(props.createInstanced('tree_tall',trees,{maxDist:178}),
+    props.createInstanced('shrub',shrubs,{maxDist:95}));
+}

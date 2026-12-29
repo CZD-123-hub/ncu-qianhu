@@ -261,6 +261,10 @@ async function boot() {
   // 篮球场与南北两座体育地标使用同一基面，外扩覆盖地形网格，避免草地穿出。
   terrain.addFlatPad(1080,-536,29,81,15,2.4);
   terrain.addFlatPad(1045,-653,77,74,24,2.4);
+  // 交流中心两座塔、附楼和圆厅共用基面，避免地势差造成楼体接缝。
+  terrain.addFlatPad(-369,381,89,42,12);
+  terrain.addFlatPad(494,-917.5,17,24,9);
+  terrain.addFlatPad(326,-1045,29,19,9);
   const zq = landmarks.find((l) => l.id === 'zhengqi_plaza');
   if (zq) terrain.addSunkenPlaza(zq.x, zq.z, 92, 5.5);
 
@@ -294,6 +298,9 @@ async function boot() {
   const landmarkGroup = buildCampusLandmarks({ landmarks, terrain, textures, env, physics, modelManager, propLib, quality });
   setWaterReflectorsEnabled(quality.id !== 'low');
   exteriorRoot.add(landmarkGroup.root);
+  for(const slot of worldBuilt.coreSlots){
+    modelManager.registerSlot(slot.landmark.id,{...slot,finishes:{Room:landmarkGroup.roomFinish}});
+  }
   await modelManager.applyAllEnabled();
   const shoreDetails = buildShoreDetails(world.water,terrain,quality,textures.graniteWall);
   exteriorRoot.add(shoreDetails.root);
@@ -417,6 +424,10 @@ async function boot() {
   }
   window.__setCam = (id) => applyCameraPreset(id);
   window.__prepareDetail = async () => {
+    // 暂停状态下定点验收也等待真实门厅，避免误拍加载前的临时背景。
+    if(!interiors.activeId&&passages.portals.some(d=>d.id==='library'&&Math.hypot(player.pos.x-d.x,player.pos.z-d.z)<12)){
+      await Promise.all([passages.preload(),propLib.libraryShell(true)]);
+    }
     modelManager.updateDetail(player.pos, quality, renderer);
     await Promise.all([landmarkGroup.prepareInserts(player.pos),...Array.from(modelManager.slots.values(), s => s.pending)]);
     modelManager.updateDetail(player.pos, quality, renderer);

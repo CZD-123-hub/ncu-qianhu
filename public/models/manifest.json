@@ -27,9 +27,59 @@
       "roughnessMult": 0.62,
       "envMapIntensity": 1.95
     },
+    "exchange-west": {
+      "enabled": true,
+      "file": "exchange-west.glb",
+      "previewFile": "exchange-west.lod.glb",
+      "preserveOrigin": true,
+      "envMapIntensity": 1.08
+    },
+    "exchange-east": {
+      "enabled": true,
+      "file": "exchange-east.glb",
+      "previewFile": "exchange-east.lod.glb",
+      "preserveOrigin": true,
+      "envMapIntensity": 1.08
+    },
+    "exchange-west-base": {
+      "enabled": true,
+      "file": "exchange-west-base.glb",
+      "previewFile": "exchange-west-base.lod.glb",
+      "preserveOrigin": true,
+      "envMapIntensity": 1.08
+    },
+    "exchange-east-base": {
+      "enabled": true,
+      "file": "exchange-east-base.glb",
+      "previewFile": "exchange-east-base.lod.glb",
+      "preserveOrigin": true,
+      "envMapIntensity": 1.08
+    },
+    "exchange-hall": {
+      "enabled": true,
+      "file": "exchange-hall.glb",
+      "previewFile": "exchange-hall.lod.glb",
+      "preserveOrigin": true,
+      "envMapIntensity": 1.08
+    },
+    "information": {
+      "enabled": true,
+      "file": "information.glb",
+      "previewFile": "information.lod.glb",
+      "preserveOrigin": true,
+      "envMapIntensity": 1.08
+    },
+    "teaching-north": {
+      "enabled": true,
+      "file": "teaching-north.glb",
+      "previewFile": "teaching-north.lod.glb",
+      "preserveOrigin": true,
+      "envMapIntensity": 1.08
+    },
     "library": {
       "enabled": true,
       "file": "library.glb",
+      "previewFile": "library.lod.glb",
       "preserveOrigin": true,
       "envMapIntensity": 1.1
     },
