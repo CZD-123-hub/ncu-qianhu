@@ -1,3 +1,8 @@
+# v287 门岗与绿篱 · 2026-12-29 20:37 北京时间
+
+电脑 Codex，codex/v287-gate-landscape 基于 origin/main@ee102d50。目标为门区实景、加载回退和 v286 遗留排查。v286 步行回归、模拟周与手机机位通过，截图和两项 120 分钟长测进行中。Release 已核实 18/48 分类包及精选包字节数，继续跟踪 .ci-shots/share285.log 与 finish285.log。
+tools/blender/guard_kit.py 与 public/models/guard-kit 双档从四卷精选包复建，增加雨眉和叶片原型。src/landmarks.js 合并重叠路肩、调整绿篱与校名边框，src/coreModels.js 回退同步减少实例。catalog/interior 补复建依赖，实景估算见 CAMPUS_REFERENCE。npm run build 退出 0，入口 index-BT_Czapy.js。verify-v268、v283、v284、v286（含 30 次模拟进出）、ground-contact、axis 通过。quick-v284 双端六机位通过。手机为 Chrome 模拟，真机温升和现场尺寸待补。fetch 核对主干 ee102d50，开发分支、main 与 Pages ID 待核。接手跟踪长测和素材校验清单。
+
 # v286 正式发布 · 2026-12-29 20:15 北京时间
 
 电脑 Codex，codex/v286-release-notes 基于 main@af4459bd，更新 HANDOFF、TASKS、CHANGELOG 记录上线结果。git ls-remote 核对开发分支 codex/v286-gate-detail@edecd857 与 main@af4459bd。[v286 正式站](https://ncu-qianhu.pages.dev/?v=286&cam=gate_booth) 已核验，[部署任务](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52518089765)成功，Pages 98fc4c6a。入口 index-B-mcbTu0.js 与双档岗亭模型 SHA-256 匹配。

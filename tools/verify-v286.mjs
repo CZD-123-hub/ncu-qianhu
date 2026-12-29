@@ -24,15 +24,30 @@ for(const mode of ['full','low','fallback','3g','saveData']){
   if(!calls.length)continue;
   assert.equal(calls.at(-1).includes('.lod.'),mode!=='full');
   const grass=root.getObjectByName('gate-bed-grass');
-  assert.equal(grass.count,['low','3g'].includes(mode)?24:60);
-  const transform=new Matrix4(),bounds=new Box3();
-  grass.geometry.computeBoundingBox();
-  for(let i=0;i<grass.count;i++){
-    grass.getMatrixAt(i,transform);
-    bounds.copy(grass.geometry.boundingBox).applyMatrix4(transform);
-    assert.ok(bounds.min.x>-13.4&&bounds.max.x<13.4&&bounds.min.z>-142&&bounds.max.z<-104);
-    const level=Math.abs(bounds.getCenter(grass.position.clone()).x)<5?.52:1.04;
-    assert.ok(bounds.min.y<=level&&bounds.max.y>level,JSON.stringify(bounds));
+  assert.equal(grass.count,mode==='full'?60:24);
+  const shrubs=root.getObjectByName('gate-bed-shrubs');
+  assert.equal(shrubs.count,mode==='full'?48:20);
+  for(const plants of [grass,shrubs]){
+    const transform=new Matrix4(),bounds=new Box3();
+    plants.geometry.computeBoundingBox();
+    for(let i=0;i<plants.count;i++){
+      plants.getMatrixAt(i,transform);
+      bounds.copy(plants.geometry.boundingBox).applyMatrix4(transform);
+      assert.ok(bounds.min.x>-13&&bounds.max.x<13&&bounds.min.z>-142&&bounds.max.z<-104);
+      const level=Math.abs((bounds.min.x+bounds.max.x)/2)<5?.52:1.04;
+      assert.ok(bounds.min.y<=level&&bounds.max.y>level,JSON.stringify(bounds));
+    }
   }
-  console.log(mode,grass.count);
+  // 反复进出不应重复挂载或追加下载。
+  const mounted=root.getObjectByName('detail-guard-kit');
+  const count=calls.length;
+  for(let i=0;i<30;i++){
+    updates.forEach(f=>f({x:0,z:50}));
+    assert.equal(mounted.visible,false);
+    updates.forEach(f=>f({x:0,z:-156}));
+    assert.equal(mounted.visible,true);
+    assert.equal(calls.length,count);
+    assert.equal(root.getObjectByName('gate-bed-shrubs'),shrubs);
+  }
+  console.log(mode,grass.count,shrubs.count);
 }
