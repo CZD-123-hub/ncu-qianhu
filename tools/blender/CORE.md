@@ -35,3 +35,7 @@ node tools/verify-gate-walk.mjs
 ```
 
 门楼沿用局部坐标和近景加载机制。改柱宽、厚度时同步检查 landmarks.js 中的柱身碰撞和柱脚范围。
+
+## v280 门楼石材
+
+继续使用上面的单件复建命令。构建前再运行 `node tools/verify-v280.mjs`，核对解码后的 UV、顶点色和缺图回退。Porcelain、Pearl 大板取 gate_limestone 四行四列中的单格，每边内缩 11%。若更换贴图，先重新检查格线位置。细边在 AO 烘焙后单独压暗，其他地标不调用这一处理。

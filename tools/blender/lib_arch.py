@@ -359,7 +359,7 @@ class MeshBucket:
         return obj
 
 
-def bake_ao_and_export(scene, objects, out_name, samples=16, ao_lift=0.52, ao_distance=8.0):
+def bake_ao_and_export(scene, objects, out_name, samples=16, ao_lift=0.52, ao_distance=8.0, finish_colors=None):
     """Bake real Cycles CPU raytraced Ambient Occlusion into vertex colors ('Color') on all
     architectural opaque meshes, lift shadows cleanly so Three.js AgX stays luminous, and export .glb."""
     scene.render.engine = 'CYCLES'
@@ -411,6 +411,9 @@ def bake_ao_and_export(scene, objects, out_name, samples=16, ao_lift=0.52, ao_di
                 raw = item.color[0]
                 v = min(1.0, max(ao_lift, ao_lift + span * (raw ** 0.82)))
                 item.color = (v, v, v, 1.0)
+
+            if finish_colors:
+                finish_colors(obj)
 
     # Export clean glTF 2.0 binary (.glb) in Y-up Three.js coordinates!
     out_path = os.path.join(RAW_OUT_DIR, out_name)
