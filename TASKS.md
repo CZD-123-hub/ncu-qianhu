@@ -2,6 +2,8 @@
 
 ## v281 正门弧廊与桥头绿化 · 2026-12-29
 
+北京时间 2026-12-29 14:23，[v281 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52463650898)。main@18940520，Cloudflare Pages 50ca4a2d。[正式站](https://ncu-qianhu.pages.dev/?v=281&cam=gate_verge)和 index-CfHGqKer.js 返回 200，首次脚本哈希不符，重取正式域和部署域完整响应后均与本地 SHA-256 一致，正式站四个新增模型也匹配。
+
 - 已实现门区两套双档近景、桥面衔接和绿化，核对原片与校门照片。运行 node tools/verify-v281.mjs 及构建后的 node tools/quick-v281.mjs。
 - 继续查看远端截图及长测，在低端真机核对门前转身、绿篱接近和快速往返时的帧时、材质变化。
 

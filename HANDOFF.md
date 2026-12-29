@@ -1,3 +1,9 @@
+# v281 上线核验 · 2026-12-29 14:23 北京时间
+
+电脑 Codex，codex/v281-release-notes 基于 main@18940520。更新 HANDOFF、TASKS、CHANGELOG 核验发布，保留之前的建模记录。北京时间 2026-12-29 14:23，[v281 部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52463650898)。main@18940520，Cloudflare Pages 50ca4a2d。[正式站](https://ncu-qianhu.pages.dev/?v=281&cam=gate_verge)和 index-CfHGqKer.js 返回 200，首次脚本哈希不符，重取正式域和部署域完整响应后均与本地 SHA-256 一致，正式站四个新增模型也匹配。
+- ls-remote 确认开发分支 codex/v281-gate-landscape@fc8484d2 和 main@18940520。构建退出 0，双端模拟和 7 项回归通过。仅同步文档，推送后核对远端。
+- 接手复查[双端长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52463650930)和[全景截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52463651004)。岗亭与车道设施实景尺寸、手机真机长时间性能待核。
+
 ## v281 正门弧廊与桥头绿化 · 2026-12-29 14:21 北京时间
 
 电脑 Codex，main 安全快进至 v280@6cc5f118，功能分支 codex/v281-gate-landscape。目标为对照实景精修正校门与道路植被，兼顾手机。
