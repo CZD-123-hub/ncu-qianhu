@@ -1,3 +1,7 @@
+# v288 发布核验 · 2026-12-29 20:48 北京时间
+
+电脑 Codex，codex/v288-release-notes 基于 main@48e73e0b。更新 HANDOFF、TASKS、CHANGELOG。ls-remote 已核对 codex/v288-gate-palms@c5858557 和 main@48e73e0b。[v288 已上线](https://ncu-qianhu.pages.dev/?v=288)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52523656961)，Pages f01c7ba0。入口 index-B17Nt0yq.js 和双档 GLB 的 SHA-256 与本地一致。首页和脚本 HTTP 200，快测见下。接手继续检查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52523656544)、[稳定性](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52523656571)及素材全量补传。真机和测绘仍待补。仅文档同步待核验，跳过重复部署。
+
 # v288 门区植被与岗亭 · 2026-12-29 20:46 北京时间
 
 电脑 Codex，codex/v288-gate-palms 基于 origin/main@ecedc6ed。目标为改进门区实景和移动端加载。v287 模拟周、手机视角已过，完整回归、截图和两项 120 分钟测试进行中。Release 已核实 19/48 个分类包及精选包字节数，后续看 .ci-shots/share285.log 与 finish285.log。
