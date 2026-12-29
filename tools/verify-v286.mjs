@@ -24,6 +24,19 @@ for(const mode of ['full','low','fallback','switch','3g','saveData']){
   assert.equal(calls.length,mode==='saveData'?0:mode==='fallback'?2:1);
   if(!calls.length)continue;
   assert.equal(calls.at(-1).includes('.lod.'),mode!=='full');
+  // 三段屋面都要盖住原深色底板，中心雨棚与边亭的高度分开验证。
+  const roof=root.getObjectByName('detail-guard-kit').children.find(n=>n.material?.name.startsWith('Shade'));
+  roof.updateMatrix();
+  const points=roof.geometry.attributes.position;
+  const sections=[0,0,0];
+  for(let i=0;i<points.count;i++){
+    const vertex=roof.position.clone().fromBufferAttribute(points,i).applyMatrix4(roof.matrix);
+    if(vertex.y<3.25)continue;
+    const middle=Math.abs(vertex.x)<14;
+    assert.ok(vertex.y<=(middle?4.36:3.33));
+    if(vertex.y>(middle?4.28:3.25))sections[middle?1:vertex.x<0?0:2]++;
+  }
+  assert.ok(sections.every(n=>n>10),JSON.stringify(sections));
   const blinds=root.getObjectByName('gate-blinds');
   assert.equal(blinds.count,8);
   blinds.geometry.computeBoundingBox();

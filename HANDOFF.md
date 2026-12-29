@@ -1,3 +1,8 @@
+# v290 门岗屋面与中轴草坪 · 2026-12-29 22:18 北京时间
+
+电脑 Codex，codex/v290-gate-axis 基于 origin/main@60ce3af0。目标为门区实景与手机加载。v289 模拟周、手机视角和完整回归通过，截图与双档长测在运行。Release 45/48 分类包及 57 件精选包已核对字节数。沙发包已完成，三份椅子包改为单路重试，跟进 .ci-shots/retry290.log。
+tools/blender/guard_kit.py 和 public/models/guard-kit 双档复建屋面、调整出风口，src/coreModels.js 更新资源版本，src/gateGarden.js、landmarks.js 处理绿篱根部阴影及车道和门楣。catalog/interior 更新复建版本，估算见 CAMPUS_REFERENCE。npm run build 退出 0，入口 index-Deb7Xj6r.js。verify-v268、v283、v284、v286（含屋面高度）、ground-contact、axis 通过。quick-v284 双端各六步行机位和航拍对照通过。手机为 Chrome 模拟，真机温升和实测尺寸待补。fetch 核对主干 60ce3af0，开发分支、main 和 Pages ID 待核验。接手核对长测与素材清单。
+
 # v289 发布核验 · 2026-12-29 21:07 北京时间
 
 电脑 Codex，codex/v289-release-notes 基于 main@588a1682。更新 HANDOFF、TASKS、CHANGELOG。ls-remote 已核对 codex/v289-gate-windows@9974a330 和 main@588a1682。[v289 已上线](https://ncu-qianhu.pages.dev/?v=289)，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52526825571)，Pages 5dfdd649。入口 index-C04UY9q9.js 和双档 GLB 的 SHA-256 与本地一致。首页与脚本 HTTP 200，快测见下。v288 完整回归也已通过，截图及长测仍在运行。已确认 27/48 分类包，椅子包仍待补传。接手复查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52526826012)、[稳定性](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52526825580)和源包进度。真机及现场尺寸待补。文档待同步核验，跳过重复部署。

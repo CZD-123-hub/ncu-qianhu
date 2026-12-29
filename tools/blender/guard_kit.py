@@ -104,12 +104,29 @@ for low in (False, True):
     place(([(u,v,h) for u in (-.5,.5) for v,h in rail],
            [(i,i+1,i+6,i+5) for i in range(4)]),'Blind',
           lambda u,v,h:(u,-1.035+h,v-.045),lambda p:(.19,.21,.23))
+    # 航拍可见的浅色屋面，向后找坡。折边与侧压顶共用 Shade 材质。
+    def roof(x,y,z,w,d):
+        def strip(profile, color):
+            n=len(profile)
+            place(([(u,v,h) for v in (-.5,.5) for u,h in profile],
+                   [(i,i+1,i+1+n,i+n) for i in range(n-1)]),'Shade',
+                  lambda u,v,h:(x+u,y+h+.016*v,z+d*v),lambda p:color)
+        strip([(-w/2,-.044),(-w/2,0),(w/2,0),(w/2,-.044)],(.54,.56,.55))
+        n=round(w/(1.6 if low else .84))
+        for j in range(1,n):
+            u=w*(j/n-.5)
+            strip([(u-.022,0),(u,.027),(u+.022,0)],(.34,.37,.39))
+        for s in (-1,1):
+            u=s*w/2
+            strip([(u-s*.07,0),(u-s*.07,.046),(u+s*.019,.046),(u+s*.019,-.061)],(.72,.73,.69))
+    roof(0,4.294,-156,26.18,7.86)
     for side in (-1,1):
+        roof(side*23,3.263,-156,4.89,7.57)
         for x,w,d in [(side*8,5.8,5),(side*23,4.3,7)]:
             for face in (-1,1):
                 place(hood,'Shade',lambda u,v,h:(x+u*(w-.12),2.507+h,-156+face*(d/2+.014+v)),
                       lambda p:(.42,.46,.45) if p[2]>-.04 else (.145,.165,.16))
-            place(outlet,'Shade',lambda u,v,h:(x+u,2.745+h,-155.21+v),
+            place(outlet,'Shade',lambda u,v,h:(x+u,2.417+h,-155.21+v),
                   lambda p:(.34,.39,.41) if abs(p.y)<.12 else (.73,.75,.71))
     # 仅导出局部原型，草带分布由运行时实例矩阵决定。
     place(blades,'Tufts',lambda u,v,h:(u,h-.48,-v),
