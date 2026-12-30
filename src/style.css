@@ -301,6 +301,10 @@ input[type="range"] { width: 100%; accent-color: #ef4444; }
 .glb-status { margin-top: 6px; font-size: 11px; color: #93c5fd; line-height: 1.45; }
 
 /* 校园图册 */
+@media (prefers-reduced-motion: no-preference) {
+  #panel-map:not(.hidden) {animation:atlas-open 155ms ease-out}
+  @keyframes atlas-open {from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
 #panel-map {color:#183f39;background:#fffef8;border:0;box-shadow:0 24px 90px #051b2866}
 #panel-map .sheet-head {border-color:#dae5da;gap:14px;padding:13px 20px}
 #panel-map h3 {font:700 21px "Songti SC",SimSun,serif;letter-spacing:.1em}

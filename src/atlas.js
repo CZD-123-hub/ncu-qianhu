@@ -6,11 +6,11 @@ const anchors = {
   canteen:[-1,-12], dorm_zone:[-1,18], stadium:[-1,-7], gym_arena:[1,18],
   zhengqi_plaza:[-1,-18], wisdom_eye:[-1,2], runxi_lake:[-1,-7], medical_campus:[1,0]
 };
-export function bindAtlas(ui) {
+export function bindAtlas(ui,image) {
   const cv=document.getElementById('bigmap-canvas'), panel=document.getElementById('panel-map');
   const items=[...document.querySelectorAll('#landmark-list button')];
   const filter=document.getElementById('map-search');
-  const layers=campusLayers(ui.world),image=new Image();
+  const layers=campusLayers(ui.world);
   let mode=0,angle=0,tilt=.68,category=0;
   const choices=[...document.querySelectorAll('#map-filter button')];
   const modes=[...document.querySelectorAll('.map-layers button')];
@@ -19,23 +19,27 @@ export function bindAtlas(ui) {
     const c=document.createElement('canvas');c.width=112;c.height=86;c.className='map-photo';
     b.prepend(c);return c;
   });
-  image.onload=()=>{
+  if(image?.naturalWidth){
     thumbs.forEach((canvas,i)=>{
       const {x,z}=ui.landmarks[i],r=88;
       canvas.getContext('2d').drawImage(image,(x-r-ortho[0])*image.width/ortho[2],(z-66-ortho[1])*image.height/ortho[3],
         2*r*image.width/ortho[2],132*image.height/ortho[3],0,0,112,86);
       canvas.classList.add('loaded');
     });
-    draw();
-  };
+  }else{
+    mode=1;
+    modes[0].disabled=true;
+    modes[0].title='航拍图暂不可用';
+    modes.forEach((el,k)=>el.setAttribute('aria-pressed',k===mode));
+  }
   choices.forEach((b,i)=>b.onclick=()=>{category=i;filter.oninput()});
   modes.forEach((b,i)=>b.onclick=()=>{
-    mode=i;orbit.hidden=i!==2;
+    stopZoom();mode=i;orbit.hidden=i!==2;
     modes.forEach((el,k)=>el.setAttribute('aria-pressed',k===i));
     draw();
   });
   [...orbit.children].forEach((b,i)=>b.onclick=()=>{
-    if(i===1)tilt=tilt>.8?.48:tilt+.24;else angle+=(i-1)*Math.PI/6;
+    stopZoom();if(i===1)tilt=tilt>.8?.48:tilt+.24;else angle+=(i-1)*Math.PI/6;
     draw();
   });
   filter.oninput=()=>{
@@ -133,15 +137,39 @@ export function bindAtlas(ui) {
     b.onmouseenter=b.onfocus=()=>{active=i;draw()};
     b.onmouseleave=b.onblur=()=>{active=-1;draw()};
   });
-  const reset=()=>{zoom=1;dx=dy=angle=0;active=-1;draw()};
-  function resize(f,x=0,y=0){
-    const next=Math.max(1,Math.min(14,zoom*f));
-    dx=x+(dx-x)*next/zoom;dy=y+(dy-y)*next/zoom;zoom=next;draw();
+  let frame=0,target=1;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  function stopZoom(){
+    cancelAnimationFrame(frame);
+    frame=0;target=zoom;
+  }
+  // 以当前画面为起点，连按累计目标倍率，拖动和捏合随时可接管。
+  function resize(f,x=0,y=0,instant=false,home=false){
+    const next=home?1:Math.max(1,Math.min(14,(frame?target:zoom)*f));
+    stopZoom();
+    target=next;
+    const z0=zoom,x0=dx,y0=dy,a0=angle;
+    const tx=home?0:x+(dx-x)*next/zoom,ty=home?0:y+(dy-y)*next/zoom;
+    const start=performance.now();
+    function step(now){
+      if(panel.classList.contains('hidden')){stopZoom();return}
+      const t=instant||reduced.matches?1:Math.min(1,Math.max(0,(now-start)/180));
+      const k=1-(1-t)**3;
+      zoom=z0+(next-z0)*k;dx=x0+(tx-x0)*k;dy=y0+(ty-y0)*k;
+      if(home)angle=a0*(1-k);
+      draw();
+      frame=t<1?requestAnimationFrame(step):0;
+    }
+    step(start);
   }
   document.getElementById('zoom-in').onclick=()=>resize(1.45);
   document.getElementById('zoom-out').onclick=()=>resize(1/1.45);
-  document.getElementById('zoom-home').onclick=reset;
-  cv.onwheel=e=>{e.preventDefault();resize(e.deltaY>0?.8:1.25,e.offsetX-cv.clientWidth/2,e.offsetY-cv.clientHeight/2)};
+  document.getElementById('zoom-home').onclick=()=>resize(1,0,0,false,true);
+  cv.onwheel=e=>{
+    e.preventDefault();e.stopPropagation();
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?cv.clientHeight:1);
+    resize(Math.exp(-limit(delta,120)*.002),e.offsetX-cv.clientWidth/2,e.offsetY-cv.clientHeight/2);
+  };
   const touches=new Map();
   const pinch=()=>{
     const [a,b]=touches.values();
@@ -149,6 +177,7 @@ export function bindAtlas(ui) {
   };
   cv.onpointerdown=e=>{
     if(e.button!==0)return;
+    stopZoom();
     cv.setPointerCapture(e.pointerId);
     touches.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
     drag={x:e.offsetX,y:e.offsetY,dx,dy,moved:touches.size>1};
@@ -158,7 +187,7 @@ export function bindAtlas(ui) {
     if(touches.size===2){
       const d=pinch();touches.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
       const [a,b]=touches.values();
-      if(d>2)resize(pinch()/d,(a.x+b.x-cv.clientWidth)/2,(a.y+b.y-cv.clientHeight)/2);
+      if(d>2)resize(pinch()/d,(a.x+b.x-cv.clientWidth)/2,(a.y+b.y-cv.clientHeight)/2,true);
       return;
     }
     touches.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
@@ -189,7 +218,8 @@ export function bindAtlas(ui) {
     if(key!==last){last=key;draw()}
   },240);
   return ()=>{
-    if(!image.src)image.src='./world/campus-ortho'+(matchMedia('(pointer:coarse)').matches?'-low':'')+'.webp';
-    category=0;filter.value='';filter.oninput();reset()
+    stopZoom();touches.clear();drag=null;active=-1;
+    // 重开时保留缩放、图层和已浏览的位置，全览按钮负责复位。
+    draw();
   };
 }

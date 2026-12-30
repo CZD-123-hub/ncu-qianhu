@@ -1,5 +1,9 @@
 # 更新记录
 
+## v306 地图连续缩放 · 2026-12-30 21:56 北京时间
+
+消除地图打开时导览与航拍闪切，缩放加入180毫秒过渡，重开保留视口。
+
 ## v305 发布核验 · 2026-12-30 21:15 北京时间
 
 正式发布 8cbdd06b，Pages a801c77b，入口 index-CvqVYXgy.js。[湖心步桥](https://ncu-qianhu.pages.dev/?v=305&cam=medical_bridge&view=first)。

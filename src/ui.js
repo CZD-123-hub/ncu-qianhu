@@ -8,7 +8,7 @@ import { CAM_PRESETS, QUALITY_PRESETS, INTERIORS_META } from './config.js';
  * proximity landmark guide cards, time/weather controls, quality settings, and Photo Mode.
  */
 export class UIManager {
-  constructor({ world, landmarks, player, vehicles, campusLife, audio, env, renderer, camera, renderFrame, modelManager, onEnterInterior, onExitInterior, onQualityChange, onSeasonChange, perfMonitor, getAoEnabled, onToggleAo }) {
+  constructor({ world, orthoImage, landmarks, player, vehicles, campusLife, audio, env, renderer, camera, renderFrame, modelManager, onEnterInterior, onExitInterior, onQualityChange, onSeasonChange, perfMonitor, getAoEnabled, onToggleAo }) {
     this.world = world;
     this.landmarks = landmarks;
     this.player = player;
@@ -55,7 +55,7 @@ export class UIManager {
     this._bindButtons();
     this._populateLandmarkList();
     this.guide=walkGuide(this);
-    this._drawBigMap=bindAtlas(this);
+    this._drawBigMap=bindAtlas(this,orthoImage);
 
     // Show subtle desktop hint on non-touch screens
     if (window.matchMedia('(pointer: fine)').matches) {
