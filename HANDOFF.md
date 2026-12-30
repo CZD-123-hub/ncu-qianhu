@@ -1,3 +1,11 @@
+# v304 运动场与球场 · 2026-12-30 19:11 北京时间
+
+电脑 Codex，codex/v304-sports 基于 origin/main@6d83942c，git fetch 及 rev-parse 已核。目标为补齐底图有而实机缺失的体育区。src/outdoorCourts.js 生成八个组团、网架与碰撞，main、worldBuilder 预整平和接入，athletics、landmarks 复用白帆弧线，config 增加 west_track、north_track、medical_track。tools/verify-sports.mjs 验证场地，verify-gate-light 修复 v303 后台 AO 初始值假设。原工作区未提交人物文件保持原状。
+
+npm run build 退出 0，index-GLLzp113.js。verify-ground-contact、verify-sports 通过，Chrome 1100×720 高档12机位、390×844 低档触控模拟5机位。东北和南院两档均有跑道，西区桌面已核。南院高档96次绘制、279406三角形，低档55次、98469三角形，视口不同，不作帧率对比。新版本远端分支与 main、正式部署待核。回退以发布合并提交为准。
+
+参考和推断见 CAMPUS_REFERENCE。西南近水网球场暂缓。真机性能、场边通道、围网、夜间照明待查，勿按生成数认定实地数量。下一步核北区和医学部广场及道路。不要提交原片或本地对照图。
+
 # v303 正式发布核验 · 2026-12-30 16:41 北京时间
 
 电脑 Codex，codex/v303-release-notes 基于 main@2ec53d4a。目标为核实发布并交接，改动仅 HANDOFF、TASKS、CHANGELOG，跳过重复部署。ls-remote 已核实 codex/v303-library-lake@5948bdc3 和 main@2ec53d4a。[发布成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52713716331)，Cloudflare Pages 部署 56f14d06。正式首页返回 HTTP 200，index-Daf3bxqr.js、library.glb?v=303、library.lod.glb?v=303 的 SHA-256 与隔离构建一致。[开始步行](https://ncu-qianhu.pages.dev/?release=Daf3bxqr&v=303&cam=library_walk&view=first&time=9&weather=clear&quality=low)。本机对比报告 62 张图片全部解码通过。文档同步待推送核验。

@@ -34,7 +34,7 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
   const inExclusion = (x, z) => exclusions.some((e) => Math.hypot(x - e.x, z - e.z) < e.r);
 
   _buildPavedRoads(root, world.roads || [], terrain, textures, landmarks);
-  addCourts(root,world.fields||[],terrain,physics);
+  addCourts(root,world.sportsZones,terrain,physics,textures);
   _buildLakeBridges(root, world.roads || [], terrain, textures);
   courtAprons(root,terrain,physics,textures,propLib);
   const coreSlots=[];

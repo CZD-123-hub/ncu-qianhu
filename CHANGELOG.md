@@ -1,5 +1,9 @@
 # 更新记录
 
+## v304 运动场与球场 · 2026-12-30 19:11 北京时间
+
+恢复西区、南院、东北田径场和多片篮球、网球、排球、足球场，增加三个步行入口机位。发布核验待补。
+
 ## v303 图书馆示范区 · 2026-12-30
 
 正式发布 2ec53d4a，Cloudflare Pages 56f14d06，入口 index-Daf3bxqr.js。[进入湖岸](https://ncu-qianhu.pages.dev/?v=303&cam=library_walk&view=first&time=9&weather=clear&quality=low)。
