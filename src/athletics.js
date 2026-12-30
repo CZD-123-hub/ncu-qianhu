@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // 01:40 航拍可见大弧弯道、绿色外沿、端区助跑道。尺寸取标准跑道近似。
 export const radius = 36.5, straight = (400-2*Math.PI*(radius+.3))/2, laneWidth=1.22;
 export function runningLine(lane, x=0,z=0) {
@@ -52,4 +53,18 @@ export function paintTrack(ctx,w,h) {
     ctx.fillRect(x,-half+i*4,laneWidth,.22);
   }
   ctx.restore();
+}
+
+// 白帆看台基座与普通田径场共用跑道曲线、弧心和纹理标定。
+export function trackSurface(bound,raised=false,half=straight/2){
+  const outline=new THREE.Shape();
+  outline.absarc(0,half,bound,0,Math.PI,false);
+  outline.absarc(0,-half,bound,Math.PI,Math.PI*2,false);
+  outline.closePath();
+  const surface=raised?new THREE.ExtrudeGeometry(outline,{depth:.85,bevelEnabled:false,curveSegments:48}):new THREE.ShapeGeometry(outline,32);
+  const {position,uv}=surface.attributes;
+  for(let i=0;i<position.count;i++){
+    uv.setXY(i,.5+position.getX(i)/112.64,.5+position.getY(i)/181.76*((straight/2+bound)/(half+bound)));
+  }
+  return surface.rotateX(-Math.PI/2);
 }

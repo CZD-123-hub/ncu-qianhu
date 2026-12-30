@@ -7,7 +7,7 @@ import {lakeWindows} from './lakeFacade.js';
 import {finishSurface} from './surfaceFinish.js';
 import { paveConnections } from './pavement.js';
 import {gymExit,dormLink,dormTrees} from './districtPaths.js';
-import { straight, radius, laneWidth } from './athletics.js';
+import { straight, radius, laneWidth, trackSurface } from './athletics.js';
 import { plazaHedge,bedSurface,buildAxisGarden,exposedRoot } from './axisGarden.js';
 import { forecourt, islandShrubs, guardZ, gateRadius, gateAngle, gatePoint, wingBays, redDepth, palmBeds, whiteTop, redTop, whiteBaysLeft, isRedBay, wallProfile, wallCrestAt, letters } from './entranceProfile.js';
 import { axisKerbs, runxiHeight } from './roadApproaches.js';
@@ -3722,16 +3722,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     // 与跑道纹理、行人路径共用直段与弧心，避免旧椭圆裁掉外圈。
     const bound=radius+8*laneWidth+3.2;
-    const outline=new THREE.Shape();
-    outline.absarc(0,straight/2,bound,0,Math.PI,false);
-    outline.absarc(0,-straight/2,bound,Math.PI,Math.PI*2,false);
-    outline.closePath();
-    const surface=new THREE.ExtrudeGeometry(outline,{depth:.85,bevelEnabled:false,curveSegments:48});
-    const {position,uv}=surface.attributes;
-    for(let i=0;i<position.count;i++){
-      uv.setXY(i,.5+position.getX(i)/112.64,.5+position.getY(i)/181.76);
-    }
-    surface.rotateX(-Math.PI/2);
+    const surface=trackSurface(bound,true);
     const track = new THREE.Mesh(
       surface,
       applyGroundMacroShader(new THREE.MeshStandardMaterial({map:textures.trackOval,roughness:.87}),

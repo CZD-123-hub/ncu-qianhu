@@ -72,7 +72,13 @@ try {
       if(process.env.VIEW&&name!==process.env.VIEW)continue;
       await page.evaluate(async({name,cam,h,weather})=>{
         if(name==='winter')__setSeason('winter');
-        if(name==='noAO')document.getElementById('btn-toggle-ao').click();
+        if(name==='noAO'){
+          // 直出高画质可能默认关闭 AO，先确认按钮能开启，再验证关闭。
+          const button=document.getElementById('btn-toggle-ao');
+          if(!__perfStats().ao)button.click();
+          if(!__perfStats().ao)throw new Error('AO 未开启');
+          button.click();
+        }
         if(!__setCam(cam))throw new Error('无效机位 '+name);
         __setTime(h);__setWeather(weather);
         const {env}=__gta;

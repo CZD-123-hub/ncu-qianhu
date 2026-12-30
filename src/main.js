@@ -23,6 +23,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import './style.css';
 import { detectQuality, QUALITY_PRESETS, LANDMARKS, INTERIORS_META, CAM_PRESETS } from './config.js';
 import { createTextureLibrary } from './textures.js';
+import { prepareSports } from './outdoorCourts.js';
 import { CampusTerrain } from './terrain.js';
 import { buildCampusWater, setWaterReflectorsEnabled, updateWaterReflectors } from './water.js';
 import { EnvironmentSystem } from './environment.js';
@@ -304,6 +305,7 @@ async function boot() {
   exteriorRoot.name = 'exterior-root';
   scene.add(exteriorRoot);
 
+  world.sportsZones=prepareSports(terrain,world.fields);
   const terrainMesh = await terrain.buildMesh(textures, renderer, quality);
   exteriorRoot.add(terrainMesh);
 
