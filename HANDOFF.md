@@ -1,3 +1,7 @@
+# v302 正式发布核验 · 2026-12-30 12:10 北京时间
+
+电脑 Codex，codex/v302-release-notes 基于 main@392fa3ef。ls-remote 核实 codex/v302-eye-level@a1838cfa 和 main@392fa3ef。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52676671423)，Cloudflare Pages 2edcbd5e。[正式站](https://ncu-qianhu.pages.dev/?release=BNvAdTWi&v=302&cam=library_shore_photo&time=15&weather=clear&quality=low) HTTP 200，index-BNvAdTWi.js 及 camphor_cluster_diff.webp 的 SHA-256 与退出码 0 的本地构建一致。桌面和模拟手机快测见下。仅修改 HANDOFF、TASKS、CHANGELOG 记录核验，推送待核实，跳过重复部署。下一步看[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52676671371)和[双端回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52676671399)，核验时均运行中。关注省电档回退和真机负载。需要回退时从最新 main 另建分支执行 git revert -m 1 392fa3ef 并保留后续交接历史。
+
 # v302 湖岸与第一人称高画质 · 2026-12-30 12:09 北京时间
 
 电脑 Codex，codex/v302-eye-level 基于 fetch 核实 origin/main@770ca7e6。目标是实景复核和可复现的画质、性能对照。src/lakeEdge、shoreDetails、bankPlanting、foliage 依据湖岸实照和水域数据分层布置、校色并注册树干碰撞。environment 降低远山反差，main 调整核显高档，post=1 恢复完整后处理。tools/street-audit、compare-street、verify-distance、verify-v302 和稳定性工作流补第一人称、树距及岸坡测试。详见[报告与两张对照图](V302_REVIEW.md)。
