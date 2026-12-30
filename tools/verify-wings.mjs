@@ -35,3 +35,36 @@ for(const [id] of campusWings){
   for(const key of ['min','max'])assert(bounds[0][key].distanceTo(bounds[1][key])<.35,id);
 }
 console.log('精细/轻量字节与三角形',total);
+
+// 使用真实的移动和台面求解器，在水平地面隔离检查建筑几何。
+import {Group} from 'three';
+import {PhysicsWorld} from '../src/physics.js';
+import {CampusTerrain} from '../src/terrain.js';
+import {coreAnchor} from '../src/coreModels.js';
+const terrain=Object.assign(Object.create(CampusTerrain.prototype),{
+  getHeight:()=>3,street:{height:(x,z,h)=>h},bridgeDecks:[],flatDecks:[],circleDecks:[]
+});
+const physics=new PhysicsWorld();
+await physics.init(terrain);
+const root=new Group();
+for(const b of buildings){
+  const p=coreBlock(b);
+  if(p&&campusWings.some(([id])=>p.id===id))coreAnchor(root,physics,b,p,2.65);
+}
+physics.syncWorld();
+function walk(x,z,dx,dz,count){
+  physics.teleport(x,undefined,z);
+  let prev=terrain.getWalkHeight(x,z),q;
+  for(let i=0;i<count;i++){
+    q=physics.movePlayer(dx,-.22,dz);
+    assert(Math.abs(q.y-prev)<.23 && q.grounded,JSON.stringify(q));
+    prev=q.y;
+  }
+  return q;
+}
+assert(walk(628,-654,0,-.1,220).z<-675,'建工架空通道');
+assert(walk(656,-655,0,-.1,200).z>-662,'塔楼外墙');
+assert(walk(-335.5,-607,0,-.1,110).y>6,'圆厅上行');
+assert(walk(-335.5,-616,0,.1,100).y<3.1,'圆厅下行');
+assert(walk(-135.5,-125,0,-.1,100).z< -130,'音乐厅柱间');
+console.log('架空净空、外墙、台阶上下行和柱间通行通过');

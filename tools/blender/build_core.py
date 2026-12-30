@@ -343,7 +343,7 @@ def shade_joints(obj):
             value=colors[i].color[0]*.32
             colors[i].color=(value,value,value,1)
 
-def export(name,build,low=False):
+def export(name,build,low=False,bevel=True):
     global parts
     scene=reset_scene()
     parts={}
@@ -351,7 +351,7 @@ def export(name,build,low=False):
     objects=[bucket.build_object(scene) for bucket in parts.values()]
     if not low:
         for obj in objects:
-            if not name.startswith(('office-', 'pool-', 'zhihua-', 'arts', 'concert')) and obj.name in ('Pearl','Porcelain','Wine','Ash','Ivory') and len(obj.data.polygons)<1400:
+            if bevel and obj.name in ('Pearl','Porcelain','Wine','Ash','Ivory') and len(obj.data.polygons)<1400:
                 mod=obj.modifiers.new('Edge finish','BEVEL')
                 mod.width=.006 if name in ('portal','arcade','gate-verge') else .015
                 mod.segments=1

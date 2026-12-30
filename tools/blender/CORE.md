@@ -67,3 +67,7 @@ node tools/ci-screenshots.mjs
 ```
 
 室外立面沿用 Room 图集，Cycles 顶点色、米制原点和 Meshopt 压缩。QA_MOBILE=1 复查竖屏，QA_NATIVE_GPU=1 使用本机浏览器默认图形后端。
+
+## v308 院楼
+
+沿用上面的全批命令。仅重建第二批和两处回修时，给 build_wings.py 传入 `-- civil mechanical mech-college science life laboratory rotunda environment materials arts pool-drum`，打包只传入这些名称和对应 .lod 名称。设 QA_WINGS=308 调出二十个复查机位。verify-wings 使用水平地面、实际移动求解器和建筑碰撞检查架空层、墙面、台阶与柱间通道。

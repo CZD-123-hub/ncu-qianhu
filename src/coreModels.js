@@ -6,7 +6,11 @@ const wingLabels={
   'office-north':['办公楼',-12.68,12,4,-Math.PI/2,true],
   'zhihua-s':['智华科技楼',49,27,11.64,0,true],
   'pool-drum':['游泳馆',-37.54,14.5,0,-Math.PI/2],
-  arts:['艺术楼',0,5.14,15.91,0],
+  arts:['艺术楼',-18.15,10.2,16.14,0,true],
+  civil:['建工楼',32,34,7.87,0,true],
+  mechanical:['机电楼',-12,19,8.72,0,true],
+  'mech-college':['机电工程学院',0,5.3,8.96,0],
+  science:['理科生命大楼',-70.5,28,9.62,0,true],
   concert:['前湖音乐厅',0,3.04,1,0]
 };
 // 原楼只保留为加载回退，碰撞不随显示精度变化。
@@ -19,6 +23,12 @@ export function coreAnchor(root,physics,b,p,y){
   anchor.userData.cullCenter=[p.x,p.z];
   anchor.userData.cullDist=p.height>30?820:470;
   root.add(anchor);
+  if(p.id==='rotunda'){
+    for(let i=0;i<22;i++){
+      physics.terrain.addFlatDeck(p.x,p.z+24.6-i*.45,6.5,.23,y+.35+4*i/22);
+    }
+    for(const side of [-1,1])physics.addBox(p.x+side*6.4,y+2.75,p.z+20,.105,2.75,4.9,0,'exterior');
+  }
   let geometry;
   if(b.poly){
     const outline=new THREE.Shape(b.poly.map(([x,z])=>new THREE.Vector2(x-p.x,p.z-z)));
@@ -33,13 +43,18 @@ export function coreAnchor(root,physics,b,p,y){
   }else{
     geometry=new THREE.BoxGeometry(b.w,p.height,b.d).translate(0,p.height/2,0);
     const solid=(x,z,w,d,h=p.height)=>physics.addBox(p.x+x,y+h/2,p.z+z,w/2,h/2,d/2,anchor.rotation.y,'exterior');
-    if(p.id==='concert'){
+    if(p.id==='civil'){
+      solid(-26,0,21,15,18.5);
+      solid(26,0,21,15);
+    }else if(p.id==='concert'){
       solid(0,-1.42,10.8,4.15);
       for(const x of [-4,4])solid(x,2.15,.78,.78,4.5);
     }else if(p.id==='office-atrium'){
       solid(.65,0,24.4,30);
       for(const z of [-9,9])solid(-15,z,.52,.52,4.7);
     }else solid(0,0,b.w,b.d);
+    if(p.id==='science')solid(-52,11.6,11.4,4.65,19.5);
+    if(p.id==='laboratory')solid(6,12.85,13,2,22.6);
     if(p.id==='pool-drum'){
       for(const z of [-12,-7.2,-2.4,2.4,7.2,12]){
         const center=new THREE.Vector3(-36.75,0,z).applyEuler(anchor.rotation);
@@ -263,6 +278,8 @@ export function courtAprons(root,terrain,physics,textures,props){
   const paving=textures.pbr.granite_paving;
   const trees=[],shrubs=[];
   for(const [x,z,w,d,angle,side] of [
+    [628,-651,50,21,0,0],[-335.5,-601,32,15,0,0],
+    [-398,-525.5,27,13,0,0],[643,-744,26,23,0,0],
     [290,-266,26,36,0,1],[118,-1052,25,22,0,0],
     [118,-1100,17,31,0,0],[-132,-123,34,13,0,0],
     [865.5,-1072.7,19,32,Math.PI/10,1],

@@ -1,3 +1,7 @@
+# v308 第二批院楼 · 2026-12-30 22:39 北京时间
+
+电脑 Codex，codex/v308-faculties，git fetch 核对 main@868d272a。第二批九个轮廓，包括建工塔冠及架空桥、机电两翼、理生塔楼和折梯、基础实验楼顶架、圆厅及两翼。回修艺术楼弧顶及标识、泳馆宽窗。两批共 18 个轮廓，精细 3,213,892 字节 / 117,736 三角形，轻量 1,136,176 字节 / 34,960 三角形。build_wings、build_core 和 manifest 分批生成双档，corePlan、coreModels 注册分翼碰撞与台面，ci-screenshots、verify-wings 增加复查。npm run build 退出 0，index-C7C5V1MB.js。verify-wings 解码、平地碰撞和台阶上下行通过。Chrome 高档 20 机位、触控省电 11 机位，圆厅减面后复测 3 景，均无页面和请求错误。材料楼、环境楼双翼与圆厅按院落形态推定，原覆盖表另标 1261,-764 为材料楼，未改其名称或覆盖原楼。实验楼位置、斜交翼分界、层高和题字仍需现场核实。仅外观，折梯未开放。部分窗格重复、前庭铺地未连路，机电正面易受邻栋遮挡。手机模拟不代表真机帧率。功能分支及 main 推送和 Pages 待核验。下一批核人文外经与宿舍组团，勿覆盖本机人物修改。v307 后台截图和双端测试此前仍在运行。
+
 # v307 发布核验 · 2026-12-30 22:32 北京时间
 
 电脑 Codex，codex/v307-release-notes 基于 main@065a566d。ls-remote 已核实 codex/v307-buildings@c85be96b 和 main@065a566d。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52770637403)，Pages 16d087cd，正式首页和 index-BDwE9Cj9.js 均 HTTP 200，哈希与验收构建一致。仅补交接、任务和发布记录，文档提交待核。后续查看[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52770637396)和[双端](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52770637476)，核查实体手机及艺术楼侧面树冠遮挡。回退可在新分支 revert -m 1 065a566d。保留本地人物修改。
