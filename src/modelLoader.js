@@ -173,16 +173,25 @@ export class CustomModelManager {
    * across failed loads and respect changes made through the local model picker.
    */
   updateDetail(pos, quality, renderer) {
+    // 预览保持可见。相邻分区同帧进入时优先下载最近的一座，避免多份高清包同时解码。
+    let candidate,nearest=175,busy=false;
+    const allow = quality.id !== 'low' && !navigator.connection?.saveData;
     for (const [id, slot] of this.slots) {
       if (!slot.preview) continue;
       const d = Math.hypot(pos.x - slot.landmark.x, pos.z - slot.landmark.z);
-      const allow = quality.id !== 'low' && !navigator.connection?.saveData;
+      if(slot.pending)busy=true;
       if (slot.full) {
         const near = allow && d < (slot.full.visible ? 145 : 115);
         if (near !== slot.full.visible) renderer.shadowMap.needsUpdate = true;
         slot.preview.visible = !near;
         slot.full.visible = near;
-      } else if (allow && d < 175 && !slot.pending && performance.now() >= (slot.retryAt || 0)) {
+      } else if (allow && d < nearest && !slot.pending && performance.now() >= (slot.retryAt || 0)) {
+        candidate={id,slot};
+        nearest=d;
+      }
+    }
+    if(candidate&&!busy){
+        const {id,slot}=candidate;
         const cfg = this.manifest[id];
         slot.pending = this.loader.loadAsync('./models/' + cfg.file).then(({scene}) => {
           if (!slot.preview) return;
@@ -193,7 +202,6 @@ export class CustomModelManager {
         }).catch(() => {
           slot.retryAt = performance.now() + 60000;
         }).finally(() => { slot.pending = null; });
-      }
     }
   }
 

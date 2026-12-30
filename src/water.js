@@ -134,16 +134,21 @@ export function createWaterReflector(geometry, {
   refl.userData.noBatch = true;
 
   const origBeforeRender = refl.onBeforeRender;
-  let frameCounter = 0;
+  const lastView=new THREE.Matrix4();
+  let lastTime=-Infinity;
   let hasRenderedOnce = false;
   refl.onBeforeRender = function (renderer, scene, camera, geo, mat, grp) {
     if (_inReflectionPass || !_reflectorsEnabled) return;
     _reflTmpPos.setFromMatrixPosition(refl.matrixWorld);
     if (camera.position.distanceToSquared(_reflTmpPos) > maxDist * maxDist) return;
     if (_renderedThisFrame) return;
-    frameCounter++;
-    const interval=camera.position.distanceToSquared(_reflTmpPos)>maxDist*maxDist*.36?8:4;
-    if (hasRenderedOnce && frameCounter % interval !== 0) return;
+    const now=performance.now();
+    const distant=camera.position.distanceToSquared(_reflTmpPos)>maxDist*maxDist*.36;
+    const still=lastView.equals(camera.matrixWorld);
+    // 静止时保留水波动画，镜像低频刷新。移动时按时间而非帧数限频。
+    if(hasRenderedOnce&&now-lastTime<(still?280:distant?120:55))return;
+    lastView.copy(camera.matrixWorld);
+    lastTime=now;
     hasRenderedOnce = true;
     _renderedThisFrame = true;
     _inReflectionPass = true;

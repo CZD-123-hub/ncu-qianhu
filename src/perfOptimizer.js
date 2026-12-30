@@ -117,8 +117,8 @@ export function batchStaticContainer(container, compact=false) {
         // 细碎铺装与跨区大件分开计算包围盒，避免一条长路把周围小件一起带入视锥。
         const span=Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z);
         const size=Math.max(span,bounds.max.y-bounds.min.y);
-        const pitch=size>18?36:size>4?16:9;
-        const key=pitch+':'+Math.floor(centre.x/pitch)+','+Math.floor(centre.z/pitch);
+        const pitch=size>18?32:size>4?14:8;
+        const key=(b.paint&&size<1.45?(size<.8?'tiny':'trim'):'main')+pitch+':'+Math.floor(centre.x/pitch)+','+Math.floor(centre.z/pitch);
         if(!cells.has(key))cells.set(key,{box:new THREE.Box3(),list:[],span:0});
         const cell=cells.get(key);
         cell.span=Math.max(cell.span,size);cell.box.union(bounds);
@@ -126,7 +126,10 @@ export function batchStaticContainer(container, compact=false) {
       }
       let offset=0;
       geos.length=0;
-      for(const {box,list,span} of cells.values()){
+      // 相邻街区连续排列，减少视锥两端之间的无效顶点。
+      const ordered=[...cells.values()].sort((a,b)=>
+        Math.floor(a.box.min.x/64)-Math.floor(b.box.min.x/64)||a.box.min.z-b.box.min.z);
+      for(const {box,list,span} of ordered){
         const start=offset;
         for(const geo of list){geos.push(geo);offset+=geo.attributes.position.count;}
         parts.push({box:box.expandByScalar(.4),start,end:offset,
@@ -140,6 +143,7 @@ export function batchStaticContainer(container, compact=false) {
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
     const batchMesh = new THREE.Mesh(merged, b.mat);
+    batchMesh.matrixAutoUpdate=false;
     if(parts.length)batchMesh.userData.parts=parts;
     batchMesh.castShadow = b.castShadow;
     batchMesh.receiveShadow = b.receiveShadow;
@@ -335,7 +339,7 @@ export function staticViewFilter(root){
   function retire(now){
     for(let i=0;i<Math.min(disposable.length,12);i++){
       const item=disposable[cursor++%disposable.length];
-      if(!item.lastSeen||now-item.lastSeen<30000||item.box.distanceToPoint(eye)<165)continue;
+      if(!item.lastSeen||now-item.lastSeen<20000||item.box.distanceToPoint(eye)<145)continue;
       const geo=item.node.geometry;
       geo.dispose();geo.setIndex(null);
       item.lastSeen=0;item.revision=-1;

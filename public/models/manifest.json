@@ -83,6 +83,25 @@
       "preserveOrigin": true,
       "envMapIntensity": 1.1
     },
+    "teaching_1": {
+      "enabled": true,
+      "file": "teaching_1.glb",
+      "previewFile": "teaching_1.lod.glb",
+      "preserveOrigin": true,
+      "envMapIntensity": 1.08
+    },
+    "teaching_2": {
+      "enabled": true,
+      "file": "teaching_2.glb",
+      "previewFile": "teaching.lod.glb",
+      "preserveOrigin": true,
+      "envMapIntensity": 1.08
+    },
+    "motto_wall": {
+      "enabled": true,
+      "file": "motto_wall.glb",
+      "preserveOrigin": true
+    },
     "zhengqi_plaza": {
       "enabled": true,
       "file": "zhengqi_dragon.glb",

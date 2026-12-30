@@ -1347,7 +1347,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
 
 // 保留不可变的实例数据，只有玩家走出采样区才重排。裁剪包围盒仍覆盖原始整块。
 export function treeDetail(group,chunks,geo,broad,conifer,low){
-  const near=low?105:168,far=low?390:640;
+  const near=low?92:168,far=low?390:640;
   const layers=new Map();
   for(const item of chunks){
     const {crowns,trunks,species}=item;
@@ -1446,8 +1446,12 @@ export function treeDetail(group,chunks,geo,broad,conifer,low){
       }
       trunks.count=crowns.count=count;
       if(count){
-        trunks.instanceMatrix.needsUpdate=crowns.instanceMatrix.needsUpdate=true;
-        crowns.instanceColor.needsUpdate=true;
+        // 全部有效实例已重排，只传当前可绘制前缀，不上传空槽。
+        for(const attr of [trunks.instanceMatrix,crowns.instanceMatrix,crowns.instanceColor]){
+          attr.clearUpdateRanges();
+          attr.addUpdateRange(0,count*attr.itemSize);
+          attr.needsUpdate=true;
+        }
       }
     }
     for(const {mesh} of dirty){
