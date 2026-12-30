@@ -1,3 +1,9 @@
+# v303 图书馆与湖岸 · 2026-12-30 16:38 北京时间
+
+电脑 Codex，codex/v303-library-lake 基于 origin/main@2c909bdc。fetch、ls-remote 已核实。v302 截图与双端回归均成功。目标是验证湖岸多角度真实性与可步行性。Blender 外壳和两档 GLB 重做架空层，libraryFacade、landmarks、glassLight、modelLoader 更新幕墙、裙楼与缓存。lakeGrove、lakeEdge、foliage、bankPlanting、meadow、terrain、shoreDetails、water 负责枝形、遮蔽、步道和分段岸石。config、main、walkGuide 增加 ?cam=library_walk 专用往返导航。street-audit、library-route、library-review、verify-v303 支持固定机位、往返及计时。依据和决策见 [复核](V303_REVIEW.md)、[对比](docs/v303-comparison.jpg) 和 CAMPUS_REFERENCE。
+
+独立工作区 npm run build 退出 0，index-Daf3bxqr.js。普通机位测量在 index-BQ2gN3gI.js 上完成，最终增加了 doorViews 仅桌面示范路线的三阶段预编译。v301、v302、v303、shore、library-facade、ground-contact 通过。本机 Chrome Iris Xe 1440×810，省电六点平均 67.2、高档正面 26.3、隔湖 35.4、完整后处理 16.6 FPS。手机仅 390×844 触控模拟。第一人称 334.7 米经门厅折返，首次广场进馆最长帧 3.94 秒、换区 1.39 秒，复访最长帧 68 毫秒，首进和高档慢帧仍待解决。灯窗、季节、接触和空间参数不按单张照片任意拉伸。下一步补摄入口和走廊，检查真机与室内冷启动。私人照片报告留本机 .ci-shots/library-v303.html。不要提交另一路的 player.js、人物备份、手臂脚本或 pyc。GitHub 开发分支与正式 main 推送待核验，部署 ID 待确认。
+
 # v302 正式发布核验 · 2026-12-30 12:10 北京时间
 
 电脑 Codex，codex/v302-release-notes 基于 main@392fa3ef。ls-remote 核实 codex/v302-eye-level@a1838cfa 和 main@392fa3ef。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52676671423)，Cloudflare Pages 2edcbd5e。[正式站](https://ncu-qianhu.pages.dev/?release=BNvAdTWi&v=302&cam=library_shore_photo&time=15&weather=clear&quality=low) HTTP 200，index-BNvAdTWi.js 及 camphor_cluster_diff.webp 的 SHA-256 与退出码 0 的本地构建一致。桌面和模拟手机快测见下。仅修改 HANDOFF、TASKS、CHANGELOG 记录核验，推送待核实，跳过重复部署。下一步看[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52676671371)和[双端回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52676671399)，核验时均运行中。关注省电档回退和真机负载。需要回退时从最新 main 另建分支执行 git revert -m 1 392fa3ef 并保留后续交接历史。

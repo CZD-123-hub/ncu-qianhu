@@ -1,3 +1,4 @@
+import {bankDistance} from './lakeGrove.js';
 import * as THREE from 'three';
 
 // 从水边到坡顶的三个高度带。局部采样避让门前广场、拱桥和栈道，不增加硬碰撞。
@@ -45,7 +46,8 @@ export function bankSamples(terrain,low){
         grass.push({x:a,y:h-.035,z:b,s:s*(.56+.12*n),rot:rot+n,color});
       }
     }
-    patches.push({cx,cz,grass,stones,shrubs,litter});
+    const offPath=p=>bankDistance(p.x,p.z)>=1.63;
+    patches.push({cx,cz,grass:grass.filter(offPath),stones,shrubs:shrubs.filter(offPath),litter});
   }
   return patches;
 }
@@ -150,6 +152,7 @@ export function plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,seasonal,edg
   if(edge){
     const cells=new Map();
     for(const layer of ['grass','shrubs'])for(const p of edge[layer]){
+      if(bankDistance(p.x,p.z)<1.63)continue;
       const cx=Math.floor(p.x/48)*48+24,cz=Math.floor(p.z/48)*48+24,key=cx+','+cz;
       if(!cells.has(key))cells.set(key,{cx,cz,grass:[],shrubs:[],stones:[],litter:[]});
       cells.get(key)[layer].push({...p,margin:true});

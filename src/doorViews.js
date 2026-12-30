@@ -21,7 +21,7 @@ function previewWindows(panes,map){
 }
 
 // 门洞是观察另一侧场景的离轴视窗。只有接近门且面向门时才更新。
-export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env,views,pedestrians}){
+export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env,views,pedestrians,warmLibrary=false}){
   const low=quality.id==='low';
   const target=new THREE.WebGLRenderTarget(low?256:512,low?320:640);
   const view=new THREE.PerspectiveCamera(),prev=new THREE.Vector3();
@@ -220,7 +220,42 @@ export function doorViews({scene,renderer,camera,player,exteriorRoot,interiors,q
     b=Math.max(0,b-.04);t=Math.min(h,t+.04);
     return r-l>.05&&t-b>.05?{l,r,b,t}:null;
   }
+  // 首次进馆有三种程序组合：窗外离屏、门厅离屏和主画布。按真实灯光组合
+  // 编译，绝不跨异步边界保留房间、渲染目标或物理状态的临时切换。
+  let stage=0,busy=false;
+  const library=passages.portals.find(p=>p.id==='library');
+  const canWarm=warmLibrary&&renderer.extensions.has('KHR_parallel_shader_compile');
+  function prepare(){
+    if(!canWarm||busy||stage>=3||!library||interiors.activeId||player.autoTour||player.ridingShuttle)return;
+    const dx=player.pos.x-library.x,dz=player.pos.z-library.z;
+    if(dx<0||dx>112||Math.abs(dz)>119||dx*dx+dz*dz>15900)return;
+    if(!passages.ready()){passages.preload();return}
+    const previous=renderer.getRenderTarget(),wasVisible=exteriorRoot.visible;
+    const hall=stage!==0;
+    busy=true;
+    try{
+      if(hall)interiors.previewRoom('library');
+      exteriorRoot.visible=!hall;
+      renderer.setRenderTarget(stage===2?null:target);
+      // 仅借用网格引用，目标场景统一收集光源。直接编译整个场景会重复计入隐藏室内灯。
+      const batch=new THREE.Group();
+      (hall?interiors.root:exteriorRoot).traverseVisible(node=>{
+        if(node.isMesh&&!node.children.length)batch.children.push(node);
+      });
+      stage++;
+      renderer.compileAsync(batch,camera,scene).catch(e=>{
+        stage=3;console.warn('图书馆预编译回退',e);
+      }).finally(()=>{busy=false});
+    }catch(e){
+      stage=3;console.warn('图书馆预编译回退',e);
+    }finally{
+      renderer.setRenderTarget(previous);
+      exteriorRoot.visible=wasVisible;
+      if(hall)interiors.hidePreview();
+    }
+  }
   function update(){
+    prepare();
     pane.visible=false;
     if(!passages.ready()||player.autoTour||player.ridingShuttle)return;
     const id=interiors.activeId;

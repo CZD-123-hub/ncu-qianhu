@@ -1,3 +1,4 @@
+import {promenade} from './lakeGrove.js';
 import {districtWaypoints} from './districtPaths.js';
 import {libraryWaypoints,onWalk,legalCrossing,roadCentre} from './campusAxis.js';
 
@@ -132,7 +133,17 @@ export function walkGuide(ui){
   const panel=document.getElementById('panel-map');
   let choosing=false,task=null,goal=null,name='',step=3,hideAt=0;
   const player=ui.player;
-  const guide={points:[],select,update,cancel};
+  let tour=null;
+  const guide={points:[],select,update,cancel,startLake(){
+    const gate=ui.entrances?.find(p=>p.id==='library');
+    if(!gate||ui.isInterior)return;
+    cancel();
+    tour={phase:'shore',gate};
+    guide.points=promenade.slice();
+    goal=promenade.at(-1);
+    name='沿湖步道';
+    step=6;
+  }};
   function choose(mode){
     choosing=mode;
     document.querySelector('.big-map-tip').textContent=mode?'点选地标或道路开始导航':'点选地点传送 · 拖动浏览';
@@ -145,7 +156,7 @@ export function walkGuide(ui){
     hint.classList.remove('hidden');
   }
   function cancel(){
-    task=goal=null;
+    tour=task=goal=null;
     guide.points=[];
     hideAt=0;
     choose(false);
@@ -171,10 +182,38 @@ export function walkGuide(ui){
   }
   function update(){
     if(hideAt&&performance.now()>hideAt)cancel();
+    if(tour){
+      if(player.autoTour){cancel();return}
+      if(ui.isInterior){
+        if(tour.phase!=='hall'){
+          tour.phase='hall';guide.points=[];task=goal=null;
+          say('已进入图书馆 · 原门出馆后继续回湖岸 ×');
+        }
+        return;
+      }
+      if(tour.phase==='hall'){
+        if(Math.hypot(player.pos.x-tour.gate.x,player.pos.z-tour.gate.z)<3.4){
+          say('直行离开门廊 · 返回湖岸 ×');return;
+        }
+        tour.phase='return';goal=promenade[4];name='返回湖岸';begin();
+      }
+      if(tour.phase==='enter')return;
+    }
     if(!goal)return;
     if(ui.isInterior||player.autoTour){cancel();return;}
     const dist=p=>Math.hypot(p[0]-player.pos.x,p[1]-player.pos.z);
-    if(dist(goal)<2.1){cancel();say('已到达 '+name);hideAt=performance.now()+2600;return;}
+    if(dist(goal)<2.1){
+      if(tour?.phase==='shore'){
+        tour.phase='approach';
+        goal=[tour.gate.x+3,tour.gate.z];name='前湖图书馆';begin();return;
+      }
+      if(tour?.phase==='approach'){
+        tour.phase='enter';task=goal=null;guide.points=[];
+        say('向西走进图书馆自动门 ×');return;
+      }
+      cancel();say(name==='返回湖岸'?'已回到湖岸 · 抬头向西北看图书馆':'已到达 '+name);
+      hideAt=performance.now()+4300;return;
+    }
     if(task){
       const end=performance.now()+4;
       do{
