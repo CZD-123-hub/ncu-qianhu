@@ -1,3 +1,7 @@
+# v301 资源缓存修复 · 2026-12-30 11:33 北京时间
+
+电脑 Codex，codex/v301-model-cache 基于 main@6ff98166。ls-remote 核实首发分支 b880e795 与 main，首次[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52671514913) 820d0c54，HTTP 200、index-C715QLQz.js 和带发布参数的五个模型哈希匹配。无参数请求曾返回旧模型，模型缓存七天。src/modelLoader.js 给双楼四文件统一加 v=301，tools/verify-v301.mjs 检查预览和精模版本。线上这四个地址哈希已匹配。npm run build 退出 0，index-Wp_-UYoM.js，v300/v301 验证通过。修复推送、部署和最终入口待核验。后续换模型要同步换版本，性能与实测风险见下。
+
 # v301 步行视角重构 · 2026-12-30 11:30 北京时间
 
 电脑 Codex，codex/v301-campus-light 基于 fetch 核验的 origin/main@8e0853e7。目标是用实际步行画面验证技术路线。详见[审查和实机对照](V301_REVIEW.md)。tools/blender/facade-v301.mjs、四个教学楼 GLB、src/teachingPlan、corePlan、roomFronts、teachingCourt 统一立面和庭院尺度，foliage、terrain 改植被与地面，main、walkingShadows 增加缓存日影和人物近似影，coreModels、modelLoader 按距离载入。tools 下新增 verify-v301、street-audit、compare-street，稳定性工作流加入模型检查。保留旧版源与回退路径，勿用旧打包脚本覆盖。未提交私人航拍和已有 pyc 修改。

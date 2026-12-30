@@ -3,6 +3,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
+// 模型目录允许缓存七天。两栋教学楼沿用旧文件名，精模和预览必须同步换版。
+const updatedModels = new Set(['teaching_1.glb','teaching_1.lod.glb','teaching_2.glb','teaching.lod.glb']);
+const modelUrl = file => './models/' + file + (updatedModels.has(file) ? '?v=301' : '');
+
 /**
  * Plug-and-play Custom AI / Blender 3D Landmark (.glb) Loader:
  * - Reads ./models/manifest.json and swaps any enabled landmark's procedural fallback
@@ -155,7 +159,7 @@ export class CustomModelManager {
         if (!slot||slot.streamRadius) return;
         try {
           const file = cfg.previewFile || cfg.file;
-          const gltf = await this.loader.loadAsync('./models/' + file);
+          const gltf = await this.loader.loadAsync(modelUrl(file));
           // 烘焙遮蔽使用顶点色，动态幕墙沿用昼夜材质。自选模型不走此映射。
           this._mountIntoSlot(slot, gltf.scene, cfg);
           this._applyFinishes(slot,gltf.scene);
@@ -181,7 +185,7 @@ export class CustomModelManager {
       if(slot.streamRadius&&!slot.customGroup&&!slot.pending&&performance.now()>=(slot.retryAt||0)){
         const cfg=this.manifest[id];
         if(cfg?.enabled&&cfg.previewFile&&Math.hypot(pos.x-slot.landmark.x,pos.z-slot.landmark.z)<slot.streamRadius){
-          slot.pending=this.loader.loadAsync('./models/'+cfg.previewFile).then(({scene})=>{
+          slot.pending=this.loader.loadAsync(modelUrl(cfg.previewFile)).then(({scene})=>{
             if(slot.customGroup)return;
             this._mountIntoSlot(slot,scene,cfg);
             this._applyFinishes(slot,scene);
@@ -207,7 +211,7 @@ export class CustomModelManager {
     if(candidate&&!busy){
         const {id,slot}=candidate;
         const cfg = this.manifest[id];
-        slot.pending = this.loader.loadAsync('./models/' + cfg.file).then(({scene}) => {
+        slot.pending = this.loader.loadAsync(modelUrl(cfg.file)).then(({scene}) => {
           if (!slot.preview) return;
           slot.full = this._normalizeAndCalibrate(scene, cfg, slot.defaultTarget);
           this._applyFinishes(slot,scene);
