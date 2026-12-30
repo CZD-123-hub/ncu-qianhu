@@ -1,3 +1,4 @@
+import {bankDistance} from './lakeGrove.js';
 // 以图书馆湖景照片为植被层次参考。位置由现有水域折线和地形推定，非测量点。
 export function lakeEdge(water, terrain){
   const lake=water.find(w=>w.outer.some(([x,z])=>Math.hypot(x+58.7,z+160.4)<1));
@@ -33,7 +34,7 @@ export function lakeEdge(water, terrain){
       }
       if(patch>.12&&rand()<.71){
         const p=point(d,3+rand()*3.4);
-        if(p&&p.y>.82)shrubs.push({...p,y:p.y-.09,s:.55+.41*rand(),rot:rand()*6.28,color:rand()<.5?'#4a6328':'#637d39'});
+        if(p&&bankDistance(p.x,p.z)>1.9&&p.y>.82)shrubs.push({...p,y:p.y-.09,s:.55+.41*rand(),rot:rand()*6.28,color:rand()<.5?'#4a6328':'#637d39'});
       }
     }
     for(let row=0;row<2;row++)for(let d=rand()*4;d<len;d+=4.7+rand()*3.2){

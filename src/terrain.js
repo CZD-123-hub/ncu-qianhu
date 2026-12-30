@@ -1,3 +1,4 @@
+import {bankMask,bankDistance} from './lakeGrove.js';
 import { refineBanks, shoreProfile } from './shoreProfile.js';
 import { onConnector } from './districtPaths.js';
 import { walks } from './campusAxis.js';
@@ -20,6 +21,7 @@ export class CampusTerrain {
     this.meta = null;
     this.grid = null;
     this.waterLevel = 0;
+    this.bankGround=bankMask();
     this.baseElev = 24.0;
     this.sunkenPlazas = [];
     this.flatPads = [];
@@ -313,6 +315,7 @@ export class CampusTerrain {
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uSoilWet=GROUND_ENV_UNIFORMS.uWetness;
       shader.uniforms.uOrthoMap = { value: orthoTex };
+      shader.uniforms.uBankGround={value:this.bankGround};
       shader.uniforms.uBankMap = { value: bank.map };
       shader.uniforms.uBounds = { value: new THREE.Vector4(-1800, -1788, 3600, 3576) };
       shader.uniforms.uCloudTime = GROUND_ENV_UNIFORMS.uCloudTime;
@@ -340,6 +343,7 @@ export class CampusTerrain {
           uniform float uSoilWet;
           uniform sampler2D uOrthoMap;
           uniform sampler2D uBankMap;
+          uniform sampler2D uBankGround;
           uniform vec4 uBounds;
           uniform float uCloudTime;
           uniform float uCloudStrength;
@@ -431,6 +435,18 @@ export class CampusTerrain {
           float gCl1 = 0.5 + 0.5 * sin(vGroundWorld.x * 0.011 + uCloudTime * 0.42 + cos(vGroundWorld.z * 0.009 + uCloudTime * 0.19) * 1.4);
           float gCl2 = 0.5 + 0.5 * cos(vGroundWorld.x * 0.021 - uCloudTime * 0.26 + sin(vGroundWorld.z * 0.018 + uCloudTime * 0.15) * 1.3);
           float gCloudShade = 1.0 - smoothstep(0.45, 0.80, gCl1 * 0.65 + gCl2 * 0.35) * uCloudStrength;
+          vec2 parkUV=(vGroundWorld.xz+vec2(128.,224.))/192.;
+          if(all(greaterThan(parkUV,vec2(0.)))&&all(lessThan(parkUV,vec2(1.)))){
+            vec2 park=texture2D(uBankGround,parkUV).rg;
+            float scuff=smoothstep(.12,.85,park.g+.13*(microSpeckle-.5)+.11*(organicPatch-.5));
+            vec3 dust=mix(earth,vec3(.32,.236,.142),.48+.24*microSpeckle);
+            if(park.g>.02&&gDist<55.){
+              vec3 grit=texture2D(map,field*1.63).rgb;
+              dust*=mix(vec3(1.),vec3(.61)+grit*1.37,nearGround);
+            }
+            blended=mix(blended,dust*(.73+.68*turfLuma),scuff*.94);
+            blended*=1.-.58*park.r;
+          }
           diffuseColor.rgb = blended * gCloudShade;`,
         );
     };
@@ -631,7 +647,7 @@ export class CampusTerrain {
         const x = fz.x + (rand() - 0.5) * 2 * fz.rx;
         const z = fz.z + (rand() - 0.5) * 2 * fz.rz;
         const y = this.lawnHeight?.(x,z)??this.getHeight(x,z);
-        if (y < 0.72 || onConnector(x,z) || blocked(x, z)) continue;
+        if (y < 0.72 || bankDistance(x,z)<1.43 || onConnector(x,z) || blocked(x, z)) continue;
         // Skip very steep masonry embankments
         const sy = Math.abs(this.getHeight(x + 1.5, z) - this.getHeight(x - 1.5, z)) +
                    Math.abs(this.getHeight(x, z + 1.5) - this.getHeight(x, z - 1.5));

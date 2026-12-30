@@ -298,6 +298,12 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
         vec3 stone=vec3(.62,.60,.54)*max(.035,uBgIntensity);
         vec3 glass=vec3(.055,.11,.16)*uBgIntensity+vec3(1.,.57,.19)*lit*uLakeNight;
         vec3 wall=mix(stone,glass,pane);
+        // 从东南侧看，东面以白色实墙为主，不能将整栋塔楼映成深玻璃。
+        if(tower&&hit.x>14.79){
+          float blades=step(.54,fract((hit.z-.3)/3.2));
+          float openings=hit.z>0.?blades:step(.75,uv.x)*step(.59,uv.y);
+          wall=mix(stone,glass,openings);
+        }
         if(tower && hit.z>17.99){
           vec2 faceUV=(hit.xy-vec2(${lakeFace.left},${lakeFace.bottom}))/vec2(${lakeFace.width},${lakeFace.height});
           bool inFrame=all(greaterThan(faceUV,vec2(0.)))&&all(lessThan(faceUV,vec2(1.)));
@@ -367,6 +373,10 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
         vec2 capillary=vec2(sin(driftUv.x*7.2+driftUv.y*2.3+uTime*2.4+h0*6.),
           cos(driftUv.y*12.7+sin(driftUv.x*3.1+uTime)*1.6-uTime*3.6));
         capillary+=.47*vec2(cos(p.y*18.7+driftUv.x*8.3-uTime*2.7),sin(p.x*19.3-driftUv.y*5.1+uTime*3.));
+        float fetchBand=1.-smoothstep(148.,211.,length(p-vec2(-34.,-106.)));
+        float rippleAA=1.-smoothstep(.09,.46,length(fwidth(driftUv)));
+        vec2 chop=sin(vec2(21.,13.)*driftUv+capillary*2.+vec2(3.7,-2.8)*uTime);
+        N.xz+=fetchBand*detailDamp*(.022*rippleAA*chop+.016*capillary);
         N.xz+=capillary*(.022+.018*uGust)*detailDamp*(1.-smoothstep(18.,105.,dist));
         N=normalize(N);
         if (uRainStrength > 0.005) {
@@ -396,7 +406,7 @@ export function buildCampusWater(waterPolys, waterY = 0.0, libraryBase = null) {
 
 
         // 波纹扰动镜面方向，远处限制振幅，保留建筑轮廓。
-        vec3 mirrorRay=reflect(-V,normalize(mix(vec3(0.,1.,0.),N,.29+.13*detailDamp)));
+        vec3 mirrorRay=reflect(-V,normalize(mix(vec3(0.,1.,0.),N,.29+.13*detailDamp+.21*fetchBand)));
         skyRefl=libraryReflection(skyRefl,vWorldPos-uLibraryBase,mirrorRay);
         float shallowMargin = smoothstep(0.48, 0.99, shoreProximity);
         float bed = sin(p.x*.69 + h0*1.5) * cos(p.y*.82 - h0*.7);

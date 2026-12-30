@@ -230,6 +230,7 @@ export const CAM_PRESETS = {
   teaching_1:{id:'teaching_1',label:'三翼教学楼',x:-217,z:-855,yaw:0,pitch:.16},
   teaching_2:{id:'teaching_2',label:'双翼教学楼',x:-373,z:-407,yaw:0,pitch:.17},
   teaching_north:{id:'teaching_north',label:'主教学楼北翼',x:330,z:-1092,yaw:3.06,pitch:.15,minAspect:1.2},
+  library_walk:{id:'library_walk',label:'图书馆 · 湖岸步行起点',x:-12,z:-153,yaw:.92,pitch:.18},
   library_shore_photo:{id:'library_shore_photo',label:'图书馆 · 湖岸实拍视角',x:92,z:-115,yaw:1.05414,pitch:.05766,minAspect:.77,photoFov:38.53},
   library_lakeside:{id:'library_lakeside',label:'隔水望图书馆',x:-14,z:-35,yaw:.49,pitch:.095},
   library_slope:{id:'library_slope',label:'图书馆南岸草坡',x:-54,z:-170,yaw:-2.55,pitch:-.17},

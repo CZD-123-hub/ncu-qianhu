@@ -150,8 +150,16 @@ export function buildShoreDetails(water, terrain, quality, stone, leafTexture) {
     group.add(leaves,rocks);
     root.add(group);
   }
-  if(toes.length){
-    const toe=new THREE.InstancedMesh(rockGeo,rockMat,toes.length);
+  // 整圈岸石原来在正面广场仍提交 15.8 万面。按岸线分段，近处保持原网格。
+  const banks=[],toeCells=new Map();
+  const coarse=low?rockGeo:new THREE.DodecahedronGeometry(.34,0);
+  for(const p of toes){
+    const key=Math.floor(p.x/54)+','+Math.floor(p.z/54);
+    if(!toeCells.has(key))toeCells.set(key,[]);
+    toeCells.get(key).push(p);
+  }
+  for(const toes of toeCells.values()){
+    const toe=new THREE.InstancedMesh(coarse,rockMat,toes.length);
     toes.forEach(({x,z,y,width,rot},i)=>{
       dummy.position.set(x,y,z);
       dummy.rotation.set(.14*Math.cos(x),rot,.08*Math.sin(z),'YXZ');
@@ -163,10 +171,18 @@ export function buildShoreDetails(water, terrain, quality, stone, leafTexture) {
     toe.receiveShadow=true;
     toe.userData.cullDist=330;
     toe.computeBoundingSphere();
+    toe.computeBoundingBox();
+    toe.userData.cullBounds=toe.boundingBox;
+    banks.push(toe);
     root.add(toe);
   }
   plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,patches,edge,leafTexture);
-  return {root,update(time,weather){wave.value=time;gust.value=breeze(weather,time);
+  return {root,update(time,weather,eye){
+    if(!low&&eye)for(const batch of banks){
+      const near=batch.boundingBox.distanceToPoint(eye)<(batch.geometry===rockGeo?52:43);
+      batch.geometry=near?rockGeo:coarse;
+    }
+    wave.value=time;gust.value=breeze(weather,time);
     const wet=weather==='rain'||weather==='after_rain';
     rockMat.color.set(wet?'#887d6d':'#c7b9a1');
     rockMat.roughness=wet?.43:.93;},

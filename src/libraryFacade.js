@@ -159,9 +159,11 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
   // 湖岸斜视时，东面白色竖板遮住一部分玻璃。分层留缝，保留原有窗格和夜间透光。
   for(let bay=0;bay<5;bay++){
     const x=-15.5+bay*3.2;
-    box(stone,x,41.4,14.12,.43,54.2,1.76,true);
+    box(stone,x,41.4,14.78,.65,54.2,3.12,true);
+    // 湖岸斜视能看见浅色折边，退后面仍给正向视线留窗。折边在上方挑板以内。
+    box(stone,x+.49,41.4,16.18,1.16,54.2,.32,true);
     for(const y of [18.7,32.3,45.9,59.5]){
-      box(stone,x+1.6,y,14.12,2.78,.32,1.75,true);
+      box(stone,x+1.6,y,14.53,2.56,.42,2.62,true);
     }
     // P18-15 湖侧逆光下可辨五跨透空顶架，取消原来堵住空隙的深色整板。
     for(let rib=0;rib<5;rib++){
@@ -317,7 +319,7 @@ export function readingWingBatch(){
     };
     if(west)return westBlock(put,stone,panes,w,d,H);
     const level=H/3;
-    const inset=south?2.15:balcony?1.48:1.2;
+    const inset=south?3.6:balcony?2.55:1.82;
     put(panes,0,H/2,0,w-2*inset,H-.18,d-2*inset);
     if(south){
       // 湖侧近角的浅色楼梯间高于连续檐口，旁边保留三层开敞廊道。
@@ -330,6 +332,16 @@ export function readingWingBatch(){
       }
       for(const z of [-13.2,-7.1,-1]){
         put(stone,face-1.28,H/2,z,1.42,H,.38);
+      }
+    }
+    // 水平分隔和薄窗梃沿实际玻璃面布置，柱廊后仍可辨认开间。
+    for(const side of [-1,1]){
+      const wall=side*(w/2-inset+.055);
+      const span=d-inset*2,n=Math.max(2,Math.round(span/2.4));
+      for(let i=0;i<=n;i++)put(stone,wall,H/2,span*(i/n-.5),.125,H,.086);
+      for(let i=0;i<3;i++){
+        put(stone,wall,(i+.69)*level,0,.154,.095,span);
+        put(stone,wall,(i+.9)*level,0,.21,.24,span);
       }
     }
     if(balcony){
@@ -362,11 +374,12 @@ export function readingWingBatch(){
     if(!stone.length)return;
     const pbr=textures.facadePbr.glass_curtain||textures.facades.gym;
     const glass=new THREE.MeshStandardMaterial({
-      map:pbr.map,roughness:.26,metalness:.4,color:'#91a7b4',
+      map:pbr.map,roughness:.26,metalness:.16,color:'#708086',envMapIntensity:.74,
       emissiveMap:pbr.emissiveMap,emissive:pbr.emissiveMap?'#ffda9f':'#000000',emissiveIntensity:0
     });
-    env.registerBuildingMaterial(architecturalGlass(glass,env));
-    for(const [pieces,material] of [[stone,stoneMaterial],[panes,glass]]){
+    env.registerBuildingMaterial(architecturalGlass(glass,env,false,true));
+    for(const [pieces,material] of [[stone,new THREE.MeshStandardMaterial({color:0xfaf9f1,
+      normalMap:stoneMaterial.normalMap,normalScale:new THREE.Vector2(.27,.27),roughness:.81})],[panes,glass]]){
       const geo=mergeGeometries(pieces,false);
       geo.computeBoundingBox();
       const mesh=new THREE.Mesh(geo,material);

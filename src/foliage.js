@@ -1,3 +1,4 @@
+import {bankTree,bankDistance,imprint} from './lakeGrove.js';
 import { lakeEdge } from './lakeEdge.js';
 import {courts,courtTrees} from './teachingPlan.js';
 import {wallGrove,bendGrove} from './axisSurvey.js';
@@ -942,23 +943,23 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   const speciesMaterials = {};
   let impostorMatRef = null;
   const treeChunks=[];
-  const addSpecies = (list, species) => {
+  const addSpecies = (list, species,form=-1) => {
     if (!list.length) return;
     const isWillow = species === 'willow';
     const isMeta = species === 'metasequoia';
-    const { trunkGeo, crownGeo } = buildTreeTemplates(species);
-    const tex =
-      species === 'camphor' ? camphorLeafTex :
+    const { trunkGeo, crownGeo } = form<0 ? buildTreeTemplates(species) : bankTree(isWillow,form);
+    const tex = speciesMaterials[species]?.map ||
+      (species === 'camphor' ? camphorLeafTex :
       species === 'ginkgo' ? ginkgoLeafTex :
-      makeLeafClusterTexture(species);
-    const leafMat = makeFoliageMat(tex, (isWillow || isMeta) ? null : leafNormTex, species);
+      makeLeafClusterTexture(species));
+    const leafMat = speciesMaterials[species] || makeFoliageMat(tex, (isWillow || isMeta) ? null : leafNormTex, species);
     speciesMaterials[species] = leafMat;
 
     // Partition trees into coarse spatial grid cells (slashes tree chunk DCs by 60% while keeping smooth culling!)
     const cellSize = isLow ? 470 : quality?.id==='high' ? 112 : 360;
     const cells = new Map();
     for (const p of list) {
-      const k = `${Math.floor(p.x / cellSize)},${Math.floor(p.z / cellSize)}`;
+      const k = form>=0 ? "bank" : `${Math.floor(p.x / cellSize)},${Math.floor(p.z / cellSize)}`;
       let arr = cells.get(k);
       if (!arr) { arr = []; cells.set(k, arr); }
       arr.push(p);
@@ -997,6 +998,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         crowns.setMatrixAt(i, dummy.matrix);
         const v = 0.92 + rand() * 0.22;
         tint.setRGB(v * (0.94 + rand() * 0.12), v * (0.98 + rand() * 0.08), v * (0.9 + rand() * 0.1));
+        if(form>=0)tint.multiplyScalar(isWillow?1.13:1.02);
         tint.r*=1+.23*grove;
         tint.g*=.97+.12*grove;
         tint.b*=.95-.18*grove;
@@ -1016,7 +1018,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       trunks.userData.cullBounds = trunks.boundingBox;
       crowns.userData.cullBounds = crowns.boundingBox;
       group.add(trunks, crowns);
-      treeChunks.push({trunks,crowns,species});
+      treeChunks.push({trunks,crowns,species,bank:form>=0});
     }
   };
 
@@ -1084,12 +1086,14 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   // 图书馆南侧水岸，小组垂柳与后排香樟交错，留出塔楼下方视线。
   for(const [x,z,scale,isWillow] of [
     [-80,-158,.86,true],[-69,-164,.83,true],[-58,-167,1.04,true],[-48,-165,.78,true],
-    [-26,-154,.92,true],[-14,-150,.86,true],[-6,-170,1.09,true],
+    [-26,-152,.92,true],[-14,-150,.86,true],[-6,-170,1.09,true],
     [-88,-185,1.18,false],[-76,-180,.87,false],[-67,-191,1.06,false],
     [-32,-176,.87,false],[-21,-185,1.1,false],[-9,-199,.97,false],
   ]){
     const y=terrain.getHeight(x,z);
     if(y<.72||nearRoad(x,z)||nearObstacle(x,z,true)||inWalk({x,z}))continue;
+    if(bankDistance(x,z)<1.85)continue;
+    physics?.addBox(x,y+1.5,z,.19*scale,1.5,.19*scale,0,'exterior');
     (isWillow?willows:camphors).push({x,y,z,scale,rot:x*.45,noPit:true,axis:true});
   }
   // 临湖林缘在桥头两侧退开，避让道路和建筑。位置为地形适配值。
@@ -1121,14 +1125,30 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     camphors.push({...tree,y,rot:x*2.31,noPit:true,axis:true});
     physics?.addBox(x,y+1.6,z,.23*scale,1.6,.23*scale,0,'exterior');
   }
-  for(const tree of lakeEdge(world.water,terrain).trees){
+  const shoreline=lakeEdge(world.water,terrain);
+  for(const tree of shoreline.trees){
     const {x,y,z,scale}=tree;
-    if(nearRoad(x,z)||inWalk(tree)||[...camphors,...willows].some(t=>(t.x-x)**2+(t.z-z)**2<15))continue;
+    if(bankDistance(x,z)<2||nearRoad(x,z)||inWalk(tree)||[...camphors,...willows].some(t=>(t.x-x)**2+(t.z-z)**2<15))continue;
     (tree.willow?willows:camphors).push({...tree,noPit:true,axis:true});
     physics?.addBox(x,y+1.7,z,.23*scale,1.7,.23*scale,0,'exterior');
   }
-  addSpecies(camphors, 'camphor');
-  addSpecies(willows, 'willow');
+  const bank=[];
+  for(const [trees,species] of [[camphors,'camphor'],[willows,'willow']]){
+    const ordinary=[],forms=[[],[]];
+    for(const t of trees){
+      const {x,z}=t;
+      if(x< -111||x>16||z< -214||z> -87){ordinary.push(t);continue}
+      const front=z> -177;
+      const sight=Math.abs(z+115-(x-92)*.57);
+      t.scale*=sight<44?(front?.68:.76):.94;
+      const form=Math.cos(x*13+z)>0?1:0;
+      forms[form].push(t);
+      bank.push(t);
+    }
+    addSpecies(ordinary,species);
+    forms.forEach((trees,i)=>addSpecies(trees,species,i));
+  }
+  imprint(terrain.bankGround,[...bank,...shoreline.shrubs]);
   addSpecies(ginkgos, 'ginkgo');
   addSpecies(metasequoias, 'metasequoia');
 
@@ -1385,7 +1405,8 @@ export function treeDetail(group,chunks,geo,broad,conifer,low,high=false){
     trunks.count=crowns.count=0;
     item.material=species==='metasequoia'?conifer:broad;
     layers.set(item.material,(layers.get(item.material)||0)+item.tier.length);
-    trunks.userData.cullDist=crowns.userData.cullDist=near+16;
+    item.range=item.bank?315:near;
+    trunks.userData.cullDist=crowns.userData.cullDist=item.range+16;
   }
   for(const [material,size] of layers){
     const mesh=new THREE.InstancedMesh(geo,material,size);
@@ -1424,7 +1445,7 @@ export function treeDetail(group,chunks,geo,broad,conifer,low,high=false){
         const j=i*16;
         const d=(matrices[j+12]-x)**2+(matrices[j+14]-z)**2;
         const old=tier[i];
-        const close=near+(!reset&&old===1?7:0);
+        const close=item.range+(!reset&&old===1?7:0);
         const limit=far+(!reset&&old?10:0);
         const next=d<=close*close?1:d<=limit*limit?2:0;
         if(next)active++;

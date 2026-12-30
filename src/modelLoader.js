@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 // 模型目录允许缓存七天。两栋教学楼沿用旧文件名，精模和预览必须同步换版。
 const updatedModels = new Set(['teaching_1.glb','teaching_1.lod.glb','teaching_2.glb','teaching.lod.glb']);
-const modelUrl = file => './models/' + file + (updatedModels.has(file) ? '?v=301' : '');
+const modelUrl = file => './models/' + file + (/^library(?:\.lod)?\.glb$/.test(file) ? '?v=303' : updatedModels.has(file) ? '?v=301' : '');
 
 /**
  * Plug-and-play Custom AI / Blender 3D Landmark (.glb) Loader:

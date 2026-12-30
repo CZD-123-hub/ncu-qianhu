@@ -1,3 +1,4 @@
+import {bankDistance} from './lakeGrove.js';
 import * as T from 'three';
 import {onWalk} from './campusAxis.js';
 import {onConnector} from './districtPaths.js';
@@ -87,7 +88,7 @@ export function createMeadow(terrain,world,loader,low){
         plants.push({x,y:bed.y,z,angle,scale,type:k>=fine?4:lod?lod+2:mown&&r<.07?2:r<.36?1:0});
         continue;
       }
-      if(onWalk(x,z,.34)||onConnector(x,z)||terrain.meadowBlocked(x,z))continue;
+      if(bankDistance(x,z)<1.53||onWalk(x,z,.34)||onConnector(x,z)||terrain.meadowBlocked(x,z))continue;
       const y=terrain.lawnHeight(x,z);
       if(y<.78||Number.isFinite(terrain.street.height(x,z,-Infinity)))continue;
       if(pads.some(b=>{

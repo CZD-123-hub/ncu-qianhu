@@ -2292,20 +2292,21 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       tex.colorSpace=THREE.SRGBColorSpace;
       return tex;
     }
-    const towerGlass = makeRealFacadeMat('glass_curtain', 1, 2.5, '#829eb9');
-    towerGlass.roughness = 0.14;
-    towerGlass.metalness = 0.50;
-    towerGlass.envMapIntensity = 1.24;
+    const towerGlass = new THREE.MeshStandardMaterial({
+      map:lakeWindows().map,color:'#99a4aa',roughness:.22,metalness:.18,envMapIntensity:.54
+    });
+    architecturalGlass(towerGlass,env,false,true);
     towerGlass.emissive.set('#ffd282');
     towerGlass.emissiveMap = readingLights(6,20,212109);
     env.registerBuildingMaterial(towerGlass);
-    const podiumGlass = makeRealFacadeMat('glass_curtain', 4.6, 0.72, '#d6e9fc');
+    const podiumGlass = new THREE.MeshStandardMaterial({color:'#30434e'});
+    architecturalGlass(podiumGlass,env,false,true);
     podiumGlass.roughness = 0.16;
-    podiumGlass.metalness = 0.78;
+    podiumGlass.metalness = 0.18;
     podiumGlass.emissive.set('#ffd282');
     podiumGlass.emissiveMap = readingLights(24,3,13511);
     env.registerBuildingMaterial(podiumGlass);
-    podiumGlass.envMapIntensity = 2.25;
+    podiumGlass.envMapIntensity = .63;
 
     // Wide pure snow-white 3-story horizontal minimalist reading wings (recessed dark ribbon glass behind proud white floor slabs & white bays!)
     const podiumCore = new THREE.Mesh(new THREE.BoxGeometry(82, 12.6, 31.6), podiumGlass);
@@ -2576,9 +2577,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     shell.add(canopy,canopySoffit);
     libFallback.add(trapGlass);
-    const lakeGlass=new THREE.MeshStandardMaterial({...lakeWindows(),metalness:.46,roughness:.19,
-      envMapIntensity:1.18,emissive:0xffffff});
-    architecturalGlass(lakeGlass,env);
+    const lakeGlass=new THREE.MeshStandardMaterial({...lakeWindows(),color:0x969797,metalness:.19,roughness:.21,
+      envMapIntensity:.54,emissive:0xffffff});
+    architecturalGlass(lakeGlass,env,false,true);
     architecturalGlass(ribbonGlass,env);
     env.registerBuildingMaterial(lakeGlass);
     buildTowerReturn((mat,x,y,z,w,h,d,shadow)=>{

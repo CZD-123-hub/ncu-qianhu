@@ -22,10 +22,23 @@ def box(key,*dims):
 def exterior():
     # 退进式塔冠与贯穿梯廊，侧面膜墙留出楼板阴影
     off = plan['galleryOffset']
-    for w,h,x,y in [(16,52.4,8.5,26.2),(16,8.8,8.5,67.6),
+    for w,h,x,y in [(16,34.2,8.5,35.3),(16,8.8,8.5,67.6),
                     (4.1+off,10.8,2.55+off/2,57.8),(5.7-off,10.8,13.65+off/2,57.8)]:
         box('Ivory',x,y,-2,w,h,32)
-    box('TowerPane',-7.5,34.5,-2,19,68,30)
+    # 东面架空层。塔身退到柱后，南北端由连续梁承托，不改变入口净空。
+    box('TowerPane',-7.5,43.35,-2,19,50.3,30)
+    box('PodiumPane',0,16.16,-2,31,4.04,25)
+    box('Ivory',0,18.32,-2,33,.52,32)
+    for x in (-15.6,-10.1,-4.6,.9,6.4,11.9,16.1):
+        box('Ivory',x,16.1,13.34,.76,4,1.12)
+        box('Zinc',x,17.97,13.34,.82,.13,1.18)
+    # 东幕墙前的整层遮阳肋与细分框独立于玻璃，保留不同视角的视差。
+    for i in range(1,15):
+        x=-16.1+i*1.12
+        box('Zinc',x,43.38,13.105,.065,49.93,.19)
+        if name=='library':
+            for j in range(14):
+                box('Reveal',x+.48,20.55+j*3.4,13.08,.93,.048,.14)
     box('Ivory',.5,71.8,-2,37,2.6,33.6)
     box('Ivory',-17.4,34.5,-2,2.4,69.2,33.6)
     box('Ivory',2,74.8,-2,18,4.5,16)
@@ -33,8 +46,8 @@ def exterior():
         for i in range(10):
             box('Zinc',2,73.75+i*.224,-2+side*8.04,14,.108,.12)
         box('Ivory',2,77.14,-2+side*7.89,18.22,.18,.43)
-    for i in range(16):
-        y=16+i*3.4
+    for i in range(15):
+        y=19.4+i*3.4
         box('Zinc',-7.56,y,13.043,17.2,.083,.105)
         for x in (-12.3,-5.9):
             box('Reveal',x,y+.19,13.018,6.1,.21,.046)
@@ -131,6 +144,8 @@ def reading(h):
             box('Reveal',s*8.38,h-.018,z,11.2,.04,.026)
 
 for name,height in [('library.lod',0),('library',0),('library-hall',7.8),('library-reading',4.5)]:
+    if height and os.getenv('LIB_EXTERIOR_ONLY'):
+        continue
     scene=reset_scene()
     parts={}
     if height:

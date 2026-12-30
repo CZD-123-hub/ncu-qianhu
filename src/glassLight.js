@@ -1,8 +1,8 @@
 // 保留标准材质的环境探针和窗后房间。用世界反射方向补偿低分辨率探针缺失的天际亮带。
-export function architecturalGlass(mat,env,masked=false){
+export function architecturalGlass(mat,env,masked=false,coated=false){
   if(!env?.skyHorizon)return mat;
   const original=mat.onBeforeCompile, key=mat.customProgramCacheKey();
-  mat.customProgramCacheKey=()=>key+'-skyReflection249-'+masked;
+  mat.customProgramCacheKey=()=>key+'-skyReflection303-'+masked+coated;
   mat.onBeforeCompile=function(shader,renderer){
     original.call(this,shader,renderer);
     shader.uniforms.uGlassHorizon={value:env.skyHorizon};
@@ -42,6 +42,9 @@ export function architecturalGlass(mat,env,masked=false){
         reflectedLight.indirectSpecular*=1.+paneWeight*(.15+.26*glancing+.14*horizonBand);
         skyPart*=1.-.45*horizonBand;
         reflectedLight.indirectSpecular+=paneWeight*skyPart*skyRadiance*(.041+.17*glancing+.084*paneFresnel);
+        ${coated?`// 图书馆吸热幕墙。压低重复的天光补偿，掠射仍保留环境反射。
+        reflectedLight.indirectSpecular*=mix(vec3(.34,.38,.42),vec3(.88),paneFresnel);
+        reflectedLight.indirectDiffuse*=.74;`:''}
       `);
   };
   return mat;

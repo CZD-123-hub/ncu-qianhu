@@ -733,7 +733,7 @@ async function boot() {
       culler.update(1, player.pos, true);
       meadow.update(water.uniforms.uTime.value,player.pos,.016);
       water.update(0.016, env);
-      shoreDetails.update(water.uniforms.uTime.value,env.weather);
+      shoreDetails.update(water.uniforms.uTime.value,env.weather,player.pos);
       updateWaterReflectors(0.016, env);
       characters.update(0.016, player.pos, false, env.timeHours, env.weather);
     } else {
@@ -787,8 +787,11 @@ async function boot() {
       ui.setInteriorState(id);
       renderer.shadowMap.needsUpdate=true;
     },canvas});
-  doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env,views,pedestrians:characters.pedGroup});
+  doorPreview=doorViews({scene,renderer,camera,player,exteriorRoot,interiors,quality,passages,culler,env,views,pedestrians:characters.pedGroup,
+    warmLibrary:camParam==='library_walk'&&!matchMedia('(pointer: coarse)').matches&&
+      !navigator.connection?.saveData&&!/2g|3g/.test(navigator.connection?.effectiveType||'')});
   ui.entrances=passages.portals;
+  if(camParam==='library_walk')ui.guide.startLake();
   const journeys=commute(characters,physics,passages.portals,quality.id==='low');
   characters.commuters=journeys.actors;
   interiors.journeys=journeys;
@@ -867,7 +870,7 @@ async function boot() {
       water.update(dt, env);
 
       if (perfBoost.shouldUpdate('shoreDetails')) {
-        shoreDetails.update(elapsed, env.weather);
+        shoreDetails.update(elapsed, env.weather,player.pos);
       }
 
       updateWaterReflectors(dt, env);
