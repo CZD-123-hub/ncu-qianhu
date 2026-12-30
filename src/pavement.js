@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { connectors } from './districtPaths.js';
 
 // 相邻段法向的交点定义转角。画面和行走高度使用完全相同的三角网。
-function ribbon(group,lm,gy,terrain,line,material,left,right,register){
+export function ribbon(group,lm,gy,terrain,line,material,left,right,register){
   const normals=line.slice(1).map(([x,z],i)=>{
     const dx=x-line[i][0],dz=z-line[i][1],len=Math.hypot(dx,dz);
     return [-dz/len,dx/len];

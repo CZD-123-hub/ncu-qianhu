@@ -26,7 +26,14 @@ export function promenadeLoop(a,b){
 // 旧数据的无名道路在西北角折回，与隆基路西段重复。只替换匹配的段。
 export function alignAxisRoads(roads) {
   const starts = (p,x,z) => p?.[0]===x && p[1]===z;
-  return roads.map(r=>{
+  // 仅撤下已确认由另一条同宽折线完整覆盖的旧段。保留公权路西端支线。
+  const segment=(r,x,z,u,v)=>r.kind==='service'&&r.w===5.5&&
+    starts(r.pts?.[0],x,z)&&starts(r.pts?.at(-1),u,v);
+  const law=roads.some(r=>r.name==='公权路'&&segment(r,486,-781.5,123.6,-811.9)&&
+    r.pts.some(p=>starts(p,223.4,-784.3)));
+  const gym=roads.some(r=>r.name==='霁光路'&&segment(r,890.5,-541.3,637.5,-543.1));
+  return roads.filter(r=>!(law&&r.name==='公权路'&&segment(r,223.4,-784.3,486,-781.5))&&
+    !(gym&&!r.name&&segment(r,638.2,-543.1,890.5,-541.3))).map(r=>{
     const p=r.pts;
     if (!p?.length) return r;
     if (starts(p[0],204.5,31.2) && starts(p.at(-1),175.2,-199.4))

@@ -29,11 +29,31 @@ export const connectors=[
   [[-486,-200],[-486,-216]]
 ];
 
+// sat-z18 的广场、桥轴与过街线。宽度、结构高度为估算，非现场测量。
+const approach=[-605,1106],island=[-712,1162];
+export const crossing=[[-481.8,723],[-492,768]];
+export const districtLinks=[
+  {pts:[[-486.7,714],crossing[0],crossing[1],[-477,769]],width:4.6},
+  {pts:[[-565,896.8],[-574,938],[-581,972],[-581,1002],approach],width:4},
+  {pts:[approach,island],width:5},
+  {pts:[[607,-1308],[607,-1265]],width:3.6},
+  {pts:[[-554,1009],[-508,1020],[-472,1029]],width:8},
+  {pts:[[-566,1027],[-546,1060],[-526,1094]],width:3.4},
+];
+
 export function onConnector(x,z,clearance=3.25){
+  if((x< -445&&x> -750&&z>675&&z<1200)||(Math.abs(x-607)<32&&Math.abs(z+1282)<36)){
+    if(Math.abs(x+501)<29&&Math.abs(z-697)<10)return true;
+    if(Math.hypot(x+605,z-1106)<17)return true;
+    if(districtLinks.some(({pts})=>nearLine(pts,x,z,clearance+1)))return true;
+  }
   if(x<1039&&x> -480 || z> -192 || z< -741)return false;
-  return connectors.some(line=>line.slice(1).some(([u,v],i)=>{
+  return connectors.some(line=>nearLine(line,x,z,clearance));
+}
+function nearLine(line,x,z,clearance){
+  return line.slice(1).some(([u,v],i)=>{
     const [a,b]=line[i],dx=u-a,dz=v-b;
     const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
     return (x-a-t*dx)**2+(z-b-t*dz)**2<clearance**2;
-  }));
+  });
 }
