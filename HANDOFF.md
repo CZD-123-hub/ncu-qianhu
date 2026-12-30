@@ -1,3 +1,7 @@
+# v301 最终发布核验 · 2026-12-30 11:35 北京时间
+
+电脑 Codex，codex/v301-release-notes 基于 main@9592e329。目标是核实旧缓存修复。ls-remote 已确认 codex/v301-model-cache@9a429306 和 main@9592e329。[发布成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52672013452)，Cloudflare Pages b9737813。[正式站](https://ncu-qianhu.pages.dev/?release=9592e329&v=301&cam=teaching_1&time=15&weather=clear&quality=low) HTTP 200，index-Wp_-UYoM.js 和四份实际带版本号教学楼模型、校训墙 SHA-256 均匹配本地构建。构建退出 0，桌面及模拟手机各复查两处步行画面通过。HANDOFF、TASKS、CHANGELOG 记录验收，V301_REVIEW 补充回退顺序，文档同步待核验，跳过重复部署。接手先查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52672013488)和[双端稳定性](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52672013425)，核验时仍运行。真机、岗亭慢帧和门位待复核，避免直接全校推广。
+
 # v301 资源缓存修复 · 2026-12-30 11:33 北京时间
 
 电脑 Codex，codex/v301-model-cache 基于 main@6ff98166。ls-remote 核实首发分支 b880e795 与 main，首次[部署](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52671514913) 820d0c54，HTTP 200、index-C715QLQz.js 和带发布参数的五个模型哈希匹配。无参数请求曾返回旧模型，模型缓存七天。src/modelLoader.js 给双楼四文件统一加 v=301，tools/verify-v301.mjs 检查预览和精模版本。线上这四个地址哈希已匹配。npm run build 退出 0，index-Wp_-UYoM.js，v300/v301 验证通过。修复推送、部署和最终入口待核验。后续换模型要同步换版本，性能与实测风险见下。

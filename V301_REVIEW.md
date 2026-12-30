@@ -37,4 +37,4 @@
 
 1. 用 node tools/blender/facade-v301.mjs 重建教学楼，旧版打包脚本会覆盖这四个文件。运行 node tools/verify-v301.mjs 验证模型边界、加载恢复、台面与树位。
 2. 在同一工作目录保留新版工具，分别针对 v300 和 v301 的 npm run build 产物执行 node tools/street-audit.mjs before301 和 node tools/street-audit.mjs candidate301。CHROMIUM_BIN 可指定本机 Chrome，MOBILE=1 模拟手机。
-3. 执行 node tools/compare-street.mjs before301 candidate301，打开 .ci-shots/compare-v301.html。切换机位并拖动分界线。整版回退在新分支执行 git revert -m 1 加 v301 发布合并提交号，重新构建并验收。
+3. 执行 node tools/compare-street.mjs before301 candidate301，打开 .ci-shots/compare-v301.html。切换机位并拖动分界线。整版回退从最新 main 建新分支，依次执行 git revert -m 1 9592e329 和 git revert -m 1 6ff98166，保留后续交接历史并处理文档冲突，重新构建并验收。模型缓存七天，替换同名资源时一并修改 src/modelLoader.js 的版本参数。
