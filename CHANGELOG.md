@@ -1,5 +1,9 @@
 # 更新记录
 
+## v305 发布核验 · 2026-12-30 21:15 北京时间
+
+正式发布 8cbdd06b，Pages a801c77b，入口 index-CvqVYXgy.js。[湖心步桥](https://ncu-qianhu.pages.dev/?v=305&cam=medical_bridge&view=first)。
+
 ## v305 门区与南院步行连接 · 2026-12-30 19:30 北京时间
 
 开放五号门通道、嘉言路过街和医学部湖心步桥，重建环形与椭圆广场，地图同步步行连接，去除两段重复道路。

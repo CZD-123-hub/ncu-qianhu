@@ -1,3 +1,7 @@
+# v305 发布核验 · 2026-12-30 21:15 北京时间
+
+电脑 Codex，codex/v305-release-notes 基于 main@8cbdd06b。git ls-remote 核实 codex/v305-links@fb529898 和 main@8cbdd06b。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52757458261)，Pages a801c77b，首页和 index-CvqVYXgy.js 均 HTTP 200，SHA-256 与隔离构建一致。补交接、任务和发布记录，文档提交待核。详见下条开发记录。下一步复查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52757458293)和[双端](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52757458265)，记录时仍运行中。手机为模拟，门廊尺寸为估算。保留本地人物修改，回退可另建分支 revert -m 1 8cbdd06b。
+
 # v305 门区与南院步行连接 · 2026-12-30 19:30 北京时间
 
 电脑 Codex，codex/v305-links，基线 origin/main@0229917a。目标是恢复五号门经嘉言路至南院湖心岛的步行连接。campusAxis 仅在保留段同时存在时去重公权路和霁光路。main、worldBuilder、districtLinks 将整栋门楼换为独立门柱、门盖和过街线，桥头、步桥、岛上及北区广场按历史图定位。landmarks 保留原坐墙，pavement、districtPaths、cartography 共用铺装和地图路点，config 增加 jiayan、medical_bridge、north_court。check-realism 和 verify-links 检查去重、桥栏、双向碰撞。
