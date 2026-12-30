@@ -1,3 +1,7 @@
+# v304 发布核验 · 2026-12-30 19:14 北京时间
+
+电脑 Codex · codex/v304-release-notes 基于 main@05846fa0，仅补交接、任务和更新记录。git ls-remote 已核 codex/v304-sports@9d7aa324、main@05846fa0。[正式部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52738086707)，Cloudflare Pages a068280f。正式首页和 index-GLLzp113.js 均 HTTP 200，脚本 SHA-256 与本地构建一致。文档推送待核。v303 截图通过，双端回归 gate-light 默认状态假设已修，本机高档 noAO 复测通过。v304 [截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52738087033)及[双端](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52738086735)仍在后台。下一步核实结果、场边路网、广场和临水风险。保留人物本地文件。回退可在新分支 revert -m 1 05846fa0。
+
 # v304 运动场与球场 · 2026-12-30 19:11 北京时间
 
 电脑 Codex，codex/v304-sports 基于 origin/main@6d83942c，git fetch 及 rev-parse 已核。目标为补齐底图有而实机缺失的体育区。src/outdoorCourts.js 生成八个组团、网架与碰撞，main、worldBuilder 预整平和接入，athletics、landmarks 复用白帆弧线，config 增加 west_track、north_track、medical_track。tools/verify-sports.mjs 验证场地，verify-gate-light 修复 v303 后台 AO 初始值假设。原工作区未提交人物文件保持原状。
