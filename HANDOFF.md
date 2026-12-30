@@ -1,3 +1,7 @@
+# v300 正式发布核验 · 2026-12-30 11:08 北京时间
+
+电脑 Codex，codex/v300-release-notes 基于 main@a2b8f41e。仅更新 HANDOFF、TASKS、CHANGELOG，记录本轮发布。ls-remote 核验开发分支 codex/v292-v300-performance@be5e122d 与 main@a2b8f41e。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52668315686)，Cloudflare Pages 32970220。[正式首页](https://ncu-qianhu.pages.dev/?v=300&release=a2b8f41e) HTTP 200，入口 index-BTJN2bnj.js 和两栋楼双档、校训墙共五个 GLB 的 SHA-256 均与最终构建一致。构建退出 0，桌面、模拟手机与碰撞快测见下。自动省电保留近景，静置出现的约 1 FPS 仍待排查。楼栋对应关系未实测。接手查看[双端稳定性](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52668315716)和[截图回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52668315655)，两者核验时均在运行。文档推送待核验，跳过重复部署。
+
 # v300 双楼与校训墙集成 · 2026-12-30 11:06 北京时间
 
 电脑 Codex，codex/v292-v300-performance 基于 origin/main@72be5ecf。接续下方性能专项，整合本地新增资产和代码。tools/blender/source300 保留四份原始导出，build_motto.py、build_teaching.py 为源脚本。用 node tools/blender/pack-v300.mjs 重建 public/models 五份 Meshopt 文件。corePlan、config、manifest、landmarks 接入 world.json 的五层楼轮廓与既有碰撞，三翼楼和双翼楼对应关系为推定。校训墙用石材主体替换草稿占位字块，保留原校徽、题字、斜边和花坛。无新增室内。main、perfBoost、environment 分摊环境更新，保留人物、门和碰撞逐帧运行。bench-v300、verify-v300 检查挂载、回调与累计时间。文档更新验收结果。
