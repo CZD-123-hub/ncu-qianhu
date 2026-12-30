@@ -1,3 +1,7 @@
+# v306 发布核验 · 2026-12-30 21:58 北京时间
+
+电脑 Codex，codex/v306-release-notes 基于 main@03e8c770。ls-remote 已核实 codex/v306-map@cfeaf1ff 和 main@03e8c770。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52764669188)，Pages ef19f610，正式首页和 index-CzzGCvSy.js 均 HTTP 200，哈希与验收构建一致。仅补交接、任务和发布记录，文档提交待核。后续查看[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52764669249)和[双端](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52764669062)，核查实体手机手势和低档细节。回退可在新分支 revert -m 1 03e8c770。保留本地人物修改。
+
 # v306 地图连续缩放 · 2026-12-30 21:56 北京时间
 
 电脑 Codex，codex/v306-map，基线 origin/main@07638529。修复大地图先显示导览再切换航拍及放大突跳。terrain、main、ui 传入场景已解码底图，atlas 共享图片、保留视口并对按钮和滚轮插值，style 提供短入场过渡并尊重减少动态效果。v305 桌面省电档实测先画4次导览再切航拍。npm run build 退出0，index-CzzGCvSy.js。远端及部署待核验。真机流畅性待查，低档使用较低分辨率，底图失败时保持导览。不要夹带原工作区人物修改。下一步复查高倍清晰度与双指手势。
