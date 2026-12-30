@@ -1,7 +1,14 @@
 import * as THREE from 'three';
 import {makeSignTexture} from './textures.js';
-import {coreTrim} from './corePlan.js';
+import {coreTrim,campusWings} from './corePlan.js';
 
+const wingLabels={
+  'office-north':['办公楼',-12.68,12,4,-Math.PI/2,true],
+  'zhihua-s':['智华科技楼',49,27,11.64,0,true],
+  'pool-drum':['游泳馆',-37.54,14.5,0,-Math.PI/2],
+  arts:['艺术楼',0,5.14,15.91,0],
+  concert:['前湖音乐厅',0,3.04,1,0]
+};
 // 原楼只保留为加载回退，碰撞不随显示精度变化。
 export function coreAnchor(root,physics,b,p,y){
   const anchor=new THREE.Group();
@@ -25,11 +32,43 @@ export function coreAnchor(root,physics,b,p,y){
     }
   }else{
     geometry=new THREE.BoxGeometry(b.w,p.height,b.d).translate(0,p.height/2,0);
-    physics.addBox(p.x,y+p.height/2,p.z,b.w/2,p.height/2,b.d/2,anchor.rotation.y,'exterior');
+    const solid=(x,z,w,d,h=p.height)=>physics.addBox(p.x+x,y+h/2,p.z+z,w/2,h/2,d/2,anchor.rotation.y,'exterior');
+    if(p.id==='concert'){
+      solid(0,-1.42,10.8,4.15);
+      for(const x of [-4,4])solid(x,2.15,.78,.78,4.5);
+    }else if(p.id==='office-atrium'){
+      solid(.65,0,24.4,30);
+      for(const z of [-9,9])solid(-15,z,.52,.52,4.7);
+    }else solid(0,0,b.w,b.d);
+    if(p.id==='pool-drum'){
+      for(const z of [-12,-7.2,-2.4,2.4,7.2,12]){
+        const center=new THREE.Vector3(-36.75,0,z).applyEuler(anchor.rotation);
+        solid(center.x,center.z,1.51,1.32);
+      }
+    }
   }
   const fallbackGroup=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:b.wall||'#d3d1ca'}));
   fallbackGroup.castShadow=fallbackGroup.receiveShadow=true;
   anchor.add(fallbackGroup);
+  const inscription=wingLabels[p.id];
+  if(inscription&&typeof document!=='undefined'){
+    const [title,x,h,z,yaw,vertical]=inscription;
+    const canvas=document.createElement('canvas');
+    canvas.width=vertical?96:512;
+    canvas.height=vertical?96*title.length:96;
+    const c=canvas.getContext('2d');
+    c.font='bold 76px STKaiti,KaiTi,serif';
+    c.textAlign='center'; c.textBaseline='middle';
+    c.fillStyle=p.id==='office-north'?'#323436':'#f5dca0';
+    [...title].forEach((char,i)=>c.fillText(char,vertical?48:(i+.5)*512/title.length,vertical?48+96*i:48));
+    const map=new THREE.CanvasTexture(canvas);
+    map.colorSpace=THREE.SRGBColorSpace;
+    const plate=new THREE.Mesh(new THREE.PlaneGeometry(vertical?1.1:5.1,vertical?title.length*1.1:.96),
+      new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+    plate.rotation.y=yaw;
+    plate.position.set(x,h,z);
+    anchor.add(plate);
+  }
   if(p.id==='information'&&typeof document!=='undefined'){
     const plaque=new THREE.Mesh(new THREE.PlaneGeometry(9.8,1.14),
         new THREE.MeshBasicMaterial({map:makeSignTexture('信息工程学院',{bg:'#12395c',fg:'#faf6e6',w:1024,h:128,fontSize:84})}));
@@ -53,7 +92,7 @@ export function coreAnchor(root,physics,b,p,y){
       anchor.add(sign);
     }
   }
-  return {anchor,fallbackGroup,landmark:p,streamRadius:p.id==='teaching_1'||p.id==='teaching_2'?480:0};
+  return {anchor,fallbackGroup,landmark:p,streamRadius:campusWings.some(([id])=>id===p.id)||p.id==='teaching_1'||p.id==='teaching_2'?480:0};
 }
 
 // 小构件只随附近地标请求。进入与离开采用不同距离，避免来回跳变。
@@ -224,6 +263,9 @@ export function courtAprons(root,terrain,physics,textures,props){
   const paving=textures.pbr.granite_paving;
   const trees=[],shrubs=[];
   for(const [x,z,w,d,angle,side] of [
+    [290,-266,26,36,0,1],[118,-1052,25,22,0,0],
+    [118,-1100,17,31,0,0],[-132,-123,34,13,0,0],
+    [865.5,-1072.7,19,32,Math.PI/10,1],
     [503,-917.5,6,40,0,1],[325,-1055.4,44,7,.10472,0],
     [-318.5,340.5,26,9,0,0],[-421,365,38,6,.391,0],
   ]){

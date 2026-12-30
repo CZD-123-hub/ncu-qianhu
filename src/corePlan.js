@@ -1,6 +1,18 @@
 import {courts} from './teachingPlan.js';
 // 校内米制坐标。占地来自 world.json，楼层据航拍和分区记录估算。
+export const campusWings=[
+  ['office-atrium',315,-266,2,4.2],
+  ['office-north',313,-289,5,3.85],
+  ['office-south',319,-242.5,4,3.85],
+  ['pool-drum',905,-1085.5,3,5.2],
+  ['pool-hall',982,-1110.5,3,5.2],
+  ['zhihua-s',118,-1073.5,9,3.8],
+  ['zhihua-n',118,-1127.5,8,3.8],
+  ['arts',-130.5,-152,4,4.2],
+  ['concert',-135.5,-132.5,2,5.4],
+];
 export const coreBlocks=[
+  ...campusWings,
   ['exchange-west',-416,382,17,3.45],
   ['exchange-east',-316,381,9,3.65],
   ['exchange-west-base',-420,402,2,4.2],

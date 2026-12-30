@@ -1,3 +1,7 @@
+# v307 第一批建筑 · 2026-12-30 22:30 北京时间
+
+电脑 Codex，codex/v307-buildings 基于 origin/main@bec838dd。第一批补齐地标外观。办公楼中庭与南北翼、游泳馆双厅、智华双座连桥、艺术楼及音乐厅入口共九个描图轮廓。精细 1,271,176 字节 / 44,980 三角形，轻量 491,844 字节 / 14,656 三角形。build_wings.py 复用 build_core 导出、core-plan 定位、manifest 注册及 coreModels 碰撞、铺地和按需加载。worldBuilder 去重旧连桥和泳馆 OSM 外轮廓。ci-screenshots 与 verify-wings 复查。npm run build 退出 0，入口 index-BDwE9Cj9.js。verify-wings 解码及双档包围盒通过。Chrome 桌面高档 20 景、390×844 省电档 9 景无页面或请求错误。艺术楼及音乐厅按项目 -130,-152 分区暂配，原描图记为图书馆南翼。智华塔端方位、层高、泳馆柱距、玻璃及背面为估算。入口仅外观，未开放室内。手机仅触控模拟，实机帧率待测。同步目标功能分支及 main，远端发布与 Pages ID 待核。后续第二批先核实斜交轮廓，保留主工作区人物改动，禁止提交私人资料。
+
 # v306 发布核验 · 2026-12-30 21:58 北京时间
 
 电脑 Codex，codex/v306-release-notes 基于 main@03e8c770。ls-remote 已核实 codex/v306-map@cfeaf1ff 和 main@03e8c770。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52764669188)，Pages ef19f610，正式首页和 index-CzzGCvSy.js 均 HTTP 200，哈希与验收构建一致。仅补交接、任务和发布记录，文档提交待核。后续查看[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52764669249)和[双端](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52764669062)，核查实体手机手势和低档细节。回退可在新分支 revert -m 1 03e8c770。保留本地人物修改。

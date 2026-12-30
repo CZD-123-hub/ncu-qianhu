@@ -37,7 +37,21 @@ const conditions=['gate_guard','motto_front','red_bend','library_corner','librar
   'motto_close','runxi_lake','humanities','gym_side','canteen_side','dorm_side','medical_campus']
   .flatMap(cam=>[[6.4,'clear'],[12,'clear'],[17.6,'clear'],[21,'clear'],[13,'rain'],[15,'after_rain']]
     .map(([time,weather],i)=>({cam,time,weather,file:'light_'+cam+'_'+i})));
+// 新楼逐批验收，不增加每次发布的默认截图开销。
+const wingViews=[
+  ['office',257,4,-263,314,8,-268],['office_door',287,3,-267,304,4,-266],
+  ['office_air',247,60,-225,319,6,-275],['office_side',291,6,-221,310,8,-248],
+  ['pool',863,6,-1138,915,8,-1087],['pool_door',854,3,-1072,874,3.4,-1076],
+  ['pool_air',928,106,-988,945,4,-1097],['pool_side',979,4,-1162,975,7,-1112],
+  ['tech',181,5,-1019,165,15,-1071],['tech_door',118,3,-1040,118,7,-1062],
+  ['tech_air',147,95,-976,118,0,-1100],['tech_bridge',154,4,-1100,118,10,-1100],
+  ['arts',-112,4,-100,-130,8,-151],['arts_side',-88,4,-144,-116,8,-150],
+  ['arts_air',-92,63,-103,-134,3,-153],['arts_wing',-157,3,-113,-144,9,-139],
+  ['concert',-135,3,-108,-135,5,-133],['concert_door',-135,2.6,-119,-135,4,-130],
+  ['concert_side',-124,3,-123,-135,4,-131],['concert_arcade',-140,2.5,-125,-135,3,-132],
+].map(([file,...aerial])=>({file,aerial,cam:{x:aerial[0],z:aerial[2],yaw:0},fov:60}));
 const SHOTS = [
+  ...(process.env.QA_WINGS ? wingViews : []),
   ...survey.map(([second,cam,label,aerial,fov],i)=>({fov,file:'survey_'+(second??'site')+'_'+i,cam,aerial})),
   {file:'west_plinth',cam:'library_front',aerial:[-250,30,-251,-164,18,-264]},
   {file:'island_relief',cam:'gate_guard',aerial:[188,12,-124,191,.6,-159]},
@@ -186,7 +200,7 @@ try {
   const browser = await chromium.launch({
     headless: true,
     executablePath: process.env.CHROMIUM_BIN || undefined,
-    args: [
+    args: process.env.QA_NATIVE_GPU ? [] : [
       '--use-gl=angle',
       '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader',
@@ -217,7 +231,7 @@ try {
   await page.evaluate(() => window.__setPaused(true));
   await page.waitForTimeout(300);
 
-  const requested = process.env.QA_VIEWS?.split(',');
+  const requested = (process.env.QA_VIEWS || undefined)?.split(',') || (process.env.QA_WINGS ? wingViews.map(s=>s.file) : null);
   const views = requested ? SHOTS.filter(shot=>requested.includes(shot.file))
     : mobile && process.env.QA_ALL !== '1' ? SHOTS.filter(shot=>!shot.file.endsWith('_side')) : SHOTS;
   if (!views.length || requested?.some(name=>!views.some(shot=>shot.file===name))) {
@@ -248,6 +262,13 @@ try {
       if (shot.time !== undefined || shot.weather) await page.waitForTimeout(450);
     }
     if (!shot.interior) await page.evaluate(() => window.__prepareDetail());
+    if (wingViews.includes(shot)){
+      await page.evaluate(() => window.__prepareDetail());
+      shot.aerial=await page.evaluate(([x,h,z,u,v,w])=>{
+        const t=window.__gta.physics.terrain;
+        return [x,t.getWalkHeight(x,z)+(h<4?1.72:h),z,u,t.getHeight(u,w)+v,w];
+      },shot.aerial);
+    }
     // 竖屏从读者局部坐标取侧前方，确保手和学习用品都在画面里。
     if(shot.file==='study_notes'||shot.file==='study_sip'||mobile&&shot.file.startsWith('study_')){
       const kind={study_notes:'notes',study_sip:'laptop',study_keys:'laptop',study_phone:'phone',study_book:'book',study_upper:'laptop'}[shot.file];

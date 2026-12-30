@@ -351,7 +351,7 @@ def export(name,build,low=False):
     objects=[bucket.build_object(scene) for bucket in parts.values()]
     if not low:
         for obj in objects:
-            if obj.name in ('Pearl','Porcelain','Wine','Ash','Ivory') and len(obj.data.polygons)<1400:
+            if not name.startswith(('office-', 'pool-', 'zhihua-', 'arts', 'concert')) and obj.name in ('Pearl','Porcelain','Wine','Ash','Ivory') and len(obj.data.polygons)<1400:
                 mod=obj.modifiers.new('Edge finish','BEVEL')
                 mod.width=.006 if name in ('portal','arcade','gate-verge') else .015
                 mod.segments=1
@@ -366,15 +366,16 @@ def export(name,build,low=False):
     bake_ao_and_export(scene,objects,name+'.glb',samples=5,ao_lift=.63,ao_distance=2.4,
                        finish_colors=shade_joints if name in ('portal','arcade') else None)
 
-# 单独重建门楼，避免改写其他地标。
-only_portal='--portal-only' in sys.argv
-gate_only='--gate-finish' in sys.argv
-island_only='--island-only' in sys.argv
-for p in ([] if only_portal or gate_only or island_only else plan['blocks']):
-    for low in (True,False):
-        export(p['id']+('.lod' if low else ''),lambda:envelope(p,low),low)
-for name in (['gate-island'] if island_only else ['arcade','gate-verge'] if gate_only else ['portal'] if only_portal else plan['trim']):
-    export(name,lambda:accents(name))
-    if name in ('arcade','gate-verge','gate-island'):
-        from gate_finish import finish
-        export(name+'.lod',lambda:finish(name,plan,box,part,cylinder,compact=True),True)
+if __name__=='__main__':
+    # 单独重建门楼，避免改写其他地标。
+    only_portal='--portal-only' in sys.argv
+    gate_only='--gate-finish' in sys.argv
+    island_only='--island-only' in sys.argv
+    for p in ([] if only_portal or gate_only or island_only else [b for b in plan["blocks"] if not b.get("wing")]):
+        for low in (True,False):
+            export(p['id']+('.lod' if low else ''),lambda:envelope(p,low),low)
+    for name in (['gate-island'] if island_only else ['arcade','gate-verge'] if gate_only else ['portal'] if only_portal else plan['trim']):
+        export(name,lambda:accents(name))
+        if name in ('arcade','gate-verge','gate-island'):
+            from gate_finish import finish
+            export(name+'.lod',lambda:finish(name,plan,box,part,cylinder,compact=True),True)

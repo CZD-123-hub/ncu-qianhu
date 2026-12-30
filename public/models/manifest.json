@@ -1,6 +1,15 @@
 {
   "_comment": "已集成首批 4 座 Blender 4.2 实景精建 + Cycles AO 烘焙核心地标（综合体育馆、白帆体育场、正气广场、慧源楼）+ 和平女神像/中华正气龙真模型（Meshopt + WebP 压缩）。",
   "landmarks": {
+    "office-atrium": {"enabled":true,"file":"office-atrium.glb","previewFile":"office-atrium.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "office-north": {"enabled":true,"file":"office-north.glb","previewFile":"office-north.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "office-south": {"enabled":true,"file":"office-south.glb","previewFile":"office-south.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "pool-drum": {"enabled":true,"file":"pool-drum.glb","previewFile":"pool-drum.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "pool-hall": {"enabled":true,"file":"pool-hall.glb","previewFile":"pool-hall.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "zhihua-s": {"enabled":true,"file":"zhihua-s.glb","previewFile":"zhihua-s.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "zhihua-n": {"enabled":true,"file":"zhihua-n.glb","previewFile":"zhihua-n.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "arts": {"enabled":true,"file":"arts.glb","previewFile":"arts.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "concert": {"enabled":true,"file":"concert.glb","previewFile":"concert.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
     "main_gate": {
       "enabled": false,
       "file": "main_gate.glb",

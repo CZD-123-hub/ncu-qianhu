@@ -1,12 +1,12 @@
 import fs from 'node:fs';
-import {coreBlocks,coreBlock,coreTrim} from '../../src/corePlan.js';
+import {campusWings,coreBlocks,coreBlock,coreTrim} from '../../src/corePlan.js';
 import {forecourt,islandShrubs,wallProfile,gateRadius,gateAnchor,guardZ,gateAngle,gatePoint,whiteTop,redTop,isRedBay,wingBays,redDepth} from '../../src/entranceProfile.js';
 import {runxiHeight} from '../../src/roadApproaches.js';
 const {buildings}=JSON.parse(fs.readFileSync(new URL('../../public/world/world.json',import.meta.url)));
 const blocks=coreBlocks.map(p=>{
   const b=buildings.find(b=>coreBlock(b)===p);
   if(!b)throw Error(p.id);
-  return {...p,w:b.w,d:b.d,poly:b.poly?.map(([x,z])=>[x-b.cx,z-b.cz])};
+  return {...p,wing:campusWings.some(([id])=>id===p.id),w:b.w,d:b.d,poly:b.poly?.map(([x,z])=>[x-b.cx,z-b.cz])};
 });
 // 门楼两侧白廊与红廊首两跨。复用场景弧线，避免柱网与装饰脱开。
 const bays=[];
