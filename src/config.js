@@ -291,6 +291,9 @@ export const CAM_PRESETS = {
   dorm_zone: { id: 'dorm_zone', label: '修贤园宿舍正面', x: -526.0, z: -128.0, yaw: -0.05, pitch: 0.12 },
   locker_stop: {id:'locker_stop',label:'修贤园快递柜',x:-503.4,z:-128,yaw:0,pitch:-.05},
   dorm_side: { id: 'dorm_side', label: '修贤园宿舍端墙', x: -482.0, z: -137.0, yaw: 1.01, pitch: 0.12 },
+  medical_bridge: {id:'medical_bridge',label:'南院湖心步桥',x:-612,z:1109.67,yaw:2.053,pitch:-.08},
+  jiayan: {id:'jiayan',label:'嘉言路过街',x:-493.5,z:715,yaw:0,pitch:-.06},
+  north_court: {id:'north_court',label:'北区椭圆广场',x:607,z:-1265,yaw:0,pitch:-.08},
   medical_campus: { id:'medical_campus',label:'医学部湖心广场',x:-581,z:972,yaw:Math.PI,pitch:-.08,minAspect:.79 },
   cainiao: { id: 'cainiao', label: '西区菜鸟驿站与食堂', x: -464.0, z: -196.0, yaw: 1.57, pitch: -0.02 },
 };

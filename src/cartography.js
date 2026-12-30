@@ -1,5 +1,5 @@
 import {walks,roadWidth} from './campusAxis.js';
-import {connectors} from './districtPaths.js';
+import {connectors,districtLinks} from './districtPaths.js';
 import {coreBlock} from './corePlan.js';
 
 export const ortho=[-1800,-1788,3600,3576];
@@ -32,6 +32,7 @@ export function campusLayers(world){
   const roads=world.roads.filter(r=>r.pts?.length&& !['waterway','trackline'].includes(r.kind))
     .map(r=>({pts:r.pts,width:roadWidth(r),name:r.name,walk:r.kind==='footway'}));
   for(const w of walks)roads.push({pts:[[w.x1,w.z1],[w.x2,w.z2]],width:w.width,walk:true,red:['red','bend'].includes(w.kind)});
+  for(const {pts,width} of districtLinks)roads.push({pts,width,walk:true});
   for(const pts of connectors)roads.push({pts,width:4,walk:true});
   return function paint(ctx,view,mode,image,s,W,H){
     const photo=mode===0&&image.naturalWidth>0;

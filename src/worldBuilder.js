@@ -1,3 +1,5 @@
+import {crossing} from './districtPaths.js';
+import {buildDistrictLinks} from './districtLinks.js';
 import {roadWidth} from './campusAxis.js';
 import {coreBlock} from './corePlan.js';
 import {coreAnchor,courtAprons} from './coreModels.js';
@@ -34,6 +36,7 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
   const inExclusion = (x, z) => exclusions.some((e) => Math.hypot(x - e.x, z - e.z) < e.r);
 
   _buildPavedRoads(root, world.roads || [], terrain, textures, landmarks);
+  buildDistrictLinks(root,terrain,physics,textures);
   addCourts(root,world.sportsZones,terrain,physics,textures);
   _buildLakeBridges(root, world.roads || [], terrain, textures);
   courtAprons(root,terrain,physics,textures,propLib);
@@ -111,7 +114,11 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
       const nx = -tz, nz = tx;
 
       if (i > 0) accLen += Math.hypot(x - dense[i - 1][0], z - dense[i - 1][1]);
-      const h = terrain.getHeight(x, z);
+      let h = terrain.getHeight(x, z);
+      // 门前坡道横跨粗地形三角形，边缘也要高于可见草面。
+      if(r.name==='五四西大道'&&z>680&&z<733){
+        for(const off of [-hw-2,0,hw+2])h=Math.max(h,terrain.lawnHeight(x+nx*off,z+nz*off));
+      }
       const inSkip =
         h < 0.5 ||
         r.bridge ||
@@ -163,7 +170,9 @@ function _buildPavedRoads(root, roads, terrain, textures, landmarks) {
         }
         // Flush transitions at junctions, raised granite edge elsewhere.
         const taper = Math.min(1, accLen / 4, Math.hypot(x-dense.at(-1)[0], z-dense.at(-1)[1]) / 4);
-        const swY = y + 0.12 * taper;
+        const [[ax,az],[bx,bz]]=crossing;
+        const kerb=z>az-3&&z<bz+3?THREE.MathUtils.smoothstep(Math.abs(x-ax-(z-az)*(bx-ax)/(bz-az)),3,6):1;
+        const swY = y + 0.12 * taper * kerb;
         const swW = 2.15;
         for (const [j, off] of [-hw-swW, -hw, hw, hw+swW].entries()) {
           const depth = j === 0 || j === 3 ? 0.40 : 0.015;

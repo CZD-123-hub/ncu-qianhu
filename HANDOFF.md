@@ -1,3 +1,11 @@
+# v305 门区与南院步行连接 · 2026-12-30 19:30 北京时间
+
+电脑 Codex，codex/v305-links，基线 origin/main@0229917a。目标是恢复五号门经嘉言路至南院湖心岛的步行连接。campusAxis 仅在保留段同时存在时去重公权路和霁光路。main、worldBuilder、districtLinks 将整栋门楼换为独立门柱、门盖和过街线，桥头、步桥、岛上及北区广场按历史图定位。landmarks 保留原坐墙，pavement、districtPaths、cartography 共用铺装和地图路点，config 增加 jiayan、medical_bridge、north_court。check-realism 和 verify-links 检查去重、桥栏、双向碰撞。
+
+v304 实机正反向分别撞门楼及水岸。第一版过街单步最大高差0.817米并有行道树，已调齐车道、压低路缘、树木避让并按地形网格抬起门前路。npm run build 退出0，index-CvqVYXgy.js，verify-links、verify-ground-contact、verify-sports 通过。验收记录见 TASKS。19:33 北京时间复核，最终版桌面九机位、手机模拟六机位及约613米物理往返通过，最大单步高差约0.18米。九组对比见原工作区 .ci-shots/v305-compare.html。远端最后核验 origin/main@0229917a。自动审批额度耗尽，提交和推送命令未执行，未上线。21:13 恢复发布，远端 main 仍为 0229917a，构建哈希一致，推送与正式站待核。原工作区人物修改不在本次变更内。
+
+下一步核南院二号门门面、沿街建筑和文法楼入口。实景定位限历史底图，禁把模拟长度当作实测。真机性能待测，不上传私人图像。
+
 # v304 发布核验 · 2026-12-30 19:14 北京时间
 
 电脑 Codex · codex/v304-release-notes 基于 main@05846fa0，仅补交接、任务和更新记录。git ls-remote 已核 codex/v304-sports@9d7aa324、main@05846fa0。[正式部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52738086707)，Cloudflare Pages a068280f。正式首页和 index-GLLzp113.js 均 HTTP 200，脚本 SHA-256 与本地构建一致。文档推送待核。v303 截图通过，双端回归 gate-light 默认状态假设已修，本机高档 noAO 复测通过。v304 [截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52738087033)及[双端](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52738086735)仍在后台。下一步核实结果、场边路网、广场和临水风险。保留人物本地文件。回退可在新分支 revert -m 1 05846fa0。

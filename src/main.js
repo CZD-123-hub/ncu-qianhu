@@ -268,9 +268,9 @@ async function boot() {
   ]);
   const world = await worldRes.json();
   world.roads = alignAxisRoads(world.roads);
-  // 两座桥头简模已由 landmarks 的岗亭和碰撞替代，避免立面重叠。
+  // 五号门改为可穿行门廊。两座桥头简模已由 landmarks 的岗亭和碰撞替代，避免立面重叠。
   world.buildings = world.buildings.filter(b =>
-    !(b.kind === 'gate' && /^(west|east) bridge gatehouse$/.test(b.note)));
+    !(b.kind === 'gate' && (/^(west|east) bridge gatehouse$/.test(b.note)||b.note==='monumental south campus gate')));
 
   const landmarks = LANDMARKS.map((lm) => {
     const ov = (world.landmarks || []).find((w) => w.id === lm.id);
@@ -287,6 +287,8 @@ async function boot() {
     if (lm.pad) terrain.addFlatPad(lm.x, lm.z, lm.pad[0], lm.pad[1], 24, lm.pad[2] ?? null);
   }
   // 篮球场与南北两座体育地标使用同一基面，外扩覆盖地形网格，避免草地穿出。
+  // 嘉言路两幅车道在过街线附近使用相同标高，避免交叉口两侧悬空。
+  terrain.addFlatPad(-488,745,29,24,23,2.95);
   terrain.addFlatPad(1080,-536,29,81,15,2.4);
   terrain.addFlatPad(1045,-653,77,74,24,2.4);
   // 交流中心两座塔、附楼和圆厅共用基面，避免地势差造成楼体接缝。
