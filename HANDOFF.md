@@ -1,3 +1,7 @@
+# v306 地图连续缩放 · 2026-12-30 21:56 北京时间
+
+电脑 Codex，codex/v306-map，基线 origin/main@07638529。修复大地图先显示导览再切换航拍及放大突跳。terrain、main、ui 传入场景已解码底图，atlas 共享图片、保留视口并对按钮和滚轮插值，style 提供短入场过渡并尊重减少动态效果。v305 桌面省电档实测先画4次导览再切航拍。npm run build 退出0，index-CzzGCvSy.js。远端及部署待核验。真机流畅性待查，低档使用较低分辨率，底图失败时保持导览。不要夹带原工作区人物修改。下一步复查高倍清晰度与双指手势。
+
 # v305 发布核验 · 2026-12-30 21:15 北京时间
 
 电脑 Codex，codex/v305-release-notes 基于 main@8cbdd06b。git ls-remote 核实 codex/v305-links@fb529898 和 main@8cbdd06b。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52757458261)，Pages a801c77b，首页和 index-CvqVYXgy.js 均 HTTP 200，SHA-256 与隔离构建一致。补交接、任务和发布记录，文档提交待核。详见下条开发记录。下一步复查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52757458293)和[双端](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52757458265)，记录时仍运行中。手机为模拟，门廊尺寸为估算。保留本地人物修改，回退可另建分支 revert -m 1 8cbdd06b。

@@ -291,6 +291,8 @@ export class CampusTerrain {
         if (attempt < 2) await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
       }
     }
+    // 给地图复用已解码的正射图。加载失败时只使用导览图。
+    this.orthoImage=orthoTex?.image;
     if (!orthoTex) {
       orthoTex = new THREE.DataTexture(new Uint8Array([92, 118, 76, 255]), 1, 1);
       orthoTex.needsUpdate = true;

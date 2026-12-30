@@ -585,6 +585,7 @@ async function boot() {
   });
 
   const ui = new UIManager({
+    orthoImage:terrain.orthoImage,
     world,
     landmarks,
     player,
