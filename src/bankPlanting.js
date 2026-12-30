@@ -85,11 +85,11 @@ function shrubGeometry(){
   for(let i=0;i<68;i++){
     const a=i*2.39996,h=(i+.5)/68;
     const s=Math.sin(a),c=Math.cos(a),r=Math.sqrt(1-h*h)*(.59+.14*Math.sin(i*8));
-    const reach=.22+.065*Math.cos(i*2);
+    const reach=.31+.095*Math.cos(i*2);
     const point=(t,sign)=>{
-      const d=r*(.29+.97*t);
+      const d=r*(.53+.74*t);
       const twist=.085*Math.cos(i*4)*sign;
-      return [c*d-s*reach*sign,-.055+t*(.41+.64*h+.085*s)+twist,s*d+c*reach*sign];
+      return [c*d-s*reach*sign,-.11+.39*h+t*(.46+.25*h+.09*s)+twist,s*d+c*reach*sign];
     };
     const left=point(0,-1),right=point(0,1),tl=point(1,-1),tr=point(1,1);
     pos.push(...left,...right,...tr,...left,...tr,...tl);
@@ -106,7 +106,7 @@ function shrubGeometry(){
   geo.computeVertexNormals();
   return geo;
 }
-export function plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,seasonal){
+export function plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,seasonal,edge,leafTexture){
   const bush=shrubGeometry(),bloom=meadowGeometry(low);
   // 草甸的细叶短于挺水芦苇，根部埋进土里，不复用穗头。
   const turf=new THREE.BufferGeometry(),blades=[],shades=[];
@@ -122,9 +122,21 @@ export function plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,seasonal){
   turf.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));
   turf.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
   turf.computeVertexNormals();
-  const shrubMat=new THREE.MeshStandardMaterial({map:twigTexture(),alphaTest:.32,
+  const shrubMat=new THREE.MeshStandardMaterial({map:leafTexture||twigTexture(),alphaTest:leafTexture ? .19 : .32,
     side:THREE.DoubleSide,vertexColors:true,roughness:.88});
-  shrubMat.onBeforeCompile=leafMat.onBeforeCompile;
+  // 每张枝片的正反面都借用树冠向上的法线，避免背面黑片。补偿枝叶照片的烘入暗部。
+  shrubMat.onBeforeCompile=shader=>{
+    leafMat.onBeforeCompile(shader);
+    if(!leafTexture)return;
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <map_fragment>',`#include <map_fragment>
+        diffuseColor.rgb=diffuseColor.rgb*vec3(1.4,1.75,1.1)+vec3(.026,.059,.009)*(.38+.74*vMapUv.y);`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        vec3 crownUp=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
+        normal=normalize(.31*normal+.69*crownUp);`)
+      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+        reflectedLight.directSpecular*=.16;`);
+  };
   // 落叶用一对带中脊的薄面，避免近景石块形状。复用实例矩阵与颜色。
   const fallen=new THREE.BufferGeometry();
   fallen.setAttribute('position',new THREE.Float32BufferAttribute([
@@ -134,8 +146,18 @@ export function plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,seasonal){
   fallen.computeVertexNormals();
   const litterMat=new THREE.MeshStandardMaterial({color:'#ad8042',roughness:.98});
   const o=new THREE.Object3D(),tint=new THREE.Color();
-  for(const {cx,cz,grass,shrubs,stones,litter} of bankSamples(terrain,low)){
-    const flowers=meadowSites(grass,low);
+  const sites=bankSamples(terrain,low);
+  if(edge){
+    const cells=new Map();
+    for(const layer of ['grass','shrubs'])for(const p of edge[layer]){
+      const cx=Math.floor(p.x/48)*48+24,cz=Math.floor(p.z/48)*48+24,key=cx+','+cz;
+      if(!cells.has(key))cells.set(key,{cx,cz,grass:[],shrubs:[],stones:[],litter:[]});
+      cells.get(key)[layer].push({...p,margin:true});
+    }
+    sites.push(...cells.values());
+  }
+  for(const {cx,cz,grass,shrubs,stones,litter} of sites){
+    const flowers=grass[0]?.margin?[]:meadowSites(grass,low);
     for(const [points,geo,mat,range] of [
       [flowers,bloom,leafMat,86],
       [grass,turf,leafMat,105],[shrubs,bush,shrubMat,218],[stones,rockGeo,rockMat,132],[litter,fallen,litterMat,62]
@@ -163,6 +185,10 @@ export function plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,seasonal){
         mesh.setMatrixAt(i,o.matrix);
         mesh.setColorAt(i,color?tint.set(color):tint.setScalar(.51+.36*Math.abs(Math.cos(rot))));
       });
+      if(points===shrubs&&leafTexture){
+        for(const p of points)p.color=new THREE.Color(p.color).lerp(new THREE.Color('#edeebb'),.75);
+        points.forEach((p,i)=>mesh.setColorAt(i,p.color));
+      }
       if(points===grass||points===shrubs||points===flowers)seasonal.push({leaves:mesh,points,flowers:points===flowers});
       mesh.computeBoundingSphere();
       root.add(mesh);
@@ -180,7 +206,7 @@ export function meadowSites(grass,low){
     const cell=Math.floor(x/gap)+','+Math.floor(z/gap);
     if(occupied.has(cell))continue;
     occupied.add(cell);
-    sites.push({...p,s:.72+.41*Math.sin(p.rot)**2,color:y<1.07?'#aba1ec':Math.sin(x*.42+z*.39)>.12?'#fff6dd':'#ffd060'});
+    sites.push({...p,s:.43+.38*Math.sin(p.rot)**2,color:y<1.07?'#aba1ec':Math.sin(x*.42+z*.39)>.12?'#fff6dd':'#ffd060'});
   }
   return sites;
 }

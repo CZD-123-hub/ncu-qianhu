@@ -1,9 +1,10 @@
+import { lakeEdge } from './lakeEdge.js';
 import * as THREE from 'three';
 import { plantBanks } from './bankPlanting.js';
 import { breeze } from './survey.js';
 
 // Work from the existing water boundaries and DEM. The shoreline itself stays fixed.
-export function buildShoreDetails(water, terrain, quality, stone) {
+export function buildShoreDetails(water, terrain, quality, stone, leafTexture) {
   const root = new THREE.Group();
   root.name = 'shore-details';
   const low = quality.id === 'low';
@@ -69,7 +70,8 @@ export function buildShoreDetails(water, terrain, quality, stone) {
   };
   // 依照图书馆实拍中细窄的浅色石岸，按已有水域折线铺设低矮护坡碎石。
   // 石面半埋进坡脚，不向水面扩张步行区域。
-  const toes=[];
+  const edge=lakeEdge(water,terrain);
+  const toes=edge.stones;
   const clusters=new Map();
   const colors=['#56663d','#657749','#788154','#898152'];
   let state=49;
@@ -81,16 +83,6 @@ export function buildShoreDetails(water, terrain, quality, stone) {
       const length=Math.hypot(x2-x,z2-z);
       if(length < .1) continue;
       const nx=(z-z2)/length,nz=(x2-x)/length;
-      const spacing=low?1.15:.78;
-      const steps=Math.ceil(length/spacing);
-      for(let j=0;j<steps;j++){
-        const u=(j+.5)/steps;
-        const a=x+(x2-x)*u,b=z+(z2-z)*u;
-        if(a< -81||a> -4||b< -166||b> -140)continue;
-        const h=terrain.getHeight(a,b);
-        if(h<-.05||h>.32||terrain.getWalkHeight(a,b)>h+.01)continue;
-        toes.push({x:a,z:b,y:h-.025,width:length/steps,rot:Math.atan2(z-z2,x2-x)});
-      }
       for (let d=1;d<length;d+=low?4.1:2.8) {
         const t=d/length, x0=THREE.MathUtils.lerp(x,x2,t), z0=THREE.MathUtils.lerp(z,z2,t);
         if (!hubs.some(([a,b,r])=>(x0-a)**2+(z0-b)**2<r*r) || random()<.21) continue;
@@ -169,11 +161,11 @@ export function buildShoreDetails(water, terrain, quality, stone) {
       toe.setColorAt(i,color.setScalar(.78+.17*Math.sin(i*1.95)));
     });
     toe.receiveShadow=true;
-    toe.userData.cullDist=210;
+    toe.userData.cullDist=330;
     toe.computeBoundingSphere();
     root.add(toe);
   }
-  plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,patches);
+  plantBanks(root,terrain,low,leafMat,rockGeo,rockMat,patches,edge,leafTexture);
   return {root,update(time,weather){wave.value=time;gust.value=breeze(weather,time);
     const wet=weather==='rain'||weather==='after_rain';
     rockMat.color.set(wet?'#887d6d':'#c7b9a1');

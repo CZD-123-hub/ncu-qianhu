@@ -121,7 +121,11 @@ async function boot() {
     {...quality,antialias:false}:quality;
   const {canvas,renderer,fallback}=await startGraphics(document.getElementById('game-canvas'),bootQuality,
     message=>setProgress(9,message));
-  if(fallback||(auto&&integratedGraphics(renderer.getContext()))){
+  const integrated=integratedGraphics(renderer.getContext());
+  // 核显优先保留原生像素、日影和水面反射，完整后处理可用 post=1 或手动打开 AO。
+  const direct=params.get('post')==='0'||(integrated&&params.get('post')!=='1');
+  if(direct&&aoParam!=='1')aoEnabled=false;
+  if(fallback||(auto&&integrated)){
     quality=QUALITY_PRESETS.low;
     aoEnabled=!fallback&&aoParam==='1';
   }
@@ -330,7 +334,7 @@ async function boot() {
     modelManager.registerSlot(slot.landmark.id,{...slot,finishes:{Room:landmarkGroup.roomFinish,...schoolMaterials}});
   }
   await modelManager.applyAllEnabled();
-  const shoreDetails = buildShoreDetails(world.water,terrain,quality,textures.graniteWall);
+  const shoreDetails = buildShoreDetails(world.water,terrain,quality,textures.graniteWall,worldBuilt.leafTexture);
   exteriorRoot.add(shoreDetails.root);
 
   const campusLife = buildCampusLife({ world, terrain, textures, env, propLib, physics, quality, characters });
@@ -365,7 +369,7 @@ async function boot() {
 
   const culler = new DistanceCuller();
   culler.collectFromScene(exteriorRoot);
-  const filterStatic=quality.id==='low'?staticViewFilter(exteriorRoot):null;
+  const filterStatic=quality.id==='low'||direct?staticViewFilter(exteriorRoot):null;
   const drawExterior=()=>renderer.render(scene,camera);
 
   const interiors = new InteriorManager(scene, textures, physics, worldBuilt.leafTexture, propLib, characters);
@@ -513,7 +517,7 @@ async function boot() {
   let windowCalls=0,doorCalls=0,previousRoom=interiors.activeId;
   const projectWalkers=walkingShadows(exteriorRoot,terrain);
   const renderFrame = () => {
-    projectWalkers(player,characters,env,!!interiors.activeId||quality.id!=='low');
+    projectWalkers(player,characters,env,!!interiors.activeId||(quality.id!=='low'&&(!direct||aoEnabled)));
     renderer.info.reset();
     if(previousRoom!==interiors.activeId){
       previousRoom=interiors.activeId;
@@ -535,7 +539,7 @@ async function boot() {
       renderRoom(renderer,scene,camera,interiors,interiors.activeId,env);
       return;
     }
-    const useComposer = (quality.id === 'high' || aoEnabled) && !interiors.activeId;
+    const useComposer = ((quality.id === 'high' && !direct) || aoEnabled) && !interiors.activeId;
     if (useComposer) {
       if (!composer) {
         ensureComposerAsync();
@@ -553,7 +557,7 @@ async function boot() {
       filmicPass.uniforms.uNight.value = env.nightFactor;
       filmicPass.uniforms.uDusk.value = dusk;
       composer.render();
-    } else if(filterStatic&&quality.id==='low'){
+    } else if(filterStatic&&(quality.id==='low'||direct)){
       if(quality.shadows&&renderer.shadowMap.needsUpdate){
         // 阴影相机需要屏幕外投影物。缓存中跳过动态骨骼，避免留下静止的人影。
         const moving=[];
@@ -626,7 +630,7 @@ async function boot() {
       renderer.shadowMap.needsUpdate = true;
       camera.far = preset.viewDist + 180;
       camera.updateProjectionMatrix();
-      aoEnabled = preset.id === 'high';
+      aoEnabled = preset.id === 'high' && !direct;
       resizeComposer(nextDpr);
       env.setQuality(preset);
       setWaterReflectorsEnabled(preset.id !== 'low');

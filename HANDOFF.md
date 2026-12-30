@@ -1,3 +1,9 @@
+# v302 湖岸与第一人称高画质 · 2026-12-30 12:09 北京时间
+
+电脑 Codex，codex/v302-eye-level 基于 fetch 核实 origin/main@770ca7e6。目标是实景复核和可复现的画质、性能对照。src/lakeEdge、shoreDetails、bankPlanting、foliage 依据湖岸实照和水域数据分层布置、校色并注册树干碰撞。environment 降低远山反差，main 调整核显高档，post=1 恢复完整后处理。tools/street-audit、compare-street、verify-distance、verify-v302 和稳定性工作流补第一人称、树距及岸坡测试。详见[报告与两张对照图](V302_REVIEW.md)。
+
+npm run build 退出 0，index-BNvAdTWi.js。v302、shore、distance、v301、v300、ground-contact、axis、v286 验证通过。实机七点高档 11.8 → 27.2 FPS，六点省电 52.6 → 46.1。完整后处理湖边 14.7 → 12.7。模拟手机三点通过。真实手机未测。性能提升包含特效取舍，下一步查湖岸过绘和馆前慢帧，复测曲线路缘与塔楼比例。已有 pyc 未动。GitHub 与 Pages 待核验，上次正式版本 v301 b9737813。
+
 # v301 最终发布核验 · 2026-12-30 11:35 北京时间
 
 电脑 Codex，codex/v301-release-notes 基于 main@9592e329。目标是核实旧缓存修复。ls-remote 已确认 codex/v301-model-cache@9a429306 和 main@9592e329。[发布成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52672013452)，Cloudflare Pages b9737813。[正式站](https://ncu-qianhu.pages.dev/?release=9592e329&v=301&cam=teaching_1&time=15&weather=clear&quality=low) HTTP 200，index-Wp_-UYoM.js 和四份实际带版本号教学楼模型、校训墙 SHA-256 均匹配本地构建。构建退出 0，桌面及模拟手机各复查两处步行画面通过。HANDOFF、TASKS、CHANGELOG 记录验收，V301_REVIEW 补充回退顺序，文档同步待核验，跳过重复部署。接手先查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52672013488)和[双端稳定性](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52672013425)，核验时仍运行。真机、岗亭慢帧和门位待复核，避免直接全校推广。
