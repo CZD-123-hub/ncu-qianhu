@@ -25,9 +25,10 @@ for(const court of courts){
   manager.manifest=JSON.parse(fs.readFileSync('public/models/manifest.json')).landmarks;
   const cfg=manager.manifest[court.id],calls=[];
   manager.loader={loadAsync:async url=>{
-    calls.push(url);
+    assert(url.endsWith('?v=301'));
+    calls.push(url.split('?')[0]);
     if(calls.length===1)throw Error('模拟断网');
-    return loader.parseAsync(Uint8Array.from(fs.readFileSync('public/'+url)).buffer,'');
+    return loader.parseAsync(Uint8Array.from(fs.readFileSync('public/'+url.split('?')[0])).buffer,'');
   }};
   manager.registerSlot(court.id,slot);
   await manager.applyAllEnabled();
