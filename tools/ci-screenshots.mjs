@@ -38,18 +38,29 @@ const conditions=['gate_guard','motto_front','red_bend','library_corner','librar
   .flatMap(cam=>[[6.4,'clear'],[12,'clear'],[17.6,'clear'],[21,'clear'],[13,'rain'],[15,'after_rain']]
     .map(([time,weather],i)=>({cam,time,weather,file:'light_'+cam+'_'+i})));
 // 新楼逐批验收，不增加每次发布的默认截图开销。
-const wingViews=[
+const wingViews=(process.env.QA_WINGS==='308'?[
+  ['civil',628,4,-604,633,18,-669],['civil_arch',628,3,-643,628,9,-669],
+  ['civil_air',607,102,-586,645,8,-711],['mechanical',696,5,-681,652,10,-684],
+  ['mech_college',645,4,-804,644,10,-764],['mech_air',681,57,-812,652,8,-748],
+  ['science',-389,4,-622,-411,16,-656],['stair',-388,3,-628,-386,9,-645],
+  ['science_air',-373,96,-570,-339,7,-643],['life',-257,5,-811,-263,10,-770],
+  ['lab',-393,3,-515,-400,11,-544],['lab_air',-445,45,-500,-405,9,-544],
+  ['atrium',-335,3,-585,-335,7,-633],['atrium_door',-335,3,-606,-335,5,-616],
+  ['env',-365,5,-570,-370,9,-607],['mat',-297,5,-575,-297,9,-607],
+  ['arts_roof',-157,38,-109,-130,8,-152],['arts_front',-151,4,-116,-144,8,-151],
+  ['pool_front',847,5,-1068,905,8,-1086],['pool_gate',854,3,-1072,875,4,-1076]
+]:[
   ['office',257,4,-263,314,8,-268],['office_door',287,3,-267,304,4,-266],
   ['office_air',247,60,-225,319,6,-275],['office_side',291,6,-221,310,8,-248],
   ['pool',863,6,-1138,915,8,-1087],['pool_door',854,3,-1072,874,3.4,-1076],
   ['pool_air',928,106,-988,945,4,-1097],['pool_side',979,4,-1162,975,7,-1112],
   ['tech',181,5,-1019,165,15,-1071],['tech_door',118,3,-1040,118,7,-1062],
   ['tech_air',147,95,-976,118,0,-1100],['tech_bridge',154,4,-1100,118,10,-1100],
-  ['arts',-112,4,-100,-130,8,-151],['arts_side',-88,4,-144,-116,8,-150],
+  ['arts',-112,4,-100,-130,8,-151],['arts_side',-96,5,-139,-116,8,-150],
   ['arts_air',-92,63,-103,-134,3,-153],['arts_wing',-157,3,-113,-144,9,-139],
   ['concert',-135,3,-108,-135,5,-133],['concert_door',-135,2.6,-119,-135,4,-130],
   ['concert_side',-124,3,-123,-135,4,-131],['concert_arcade',-140,2.5,-125,-135,3,-132],
-].map(([file,...aerial])=>({file,aerial,cam:{x:aerial[0],z:aerial[2],yaw:0},fov:60}));
+]).map(([file,...aerial])=>({file,aerial,cam:{x:aerial[0],z:aerial[2],yaw:0},fov:60}));
 const SHOTS = [
   ...(process.env.QA_WINGS ? wingViews : []),
   ...survey.map(([second,cam,label,aerial,fov],i)=>({fov,file:'survey_'+(second??'site')+'_'+i,cam,aerial})),

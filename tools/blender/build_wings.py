@@ -110,7 +110,14 @@ def pool(p):
             box('Porcelain',-36.75,h/2-1,z,1.34,h-1,1.16)
             if not low:
                 box('Granite',-36.75,.46,z,1.51,.94,1.32)
-        lobby(facade(-w/2,0,-1,0)[0],13,4.2)
+        # 无人机 01:52 可见开阔的中间玻璃带及两侧宽窗
+        a,_=facade(-w/2,0,-1,0)
+        for u in [-18,18]:
+            a('Porcelain',u,7,.31,10.8,14,.78)
+            for y in [3.1,10.1]:
+                a('Curtain',u,y,.73,9.7,4.7,.16)
+                for i in [-3,0,3]: a('Reveal',u+i,y,.84,.09,4.7,.12)
+        lobby(a,21,13.5)
     else:
         for j in range(6):
             box('Glass',0,h+.56,-20+j*8,w-3,.24,7.5,rot_x=.067)
@@ -161,12 +168,110 @@ def arts(p):
                 box('Reveal',x+j,8 if s<0 else 6,16,.09,14 if s<0 else 10,.16)
         box('Porcelain',0,4.62,-.2,14.65,9.24,31.6)
         lobby(facade(0,15.62,0,1)[0],14,8.6)
-        for j in range(-5,6): box('Glass',j*1.2,9.29,-3,1.1,.16,16)
+        for i in range(12):
+            a,b=i*math.pi/12,(i+1)*math.pi/12
+            part('Curtain').add_beam((5*math.cos(a),9.25+3*math.sin(a),-3),
+                 (5*math.cos(b),9.25+3*math.sin(b),-3),.16,17,up_hint=(0,0,1))
+            for z in range(-11,6,4 if low else 2):
+                line('Reveal',(5.1*math.cos(a),9.34+3*math.sin(a),z),
+                     (5.1*math.cos(b),9.34+3*math.sin(b),z),.09,.1)
+
+def faculty(p):
+    name=p['id']
+    w,d,r,n=p.get('w'),p.get('d'),p['rise'],p['floors']
+    h=p['height']
+    if name=='civil':
+        # 两翼之间留空，桥下保持通行
+        ribbon(-26,0,21,d,5,r)
+        ribbon(26,0,21,d,n,r,'Granite',3.2)
+        box('Curtain',0,12,0,32,7.8,7)
+        for y in [8,12,16]: box('Ivory',0,y,0,32,.46,8)
+        for i in range(-5,6):
+            for z in [-3.6,3.6]: box('Porcelain',i*2.91,12,z,.29,8,.36)
+        for x in [-12,-6,0,6,12]:
+            box('Porcelain',x,12,3.88,.38,8,.45)
+        for x in [19,32]:
+            for z in [-4,4]: box('Ivory',x,h+2,z,.85,4,.85)
+            box('Ivory',x,h+4,0,1,.76,9)
+        for z in [-4,4]: box('Ivory',25.5,h+4,z,13,.76,1)
+        box('Slate',32,h/2,7.56,3,h,.46)
+        for x in [-31,-26,-21]: box('Reveal',x,9.75,7.49,.32,19.5,.31)
+    elif name=='rotunda':
+        # 贴合描图十六边形，玻璃圆厅退进，前半弧分段遮阳
+        cylinder('Granite',0,2,0,15.86,4,16)
+        cylinder('Curtain',0,8.35,0,15.35,8.7,24 if low else 48)
+        for y in [4.1,8.3,12.65]: cylinder('Ivory',0,y,0,16,.43,24 if low else 48)
+        part('Glass').add_cylinder(0,13.08,0,15.45,11.7,1,24 if low else 48)
+        for i in range(0,36,2 if low else 1):
+            a=i*math.pi/18
+            cylinder('Reveal',15.36*math.cos(a),8.26,15.36*math.sin(a),.126,8.5,8)
+        for i in range(15):
+            box('Ivory',(i-7)*1.8,14.16,6,.41,.52,12)
+        for x in [-12.6,12.6]: box('Porcelain',x,13.48,6,.46,1.28,12)
+        for j in range(22):
+            y=.35+4*j/22
+            box('Granite',0,y/2,24.6-j*.45,13,y,.46)
+        for x in [-6.4,6.4]:
+            line('Zinc',(x,1.41,24.6),(x,5.22,15),.11,.11)
+            for j in range(0,22,7 if low else 3): cylinder('Zinc',x,.85+4*j/22,24.6-j*.45,.055,1,8)
+    elif name=='science':
+        ribbon(-78,0,24,d,10,r,'Porcelain')
+        ribbon(12,0,156,d,6,r,'Granite',3.2)
+        box('Curtain',-83,18.9,9.43,9.4,36.1,.31)
+        box('Slate',-76,18.9,9.42,3.3,36.1,.4)
+        for i in range(10): box('Reveal',-83,i*r+.9,9.63,9.4,.18,.14)
+        # 双跑外梯位于西侧院内，首层按实体封闭
+        for j in range(10):
+            s=1 if j%2==0 else -1
+            z=10.54 if s>0 else 12.77
+            y=j*r/2+.42
+            line('Porcelain',(-52-3.8*s,y,z),(-52+3.8*s,y+r/2,z),2.24,.28)
+            line('Ivory',(-52-3.8*s,y+.75,z+1),(-52+3.8*s,y+r/2+.75,z+1),.15,.86)
+            box('Porcelain',-52+4.7*s,y+r/2,11.59,1.98,.35,4.64)
+            if not low:
+                for k in range(12):
+                    box('Granite',-52+s*(k-5.5)*7.6/12,y+(k+1)*r/24,z,.64,.18,2.17)
+        for x in [-57,-47]: box('Porcelain',x,9.65,13.44,.45,19.3,.45)
+    elif name=='laboratory':
+        ribbon(0,0,w,d,n,r)
+        for y in [h+.6,h+1.1]: box('Ivory',0,y,11.9,w+.75,.35,.82)
+        for i in range(-9,10):
+            x=i*4.21
+            box('Porcelain',x,h/2+.45,12,.38,h+1.2,.76)
+            box('Ivory',x,h+.68,0,.44,.48,24.6)
+        box('Porcelain',6,11.3,11.5,13,22.6,2.3)
+        lobby(facade(6,12.68,0,1)[0],11,21)
+    elif name in ('environment','materials'):
+        ribbon(0,0,w,d,n,r)
+        x=(w/2-10)*(1 if name=='environment' else -1)
+        box('Clay',x,9.4,d/2,18,18.7,.53)
+        box('Curtain',x,9.32,d/2+.34,11.6,17.65,.26)
+        for j in range(1,5): box('Reveal',x,j*r,d/2+.5,12,.17,.16)
+        for u in [-6,-2,2,6]: box('Ash',x+u,9.42,d/2+.58,.52,18.3,.3)
+        box('Ivory',x,h,d/2+.25,19,.81,2.4)
+    else:
+        ribbon(0,0,w,d,n,r)
+        box('Porcelain',0,h+.55,0,w+.73,.51,d+2.25)
+        for i in range(-5,6):
+            box('Ivory',i*7.4,h/2,d/2+.14,.48,h+1,.88)
+        if name=='mechanical':
+            for j in range(3):
+                for s in [-1,1]:
+                    line('Porcelain',(-5*s,4+j*5,8.23),(5*s,9+j*5,8.23),.28,.39)
+            box('Ivory',-12,13.4,7.6,7,26.8,1.48)
+            box('Glass',-12,13.4,8.49,4,25,.33)
+            for i in [-2,0,2]: cylinder('Reveal',-12+i,27.7,7.65,.17,3.7,8)
+        elif name=='life':
+            for x in [-58,58]: box('Curtain',x,h/2,9,12,h,.33)
+        else:
+            for j in range(n): box('Ash',0,r*j+.68,d/2-.07,w-.4,.58,.18)
+        lobby(facade(0,d/2+.53,0,1)[0],11,7.5)
+
 
 if __name__=='__main__':
     selected=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
     for p in plan['blocks']:
         if not p.get('wing') or selected and p['id'] not in selected: continue
-        fn={'office':office,'pool':pool,'zhihua':tech,'arts':arts,'concert':arts}[p['id'].split('-')[0]]
+        fn={'office':office,'pool':pool,'zhihua':tech,'arts':arts,'concert':arts}.get(p['id'].split('-')[0],faculty)
         for low in (True,False):
-            export(p['id']+('.lod' if low else ''),lambda:fn(p),low)
+            export(p['id']+('.lod' if low else ''),lambda:fn(p),low,bevel=False)

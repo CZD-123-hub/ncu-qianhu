@@ -1,6 +1,15 @@
 {
   "_comment": "已集成首批 4 座 Blender 4.2 实景精建 + Cycles AO 烘焙核心地标（综合体育馆、白帆体育场、正气广场、慧源楼）+ 和平女神像/中华正气龙真模型（Meshopt + WebP 压缩）。",
   "landmarks": {
+    "civil": {"enabled":true,"file":"civil.glb","previewFile":"civil.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "mechanical": {"enabled":true,"file":"mechanical.glb","previewFile":"mechanical.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "mech-college": {"enabled":true,"file":"mech-college.glb","previewFile":"mech-college.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "science": {"enabled":true,"file":"science.glb","previewFile":"science.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "life": {"enabled":true,"file":"life.glb","previewFile":"life.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "laboratory": {"enabled":true,"file":"laboratory.glb","previewFile":"laboratory.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "rotunda": {"enabled":true,"file":"rotunda.glb","previewFile":"rotunda.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "environment": {"enabled":true,"file":"environment.glb","previewFile":"environment.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
+    "materials": {"enabled":true,"file":"materials.glb","previewFile":"materials.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
     "office-atrium": {"enabled":true,"file":"office-atrium.glb","previewFile":"office-atrium.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
     "office-north": {"enabled":true,"file":"office-north.glb","previewFile":"office-north.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
     "office-south": {"enabled":true,"file":"office-south.glb","previewFile":"office-south.lod.glb","preserveOrigin":true,"envMapIntensity":1.08},
