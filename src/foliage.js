@@ -1,3 +1,4 @@
+import {courts,courtTrees} from './teachingPlan.js';
 import {wallGrove,bendGrove} from './axisSurvey.js';
 import { breeze } from './survey.js';
 import { gateWorld as gateLocal } from './entranceProfile.js';
@@ -501,18 +502,18 @@ export function buildTreeTemplates(species = 'camphor') {
   // 同一树种复用固定枝团，保证切换画质或重新加载后树冠轮廓一致。
   let seed=species==='ginkgo'?13007:27059;
   const jitter=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296-.5;};
-  const count = 16;
+  const count = 29;
   for (let i = 0; i < count; i++) {
     const phi = Math.acos(1 - (2 * (i + 0.5)) / count);
     const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-    const rad = 2.95;
+    const rad = 3.32;
     const cx = Math.sin(phi) * Math.cos(theta) * rad * (0.56 + (i % 3) * 0.18);
     const cy = crownCenterY + Math.cos(phi) * 2.12;
     const cz = Math.sin(phi) * Math.sin(theta) * rad * (0.56 + ((i + 1) % 3) * 0.18);
 
     // 下层外展，上层收尖。内层枝团保留体积，外围枝叶交错透光。
     const upper=Math.cos(phi);
-    const cardSize=(4.78+jitter()*1.12)*(1-.12*Math.max(0,upper));
+    const cardSize=(3.48+jitter()*1.26)*(1-.12*Math.max(0,upper));
     const arch=.24+.18*Math.sin(i*2.37);
     const card = new THREE.PlaneGeometry(cardSize, cardSize*(.97+jitter()*.22), 1, 1);
     const tips=card.attributes.position;
@@ -898,7 +899,10 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
-          float crownDepthAO = mix(.76,1.02,smoothstep(2.4,6.8,vLeafHeight));
+          float crownDepthAO = mix(.80,1.05,smoothstep(2.4,6.8,vLeafHeight));
+          // 叶片背光保留绿色，避免树冠顶部的灰白高光。
+          diffuseColor.rgb*=vec3(.92,1.29,.64);
+          diffuseColor.rgb+=vec3(.012,.031,.003)*crownDepthAO;
           if (uAutumnMix > 0.01) {
             float luma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
             float patchVar = 0.78 + 0.42 * sin(vLeafWorldPos.x * 0.09 + vLeafWorldPos.z * 0.07);
@@ -917,6 +921,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
         .replace(
           '#include <lights_fragment_end>',
           `#include <lights_fragment_end>
+          reflectedLight.directSpecular *= .18+.4*uLeafWet;
+          reflectedLight.indirectSpecular *= .35;
           vec3 leafV = normalize(cameraPosition - vLeafWorldPos);
           vec3 sunN = normalize(uSunDir);
           float backLight = pow(max(dot(leafV, -sunN), 0.0), 3.2);
@@ -969,9 +975,9 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       cx /= chunk.length; cz /= chunk.length;
       const trunks = new THREE.InstancedMesh(trunkGeo, barkMat, chunk.length);
       const crowns = new THREE.InstancedMesh(crownGeo, leafMat, chunk.length);
-      trunks.castShadow = !isLow;
+      trunks.castShadow = !isLow||quality.shadows;
       trunks.receiveShadow = true;
-      crowns.castShadow = !isLow;
+      crowns.castShadow = !isLow||quality.shadows;
       crowns.receiveShadow = true;
 
       for (let i = 0; i < chunk.length; i++) {
@@ -1107,6 +1113,12 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     const scale=1.08+.37*row+.19*Math.cos(i*5.3);
     camphors.push({x,z,y,axis:true,scale,rot:i*2.37,noPit:true});
     physics?.addBox(x,y+1.7,z,.25*scale,1.7,.25*scale,0,'exterior');
+  }
+  for(const p of courts)for(const tree of courtTrees(p)){
+    const {x,z,scale}=tree,y=terrain.getHeight(x,z);
+    if(nearRoad(x,z)||inWalk(tree)||y<.72)continue;
+    camphors.push({...tree,y,rot:x*2.31,noPit:true,axis:true});
+    physics?.addBox(x,y+1.6,z,.23*scale,1.6,.23*scale,0,'exterior');
   }
   addSpecies(camphors, 'camphor');
   addSpecies(willows, 'willow');
@@ -1304,7 +1316,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     aoInst.computeBoundingBox();
     aoInst.computeBoundingSphere();
     aoInst.userData.cullDist = 340;
-    aoInst.userData.cullCenter = [190, -260];
+    aoInst.userData.cullBounds=aoInst.boundingBox;
     group.add(aoInst);
   }
 

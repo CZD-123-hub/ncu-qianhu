@@ -53,7 +53,7 @@ export function coreAnchor(root,physics,b,p,y){
       anchor.add(sign);
     }
   }
-  return {anchor,fallbackGroup,landmark:p};
+  return {anchor,fallbackGroup,landmark:p,streamRadius:p.id==='teaching_1'||p.id==='teaching_2'?480:0};
 }
 
 // 小构件只随附近地标请求。进入与离开采用不同距离，避免来回跳变。

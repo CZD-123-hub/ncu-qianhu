@@ -1,3 +1,6 @@
+import {walkingShadows} from './walkingShadows.js';
+import {courts} from './teachingPlan.js';
+import {teachingCourt,teachingFinishes} from './teachingCourt.js';
 import {startGraphics,showStartupError} from './graphicsBoot.js';
 import {createMeadow} from './meadow.js';
 import {rainGear} from './rainGear.js';
@@ -122,6 +125,13 @@ async function boot() {
     quality=QUALITY_PRESETS.low;
     aoEnabled=!fallback&&aoParam==='1';
   }
+  // 一张静态日照深度图。移动端、兼容启动及显式关闭保留原有无阴影路径。
+  const cachedSun=!fallback&&params.get('sun')!=='0'&&window.innerWidth>=900&&
+    !/Mobile|Android|iPad/i.test(navigator.userAgent)&&renderer.capabilities.maxTextureSize>=4096;
+  function lightPreset(q){
+    return cachedSun&&q.id==='low'?{...q,shadows:true,shadowSize:1536,shadowRange:42}:q;
+  }
+  quality=lightPreset(quality);
   const initialDpr=preset=>Math.min(window.devicePixelRatio||1,preset.dpr,
     preset.id==='low'?pixelBudget(window.innerWidth,window.innerHeight):Infinity);
   renderer.setPixelRatio(initialDpr(quality));
@@ -278,6 +288,7 @@ async function boot() {
   terrain.addFlatPad(-369,381,89,42,12);
   terrain.addFlatPad(494,-917.5,17,24,9);
   terrain.addFlatPad(326,-1045,29,19,9);
+  for(const p of courts)terrain.addFlatPad(p.x,p.z+6,p.width/2+5,24,6);
   const zq = landmarks.find((l) => l.id === 'zhengqi_plaza');
   if (zq) terrain.addSunkenPlaza(zq.x, zq.z, 92, 5.5);
 
@@ -301,6 +312,7 @@ async function boot() {
   const worldBuilt = buildCampusWorld({ world, terrain, textures, env, physics, quality, landmarks, propLib });
   water.uniforms.uCanopy.value=worldBuilt.canopy;
   exteriorRoot.add(worldBuilt.root);
+  teachingCourt(exteriorRoot,terrain,textures,worldBuilt.leafTexture);
 
   const grassField = terrain.buildGrassField(world, quality.grassCount);
   exteriorRoot.add(grassField.group);
@@ -313,8 +325,9 @@ async function boot() {
   exteriorRoot.add(landmarkGroup.root);
   const meadow=createMeadow(terrain,world,modelManager.loader,quality.id==='low');
   exteriorRoot.add(meadow.group);
+  const schoolMaterials=teachingFinishes(textures);
   for(const slot of worldBuilt.coreSlots){
-    modelManager.registerSlot(slot.landmark.id,{...slot,finishes:{Room:landmarkGroup.roomFinish}});
+    modelManager.registerSlot(slot.landmark.id,{...slot,finishes:{Room:landmarkGroup.roomFinish,...schoolMaterials}});
   }
   await modelManager.applyAllEnabled();
   const shoreDetails = buildShoreDetails(world.water,terrain,quality,textures.graniteWall);
@@ -445,8 +458,14 @@ async function boot() {
       await Promise.all([passages.preload(),propLib.libraryShell(true)]);
     }
     modelManager.updateDetail(player.pos, quality, renderer);
-    await Promise.all([landmarkGroup.prepareInserts(player.pos),...Array.from(modelManager.slots.values(), s => s.pending)]);
-    modelManager.updateDetail(player.pos, quality, renderer);
+    await landmarkGroup.prepareInserts(player.pos);
+    // 仅验收接口等待轻量外壳及其近景升级，正常行走不阻塞。
+    for(let round=0;round<3;round++){
+      const pending=Array.from(modelManager.slots.values(),s=>s.pending).filter(Boolean);
+      if(!pending.length)break;
+      await Promise.all(pending);
+      modelManager.updateDetail(player.pos,quality,renderer);
+    }
   };
   window.__setSeason = (s) => { applySeason(s); ui?.syncSeasonUI(s); };
   window.__setWeather = (w) => { if (['clear', 'after_rain', 'overcast', 'rain', 'fog'].includes(w)) env.setWeather(w); };
@@ -492,7 +511,9 @@ async function boot() {
   let doorPreview;
   const views=windowViews({renderer,scene,interiors,exteriorRoot,camera,env,player,culler,quality});
   let windowCalls=0,doorCalls=0,previousRoom=interiors.activeId;
+  const projectWalkers=walkingShadows(exteriorRoot,terrain);
   const renderFrame = () => {
+    projectWalkers(player,characters,env,!!interiors.activeId||quality.id!=='low');
     renderer.info.reset();
     if(previousRoom!==interiors.activeId){
       previousRoom=interiors.activeId;
@@ -533,7 +554,14 @@ async function boot() {
       filmicPass.uniforms.uDusk.value = dusk;
       composer.render();
     } else if(filterStatic&&quality.id==='low'){
-      filterStatic(camera,drawExterior);
+      if(quality.shadows&&renderer.shadowMap.needsUpdate){
+        // 阴影相机需要屏幕外投影物。缓存中跳过动态骨骼，避免留下静止的人影。
+        const moving=[];
+        scene.traverseVisible(o=>{
+          if(o.castShadow&&o.isSkinnedMesh){moving.push(o);o.castShadow=false;}
+        });
+        try{drawExterior()}finally{for(const o of moving)o.castShadow=true;}
+      }else filterStatic(camera,drawExterior);
     } else {
       renderer.render(scene, camera);
     }
@@ -589,6 +617,7 @@ async function boot() {
       renderer.shadowMap.needsUpdate = true;
     },
     onQualityChange: (preset) => {
+      preset=lightPreset(preset);
       quality = preset;
       const nextDpr = initialDpr(preset);
       renderer.setPixelRatio(nextDpr);

@@ -1,3 +1,9 @@
+# v301 步行视角重构 · 2026-12-30 11:30 北京时间
+
+电脑 Codex，codex/v301-campus-light 基于 fetch 核验的 origin/main@8e0853e7。目标是用实际步行画面验证技术路线。详见[审查和实机对照](V301_REVIEW.md)。tools/blender/facade-v301.mjs、四个教学楼 GLB、src/teachingPlan、corePlan、roomFronts、teachingCourt 统一立面和庭院尺度，foliage、terrain 改植被与地面，main、walkingShadows 增加缓存日影和人物近似影，coreModels、modelLoader 按距离载入。tools 下新增 verify-v301、street-audit、compare-street，稳定性工作流加入模型检查。保留旧版源与回退路径，勿用旧打包脚本覆盖。未提交私人航拍和已有 pyc 修改。
+
+npm run build 退出 0，index-C715QLQz.js。v301、v300、v268、v286、v284、ground-contact、axis 检查通过。桌面十机位对照、黄昏两点、馆内载入和模拟手机五点通过。十点均值 72.08 → 65.42 FPS，下一步分离岗亭与馆前慢帧原因、复核真机和实景门位。教学楼入口仅外观。GitHub 分支与 main 推送待核验，正式站上次核验 v300，v301 部署 ID 待确认。
+
 # v300 正式发布核验 · 2026-12-30 11:08 北京时间
 
 电脑 Codex，codex/v300-release-notes 基于 main@a2b8f41e。仅更新 HANDOFF、TASKS、CHANGELOG，记录本轮发布。ls-remote 核验开发分支 codex/v292-v300-performance@be5e122d 与 main@a2b8f41e。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52668315686)，Cloudflare Pages 32970220。[正式首页](https://ncu-qianhu.pages.dev/?v=300&release=a2b8f41e) HTTP 200，入口 index-BTJN2bnj.js 和两栋楼双档、校训墙共五个 GLB 的 SHA-256 均与最终构建一致。构建退出 0，桌面、模拟手机与碰撞快测见下。自动省电保留近景，静置出现的约 1 FPS 仍待排查。楼栋对应关系未实测。接手查看[双端稳定性](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52668315716)和[截图回归](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52668315655)，两者核验时均在运行。文档推送待核验，跳过重复部署。
