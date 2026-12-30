@@ -1,3 +1,4 @@
+import { lakeEdge } from './lakeEdge.js';
 import {courts,courtTrees} from './teachingPlan.js';
 import {wallGrove,bendGrove} from './axisSurvey.js';
 import { breeze } from './survey.js';
@@ -954,7 +955,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     speciesMaterials[species] = leafMat;
 
     // Partition trees into coarse spatial grid cells (slashes tree chunk DCs by 60% while keeping smooth culling!)
-    const cellSize = isLow ? 470 : 360;
+    const cellSize = isLow ? 470 : quality?.id==='high' ? 112 : 360;
     const cells = new Map();
     for (const p of list) {
       const k = `${Math.floor(p.x / cellSize)},${Math.floor(p.z / cellSize)}`;
@@ -1015,7 +1016,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       trunks.userData.cullBounds = trunks.boundingBox;
       crowns.userData.cullBounds = crowns.boundingBox;
       group.add(trunks, crowns);
-      if(!high)treeChunks.push({trunks,crowns,species});
+      treeChunks.push({trunks,crowns,species});
     }
   };
 
@@ -1120,6 +1121,12 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     camphors.push({...tree,y,rot:x*2.31,noPit:true,axis:true});
     physics?.addBox(x,y+1.6,z,.23*scale,1.6,.23*scale,0,'exterior');
   }
+  for(const tree of lakeEdge(world.water,terrain).trees){
+    const {x,y,z,scale}=tree;
+    if(nearRoad(x,z)||inWalk(tree)||[...camphors,...willows].some(t=>(t.x-x)**2+(t.z-z)**2<15))continue;
+    (tree.willow?willows:camphors).push({...tree,noPit:true,axis:true});
+    physics?.addBox(x,y+1.7,z,.23*scale,1.7,.23*scale,0,'exterior');
+  }
   addSpecies(camphors, 'camphor');
   addSpecies(willows, 'willow');
   addSpecies(ginkgos, 'ginkgo');
@@ -1208,7 +1215,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
       impostorMatRef = [impMat, impMetaMat];
 
       // 原有区块跨度超过三百米。按单株距离切换近树与远景交叉片，保持同一根部和色调。
-      if(treeChunks.length) group.updateDistanceDetail=treeDetail(group,treeChunks,impGeo,impMat,impMetaMat,isLow);
+      if(treeChunks.length) group.updateDistanceDetail=treeDetail(group,treeChunks,impGeo,impMat,impMetaMat,isLow,quality?.id==='high');
       const impCellSize = 950;
       const impCells = new Map();
       for (const p of impList) {
@@ -1358,8 +1365,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
 }
 
 // 保留不可变的实例数据，只有玩家走出采样区才重排。裁剪包围盒仍覆盖原始整块。
-export function treeDetail(group,chunks,geo,broad,conifer,low){
-  const near=low?92:168,far=low?390:640;
+export function treeDetail(group,chunks,geo,broad,conifer,low,high=false){
+  const near=low?92:high?186:168,far=low?390:high?930:640;
   const layers=new Map();
   for(const item of chunks){
     const {crowns,trunks,species}=item;

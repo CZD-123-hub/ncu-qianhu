@@ -5,7 +5,7 @@ import {DistanceCuller} from '../src/perfOptimizer.js';
 import {doorViews} from '../src/doorViews.js';
 
 const root=new THREE.Group(), geo=new THREE.BoxGeometry(), mat=new THREE.MeshBasicMaterial();
-const xs=[105,160,390,500];
+const xs=[92,160,390,500];
 const make=()=>new THREE.InstancedMesh(geo,mat,xs.length);
 const crowns=make(),trunks=make();
 xs.forEach((x,i)=>{
@@ -31,7 +31,7 @@ function check(near,far){
   near.forEach((x,i)=>assert.equal(crowns.instanceColor.array[i*3],xs.indexOf(x)/4));
 }
 at(0);
-check([105],[160,390]);
+check([92],[160,390]);
 const versions=()=>[trunks,crowns,cards].map(m=>m.instanceMatrix.version);
 const initial=versions();
 for(let i=0;i<50;i++)at(0);
@@ -39,11 +39,11 @@ assert.equal(passes,1);
 for(let i=0;i<20;i++){at(-6);at(0)}
 assert.deepEqual(versions(),initial);
 at(-8);
-check([],[105,160,390]);
+check([],[92,160,390]);
 at(-15);
-check([],[105,160]);
+check([],[92,160]);
 at(100);
-check([105,160],[390]);
+check([92,160],[390]);
 at(103);
 assert.ok(prop.visible);
 at(106);
@@ -51,13 +51,13 @@ assert.ok(!prop.visible);
 at(103);
 assert.ok(!prop.visible);
 at(104,true);
-check([105,160],[390]);
+check([92,160],[390]);
 at(500);
 check([500],[160,390]);
 at(-900);
 check([],[]);
 at(0,true);
-check([105],[160,390]);
+check([92],[160,390]);
 console.log('静止 50 次仅首轮计算，边界往返 20 次无额外矩阵上传标记，传送、树色与远近景互斥通过');
 
 // 多区块共用一组远树，反复交换末项。模拟 GPU 只收到声明的局部更新。
@@ -85,7 +85,7 @@ for(let i=0;i<240;i++){
     const near=[];
     for(let j=0;j<4;j++){
       const u=k*98+j*14,d=Math.hypot(x-u,k*4);
-      if(d<=105)near.push(u);
+      if(d<=92)near.push(u);
       else if(d<=390)expected.push(u);
     }
     assert.deepEqual(positions(chunks[k].crowns),near);
@@ -126,7 +126,7 @@ const interiors={activeId:'library',exitDoor:{x:0,z:0,yaw:0},root:new THREE.Grou
 let draws=0;
 const renderer={getRenderTarget(){return null},setRenderTarget(){},shadowMap:{needsUpdate:true},render(){draws++}};
 const env={timeHours:12,weather:'clear'};
-const door=doorViews({scene,camera,renderer,env,player:{},interiors,exteriorRoot:new THREE.Group(),quality:{id:'low'},
+const door=doorViews({scene,camera,renderer,env,player:{pos:camera.position},interiors,exteriorRoot:new THREE.Group(),quality:{id:'low'},
   passages:{ready:()=>true,portals:[{id:'library',x:10,y:2,z:20,yaw:0}]},culler:{update(){}}});
 door.update();
 assert.equal(draws,1);

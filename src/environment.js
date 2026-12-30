@@ -96,7 +96,7 @@ export class EnvironmentSystem {
 
     // 三层连续山脊，共用一张环形背景。整周谐波保证首尾高度相等。
     for(let layer=0;layer<3;layer++){
-      dctx.fillStyle=['rgba(154,179,196,.66)','rgba(114,147,161,.73)','rgba(73,114,111,.83)'][layer];
+      dctx.fillStyle=['rgba(174,189,201,.34)','rgba(144,163,174,.49)','rgba(96,130,125,.63)'][layer];
       dctx.beginPath();
       dctx.moveTo(0,H);
       for(let x=0;x<=W;x+=2){
@@ -104,7 +104,7 @@ export class EnvironmentSystem {
         const west=.64+.36*Math.cos(a-4.37);
         const profile=1+.22*Math.sin(4*a+layer)+.14*Math.cos(9*a-2*layer)
           +.06*Math.sin(23*a+layer)+.035*Math.cos(62*a+layer);
-        dctx.lineTo(x,baseLine-west*(105-31*layer)*profile);
+        dctx.lineTo(x,baseLine-west*(71-19*layer)*(profile+.024*Math.sin(131*a+layer)+.015*Math.sin(387*a)));
       }
       dctx.lineTo(W,H);
       dctx.closePath();
