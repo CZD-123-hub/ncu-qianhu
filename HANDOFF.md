@@ -1,3 +1,21 @@
+# v300 双楼与校训墙集成 · 2026-12-30 11:06 北京时间
+
+电脑 Codex，codex/v292-v300-performance 基于 origin/main@72be5ecf。接续下方性能专项，整合本地新增资产和代码。tools/blender/source300 保留四份原始导出，build_motto.py、build_teaching.py 为源脚本。用 node tools/blender/pack-v300.mjs 重建 public/models 五份 Meshopt 文件。corePlan、config、manifest、landmarks 接入 world.json 的五层楼轮廓与既有碰撞，三翼楼和双翼楼对应关系为推定。校训墙用石材主体替换草稿占位字块，保留原校徽、题字、斜边和花坛。无新增室内。main、perfBoost、environment 分摊环境更新，保留人物、门和碰撞逐帧运行。bench-v300、verify-v300 检查挂载、回调与累计时间。文档更新验收结果。
+
+npm run build 退出 0，index-BTJN2bnj.js。verify-v300、v268、v286、v284、v283、ground-contact、axis 通过。最终构建桌面及手机模拟截图检查通过。Iris Xe 前台 Chrome 2560×1186 自动省电，WALK=1 每站 4 秒，正门、三翼楼、双翼楼分别 40.7、77.7、51.1 FPS，P95 34、15.6、28.7 毫秒。部分无输入前台测试出现持续 1 FPS，暂停场景后仍有，空白 WebGL 对照未持续复现，不能认定全程稳定。手机非真机。接手继续查静置限帧、实机发热、长距离步行和室内外切换。未包含本地 Python 字节码。开发分支和 main 推送、Pages 部署待核验，线上上一版 v291。
+
+# v292–v300 核显性能专项 · 2026-12-29 23:03 北京时间
+
+电脑 Codex，codex/v292-v300-performance 基于 fetch 核实的 origin/main@72be5ecf。目标为保留近景和交互、争取稳定 30 FPS。src/perfHud、main 调整统计、默认档位和像素预算，characters 只降低远距骨骼更新频率，modelLoader、perfOptimizer、foliage、water 优化加载、剔除、实例与反射。保留原碰撞及手动档位。tools/bench-v300、verify-v300、quick-v284 和 stability.yml 负责本机测量、回归及截图隔离。五份管理文档记录本轮结果。
+
+npm run build 退出 0，入口 index-RpTCUMNA.js。verify-v300、v286、v268、v284、v283、ground-contact、axis 通过。本机独立前台 Chrome，Iris Xe，2560×1186，debug=1，默认选档，每站预热 1.8 秒后采样约 5 秒。v291 均衡正门、图书馆 20.4、22.4 FPS。v300 自动省电，六站平均 FPS / P95 毫秒分别为正门 38.3 / 49.4、图书馆 38.2 / 49.2、润溪桥 52.9 / 36、校训墙 47.4 / 38.4、正气广场 64.5 / 28.7、智慧之眼 53.7 / 30.3。结束 DPR 约 0.53–0.67，包含降低画质的收益。复测用 WIDTH=2560、HEIGHT=1186、QUERY=debug=1、CHROMIUM_BIN 指定本机 Chrome，运行 node tools/bench-v300.mjs。手机为模拟，非实机。
+
+下一步查慢帧及早期末站约一秒间隔，复核连续行走、室内外和真机发热。不得据短测宣称全程稳定 30 FPS。GitHub 开发分支、main 和 Pages 部署待核验，上一版 v291。
+
+# v291 浏览器实机排查 · 2026-12-29 22:41 北京时间
+
+电脑 Codex，codex/v291-browser-diagnosis 基于 fetch 核验的 origin/main@72be5ecf。排查兼容链接持续启动失败。正式站在现有 Chrome 会话复现 GL_RENDERER = Disabled，图形子进程为 --use-gl=disabled。同机 Edge 用相同链接进入正校门并核验 3D 画面。仅在 HANDOFF、KNOWN_ISSUES 记录结论，未修改设置、重启浏览器或改动站点，未重新构建部署。线上仍为 v291，入口 index-C9CVrAcq.js，Pages 4ae37316。诊断仅本地保存，未推送。接手须区分新测试进程与实际用户会话。停用原因待核，保存工作并完整重启 Chrome 后复测，必要时检查图形诊断页。
+
 # v291 发布核验 · 2026-12-29 22:32 北京时间
 
 电脑 Codex，codex/v291-release-notes 基于 main@49561828。更新 HANDOFF、TASKS、CHANGELOG。ls-remote 已核对 codex/v291-webgl-recovery@af592df2 和 main@49561828。[v291 兼容启动](https://ncu-qianhu.pages.dev/?v=291&release=49561828&compat=1&quality=low&ao=0) 已核验，[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52541841273)，Pages 4ae37316。入口 index-C9CVrAcq.js 哈希与本地一致。首页、脚本、影集和首图 HTTP 200。快测见下，用户设备实际失败原因待确认。接手复查[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52541841237)和[长测](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52541841216)。文档同步待核验，跳过重复部署。

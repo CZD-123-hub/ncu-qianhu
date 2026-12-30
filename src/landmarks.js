@@ -1790,6 +1790,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     mainWallMesh.castShadow = true;
     mainWallMesh.receiveShadow = true;
     g.add(mainWallMesh);
+    // 只替换石材主体，保留航拍校准的校徽、八字、花坛和斜边碰撞。
+    modelManager?.registerSlot('motto_wall',{anchor:g,landmark:lm,
+      fallbackGroup:mainWallMesh,finishes:{Motto_RedStone:redGraniteMat}});
 
     // Approximate only the sloping ends with short boxes. The central
     // rectangle has one collider at exactly the visible height.

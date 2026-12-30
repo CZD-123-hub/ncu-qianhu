@@ -56,6 +56,7 @@ export class EnvironmentSystem {
     this._lastShadowSz = Infinity;
     this._lastEnvX = Infinity;
     this._lastEnvZ = Infinity;
+    this._lastEnvTime = -Infinity;
     this._localEnvRT = null;
     this.cubeRT = new THREE.WebGLCubeRenderTarget(128, {
       generateMipmaps: true,
@@ -663,6 +664,7 @@ export class EnvironmentSystem {
         hour:this.timeHours,sky:this.activeHdriTex,night:this.nightFactor};
       this._lastEnvX = playerPos.x;
       this._lastEnvZ = playerPos.z;
+      this._lastEnvTime = performance.now();
     } catch {
       // Fallback safely to global HDRI PMREM
     } finally {
@@ -987,10 +989,12 @@ export class EnvironmentSystem {
       }
     }
 
-    // On-demand local 3D reflection probe capture whenever visitor teleports or walks >= 34m!
+    // On-demand local 3D reflection probe capture whenever visitor teleports or walks >= 50m!
     if (!isInterior && this.quality?.id !== 'low') {
+      const now = performance.now();
       const envMoved = Math.hypot(playerPos.x - this._lastEnvX, playerPos.z - this._lastEnvZ);
-      if (envMoved >= 34.0) {
+      // 大幅传送立即刷新，步行需同时满足距离和时间阈值，静止时复用探针。
+      if (envMoved >= 100 || (envMoved >= 50 && now-this._lastEnvTime >= 400)) {
         this.captureLocalEnv(playerPos, isInterior, avatarRoot);
       }
     }

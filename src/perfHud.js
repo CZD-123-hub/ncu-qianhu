@@ -4,6 +4,17 @@ import { CAM_PRESETS, BENCH_STOPS } from './config.js';
  * Real-device Performance HUD (`?debug=1`), Automated 6-Landmark Benchmark (`?bench=1`),
  * and Hysteresis-Guarded Adaptive Dynamic Resolution Scaling (DPR).
  */
+export function pixelBudget(width,height){
+  return Math.max(.5,Math.sqrt(1350000 / Math.max(1,width*height)));
+}
+
+export function integratedGraphics(gl){
+  try{
+    const ext=gl.getExtension('WEBGL_debug_renderer_info');
+    return !!ext && /Intel.*(?:Iris|UHD|HD Graphics)|SwiftShader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+  }catch{return false}
+}
+
 export class PerfMonitor {
   constructor({ renderer, getQuality, getEnv, onDprChange, teleportToCam }) {
     this.renderer = renderer;
@@ -61,7 +72,7 @@ export class PerfMonitor {
     const p99Ms = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.99))] || medMs;
     const avgMs = sorted.reduce((s, v) => s + v, 0) / sorted.length;
     return {
-      p95Ms:Number(sorted[Math.floor((sorted.length-1)*.95)].toFixed(1)),
+      p95Ms:Number(sorted[Math.ceil(sorted.length*.95)-1].toFixed(1)),
       medianFps: Math.round(1000 / Math.max(1, medMs)),
       low1Fps: Math.round(1000 / Math.max(1, p99Ms)),
       avgMs: Number(avgMs.toFixed(1)),
@@ -126,7 +137,7 @@ export class PerfMonitor {
 
   _finishBenchmark() {
     if (!this.benchActive) return;
-    if (this.benchCurFrames.length >= 10 && this.benchStops[this.benchIdx]) {
+    if (this.benchCurFrames.length > 0 && this.benchStops[this.benchIdx]) {
       this._recordStopResult(this.benchStops[this.benchIdx]);
     }
     this.benchActive = false;
@@ -143,7 +154,7 @@ export class PerfMonitor {
     const rowsHtml = this.benchResults
       .map(
         (r) =>
-          `<tr><td>${r.label}</td><td><b>${r.medianFps}</b></td><td>${r.low1Fps}</td><td>${r.calls}</td><td>${r.trisW}万</td></tr>`,
+          `<tr><td>${r.label}</td><td><b>${r.medianFps}</b></td><td>${r.low1Fps}</td><td>${r.p95Ms}</td><td>${r.calls}</td><td>${r.trisW}万</td></tr>`,
       )
       .join('');
 
@@ -152,7 +163,7 @@ export class PerfMonitor {
       `设备: ${this.isMobile ? '手机/平板' : '电脑'} | GPU: ${this.gpuName}`,
       `分辨率: ${resStr} | 画质: ${q.label} (${q.id})`,
       `总成绩: 中位 ${overall.medianFps} FPS / 1%低帧 ${overall.low1Fps} FPS (均帧 ${overall.avgMs}ms)`,
-      ...this.benchResults.map((r) => `- ${r.label}: ${r.medianFps} FPS (1%低 ${r.low1Fps}, ${r.calls}DC, ${r.trisW}万面)`),
+      ...this.benchResults.map((r) => `- ${r.label}: ${r.medianFps} FPS (1%低 ${r.low1Fps}, P95 ${r.p95Ms}ms, ${r.raw.length}帧, ${r.calls}DC, ${r.trisW}万面)`),
     ].join('\n');
 
     const modal = document.createElement('div');
@@ -174,7 +185,7 @@ export class PerfMonitor {
           <div>画面：<span>${resStr} · ${q.label}</span></div>
         </div>
         <table class="bench-table">
-          <thead><tr><th>地标机位</th><th>中位FPS</th><th>1%低</th><th>DC</th><th>三角面</th></tr></thead>
+          <thead><tr><th>地标机位</th><th>中位FPS</th><th>1%低</th><th>P95毫秒</th><th>DC</th><th>三角面</th></tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
         <div class="bench-actions">
@@ -203,6 +214,7 @@ export class PerfMonitor {
     this.benchResults.push({
       id: stop.id,
       label: stop.label,
+      p95Ms: stats.p95Ms,
       medianFps: stats.medianFps,
       low1Fps: stats.low1Fps,
       calls: info.calls,
@@ -212,7 +224,7 @@ export class PerfMonitor {
   }
 
   update(rawDt, player) {
-    const ms = Math.min(250, Math.max(2, rawDt * 1000));
+    const ms = Math.max(0.1, rawDt * 1000);
     this.frameTimes.push(ms);
     if (this.frameTimes.length > this.maxSamples) this.frameTimes.shift();
 
@@ -250,17 +262,18 @@ export class PerfMonitor {
       if (this._warmupTimer > 3.0) {
         this._dprTimer += rawDt;
         this._dprSamples.push(ms);
-        if (this._dprTimer >= 2.2 && this._dprSamples.length >= 20) {
+        if (this._dprTimer >= 2.2 && this._dprSamples.length >= 8) {
           const stats = this._statsFromFrameTimes(this._dprSamples);
           const q = this.getQuality();
           const nativeDpr = Math.min(window.devicePixelRatio || 1, 2.0);
-          const minDpr = q.id === 'low' ? 0.72 : q.id === 'high' ? 0.9 : 0.78;
-          const maxDpr = Math.min(nativeDpr, q.id === 'low' ? 1.05 : q.id === 'high' ? 1.5 : (this.isMobile ? 1.3 : 1.25));
+          const budget = q.id === 'low' ? pixelBudget(window.innerWidth,window.innerHeight) : 2;
+          const minDpr = q.id === 'low' ? Math.min(.72,Math.max(.5,budget*.8)) : q.id === 'high' ? 0.9 : 0.78;
+          const maxDpr = Math.min(nativeDpr, budget, q.id === 'low' ? 1.05 : q.id === 'high' ? 1.5 : (this.isMobile ? 1.3 : 1.25));
           const targetFps = this.isMobile || q.id === 'low' ? 30 : q.id === 'high' ? 50 : 45;
           const curDpr = this.renderer.getPixelRatio();
           let nextDpr = curDpr;
-          if ((stats.medianFps < targetFps * 0.86 || stats.p95Ms>1750/targetFps) && curDpr > minDpr + 0.02) {
-            nextDpr = Math.max(minDpr, Number((curDpr - 0.1).toFixed(2)));
+          if ((curDpr > maxDpr || stats.medianFps < targetFps * 0.94 || stats.p95Ms>1450/targetFps) && curDpr > minDpr + 0.02) {
+            nextDpr = Math.min(maxDpr, Math.max(minDpr, Number((curDpr - (stats.medianFps<20?.16:.08)).toFixed(2))));
           } else if (stats.medianFps > targetFps * 1.18 && stats.p95Ms<1200/targetFps && curDpr < maxDpr - 0.02) {
             nextDpr = Math.min(maxDpr, Number((curDpr + 0.08).toFixed(2)));
           }

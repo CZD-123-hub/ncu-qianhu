@@ -1062,7 +1062,9 @@ export class CharacterSystem {
         p.resting=resting;
       }
       p._accum=(p._accum||0)+cdt*(resting?1:p.tempo*p.stride);
-      if(p._d2<29*29||p._accum>=(p._d2<54*54?.05:.105)){
+      // 只对远处骨骼采样降频，移动、避让及近身动作保持逐帧。
+      const economy=this.maxActiveNpcs===16;
+      if(p._d2<(economy?24:29)**2||p._accum>=(p._d2<(economy?42:54)**2?.05:.105)){
         p.inst.advance(p._accum);
         p._accum=0;
         // 同行者错开视线，转弯和避让时优先看路。
@@ -1107,7 +1109,7 @@ export class CharacterSystem {
       if(vis){
         s.inst.faceDetail?.(d2);
         s.acc=(s.acc||0)+cdt;
-        if(d2<32*32||s.acc>(d2<65*65?.1:.2)){
+        if(d2<(this.maxActiveNpcs===16?24:32)**2||s.acc>(d2<65*65?.1:.2)){
           s.inst.advance(s.acc);
           const scan=s.guard?Math.sin(this.walkClock*.63)*.45:0;
           const look=s.guard&&d2<25&&s.mode==='Idle'&&this.walkClock%7<2.6?

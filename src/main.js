@@ -37,7 +37,8 @@ import { CharacterSystem } from './characters.js';
 import { staticViewFilter,batchStaticContainer, DistanceCuller, assignDetailRanges } from './perfOptimizer.js';
 import { bakeArchitecturalVertexAO } from './aoBaker.js';
 import { installPhotorealAtmosphereShader } from './photoRealShader.js';
-import { PerfMonitor } from './perfHud.js';
+import { PerfMonitor, integratedGraphics, pixelBudget } from './perfHud.js';
+import { PerformanceBoost } from './perfBoost.js';
 
 const SPLASH_TIPS_DESKTOP = [
   '沿正门旁的棕榈步道，走向树人广场',
@@ -111,13 +112,19 @@ async function boot() {
   let aoEnabled = aoParam === '1' ? true : aoParam === '0' ? false : quality.id === 'high';
 
   setProgress(8, '初始化 AgX 电影级渲染管线…');
-  const {canvas,renderer,fallback}=await startGraphics(document.getElementById('game-canvas'),quality,
+  // MSAA 在取得显卡信息前就必须决定。大窗口自动模式避免额外多采样，手动档位不变。
+  const auto=!Object.hasOwn(QUALITY_PRESETS,qParam);
+  const bootQuality=auto&&window.innerWidth*window.innerHeight>2000000?
+    {...quality,antialias:false}:quality;
+  const {canvas,renderer,fallback}=await startGraphics(document.getElementById('game-canvas'),bootQuality,
     message=>setProgress(9,message));
-  if(fallback){
+  if(fallback||(auto&&integratedGraphics(renderer.getContext()))){
     quality=QUALITY_PRESETS.low;
-    aoEnabled=false;
+    aoEnabled=!fallback&&aoParam==='1';
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr));
+  const initialDpr=preset=>Math.min(window.devicePixelRatio||1,preset.dpr,
+    preset.id==='low'?pixelBudget(window.innerWidth,window.innerHeight):Infinity);
+  renderer.setPixelRatio(initialDpr(quality));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.07;
@@ -476,7 +483,6 @@ async function boot() {
     getEnv: () => env,
     onDprChange: (nextDpr) => {
       renderer.setPixelRatio(nextDpr);
-      renderer.setSize(window.innerWidth, window.innerHeight);
       resizeComposer(nextDpr);
     },
     teleportToCam: (preset) => applyCameraPreset(preset),
@@ -584,7 +590,7 @@ async function boot() {
     },
     onQualityChange: (preset) => {
       quality = preset;
-      const nextDpr = Math.min(window.devicePixelRatio || 1, preset.dpr);
+      const nextDpr = initialDpr(preset);
       renderer.setPixelRatio(nextDpr);
       perfMonitor.resetDprBaseline(nextDpr);
       renderer.shadowMap.enabled = preset.shadows;
@@ -640,8 +646,11 @@ async function boot() {
     camera.aspect = window.innerWidth / window.innerHeight;
     frameInspection(0);
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    resizeComposer(renderer.getPixelRatio());
+    const ratio=Math.min(initialDpr(quality),renderer.getPixelRatio());
+    renderer.setDrawingBufferSize(window.innerWidth,window.innerHeight,ratio);
+    canvas.style.width=window.innerWidth+'px';
+    canvas.style.height=window.innerHeight+'px';
+    resizeComposer(ratio);
   });
 
   setProgress(100, '欢迎来到南昌大学前湖校区！');
@@ -681,7 +690,7 @@ async function boot() {
     env._lastEnvX = 1e9;
     culler.update(1, player.pos, true);
   });
-  window.__setPaused = (p) => { loopPaused = Boolean(p); };
+  window.__setPaused = (p) => { if(loopPaused&&!p)clock.reset(); loopPaused = Boolean(p); };
   window.__captureJpeg = (q = 0.85, aerial, fov) => {
     const inInterior = Boolean(interiors.activeId);
     if (!inInterior) campusLife.update(0, 0, player.pos);
@@ -788,6 +797,9 @@ async function boot() {
     journeys.update(dt,env.timeHours,outside,env.weather==='rain',lobby?libraryDoor:outside);
   }
   window.__gta.updateJourneys=updateJourneys;
+
+  const perfBoost = new PerformanceBoost();
+
   let elapsed = 0;
   let lastX = player.pos.x, lastZ = player.pos.z;
   let lastSplashStep = 1;
@@ -799,6 +811,8 @@ async function boot() {
     const dt = Math.min(rawDt, 0.05);
     elapsed += dt;
     ui.advanceClock(dt);
+
+
     if(interiors.releaseDiner&&interiors.commuter.meal?.done){
       interiors.releaseDiner();
       interiors.releaseDiner=null;
@@ -806,22 +820,40 @@ async function boot() {
     updateJourneys(dt);
     passages.update(dt);
     const inInterior = Boolean(interiors.activeId);
-    if (!inInterior) campusLife.update(dt, elapsed, player.pos);
+
+    perfBoost.tick(dt,player.pos,quality.id==='low',inInterior);
+    if(!inInterior)campusLife.update(dt,elapsed,player.pos);
     player.update(dt);
     activities.update(dt);
     frameInspection(dt);
     env.update(dt, player.pos, inInterior, player.avatar?.root || null);
+
     if (!inInterior) {
       culler.update(dt, player.pos);
       modelManager.updateDetail(player.pos, quality, renderer);
       water.update(dt, env);
-      shoreDetails.update(elapsed,env.weather);
+
+      if (perfBoost.shouldUpdate('shoreDetails')) {
+        shoreDetails.update(elapsed, env.weather);
+      }
+
       updateWaterReflectors(dt, env);
-      grassField.update(elapsed);
-      meadow.update(elapsed,player.pos,dt);
-      landmarkGroup.update(elapsed, player.pos);
-      worldBuilt.update(elapsed, env);
-      characters.update(dt, player.pos, inInterior, env.timeHours, env.weather);
+
+      if (perfBoost.shouldUpdate('grassField')) {
+        grassField.update(elapsed);
+      }
+
+      if (perfBoost.shouldUpdate('meadow')) {
+        meadow.update(elapsed, player.pos, perfBoost.takeMeadowDt());
+      }
+
+      landmarkGroup.update(elapsed,player.pos);
+
+      if (perfBoost.shouldUpdate('worldBuilt')) {
+        worldBuilt.update(elapsed, env);
+      }
+
+      characters.update(dt,player.pos,inInterior,env.timeHours,env.weather);
     } else {
       interiors.hour=env.timeHours;
       interiors.update(dt, elapsed);
@@ -852,6 +884,7 @@ async function boot() {
     });
     ui.update(dt);
     perfMonitor.update(rawDt, player);
+
     const targetExp=targetExposure(env,camera.getWorldDirection(exposureDir),inInterior);
     renderer.toneMappingExposure=adaptExposure(renderer.toneMappingExposure,targetExp,dt);
     renderFrame();
