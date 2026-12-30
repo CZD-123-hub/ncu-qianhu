@@ -552,6 +552,12 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     return 'other';
   };
 
+  // 游泳馆旧 OSM 外环同时覆盖两块描图，质心到任一中心都超过旧阈值。
+  const replacements=buildings.filter(b=>b.w&&b.d&&coreBlock(b));
+  const covered=(x,z)=>replacements.some(b=>{
+    const a=(b.rot||0)*Math.PI/180,dx=x-b.cx,dz=z-b.cz;
+    return Math.abs(dx*Math.cos(a)+dz*Math.sin(a))<b.w/2&&Math.abs(dz*Math.cos(a)-dx*Math.sin(a))<b.d/2;
+  });
   const tracedCenters = buildings.filter((b) => b.src !== 'osm').map((b) => ({ x: b.cx, z: b.cz }));
 
   for (const b of buildings) {
@@ -562,11 +568,13 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
       cx = 0; cz = 0;
       for (const [x, z] of poly) { cx += x; cz += z; }
       cx /= poly.length; cz /= poly.length;
-      if (tracedCenters.some((t) => Math.hypot(t.x - cx, t.z - cz) < 16)) continue;
+      if (covered(cx,cz)||tracedCenters.some((t) => Math.hypot(t.x - cx, t.z - cz) < 16)) continue;
     }
 
     if (cx == null || cz == null || inExclusion(cx, cz)) continue;
 
+    // 相邻西翼原东端 -142 与南翼西端 -150 交叠，保持西墙位置。
+    if(b.src==='traced'&&cx===-167.5&&cz===-146.5&&w===51){cx=-171.5;w=43;}
     const core=coreBlock(b);
     if(core){
       coreSlots.push(coreAnchor(root,physics,b,core,terrain.getHeight(cx,cz)-.35));
@@ -883,7 +891,6 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
     const skyFrameMat = new THREE.MeshStandardMaterial({ color: '#dde3e8', roughness: 0.45, metalness: 0.42 });
     const skyBridges = [
       { x: -373.5, z: -265.0, len: 31.8, yOff: 8.6, rotY: 0.04 }, // Humanities East <-> Mid (人文楼跨院玻璃连廊)
-      { x: 118.0, z: -1100.0, len: 34.0, yOff: 11.4, rotY: 0.0 }, // Zhihua South <-> North (智华科技楼连廊)
     ];
     for (const sb of skyBridges) {
       const sbg = new THREE.Group();

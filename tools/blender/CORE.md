@@ -51,3 +51,19 @@ Blender 4.2 在根目录执行 `blender -b --python-exit-code 1 -P tools/blender
 ## v284 半环草岛
 
 在根目录执行 `blender -b --python-exit-code 1 -P tools/blender/build_core.py -- --island-only`，再运行 `node tools/blender/pack-library.mjs gate-island gate-island.lod`。位置与灌木避让读取 entranceProfile 的 forecourt 和 islandShrubs。烘焙后更新 coreModels 中的缓存版本并运行 node tools/verify-v284.mjs。构建后运行 node tools/quick-v284.mjs。
+
+## v307 分翼模型
+
+从仓库根目录执行以下命令。可在 Blender 命令末尾增加 `-- office-north` 指定单栋，并只给打包器传入相应的两个文件名。原核心批处理跳过独立翼楼，避免覆盖。
+
+```powershell
+blender -b --python-exit-code 1 -P tools/blender/build_wings.py
+$names = (node tools/blender/core-plan.mjs | ConvertFrom-Json).blocks | Where-Object wing | ForEach-Object { $_.id; $_.id+'.lod' }
+node tools/blender/pack-library.mjs @names
+node tools/verify-wings.mjs
+npm run build
+$env:QA_WINGS='307'
+node tools/ci-screenshots.mjs
+```
+
+室外立面沿用 Room 图集，Cycles 顶点色、米制原点和 Meshopt 压缩。QA_MOBILE=1 复查竖屏，QA_NATIVE_GPU=1 使用本机浏览器默认图形后端。
