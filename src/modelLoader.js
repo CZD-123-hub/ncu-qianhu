@@ -40,10 +40,10 @@ export class CustomModelManager {
    * Registers a landmark slot so a custom .glb can cleanly replace only the architectural mesh
    * while keeping plaza flooring, reflecting pools, hedges, and doorway portals intact.
    */
-  registerSlot(id, { anchor, fallbackGroup, overlay, finishes, landmark, defaultTarget = {} }) {
+  registerSlot(id, { anchor, fallbackGroup, overlay, finishes, landmark, streamRadius=0, defaultTarget = {} }) {
     if (anchor) anchor.userData.batchBoundary = true;
     if (fallbackGroup) fallbackGroup.userData.batchBoundary = true;
-    this.slots.set(id, { anchor, fallbackGroup, overlay, finishes, customGroup: null, landmark, defaultTarget });
+    this.slots.set(id, { anchor, fallbackGroup, overlay, finishes, customGroup: null, landmark, streamRadius, defaultTarget });
   }
 
   _applyFinishes(slot,scene){
@@ -51,7 +51,7 @@ export class CustomModelManager {
       if(!node.isMesh)return;
       const finish=slot.finishes[node.material.name];
       if(!finish)return;
-      if(['Ivory','Granite'].includes(node.material.name)){
+      if(['Ivory','Granite','Masonry','CastStone'].includes(node.material.name)){
         node.material.map=finish.map;
         node.material.normalMap=finish.normalMap;
         node.material.needsUpdate=true;
@@ -152,7 +152,7 @@ export class CustomModelManager {
     await Promise.all(
       entries.map(async ([id, cfg]) => {
         const slot = this.slots.get(id);
-        if (!slot) return;
+        if (!slot||slot.streamRadius) return;
         try {
           const file = cfg.previewFile || cfg.file;
           const gltf = await this.loader.loadAsync('./models/' + file);
@@ -177,6 +177,20 @@ export class CustomModelManager {
     let candidate,nearest=175,busy=false;
     const allow = quality.id !== 'low' && !navigator.connection?.saveData;
     for (const [id, slot] of this.slots) {
+      // 远端校区无需阻塞首屏。先请求轻量外壳，细节仍经过全局高清队列。
+      if(slot.streamRadius&&!slot.customGroup&&!slot.pending&&performance.now()>=(slot.retryAt||0)){
+        const cfg=this.manifest[id];
+        if(cfg?.enabled&&cfg.previewFile&&Math.hypot(pos.x-slot.landmark.x,pos.z-slot.landmark.z)<slot.streamRadius){
+          slot.pending=this.loader.loadAsync('./models/'+cfg.previewFile).then(({scene})=>{
+            if(slot.customGroup)return;
+            this._mountIntoSlot(slot,scene,cfg);
+            this._applyFinishes(slot,scene);
+            slot.preview=slot.customGroup;
+            renderer.shadowMap.needsUpdate=true;
+            console.info('[NCU Models] Mounted',cfg.previewFile);
+          }).catch(()=>{slot.retryAt=performance.now()+30000}).finally(()=>{slot.pending=null});
+        }
+      }
       if (!slot.preview) continue;
       const d = Math.hypot(pos.x - slot.landmark.x, pos.z - slot.landmark.z);
       if(slot.pending)busy=true;

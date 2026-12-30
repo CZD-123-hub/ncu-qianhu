@@ -45,11 +45,27 @@ export function roomMaterial(env){
           ctx.globalAlpha=1;
         }
       }else{
-        if(teaching)rect('#283d3e',20,20,56,16);
+        if(teaching){
+          const shade=(i*7)%5;
+          rect(['#263d40','#35484a','#516262','#213136','#525957'][shade],17,19,62,16);
+          rect('#7b7368',17,35,62,1);
+        }
         for(const y of [41,53])for(let x=i%5;x<96;x+=21){
           rect('#26363f',x,y-4,8,6);
           rect('#4b413c',x-3,y,19,3);
           rect('#34424b',x,y,1,10);
+        }
+        if(teaching){
+          // 同一房间的昼夜窗帘开度一致，按图集格变化。
+          for(const side of [-1,1]){
+            const width=(i*13+(side>0?19:5))%33;
+            for(let k=0;k<width;k++){
+              ctx.globalAlpha=.68+.16*Math.sin(k*1.8);
+              rect(night?'#947a59':['#627475','#87928d','#95907e','#656960'][i%4],side<0?k:95-k,1,1,62);
+            }
+            ctx.globalAlpha=1;
+          }
+          if(i%3===1)rect(night?'#a79878':'#76827e',0,0,96,8+i%17);
         }
         rect('#223945',47,0,2,64);
         rect('#223945',0,15,96,2);

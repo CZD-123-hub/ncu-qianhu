@@ -374,7 +374,11 @@ export class CampusTerrain {
           // 局部干斑和成片草色变化，避免远处重复条纹。
           float wear=smoothstep(.56,.92,organicPatch)*(.24+.36*(1.-microSpeckle));
           photoGrass=mix(photoGrass,earth,max(.73*soil,wear*(1.-smoothstep(.10,.39,groundCover))));
-          photoGrass*=mix(.86,1.08,smoothstep(.07,.28,groundCover));
+          // 从原始草地反照率保留叶片与枯草明暗，减轻大块草皮被平均成纯色的现象。
+          float fineScale=1.-smoothstep(7.,39.,distance(cameraPosition,vGroundWorld));
+          float bladeContrast=clamp(.73+1.76*dot(diffuseColor.rgb,vec3(.24,.62,.14)),.62,1.28);
+          photoGrass*=mix(vec3(.95,1.,.9),vec3(.76,.91,.61)*bladeContrast,fineScale);
+          photoGrass*=mix(.78,1.08,smoothstep(.07,.28,groundCover));
           photoGrass*=1.-uSoilWet*(.105+.25*soil+.074*dampMargin);
           // Sample satellite orthophoto ONLY for subtle macro regional color variation (never blurry closeup pixels!)
           vec2 orthoUv = vec2(
