@@ -2,6 +2,10 @@
 
 ## v303 图书馆示范区 · 2026-12-30
 
+正式发布 2ec53d4a，Cloudflare Pages 56f14d06，入口 index-Daf3bxqr.js。[进入湖岸](https://ncu-qianhu.pages.dev/?v=303&cam=library_walk&view=first&time=9&weather=clear&quality=low)。
+
+## v303 图书馆示范区 · 2026-12-30
+
 重做图书馆架空层与幕墙分格，湖岸植被按骨架生长，按区切换岸石细节，新增从湖岸进馆再返湖的步行指引。发布状态见交接。
 
 ## v302 湖岸与第一人称高画质 · 2026-12-30

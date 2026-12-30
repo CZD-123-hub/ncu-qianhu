@@ -1,3 +1,9 @@
+# v303 正式发布核验 · 2026-12-30 16:41 北京时间
+
+电脑 Codex，codex/v303-release-notes 基于 main@2ec53d4a。目标为核实发布并交接，改动仅 HANDOFF、TASKS、CHANGELOG，跳过重复部署。ls-remote 已核实 codex/v303-library-lake@5948bdc3 和 main@2ec53d4a。[发布成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52713716331)，Cloudflare Pages 部署 56f14d06。正式首页返回 HTTP 200，index-Daf3bxqr.js、library.glb?v=303、library.lod.glb?v=303 的 SHA-256 与隔离构建一致。[开始步行](https://ncu-qianhu.pages.dev/?release=Daf3bxqr&v=303&cam=library_walk&view=first&time=9&weather=clear&quality=low)。本机对比报告 62 张图片全部解码通过。文档同步待推送核验。
+
+下一步查看[双端](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52713716317)和[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52713716400)后台结果，记录时仍运行中。首进长帧和桌面高档慢帧仍在，先复查实机再推广。勿夹带本地人物改动。若需回退，从最新 main 建分支执行 git revert -m 1 2ec53d4a，保留交接历史。
+
 # v303 图书馆与湖岸 · 2026-12-30 16:38 北京时间
 
 电脑 Codex，codex/v303-library-lake 基于 origin/main@2c909bdc。fetch、ls-remote 已核实。v302 截图与双端回归均成功。目标是验证湖岸多角度真实性与可步行性。Blender 外壳和两档 GLB 重做架空层，libraryFacade、landmarks、glassLight、modelLoader 更新幕墙、裙楼与缓存。lakeGrove、lakeEdge、foliage、bankPlanting、meadow、terrain、shoreDetails、water 负责枝形、遮蔽、步道和分段岸石。config、main、walkGuide 增加 ?cam=library_walk 专用往返导航。street-audit、library-route、library-review、verify-v303 支持固定机位、往返及计时。依据和决策见 [复核](V303_REVIEW.md)、[对比](docs/v303-comparison.jpg) 和 CAMPUS_REFERENCE。
