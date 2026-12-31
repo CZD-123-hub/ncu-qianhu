@@ -1,3 +1,7 @@
+# v311 校园环境 · 2026-12-31 12:00 北京时间
+
+电脑 Codex，codex/v311-release-notes 基于 main@57cc0807。仅补交接、任务和发布记录。ls-remote 核实 codex/v311-campus@055dd600 和 main@57cc0807。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52897841866)，Pages c4dea223，正式首页和 index-XiUYqezG.js 均 HTTP 200，脚本哈希与本地构建一致。文档提交待核。后续查实体手机帧耗与树形切换，保留人物修改。
+
 # v311 校园环境 · 2026-12-31 11:59 北京时间
 
 电脑 Codex，codex/v311-campus 基于 git fetch 核实的 origin/main@26d11df9。优化全校共用环境。src/environment.js 用单通道周期噪声替代两张模糊云图，按太阳方向给云缘受光。src/foliage.js 按枝条调整冠形并补树下接触阴影，src/photoRealShader.js 降低干石反光。tools/verify-facade-finish.mjs 修复 v310 已有的旧枝团计数断言，补冠形测试。npm run build 退出 0，入口 index-XiUYqezG.js。光照、地面、立面、湖岸检查通过，Chrome 中档桌面与手机模拟各 14 景，补拍晴天正门和红道。开发分支、main 和 Pages ID 待核。下一步实测手机帧耗、沿街复查树冠与路灯重叠。保留主工作区人物改动。
