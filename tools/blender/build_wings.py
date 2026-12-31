@@ -217,9 +217,16 @@ def faculty(p):
     elif name=='science':
         ribbon(-78,0,24,d,10,r,'Porcelain')
         ribbon(12,0,156,d,6,r,'Granite',3.2)
-        box('Curtain',-83,18.9,9.43,9.4,36.1,.31)
-        box('Slate',-76,18.9,9.42,3.3,36.1,.4)
-        for i in range(10): box('Reveal',-83,i*r+.9,9.63,9.4,.18,.14)
+        box('Porcelain',-78,h/2,9.68,24,h,.58)
+        for j in range(n):
+            for x in (-73.8,-71.55):
+                box('Glass',x,j*r+1.97,10.01,1.89,1.48,.13)
+                if not low: box('Ivory',x,j*r+1.97,10.1,.065,1.48,.08)
+            line('Ivory',(-87,j*r+.34,10.22),(-79,(j+1)*r+.34,10.22),.16,.48)
+        for i in range(8): box('Zinc',-87.5+i*1.28,h/2,10.33,.092,h,.1)
+        box('Curtain',-83,18.9,10.09,9.4,36.1,.31)
+        box('Slate',-76.6,18.9,10.05,3.3,36.1,.4)
+        for i in range(10): box('Reveal',-83,i*r+.9,10.32,9.4,.18,.14)
         # 双跑外梯位于西侧院内，首层按实体封闭
         for j in range(10):
             s=1 if j%2==0 else -1
@@ -241,9 +248,30 @@ def faculty(p):
             box('Ivory',x,h+.68,0,.44,.48,24.6)
         box('Porcelain',6,11.3,11.5,13,22.6,2.3)
         lobby(facade(6,12.68,0,1)[0],11,21)
-    elif name in ('environment','materials'):
+    elif name=='materials':
+        # 材料学院图 T2-G10，首层通道贯通，棕色横匾上方为白色实验室。
+        for side in (-1,1):
+            ribbon(side*17,0,22,d,n,r)
+            for i in range(5):
+                x=side*(13+i*3.25)
+                box('Curtain',x,h/2,8.64,3.2,h,.32)
+                box('Clay',x-side*1.17,h/2,8.89,.82,h,.27)
+        box('Porcelain',0,(h+r)/2,0,23,h-r,d+.96)
+        for j in range(1,n):
+            for side in (-1,1):
+                box('Glass',0,j*r+2.32,side*9.06,19.6,1.98,.18)
+                box('Ivory',0,j*r+1.19,side*9.19,20,.21,.74)
+                if not low:
+                    for k in range(-9,10):
+                        box('Ash',k,j*r+2.32,side*9.19,.062,2,.11)
+                    for k in (-8,-6,2,7):
+                        box('Ivory',k,j*r+1.67,side*9.46,1.08,.68,.49)
+                        box('Slate',k,j*r+1.67,side*9.72,.61,.49,.04)
+        box('Clay',0,4.94,9.56,24.2,2.16,1.24)
+        box('Ivory',0,h+.21,0,57,.48,22)
+    elif name=='environment':
         ribbon(0,0,w,d,n,r)
-        x=(w/2-10)*(1 if name=='environment' else -1)
+        x=w/2-10
         box('Clay',x,9.4,d/2,18,18.7,.53)
         box('Curtain',x,9.32,d/2+.34,11.6,17.65,.26)
         for j in range(1,5): box('Reveal',x,j*r,d/2+.5,12,.17,.16)

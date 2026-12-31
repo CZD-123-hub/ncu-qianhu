@@ -1,3 +1,7 @@
+# v313 学院楼与门前道路 · 2026-12-31 12:37 北京时间
+
+电脑 Codex，codex/v313-faculty 基于 fetch 核实的 origin/main@94e0cb74。目标为逐栋还原学院入口与楼下通行。Blender 的 build_core、build_wings、build_wisdom_eye 与八个 GLB 重做信工、理生、材料和慧源楼局部结构。coreModels、landmarks 同步碰撞、标牌与主教门前车道，districtPaths、districtLinks 共用接路和植被退让数据，config、modelLoader 补机位与缓存版本。核对依据见 CAMPUS_REFERENCE。npm run build 退出 0，index-CH7XhzC4.js。verify-wings、verify-v300、verify-v301 通过，Chrome 中档桌面和模拟手机截图通过。推送开发分支、合并 main 与 Pages 均待核。接手先复核材料楼坐标和食品楼身份，补背面和支路测绘，真机帧率待测。主工作区人物改动及备份未纳入。
+
 # v312 教学区分楼建模 · 2026-12-31 12:22 北京时间
 
 电脑 Codex，codex/v312-release-notes 基于 main@c463c02c。仅补交接、任务和发布记录。ls-remote 核实 codex/v312-teaching@8bbd10d4 和 main@c463c02c。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52900580463)，Pages 4c843ae0，正式首页和 index-Bi5TPzon.js 均 HTTP 200，脚本和六个模型哈希与本地构建一致。文档提交待核。后续补单栋实拍、复查北翼连接和真机帧率，保留人物修改。

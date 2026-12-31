@@ -215,7 +215,9 @@ export const INTERIORS_META = {
 export const CAM_PRESETS = {
   exchange_west:{id:'exchange_west',label:'国际学术交流中心 · 西塔',x:-388,z:314,yaw:2.75,pitch:.34,minAspect:1.12},
   exchange_hall:{id:'exchange_hall',label:'国际学术交流中心 · 圆厅',x:-299,z:309,yaw:2.85,pitch:.185,minAspect:1.16},
-  information:{id:'information',label:'信工楼 · 东立面',x:547,z:-932,yaw:1.83,pitch:.167,minAspect:1.24},
+  materials:{id:'materials',label:'材料学院 · 门廊',x:-278,z:-575,yaw:0,pitch:.19},
+  science:{id:'science',label:'理科生命大楼',x:-394,z:-620,yaw:.38,pitch:.3},
+  information:{id:'information',label:'信工楼 · 东立面',x:536,z:-917,yaw:1.57,pitch:.218,minAspect:1.24},
   teaching_1:{id:'teaching_1',label:'北区长窗教学楼',x:-217,z:-855,yaw:0,pitch:.16},
   teaching_2:{id:'teaching_2',label:'西区外廊教学楼',x:-373,z:-407,yaw:0,pitch:.17},
   teaching_north:{id:'teaching_north',label:'主教学楼北翼',x:330,z:-1092,yaw:3.06,pitch:.15,minAspect:1.2},

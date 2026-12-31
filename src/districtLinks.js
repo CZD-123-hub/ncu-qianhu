@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {ribbon} from './pavement.js';
 
-import {districtLinks,crossing} from './districtPaths.js';
+import {districtLinks,crossing,facultyWalks} from './districtPaths.js';
 const [approach,island]=districtLinks[2].pts;
 
 
@@ -40,17 +40,23 @@ export function buildDistrictLinks(root,terrain,physics,textures){
       inner=outer;
     }
   }
-  function path(g,pts,width){
+  function path(g,pts,width,lift=0){
     const line=[];
     for(let i=1;i<pts.length;i++){
       const [x,z]=pts[i-1],[u,v]=pts[i],n=Math.ceil(Math.hypot(u-x,v-z)/1.5);
       for(let j=i===1?0:1;j<=n;j++){
         const a=x+(u-x)*j/n,b=z+(v-z)*j/n;
         const nx=(v-z)/Math.hypot(u-x,v-z)*width/2,nz=(x-u)/Math.hypot(u-x,v-z)*width/2;
-        line.push([a,b,Math.max(ground(a,b),ground(a+nx,b+nz),ground(a-nx,b-nz))+.125]);
+        line.push([a,b,Math.max(ground(a,b),ground(a+nx,b+nz),ground(a-nx,b-nz))+.125+lift]);
       }
     }
     ribbon(g,g.position,0,terrain,line,stone,width/2,-width/2,true);
+  }
+  const east=zone(510,-917),west=zone(-355,-620);
+  facultyWalks.forEach(({pts,width},i)=>path(pts[0][0]>0?east:west,pts,width,i*.005));
+  for(let i=0;i<=4;i++){
+    const x=511.4+i*2.54;
+    box(east,white,x,ground(x,-915)+.164,-915,.105,.016,4.3);
   }
   const court=zone(607,-1282);
   path(court,districtLinks[3].pts,3.6);
