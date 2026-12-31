@@ -39,7 +39,13 @@ const conditions=['gate_guard','motto_front','red_bend','library_corner','librar
   .flatMap(cam=>[[6.4,'clear'],[12,'clear'],[17.6,'clear'],[21,'clear'],[13,'rain'],[15,'after_rain']]
     .map(([time,weather],i)=>({cam,time,weather,file:'light_'+cam+'_'+i})));
 // 新楼逐批验收，不增加每次发布的默认截图开销。
-const wingViews=(process.env.QA_WINGS==='312'?[
+const wingViews=(process.env.QA_WINGS==='334'?[
+  ['med_lab4',-432,7,1030,-419,10,976],['med_basic',-408,10,952,-404,21,918],
+  ['hospital_front',787,5,-992,787,6,-1029],['mall_front',646,9,-1181,646,12.5,-1216],
+  ['econ_front',-326,5,-152,-326,9,-171],['law_front',-374,6,-310,-374,15,-334],
+  ['dorm_v334',-602,7,-134,-602,10,-170],['rotunda_v334',-335,6,-582,-335,8,-633],
+  ['software_front',512,8,-866,512,14,-898],
+]:process.env.QA_WINGS==='312'?[
   ['long_side',-182,8,-850,-222,9,-880],['gallery_side',-390,5,-405,-368,8,-432],
   ['north_stair',289,4,-1072,305,10,-1051],['eye_entry',309,3,-970,300,5,-990],
 ]:process.env.QA_WINGS==='308'?[

@@ -4,11 +4,14 @@ import {coreTrim,campusWings} from './corePlan.js';
 import {buildCourtyardEnsembles} from './courtyardEnsembles.js';
 import {campusAccessPaths,onConnector} from './districtPaths.js';
 
-// v333: Hero wings that now carry true 3D extruded bevelled Chinese lettering baked directly inside their .glb
+// v334: ALL 27 named campus wings now carry true 3D extruded bevelled Chinese lettering baked directly inside their .glb!
 const SIGN_3D_WINGS=new Set([
   'office-north','office-edu','zhihua-s','pool-drum','arts','concert',
   'civil','mechanical','mech-college','science','materials',
   'waijing-south','humanities-east','grad-school','canteen-west-main',
+  'econ-mgmt','tourism-college','journalism','law-building','pubadmin-building',
+  'software','campus-hospital','commercial-mall',
+  'med-teaching-1','med-basic-lab','med-zhuanhua','med-queen-mary',
 ]);
 
 const wingLabels={
@@ -399,17 +402,17 @@ export function courtAprons(root,terrain,physics,textures,props,env=null,buildin
     const map=paving.map.clone();
     map.repeat.set(w/4,d/4);
     map.needsUpdate=true;
-    const base=new THREE.Mesh(new THREE.BoxGeometry(w,.22,d),new THREE.MeshStandardMaterial({
+    const base=new THREE.Mesh(new THREE.BoxGeometry(w,.68,d),new THREE.MeshStandardMaterial({
       map,color:'#ded7ca',roughness:.74
     }));
     base.rotation.y=angle;
-    base.position.set(x,y-.11,z);
+    base.position.set(x,y-.34,z);
     base.receiveShadow=true;
     root.add(base);
-    // 广场四周深灰花岗岩路缘镶边
-    const border=new THREE.Mesh(new THREE.BoxGeometry(w+.7,.16,d+.7),curbMat);
+    // 广场四周深灰花岗岩路缘镶边（深埋 0.64m，杜绝坡地边角露出悬空薄边）
+    const border=new THREE.Mesh(new THREE.BoxGeometry(w+.7,.64,d+.7),curbMat);
     border.rotation.y=angle;
-    border.position.set(x,y-.12,z);
+    border.position.set(x,y-.36,z);
     border.receiveShadow=true;
     root.add(border);
     terrain.addFlatDeck(x,z,w/2,d/2,y,angle);

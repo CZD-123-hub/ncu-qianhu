@@ -322,9 +322,53 @@ export function buildCourtyardEnsembles({
     // Swimming Hall South Promenade Forecourt (visible right in pool.jpg!)
     { cx: 904, cz: -1122, len: 9.0, wid: 1.8, angle: Math.PI / 10, alongZ: false, lampSideSign: 1, benchInSign: -1 },
     { cx: 942, cz: -1134, len: 9.0, wid: 1.8, angle: Math.PI / 10, alongZ: false, lampSideSign: -1, benchInSign: -1 },
+    // v334 Full-Campus Forecourts: Humanities, Waijing, Rotunda/Science, JianGong, Hospital, Mall, Canteen, South Medical!
+    { cx: -356, cz: -258, len: 7.4, wid: 1.65, angle: 0, alongZ: false, lampSideSign: -1, benchInSign: -1 },
+    { cx: -392, cz: -258, len: 7.4, wid: 1.65, angle: 0, alongZ: false, lampSideSign: 1, benchInSign: -1 },
+    { cx: -320, cz: -598, len: 7.0, wid: 1.65, angle: 0, alongZ: false, lampSideSign: -1, benchInSign: -1 },
+    { cx: -351, cz: -598, len: 7.0, wid: 1.65, angle: 0, alongZ: false, lampSideSign: 1, benchInSign: -1 },
+    { cx: 608, cz: -639, len: 8.0, wid: 1.7, angle: 0, alongZ: false, lampSideSign: 1, benchInSign: -1 },
+    { cx: 648, cz: -639, len: 8.0, wid: 1.7, angle: 0, alongZ: false, lampSideSign: -1, benchInSign: -1 },
+    { cx: 780, cz: -1026, len: 6.5, wid: 1.6, angle: 0, alongZ: false, lampSideSign: 1, benchInSign: -1 },
+    { cx: 812, cz: -1026, len: 6.5, wid: 1.6, angle: 0, alongZ: false, lampSideSign: -1, benchInSign: -1 },
+    { cx: 622, cz: -1198, len: 7.0, wid: 1.65, angle: 0, alongZ: true, lampSideSign: -1, benchInSign: 1 },
+    { cx: 622, cz: -1234, len: 7.0, wid: 1.65, angle: 0, alongZ: true, lampSideSign: 1, benchInSign: 1 },
+    { cx: -460, cz: -234, len: 6.8, wid: 1.6, angle: 0, alongZ: true, lampSideSign: -1, benchInSign: 1 },
+    { cx: -460, cz: -266, len: 6.8, wid: 1.6, angle: 0, alongZ: true, lampSideSign: 1, benchInSign: 1 },
+    // South Campus Medical Center (第四实验大楼 & 基础医学实验楼 forecourts)
+    { cx: -404, cz: 998, len: 8.5, wid: 1.75, angle: -0.244, alongZ: false, lampSideSign: -1, benchInSign: -1 },
+    { cx: -444, cz: 988, len: 8.5, wid: 1.75, angle: -0.244, alongZ: false, lampSideSign: 1, benchInSign: -1 },
+    { cx: -398, cz: 924, len: 8.0, wid: 1.7, angle: -0.244, alongZ: false, lampSideSign: -1, benchInSign: -1 },
+    { cx: -438, cz: 914, len: 8.0, wid: 1.7, angle: -0.244, alongZ: false, lampSideSign: 1, benchInSign: -1 },
   ];
   for (const hb of heroInnerBeds) {
     addPlanterEnsemble({ ...hb, yRef: terrain.getHeight(hb.cx, hb.cz) + 0.088 });
+  }
+
+  // 6. v334 Curated Golden Ginkgo & Camphor Fallen Leaf Drifts along Main Campus Axis, Runxi Lake & Humanities Avenues (0 extra Draw Calls!)
+  if (!isLow) {
+    const leafAvenues = [
+      // Main axis boulevard curbs (Gate -> Peace Plaza -> Library)
+      [-85, -242, 115, -242, 140],
+      [-85, -288, 115, -288, 140],
+      // Humanities & Waijing shaded west avenue
+      [-374, -220, -374, -395, 110],
+      // Runxi Lake south/north scenic promenade curbs
+      [285, -1206, 445, -1206, 120],
+      // South Medical main ceremonial approach
+      [-446, 895, -438, 1005, 95],
+    ];
+    for (const [x0, z0, x1, z1, cnt] of leafAvenues) {
+      for (let k = 0; k < cnt; k++) {
+        const t = rand();
+        const lx = x0 + (x1 - x0) * t + (rand() - 0.5) * 3.8;
+        const lz = z0 + (z1 - z0) * t + (rand() - 0.5) * 3.8;
+        if (hitsBuilding(lx, lz, 0.3)) continue;
+        const ly = terrain.getWalkHeight(lx, lz);
+        if (ly < 0.55) continue;
+        leafItems.push({ x: lx, y: ly + 0.015, z: lz, rotY: rand() * Math.PI * 2, scale: 0.78 + rand() * 0.92 });
+      }
+    }
   }
 
   // Merge granite planters & tree-pit curbs (1 Draw Call!)

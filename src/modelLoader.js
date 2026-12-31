@@ -10,12 +10,22 @@ const v333Polished = new Set([
   'zhihua-s','zhihua-n','arts','concert','civil','mechanical','mech-college',
   'science','materials','waijing-south','humanities-east','grad-school','canteen-west-main',
 ]);
-const v316Polished = new Set(['environment']);
-const v320Models=new Set(['east-materials','east-food','east-chem']);
-const v317Polished = new Set(['life','laboratory','rotunda']);
+const v334Polished = new Set([
+  'life','laboratory','rotunda','environment','lib-south-annex','journalism',
+  'humanities-mid','law-building','pubadmin-building','econ-mgmt','tourism-college',
+  'software','civil-west','east-materials','east-food','east-chem',
+  'med-teaching-1','med-basic-lab','teaching-east','lab-west-1','lab-west-2','lab-west-3',
+  'canteen-west-annex','dorm-xx-1','dorm-xx-2','dorm-xx-3','dorm-xx-4','dorm-xx-5','dorm-xx-6','dorm-xx-7',
+  'dorm-tj-1','dorm-tj-2','dorm-tj-3','campus-hospital','commercial-mall','dorm-ne-1',
+  'med-west-wing','med-zhuanhua','med-queen-mary','med-dorm-1',
+  'dorm-lake-1','dorm-lake-2','dorm-ne-2','dorm-ne-3','dorm-ne-4','dorm-ne-5','dorm-ne-6',
+  'sci-wing-1','sci-wing-2','west-corridor-wing','west-gate-wing','central-hall-w','central-hall-e',
+  'east-eng-main','east-eng-north','east-sports-north','east-mech-hall',
+  'med-dorm-2','med-dorm-3','med-dorm-4','med-dorm-5','med-dorm-6','med-south-lab',
+]);
 const modelUrl = file => {
   const base = file.replace(/(?:\.lod)?\.glb$/, '');
-  return './models/' + file + (/^library(?:\.lod)?\.glb$/.test(file) ? '?v=309' : file==='wisdom_eye.glb' ? '?v=319' : v333Polished.has(base) ? '?v=333' : v320Models.has(base) ? '?v=320' : v317Polished.has(base) ? '?v=317' : v316Polished.has(base) ? '?v=316' : /^information(\.lod)?\.glb$/.test(file) ? '?v=313' : updatedModels.has(file) ? '?v=312' : '');
+  return './models/' + file + (/^library(?:\.lod)?\.glb$/.test(file) ? '?v=309' : file==='wisdom_eye.glb' ? '?v=319' : v334Polished.has(base) ? '?v=334' : v333Polished.has(base) ? '?v=333' : /^information(\.lod)?\.glb$/.test(file) ? '?v=313' : updatedModels.has(file) ? '?v=312' : '');
 };
 
 /**

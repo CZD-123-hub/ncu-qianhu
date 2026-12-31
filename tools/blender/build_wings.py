@@ -4,9 +4,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_core import box, part, cylinder, line, export, plan, t2b
 from facadekit_ncu import add_3d_sign, glass_curtain_grid, ribbon_blinds
 
-# v333: True 3D extruded bevelled Chinese architectural signage baked directly into hero GLBs
-# (matches exact Three.js local coordinates of wingLabels; 0 extra Draw Calls!)
+# v333+v334: ALL 27 named campus wings now carry true 3D extruded bevelled Chinese lettering baked directly into .glb!
+# Numeric coords are exact local meters; string tokens ('portico','frieze','cornice','med_rotunda','hosp_canopy') bind flush to solid architectural headers!
 SIGN_3D_SPEC = {
+    # v333 batch (15 hero wings)
     'office-north': ('办公楼', -12.60, 12.2, 3.2, -math.pi/2, 1.24, True, 'Slate', 'modern'),
     'office-edu': ('教务处', -7.42, 12.5, 0.0, -math.pi/2, 1.05, True, 'Slate', 'modern'),
     'zhihua-s': ('智华科技楼', 50.5, 33.5, 11.66, 0.0, 1.52, True, 'Brass', 'modern'),
@@ -22,7 +23,38 @@ SIGN_3D_SPEC = {
     'humanities-east': ('人文楼', -18.0, 12.5, 9.36, 0.0, 1.12, True, 'Brass', 'modern'),
     'grad-school': ('研究生院', -18.0, 10.2, 12.84, 0.0, 1.08, True, 'Brass', 'modern'),
     'canteen-west-main': ('学生食堂', 0.0, 10.4, 25.28, 0.0, 1.08, False, 'Brass', 'modern'),
+    # v334 batch (remaining 12 named wings -> 27/27 = 100% 3D extruded signage with solid architectural fascia plaques!)
+    'econ-mgmt': ('经济管理学院', 0.0, 'portico', 'portico', 0.0, 0.72, False, 'Slate', 'modern'),
+    'tourism-college': ('旅游学院', 0.0, 'portico', 'portico', 0.0, 0.76, False, 'Slate', 'modern'),
+    'journalism': ('新闻与传播学院', 0.0, 'cornice', 'cornice', 0.0, 0.70, False, 'Slate', 'modern'),
+    'law-building': ('法学院', 0.0, 'cornice', 'cornice', 0.0, 0.78, False, 'Slate', 'modern'),
+    'pubadmin-building': ('公共管理学院', 0.0, 'cornice', 'cornice', 0.0, 0.72, False, 'Slate', 'modern'),
+    'software': ('软件学院', 0.0, 'soft_top', 'soft_top', 0.0, 0.78, False, 'Slate', 'modern'),
+    'campus-hospital': ('南昌大学医院', 0.0, 'hosp_canopy', 'hosp_canopy', 0.0, 0.62, False, 'Ivory', 'modern'),
+    'commercial-mall': ('香樟里商业街', 0.0, 'mall_frieze', 'mall_frieze', 0.0, 0.86, False, 'Brass', 'modern'),
+    'med-teaching-1': ('第四实验大楼', 0.0, 'med_rotunda', 'med_rotunda', 0.0, 0.72, False, 'Slate', 'modern'),
+    'med-basic-lab': ('基础医学实验楼', 0.0, 'med_cornice', 'med_cornice', 0.0, 0.74, False, 'Slate', 'modern'),
+    'med-zhuanhua': ('转化医学研究院', 0.0, 'med_cornice', 'med_cornice', 0.0, 0.74, False, 'Slate', 'modern'),
+    'med-queen-mary': ('玛丽女王学院', 0.0, 'med_cornice', 'med_cornice', 0.0, 0.76, False, 'Slate', 'modern'),
 }
+
+def _resolve_sign_coords(p, sy, sz):
+    w, d, r, h = p['w'], p['d'], p['rise'], p['height']
+    if sy == 'portico':
+        return r * 2.32 + 0.14, d / 2 + 1.48, True, 0.56
+    if sy == 'cornice':
+        return h + 0.58, d / 2 + 0.44, True, 0.56
+    if sy == 'soft_top':
+        return h + 1.24, d / 2 + 1.22, True, 0.56
+    if sy == 'hosp_canopy':
+        return 4.10, d / 2 + 3.22, False, 0.0
+    if sy == 'mall_frieze':
+        return h - 0.45, d / 2 + 0.69, False, 0.0
+    if sy == 'med_rotunda':
+        return r * 3.15 + 0.10, d / 2 + 10.92, True, 1.85
+    if sy == 'med_cornice':
+        return h + 0.62, d / 2 + 0.44, True, 0.56
+    return sy, sz, False, 0.0
 
 def facade(x,z,nx,nz):
     def xyz(u,y,v):
@@ -480,7 +512,8 @@ def faculty(p):
         ribbon(0,0,w,d,n,r)
         x=w/2-10
         box('Clay',x,9.4,d/2,18,18.7,.53)
-        box('Curtain',x,9.32,d/2+.34,11.6,17.65,.26)
+        a_env,_=facade(x,d/2+.34,0,1)
+        glass_curtain_grid(a_env,0,.5,0.0,11.6,17.65,bay_w=2.4,bay_h=3.6,mat_key='Curtain',mullion_key='Reveal',seed=521,low=low,mullions=False)
         for j in range(1,5): box('Reveal',x,j*r,d/2+.5,12,.17,.16)
         for u in [-6,-2,2,6]: box('Ash',x+u,9.42,d/2+.58,.52,18.3,.3)
         box('Ivory',x,h,d/2+.25,19,.81,2.4)
@@ -507,7 +540,9 @@ def faculty(p):
             for s in range(4):
                 box('Granite',0,.14*(4-s)/2,d/2+1.2+s*.42,15,.14*(4-s),.46)
         elif name=='life':
-            for x in [-58,58]: box('Curtain',x,h/2,9,12,h,.33)
+            for x in [-58,58]:
+                a_lf,_=facade(x,9.0,0,1)
+                glass_curtain_grid(a_lf,0,.4,0.0,12,h-.8,bay_w=2.4,bay_h=r,mat_key='Curtain',mullion_key='Zinc',seed=541+x,low=low,mullions=True)
         else:
             for j in range(n): box('Ash',0,r*j+.68,d/2-.07,w-.4,.58,.18)
         lobby(facade(0,d/2+.53,0,1)[0],11,7.5)
@@ -537,8 +572,9 @@ def humanities(p):
         for x in [w*.34-4.2,w*.34+4.2]:
             cylinder('Porcelain',x,r*.52,d/2+2.2,.32,r*1.05)
     else:
-        # 竖向蓝灰玻璃楼梯间采光带 + 入口退进门厅
-        box('Curtain',-w*.28,h/2,d/2+.18,4.6,h-.6,.42)
+        # 竖向蓝灰玻璃楼梯间采光带 + 入口退进门厅（v334 16阶分格玻璃）
+        a_hum,_=facade(-w*.28,d/2+.18,0,1)
+        glass_curtain_grid(a_hum,0,.3,0.0,4.6,h-.6,bay_w=2.3,bay_h=r,mat_key='Curtain',mullion_key='Zinc',seed=607,low=low,mullions=False)
         for j in range(1,n):
             box('Ivory',-w*.28,j*r,d/2+.42,4.9,.18,.22)
     lobby(facade(0,d/2+.12,0,1)[0],min(14,w*.26),min(8.2,r*2.15))
@@ -573,8 +609,9 @@ def waijing(p):
                 box('Ivory',w/2+.35,j*r,z,.24,.22,7.5)
         lobby(facade(w/2+.1,0,1,0)[0],12,7.6)
     elif name=='lib-south-annex':
-        # 图书馆南阅览附楼：大面积通透蓝灰玻璃幕墙 + 竖向石材遮阳肋
-        box('Curtain',0,h/2,d/2+.06,w-3.2,h-1.2,.28)
+        # 图书馆南阅览附楼：大面积通透蓝灰玻璃幕墙（v334 16阶分格反光）+ 竖向石材遮阳肋
+        a_lsa,_=facade(0,d/2+.06,0,1)
+        glass_curtain_grid(a_lsa,0,.6,0.0,w-3.2,h-1.2,bay_w=2.8,bay_h=r,mat_key='Curtain',mullion_key='Zinc',seed=631,low=low,mullions=False)
         for i in range(-5,6):
             box('Porcelain',i*(w-4)/10,h/2,d/2+.35,.42,h-.4,.68)
         lobby(facade(0,d/2+.2,0,1)[0],11,7.4)
@@ -590,8 +627,9 @@ def east_lab(p):
     skin='Porcelain'
     accent='Slate'
     ribbon(0,0,w,d,n,r,skin,3.6)
-    # 中央通高玻璃中庭 + 双侧竖向遮阳翼
-    box('Curtain',0,h/2,d/2+.22,16.5,h-.8,.52)
+    # 中央通高玻璃中庭（v334 16阶分格玻璃）+ 双侧竖向遮阳翼
+    a_el,_=facade(0,d/2+.22,0,1)
+    glass_curtain_grid(a_el,0,.4,0.0,16.5,h-.8,bay_w=2.75,bay_h=r,mat_key='Curtain',mullion_key='Zinc',seed=653,low=low,mullions=False)
     for s in (-1,1):
         box(accent,s*9.4,h/2,d/2+.48,2.2,h+.5,1.1)
     for j in range(1,n):
@@ -669,10 +707,11 @@ def med_south(p):
             cylinder('Granite',0,.18*(j+1)/2,d/2-1.5,14.8-j*.45,.18*(j+1),24)
         lobby(facade(0,d/2+9.8,0,1)[0],11,7.8)
     else:
-        # 基础医学实验楼：6 层米白+陶红科研翼 + 中央玻璃中庭 + 柱廊雨棚
+        # 基础医学实验楼/转化医学/玛丽女王：6 层米白+陶红科研翼 + 中央 16 阶分格玻璃中庭 + 柱廊雨棚
         ribbon(0,0,w,d,n,r,'Porcelain',3.5)
         box('Clay',0,h/2,d/2+.18,18,h+.4,.48)
-        box('Curtain',0,h/2,d/2+.42,14.5,h-.8,.26)
+        a_med,_=facade(0,d/2+.42,0,1)
+        glass_curtain_grid(a_med,0,.4,0.0,14.5,h-.8,bay_w=2.4,bay_h=r,mat_key='Curtain',mullion_key='Zinc',seed=701,low=low,mullions=False)
         for i in range(-4,5):
             box('Ivory',i*1.8,h/2,d/2+.58,.24,h-.6,.28)
         box('Ivory',0,h+.32,0,w+.8,.48,d+.8)
@@ -742,15 +781,21 @@ def dorm_block(p):
                 for i in range(bays):
                     u=-(w-2.4)/2+i*step
                     pane(u,y+.72,step-.28,r-1.18,i*5+j*13+side*3)
+                    ribbon_blinds(a,u,y+.72,step-.28,r-1.18,seed=i*23+j*11+side*7)
                     # 每户阳台右侧配白色空调外机
                     if j>0 and (i+j)%2==0:
                         a('Porcelain',u+step*.78,y+1.18,.88,.76,.56,.34)
                         a('Slate',u+step*.78,y+1.18,1.06,.42,.42,.04)
-        # 竖向陶红/米白分户隔墙垛
+        # 竖向陶红/米白分户隔墙垛（按层分段以便获得 8 阶微色差）
         for i in range(bays+1):
             u=-(w-2.4)/2+i*step
             k='Clay' if i%4==0 else 'Porcelain'
-            a(k,u,h/2,.55,.42 if i%4==0 else .22,h,1.38)
+            pw_d=.42 if i%4==0 else .22
+            if low:
+                a(k,u,h/2,.55,pw_d,h,1.38)
+            else:
+                for j in range(n):
+                    a(k,u,(j+.5)*r,.55,pw_d,r-.04,1.38)
     # 两侧山墙
     for s in (-1,1):
         box('Clay',s*(w/2-.35),h/2,0,.7,h,d-.6)
@@ -778,9 +823,10 @@ def civic_and_service(p):
         box('Ivory',0,h+.3,0,w+.7,.45,d+.7)
         lobby(facade(0,d/2+.22,0,1)[0],13,7.2)
     else:
-        # 学生食堂 & 香樟里商业街：大跨落地玻璃 + 暖陶红檐带 + 入口宽雨棚与台阶
+        # 学生食堂 & 香樟里商业街：大跨 16 阶分格落地玻璃 + 暖陶红檐带 + 入口宽雨棚与台阶
         ribbon(0,0,w,d,n,r,'Porcelain',4.0)
-        box('Curtain',0,r*1.05,d/2+.12,w-4.5,r*2.05,.32)
+        a_civ,_=facade(0,d/2+.12,0,1)
+        glass_curtain_grid(a_civ,0,.1,0.0,w-4.5,r*2.0,bay_w=3.2,bay_h=r,mat_key='Curtain',mullion_key='Zinc',seed=757,low=low,mullions=True)
         box('Clay',0,h-.45,d/2+.35,w+.6,1.15,.65)
         box('Ivory',0,h+.28,0,w+1.1,.46,d+1.1)
         box('Slate',0,4.3,d/2+1.8,min(26,w*.55),.32,3.6)
@@ -810,7 +856,15 @@ if __name__=='__main__':
         for low in (True,False):
             def _build_wing():
                 fn(p)
-                if not low and pid in SIGN_3D_SPEC:
+                if pid in SIGN_3D_SPEC:
                     txt,sx,sy,sz,syaw,ssize,svert,smat,sstyle=SIGN_3D_SPEC[pid]
-                    add_3d_sign(part,txt,sx,sy,sz,yaw=syaw,size=ssize,vertical=svert,material_key=smat,depth=0.11,bevel=0.005,style=sstyle)
+                    ry,rz,add_plaque,pdepth=_resolve_sign_coords(p,sy,sz)
+                    if add_plaque:
+                        # Solid architectural signboard parapet backing (on BOTH full & LOD so bounds match identically!)
+                        pw=min(p['w']-1.2, len(txt)*ssize*1.12 + 2.0)
+                        ph=ssize*1.52
+                        box('Ivory',sx,ry,rz-pdepth*.5,pw,ph,pdepth)
+                        box('Slate',sx,ry+ph*.5+.04,rz-pdepth*.5,pw+.16,.09,pdepth+.10)
+                    if not low:
+                        add_3d_sign(part,txt,sx,ry,rz,yaw=syaw,size=ssize,vertical=svert,material_key=smat,depth=0.11,bevel=0.005,style=sstyle)
             export(p['id']+('.lod' if low else ''),_build_wing,low,bevel=False)
