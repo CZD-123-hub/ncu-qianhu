@@ -1,7 +1,7 @@
 # Blender 4.2 后台执行，保存可编辑工程和三套原始网格，再用 pack-library.mjs 压缩。
 import json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib_arch import MeshBucket, make_pbr_material, reset_scene, bake_ao_and_export, RAW_OUT_DIR, bpy
+from lib_arch import MeshBucket, make_pbr_material, reset_scene, bake_ao_and_export, RAW_OUT_DIR, bpy, t2b
 
 plan = json.loads(subprocess.check_output(['node', os.path.join(os.path.dirname(__file__), 'library-plan.mjs')]))
 from core_palette import palette
@@ -19,7 +19,45 @@ def bucket(key):
 def box(key,*dims):
     bucket(key).add_box(*dims)
 
+# 04:43–44 北端是白色宽柱间的深窗。保留门洞和原有台面，外缘不越过楼板。
+def podium_bays():
+    for side in (-1,1):
+        edge=27 if side>0 else -55
+        for j in range(7):
+            z=-17.6+j*5.2
+            box('Ivory',edge+side*.52,6.85,z,1.38,12.82,.62)
+            if j==6: continue
+            for k in range(3):
+                y=k*4.4
+                box('Ivory',edge+side*.37,y+.72,z+2.6,1.12,1.24,5.18)
+                box('Zinc',edge+side*.77,y+1.37,z+2.6,.49,.085,4.65)
+                box('Reveal',edge+side*.19,y+3.72,z+2.6,.41,.22,4.64)
+                box('Zinc',edge+side*.13,y+2.52,z+2.6,.18,2.34,.092)
+                if name=='library':
+                    box('Zinc',edge+side*.14,y+3.05,z+2.6,.16,.067,4.64)
+                pane=48+(j*7+k*3+side)%16
+                b=bucket('Room')
+                verts=[]
+                for u,v in ((0,0),(1,0),(1,1),(0,1)):
+                    verts.append(b.bm.verts.new(t2b(edge+side*.038,y+1.34+v*2.32,z+2.6+side*(.5-u)*4.64)))
+                # glTF 导出会翻转 V，运行时共享的 CanvasTexture 仍按 Three.js 平面读取。
+                face=b.bm.faces.new(verts)
+                for loop,(u,v) in zip(face.loops,((0,0),(1,0),(1,1),(0,1))):
+                    loop[b.uv_layer].uv=((pane%8*96+2+92*u)/768,1-((7-pane//8)*64+2+60*v)/512)
+    # 连续的女儿墙和内侧灰色屋面，窄端的接缝略低于压顶。
+    for side in (-1,1):
+        box('Ivory',-14,14.49,-2+side*18,85,.59,.26)
+        box('Reveal',-14,14.81,-2+side*18,85,.075,.33)
+        box('Ivory',-14+side*42.25,14.49,-2,.3,.59,35.85)
+    for x in (-38.55,24.92):
+        width=35.8 if x<0 else 6.2
+        box('Granite',x,14.25,-2,width,.085,35.43)
+        if name=='library':
+            for j in range(-3,4): box('Reveal',x,14.3,-2+j*5,width,.02,.039)
+
 def exterior():
+    palette['Room']=palette['Glass']
+    podium_bays()
     # 退进式塔冠与贯穿梯廊，侧面膜墙留出楼板阴影
     off = plan['galleryOffset']
     for w,h,x,y in [(16,34.2,8.5,35.3),(16,8.8,8.5,67.6),
@@ -42,7 +80,9 @@ def exterior():
     box('Ivory',.5,71.8,-2,37,2.6,33.6)
     box('Ivory',-17.4,34.5,-2,2.4,69.2,33.6)
     box('Ivory',2,74.8,-2,18,4.5,16)
+    # 退台机房与塔冠收边
     for side in (-1,1):
+        box('Reveal',.5,73.14,-2+side*16.67,37.1,.075,.41)
         for i in range(10):
             box('Zinc',2,73.75+i*.224,-2+side*8.04,14,.108,.12)
         box('Ivory',2,77.14,-2+side*7.89,18.22,.18,.43)
@@ -52,10 +92,12 @@ def exterior():
         for x in (-12.3,-5.9):
             box('Reveal',x,y+.19,13.018,6.1,.21,.046)
     for key,*dims in plan['west']:
+        if name=='library.lod' and min(dims[3:])<.095 and key!='Glass':
+            continue
         box(key,*dims)
     # 西侧宽窗内的层间遮阳，上部小窗按实景保留单格
     for key,x,y,z,w,h,d in plan['west']:
-        if key=='Glass' and w>3 and z<-19:
+        if name=='library' and key=='Glass' and w>3 and z<-19:
             for i in range(3):
                 box('Reveal',x,y+h*.34+i*.132,-19.09,w-.15,.045,.045)
     for pane in plan['readingWindows']:
@@ -81,7 +123,7 @@ def exterior():
     # 东门挑檐，板缝、滴水边、不锈钢雨水口与灯槽
     box('Ivory',0,10.6,19.5,25,1.35,8.8)
     box('Zinc',0,9.88,19.5,24.4,.14,8.2)
-    for i in range(41):
+    for i in range(41 if name=='library' else 0):
         box('Ash',-12+i*.6,9.778,19.5,.565,.075,8.12)
     for x in (-10,-6,-2,2,6,10):
         for z in (17.2,21.8):

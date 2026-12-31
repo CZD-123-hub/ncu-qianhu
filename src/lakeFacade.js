@@ -22,7 +22,7 @@ export function lakeWindows(){
       const curtain=y>=blind;
       const fold=curtain?.08*Math.cos(x*1.42+seed%9):0;
       const v=frame?.23:shade*(curtain?1.08+fold:.89+.14*y/24)*(seam<2?.72:1);
-      day.set([62*v,110*v,151*v,255],k);
+      day.set([(75+17*j/rows)*v,(111+24*j/rows)*v,(137+27*j/rows)*v,255],k);
       const glow=lit&&!frame?(y>=blind ? .22 : .36+.6*y/24):0;
       night.set([225*glow,195*glow,(seed%3?142:244)*glow,255],k);
     }

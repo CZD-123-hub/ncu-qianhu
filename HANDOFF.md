@@ -1,3 +1,7 @@
+# v309 图书馆 · 2026-12-31 11:40 北京时间
+
+电脑 Codex，codex/v309-library 基于 origin/main@a9a2202d，git fetch 核实。目标为恢复临水视线与裙楼进深。tools/blender/build_library.py 重建两端开间和屋面，替换 public/models/library 两档 GLB。src/landmarks.js、modelLoader.js 复用昼夜图集、法线与粗糙度并刷新缓存，lakeFacade.js 调整分层玻璃，foliage.js 调整湖岸树群。Blender 4.2 烘焙，mesh_stats、verify-v258、verify-v303 通过。npm run build 退出 0，入口 index-fKgUucP8.js，Chrome 桌面高画质、竖屏省电模拟各 11 景。开发分支和 main 推送、Pages 部署 ID 待核。下一步现场核实窗距、真机长测。主工作区人物改动独立保留，未纳入。回退基线 a9a2202d。
+
 # v308 开发工具 · 2026-12-31 11:18 北京时间
 
 电脑 Codex，codex/blender-skills-dual，基线 origin/main@3aa71a19。目标为双端 Blender 工具接入。ai/skills 新增 28 项，ai/check_skills.py、来源和摘要同步，AGENTS 与 ai/README 引导至 [验收与限制](ai/BLENDER.md)。桌面新增独立 5.3.1，保留 4.2。两版本帮助加载及立方体 GLB 往返通过。共 49 入口，250 文件。未修改业务代码，跳过网站构建和部署，仍为 v308 / 569d7914。ls-remote 确认开发分支 cf714824，GitHub 干净检出与临时用户目录安装 28 项、枚举 45 工具、GLB 回读、批处理报告和重复安装通过。同步 main 的记录提交待核。真实手机 Work 会话和未覆盖的工具模式待确认。

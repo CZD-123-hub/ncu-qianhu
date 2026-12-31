@@ -1026,7 +1026,8 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   // The plaza ring intersects both approaches. Filter after sampling to keep
   // the seeded layout stable and exclude trunks, pits and ground shadows together.
   // 正门硬质广场内只保留 landmarks.js 按航拍布置的树池。
-  const inWalk = ({x,z}) => (x>982&&x<1108&&z> -686&&z< -606) || onConnector(x,z) || onWalk(x,z,1.2) || Math.hypot(x-191,z+20)<92;
+  // 湖东岸观景草坪留出开敞空间，避免路树占据临水停留区。
+  const inWalk = ({x,z}) => (x-92)**2+(z+115)**2<81 || (x>982&&x<1108&&z> -686&&z< -606) || onConnector(x,z) || onWalk(x,z,1.2) || Math.hypot(x-191,z+20)<92;
   for (const trees of [camphors, willows, ginkgos, metasequoias]) {
     for (let i=trees.length-1; i>=0; --i) {
       const {x,z}=trees[i];
@@ -1137,7 +1138,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     const ordinary=[],forms=[[],[]];
     for(const t of trees){
       const {x,z}=t;
-      if(x< -111||x>16||z< -214||z> -87){ordinary.push(t);continue}
+      if(x< -111||x>103||z< -214||z> -87){ordinary.push(t);continue}
       const front=z> -177;
       const sight=Math.abs(z+115-(x-92)*.57);
       t.scale*=sight<44?(front?.68:.76):.94;
