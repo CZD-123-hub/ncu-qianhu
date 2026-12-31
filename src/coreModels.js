@@ -26,7 +26,13 @@ const wingLabels={
   'east-food':['食品大楼',0,22.8,20.82,0],
   'east-chem':['化学化工大楼',0,22.8,20.82,0],
   'med-teaching-1':['第四实验大楼',0,20.2,17.35,0],
-  'med-basic-lab':['基础医学实验楼',0,19.8,14.35,0]
+  'med-basic-lab':['基础医学实验楼',0,19.8,14.35,0],
+  'grad-school':['研究生院',-18,10.2,12.88,0,true],
+  'canteen-west-main':['学生食堂',0,10.4,25.32,0],
+  'campus-hospital':['南昌大学医院',0,9.8,9.82,0],
+  'commercial-mall':['香樟里商业街',0,10.8,27.82,0],
+  'med-zhuanhua':['转化医学研究院',0,19.4,14.82,0],
+  'med-queen-mary':['玛丽女王学院',0,19.6,18.35,0]
 };
 // 原楼只保留为加载回退，碰撞不随显示精度变化。
 export function coreAnchor(root,physics,b,p,y){

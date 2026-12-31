@@ -1,5 +1,13 @@
 # 前湖实景核对记录
 
+## v315 补建 24 栋生活区宿舍、食堂、研究生院、校医院及南院医学群 · 2026-12-31
+
+继续对照 `.ci-shots/ncu_reference_pack/` 实拍（`t08_grad_school_front.png`、`ncu360_xiuxian_dorm.png`、`bm_sv_tianjian_dorms.png`、`ncu360_canteen.png`、`bm_sv_hospital.png`、`t2_g21_commercial_st.png`、`bm_sv_south_medical_zhuanhua.png`、`t25_new_century_plaza_front.png`），在 `tools/blender/build_wings.py` 补建 24 栋核心建筑（48 个双档 `.glb`/`.lod.glb`）：
+- **研究生院 & 西区实验楼群**（`grad-school`、`lab-west-1~3`）：4 层米白+陶红柱垛与通宽平顶柱廊门厅，以及 5 层白色镂空屋顶花架实验楼。
+- **修贤园/天健园/商业街北/南院 6 层学生公寓群**（`dorm-xx-1~7`、`dorm-tj-1~3`、`dorm-ne-1`、`med-dorm-1`）：真实 3D 内凹网格阳台、深色金属护栏、分户陶红/米白竖墙垛、每户空调外机、屋顶楼梯间与太阳能集热架。
+- **生活服务与主教学补齐**（`canteen-west-main`、`canteen-west-annex`、`campus-hospital`、`commercial-mall`、`teaching-east`）：双层落地玻璃食堂、香樟里商业街、白青红医疗入口校医院与主教学楼东翼。
+- **前湖南院医学部延伸群**（`med-west-wing`、`med-zhuanhua`、`med-queen-mary`）：转化医学研究院、玛丽女王学院与新世纪广场旁医学主楼。
+
 ## v314 分栋补建 18 栋核心院楼与南院医学部 · 2026-12-31
 
 依据 `.ci-shots/ncu_reference_pack/` 114 张 720 云与百度街景实拍（私图不入库），在 `tools/blender/build_wings.py` 补建 18 栋此前为程序盒子的命名院楼（36 个 `.glb` / `.lod.glb`，Meshopt 16-bit 压缩，单栋精细档 49–415 KB），同步注册 `src/corePlan.js`、`src/coreModels.js` 中文标牌与 `public/models/manifest.json`：

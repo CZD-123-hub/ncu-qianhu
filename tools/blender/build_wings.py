@@ -424,6 +424,116 @@ def med_south(p):
         lobby(facade(0,d/2+.45,0,1)[0],13.5,8.2)
 
 
+def grad_and_labs(p):
+    """研究生院 & 西区实验楼群 — 对照 t08_grad_school_front.png & t07_basic_lab_front.png"""
+    name=p['id']
+    w,d,n,r=p['w'],p['d'],p['floors'],p['rise']
+    h=p['height']
+    if name=='grad-school':
+        # 实拍 t08：4 层米白主体 + 陶红竖向柱垛点缀 + 通宽平顶柱廊门厅
+        ribbon(0,0,w,d,n,r,'Porcelain',3.6)
+        for i in range(-4,5):
+            box('Clay',i*(w*.11),h/2,d/2+.16,.85,h,.42)
+        # 前置平顶柱廊雨棚（porte-cochere）
+        pw=min(28,w*.48)
+        box('Ivory',0,r*1.25,d/2+2.4,pw,.48,4.6)
+        for i in range(6):
+            cx=-pw/2+1.2+i*(pw-2.4)/5
+            box('Porcelain',cx,r*.62,d/2+4.2,.62,r*1.24,.62)
+        box('Curtain',-w*.28,h/2,d/2+.18,4.8,h-.5,.36)
+        lobby(facade(0,d/2+.1,0,1)[0],14,7.6)
+    else:
+        # 西区基础实验延伸楼群：白色网格式实验室 + 顶部通长白色镂空花架
+        ribbon(0,0,w,d,n,r,'Porcelain',3.55)
+        box('Ivory',0,h+.72,0,w+1.2,.36,d+1.4)
+        for i in range(-7,8):
+            x=i*(w/14)
+            box('Ivory',x,h+.72,0,.32,.42,d+1.6)
+            if not low:
+                box('Porcelain',x,h/2+.35,d/2+.22,.34,h+.8,.54)
+        lobby(facade(0,d/2+.18,0,1)[0],12,7.6)
+
+def dorm_block(p):
+    """修贤/天健/康健/南院 6 层学生公寓 — 对照 ncu360_xiuxian_dorm.png & bm_sv_tianjian_dorms.png"""
+    w,d,n,r=p['w'],p['d'],p['floors'],p['rise']
+    h=p['height']
+    # 主体退进做真实内凹阳台深槽
+    box('Porcelain',0,h/2-.2,0,w-.9,h+.4,d-2.2)
+    box('Slate',0,h+.08,0,w-.6,.16,d-.8)
+    box('Ivory',0,h+.32,0,w+.5,.38,d+.5)
+    # 屋顶楼梯间设备房与太阳能集热架
+    for sx in (-w*.26,w*.26):
+        box('Porcelain',sx,h+1.55,0,5.2,2.8,4.4)
+        box('Ivory',sx,h+3.02,0,5.7,.24,4.9)
+    if not low:
+        for i in range(-3,4):
+            box('Slate',i*(w*.11),h+.95,0,4.2,.12,2.2,rot_x=.38)
+    # 前后双侧真实 3D 网格阳台 + 陶红/米白竖墙垛 + 深色护栏 + 空调外机
+    bays=max(4,round((w-2.4)/3.85))
+    step=(w-2.4)/bays
+    for side in (-1,1):
+        z0=side*(d/2-.95)
+        a,pane=facade(0,z0,0,side)
+        a('Granite',0,.45,.65,w,.9,1.3)
+        for j in range(n):
+            y=j*r
+            # 阳台挑板
+            a('Ivory',0,y+.14,.55,w-.2,.24,1.35)
+            # 内凹阳台护栏（深灰金属框）
+            a('Slate',0,y+.78,1.12,w-1.4,.92,.09)
+            if low:
+                a('Glass',0,y+r*.54,-.02,w-2.2,r*.66,.06)
+            else:
+                for i in range(bays):
+                    u=-(w-2.4)/2+i*step
+                    pane(u,y+.72,step-.28,r-1.18,i*5+j*13+side*3)
+                    # 每户阳台右侧配白色空调外机
+                    if j>0 and (i+j)%2==0:
+                        a('Porcelain',u+step*.78,y+1.18,.88,.76,.56,.34)
+                        a('Slate',u+step*.78,y+1.18,1.06,.42,.42,.04)
+        # 竖向陶红/米白分户隔墙垛
+        for i in range(bays+1):
+            u=-(w-2.4)/2+i*step
+            k='Clay' if i%4==0 else 'Porcelain'
+            a(k,u,h/2,.55,.42 if i%4==0 else .22,h,1.38)
+    # 两侧山墙
+    for s in (-1,1):
+        box('Clay',s*(w/2-.35),h/2,0,.7,h,d-.6)
+    # 底层单元入口雨棚
+    for ex in (-w*.26,w*.26):
+        box('Slate',ex,3.3,d/2+.85,4.8,.22,1.8)
+        box('Curtain',ex,1.65,d/2-.1,4.2,3.1,.25)
+
+def civic_and_service(p):
+    """学生食堂、商业街（香樟里）、校医院、主教学楼东翼"""
+    name=p['id']
+    w,d,n,r=p['w'],p['d'],p['floors'],p['rise']
+    h=p['height']
+    if name=='teaching-east':
+        ribbon(0,0,w,d,n,r,'Clay',3.5)
+        box('Ivory',0,h+.32,0,w+.8,.44,d+.8)
+        lobby(facade(0,d/2+.15,0,1)[0],10.5,7.2)
+    elif name=='campus-hospital':
+        # 实拍 bm_sv_hospital.png：白/青蓝诊所主楼 + 红色医疗入口挑檐
+        ribbon(0,0,w,d,n,r,'Porcelain',3.6)
+        box('Curtain',0,h/2,d/2+.15,16,h-.6,.35)
+        box('Clay',0,4.1,d/2+1.6,18,.68,3.2)
+        for sx in (-7.8,7.8):
+            cylinder('Porcelain',sx,2.05,d/2+2.8,.32,4.1)
+        box('Ivory',0,h+.3,0,w+.7,.45,d+.7)
+        lobby(facade(0,d/2+.22,0,1)[0],13,7.2)
+    else:
+        # 学生食堂 & 香樟里商业街：大跨落地玻璃 + 暖陶红檐带 + 入口宽雨棚与台阶
+        ribbon(0,0,w,d,n,r,'Porcelain',4.0)
+        box('Curtain',0,r*1.05,d/2+.12,w-4.5,r*2.05,.32)
+        box('Clay',0,h-.45,d/2+.35,w+.6,1.15,.65)
+        box('Ivory',0,h+.28,0,w+1.1,.46,d+1.1)
+        box('Slate',0,4.3,d/2+1.8,min(26,w*.55),.32,3.6)
+        for s in range(3):
+            box('Granite',0,.14*(s+1)/2,d/2+3.1-s*.42,min(24,w*.5),.14*(s+1),.45)
+        lobby(facade(0,d/2+.22,0,1)[0],min(16,w*.35),7.6)
+
+
 if __name__=='__main__':
     selected=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
     for p in plan['blocks']:
@@ -432,7 +542,11 @@ if __name__=='__main__':
         if pid in ('humanities-east','humanities-mid','law-building','pubadmin-building'): fn=humanities
         elif pid in ('lib-west-wing','lib-south-annex','waijing-south','journalism','econ-mgmt','tourism-college'): fn=waijing
         elif pid.startswith('east-'): fn=east_lab
+        elif pid.startswith('med-dorm'): fn=dorm_block
         elif pid.startswith('med-'): fn=med_south
+        elif pid.startswith('dorm-'): fn=dorm_block
+        elif pid in ('grad-school','lab-west-1','lab-west-2','lab-west-3'): fn=grad_and_labs
+        elif pid in ('teaching-east','campus-hospital','commercial-mall','canteen-west-main','canteen-west-annex'): fn=civic_and_service
         elif pid=='software': fn=lambda q:(faculty(q),box('Ivory',0,q['height']+.95,0,q['w']+1.8,.32,q['d']+2.4))
         elif pid=='civil-west': fn=lambda q:(ribbon(0,0,q['w'],q['d'],q['floors'],q['rise'],'Granite',3.4),box('Ivory',0,q['height']+.32,0,q['w']+.6,.44,q['d']+.6),lobby(facade(0,q['d']/2+.15,0,1)[0],11,7.4))
         else: fn={'office':office,'pool':pool,'zhihua':tech,'arts':arts,'concert':arts}.get(pid.split('-')[0],faculty)
