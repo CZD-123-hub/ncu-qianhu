@@ -510,3 +510,46 @@ export function holdParcel(inst,parcel,weight){
     poseLimb(side>0?b.rArm:b.lArm,side>0?b.rForeArm:b.lForeArm,hand,model,side,goal.x,goal.y,goal.z);
   }
 }
+
+// 保留原片段的摆臂相位，只约束肘、腕的横向轨迹。依据动画混合权重渐入，避免起跳时突然收臂。
+export function playerArms({model,bones:b,actions,umbrella}){
+  const weight=a=>a?.isScheduled()?a.getEffectiveWeight():0;
+  const run=weight(actions.Run), walk=weight(actions.Walk);
+  const air=weight(actions.JumpStart)+weight(actions.JumpAir)+weight(actions.Fall)+weight(actions.Land);
+  const idle=weight(actions.Idle);
+  for(const side of [-1,1]){
+    if(umbrella?.visible&&side<0)continue;
+    const upper=side>0?b.lArm:b.rArm,fore=side>0?b.lForeArm:b.rForeArm;
+    const hand=side>0?b.lHand:b.rHand;
+    if(!upper||!fore||!hand)continue;
+    model.worldToLocal(upper.getWorldPosition(shoulder));
+    model.worldToLocal(fore.getWorldPosition(elbow));
+    model.worldToLocal(hand.getWorldPosition(wrist));
+    const swing=THREE.MathUtils.smoothstep(wrist.z,.07,.39);
+    elbow.x=THREE.MathUtils.lerp(elbow.x,side*(.223+.047*air),.8*run+.68*walk+.85*air);
+
+    elbow.z-=idle*.047+air*(.18-.09*side);
+    elbow.y-=air*.155;
+    wrist.x=THREE.MathUtils.lerp(wrist.x,side*(.229-.087*swing*run+.066*air),.86*run+.58*walk+.93*air);
+    wrist.z-=idle*.105+walk*.032+air*(.162-.113*side);
+    wrist.y-=idle*.04+air*(.222-.12*side);
+    model.localToWorld(elbow).sub(model.localToWorld(shoulder));
+    aim(upper,fore,elbow);
+    model.localToWorld(wrist).sub(fore.getWorldPosition(elbow));
+    aim(fore,hand,wrist);
+    const middle=side>0?b.lFinger:b.rFinger;
+    if(middle){
+      original.copy(hand.quaternion);
+      aim(hand,middle,wrist);
+      hand.quaternion.slerp(original,1-.9*air-.57*run-.28*walk);
+      const curl=.15*idle+.21*walk+.66*run+.31*air;
+      const prefix=side>0?'LeftHand':'RightHand';
+      for(const finger of ['Index','Middle','Ring','Pinky']){
+        const first=finger==='Middle'?middle:b[prefix+finger+'1'];
+        first?.rotateX(curl*.72);
+        b[prefix+finger+'2']?.rotateX(curl);
+        b[prefix+finger+'3']?.rotateX(curl*.51);
+      }
+    }
+  }
+}

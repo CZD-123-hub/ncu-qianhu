@@ -1,3 +1,7 @@
+# v322 主角造型与动作 · 2026-12-31 19:46 北京时间
+
+电脑 Codex，codex/v322-avatar 基于 git fetch 核实的 origin/main@04086266f。目标是只改造可操控角色。src/playerStyle.js 与 characterAppearance.js 为主角单独制作面部、镜框、拼色南大卫衣与裤型；player.js 与 motion.js 调整转向、冲刺前倾和各状态手臂、指节。tools/verify-gait.mjs 增加七状态手腕轨迹及裤脚回绕测试。沿用现有骨架与动作，未更换 NPC 资源。npm run build 退出 0，index-D0kRLA8r.js。步态、斜坡、雨具与通行回归通过，桌面和模拟手机检查第三人称。GitHub 开发分支与 main、正式部署待核。真机、持伞连续跳跃和多人极端贴身待复核。主工作区 player.js 有未提交的旧手臂试验，保留原样，不叠加两种修正，接手从远端 main 建独立工作区。
+
 # v321 发布核验 · 2026-12-31 19:33 北京时间
 
 电脑 Codex，codex/v321-release-notes 基于 main@7070e0ad8，仅补交接、任务、发布记录。git ls-remote 核实 codex/v321-grass@5f441b39e 和 main@7070e0ad8。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52956929316)，Pages 7543b951，正式首页和 index-eJeD4uqi.js 均 HTTP 200，脚本 SHA256 与本地一致。正门中档步行复测 17.7 和 23.4 FPS，波动原因未确认。文档提交待核。下步复核真机和传送时草地过渡，保留人物工作区改动。

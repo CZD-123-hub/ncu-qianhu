@@ -1,5 +1,6 @@
+import {dressPlayer} from '../src/playerStyle.js';
 import { fitFeet,soleGradient } from '../src/footing.js';
-import { motionController } from '../src/motion.js';
+import { motionController,playerArms } from '../src/motion.js';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import fs from 'node:fs';
@@ -22,11 +23,48 @@ for(const suffix of ['','_f']){
   model.scale.setScalar(suffix ? .94 : .97);
   let shoes;
   model.traverse(o=>{if(o.name.includes('Footwear'))shoes=o});
-  for(const s of ['Left','Right'])for(const k of ['UpLeg','Leg','Foot'])bones[s[0].toLowerCase()+k]=get(s+k);
+  for(const s of ['Left','Right'])for(const k of ['UpLeg','Leg','Foot','Arm','ForeArm','Hand'])bones[s[0].toLowerCase()+k]=get(s+k);
+  for(const side of ['Left','Right']){
+    for(const finger of ['Index','Middle','Ring','Pinky'])for(const i of [1,2,3]){
+      const name=side+'Hand'+finger+i;
+      const key=finger==='Middle'&&i===1?side[0].toLowerCase()+'Finger':name;
+      const joint=get(name);
+      if(joint)bones[key]=joint;
+    }
+  }
   for(const clip of gltf.animations)actions[clip.name]=mixer.clipAction(clip);
   const motion=motionController(mixer,actions,model,bones,suffix?'female':'male',model.scale.x);
   const inst={model,root,bones,shoes,footShadow:new T.Group()};
   const v=new T.Vector3();
+  if(!suffix){
+    // 裤脚加长越过归一化整数下界时，不能回绕到腰部或影响共享模型。
+    const pants=get('Wolf3D_Outfit_Bottom001').clone();
+    const src=pants.geometry.attributes.position;
+    pants.material=pants.material.clone();
+    dressPlayer({model:pants,bones:{}});
+    const edited=pants.geometry.attributes.position;
+    assert.notEqual(src,edited);
+    for(let i=0;i<src.count;i++){
+      const drop=src.getY(i)-edited.getY(i);
+      assert(drop>=-1e-6&&drop<.081);
+    }
+    const wrist=side=>model.worldToLocal(bones[side+'Hand'].getWorldPosition(v)).x;
+    for(const state of ['Idle','Walk','Run','JumpStart','JumpAir','Fall','Land']){
+      motion.setState(state,0);
+      let lo=Infinity,hi=0,raw=0;
+      for(let i=0;i<60;i++){
+        motion.advance(actions[state].getClip().duration/60);
+        raw=Math.max(raw,wrist('l'),-wrist('r'));
+        playerArms({...inst,actions});
+        for(const x of [wrist('l'),-wrist('r')]){
+          lo=Math.min(lo,x);hi=Math.max(hi,x);
+        }
+      }
+      console.log(state,lo.toFixed(3),hi.toFixed(3),raw.toFixed(3));
+      assert(lo>.07&&hi<.38);
+    }
+    motion.setState('Idle',0);
+  }
   function gap(ground){
     root.updateMatrixWorld(true);
     let min=Infinity;

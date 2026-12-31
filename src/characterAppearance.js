@@ -42,7 +42,7 @@ export function addEyewear(head, female, round) {
   const frames = new THREE.Mesh(glassesGeometry[Number(round)], glassesMaterial);
   // 按两套头模眼眶与鼻梁的局部深度留出镜框厚度。
   frames.position.set(0, .085, female ? .109 : .127);
-  head.add(frames);
+  head.add(frames); return frames;
 }
 
 let satchelGeometry;
