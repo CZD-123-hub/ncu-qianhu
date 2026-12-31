@@ -1,0 +1,10 @@
+{
+  "windowCalls": 0,
+  "doorCalls": 504,
+  "calls": 890,
+  "triangles": 1675361,
+  "quality": "medium",
+  "dpr": 1,
+  "ao": false,
+  "gpu": "Vulkan 1.3.0 (SwiftShader Device (Subzero)"
+}
