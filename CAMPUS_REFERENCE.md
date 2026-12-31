@@ -1,5 +1,14 @@
 # 前湖实景核对记录
 
+## v314 分栋补建 18 栋核心院楼与南院医学部 · 2026-12-31
+
+依据 `.ci-shots/ncu_reference_pack/` 114 张 720 云与百度街景实拍（私图不入库），在 `tools/blender/build_wings.py` 补建 18 栋此前为程序盒子的命名院楼（36 个 `.glb` / `.lod.glb`，Meshopt 16-bit 压缩，单栋精细档 49–415 KB），同步注册 `src/corePlan.js`、`src/coreModels.js` 中文标牌与 `public/models/manifest.json`：
+- **图书馆周边与外经组团**（`lib-west-wing`、`lib-south-annex`、`waijing-south`、`journalism`、`econ-mgmt`、`tourism-college`）：对照 `t05_waijing_front.png` 与 `bm_sv_waiyu_lou.png`，还原外经楼三跨内凹柱廊门厅、宽台阶、连续挑檐与金色题字。
+- **人文/法学/公管组团**（`humanities-east`、`humanities-mid`、`law-building`、`pubadmin-building`）：对照 `t04_humanities_front.png` 与 `bm_sv_renwen_lou.png`，还原人文楼东门深灰立面、左上悬挑玻璃幕墙体块与二层玻璃天桥。
+- **中轴与工科缺口**（`office-edu`、`software`、`civil-west`）：补全行政楼群、软件学院与建工楼西翼。
+- **东区科研实验群**（`east-materials`、`east-food`、`east-chem`）：7 层通高玻璃中庭与竖向遮阳翼。
+- **前湖南院医学部**（`med-teaching-1`、`med-basic-lab`）：对照 `t22_lab4_front.png` 与 `bm_sv_south_medical_zhuanhua.png`，还原第四实验大楼对称 6 层主楼、双侧 7 层端塔、前凸 3 层半圆白柱玻璃圆厅及弧形大台阶。细部尺寸按 `world.json` 描图与实拍比例估算，非测绘图纸。
+
 ## v313 学院楼与门前道路 · 2026-12-31 12:37 北京时间
 
 以下只确认可见外观。线位、尺寸和未拍到的面为推定。四卷资产中第三卷 electronic_174 是室内机，外墙机组用原创简模。

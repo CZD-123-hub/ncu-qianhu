@@ -12,7 +12,21 @@ const wingLabels={
   'mech-college':['机电工程学院',0,5.3,8.96,0],
   science:['理科生命大楼',-68,28,10.05,0,true],
   materials:['材料科学与工程学院',0,4.94,10.22,0],
-  concert:['前湖音乐厅',0,3.04,1,0]
+  concert:['前湖音乐厅',0,3.04,1,0],
+  'waijing-south':['外经楼',0,15.6,8.72,0],
+  journalism:['新闻与传播学院',0,15.4,12.24,0],
+  'humanities-east':['人文楼',-18,12.5,9.38,0,true],
+  'law-building':['法学院',0,15.2,9.72,0],
+  'pubadmin-building':['公共管理学院',0,15.2,9.72,0],
+  'econ-mgmt':['经济管理学院',0,15.4,8.72,0],
+  'tourism-college':['旅游学院',0,15.4,8.72,0],
+  'office-edu':['教务处',-7.82,12.5,0,-Math.PI/2,true],
+  software:['软件学院',0,15.2,7.32,0],
+  'east-materials':['材料大楼',0,22.8,20.82,0],
+  'east-food':['食品大楼',0,22.8,20.82,0],
+  'east-chem':['化学化工大楼',0,22.8,20.82,0],
+  'med-teaching-1':['第四实验大楼',0,20.2,17.35,0],
+  'med-basic-lab':['基础医学实验楼',0,19.8,14.35,0]
 };
 // 原楼只保留为加载回退，碰撞不随显示精度变化。
 export function coreAnchor(root,physics,b,p,y){

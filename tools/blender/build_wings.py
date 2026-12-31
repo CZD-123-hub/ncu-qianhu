@@ -296,10 +296,145 @@ def faculty(p):
         lobby(facade(0,d/2+.53,0,1)[0],11,7.5)
 
 
+def humanities(p):
+    """人文楼/法学院/公管楼 — 对照 t04_humanities_front.png & bm_sv_renwen_lou.png"""
+    name=p['id']
+    w,d,n,r=p['w'],p['d'],p['floors'],p['rise']
+    h=p['height']
+    dark=name in ('humanities-east','humanities-mid')
+    skin='Slate' if dark else 'Clay'
+    ribbon(0,0,w,d,n,r,skin,3.55)
+    # 顶部白色挑檐与设备退台
+    box('Ivory',0,h+.32,0,w+.7,.42,d+.7)
+    box('Porcelain',0,h+1.35,-d*.15,w*.32,2.1,d*.46)
+    if name=='humanities-east':
+        # 实拍 t04：左上悬挑深色玻璃幕墙体块 + 右侧二层玻璃连桥体块 + 门厅雨棚
+        box('Curtain',-w*.26,h*.72,d/2+.95,w*.26,r*2.4,2.2)
+        box('Ivory',-w*.26,h+.18,d/2+.95,w*.27,.36,2.45)
+        for j in range(-3,4):
+            box('Reveal',-w*.26+j*(w*.26/7),h*.72,d/2+2.08,.09,r*2.4,.14)
+        # 东门入口玻璃天桥体块
+        box('Curtain',w*.34,r*1.85,d/2+1.2,11.5,r*1.6,2.8)
+        for y in [r*1.05,r*2.65]:
+            box('Ivory',w*.34,y,d/2+1.2,12.1,.28,3.1)
+        for x in [w*.34-4.2,w*.34+4.2]:
+            cylinder('Porcelain',x,r*.52,d/2+2.2,.32,r*1.05)
+    else:
+        # 竖向蓝灰玻璃楼梯间采光带 + 入口退进门厅
+        box('Curtain',-w*.28,h/2,d/2+.18,4.6,h-.6,.42)
+        for j in range(1,n):
+            box('Ivory',-w*.28,j*r,d/2+.42,4.9,.18,.22)
+    lobby(facade(0,d/2+.12,0,1)[0],min(14,w*.26),min(8.2,r*2.15))
+
+def waijing(p):
+    """外经楼/经管/旅游/新闻/图书馆西翼南附楼 — 对照 t05_waijing_front.png & bm_sv_waiyu_lou.png"""
+    name=p['id']
+    w,d,n,r=p['w'],p['d'],p['floors'],p['rise']
+    h=p['height']
+    skin='Clay' if name=='lib-west-wing' else 'Porcelain'
+    ribbon(0,0,w,d,n,r,skin,3.5)
+    # 连续水平白色挑檐
+    box('Ivory',0,h+.28,0,w+.85,.46,d+.85)
+    if name in ('waijing-south','econ-mgmt','tourism-college'):
+        # 实拍 t05：三跨内凹柱廊门厅 + 宽台阶 + 屋顶线脚
+        pw=min(18.5,w*.36)
+        box('Curtain',0,r*1.15,d/2-.35,pw,r*2.25,.35)
+        box('Ivory',0,r*2.32,d/2+.45,pw+2.2,.44,1.95)
+        for i in range(4):
+            cx=-pw/2+i*(pw/3)
+            box('Porcelain',cx,r*1.15,d/2+.95,.72,r*2.25,.72)
+            if not low:
+                box('Granite',cx,.42,d/2+.95,.88,.84,.88)
+        for s in range(4):
+            box('Granite',0,.14*(s+1)/2,d/2+2.6-s*.42,pw+2.6,.14*(s+1),.45)
+        lobby(facade(0,d/2-.1,0,1)[0],pw-2.4,r*1.9)
+    elif name=='lib-west-wing':
+        # 紧邻图书馆西侧 57m 长楼，东向面向图书馆主轴设双段玻璃采光井与入口柱廊
+        for z in (-14,14):
+            box('Curtain',w/2+.12,h/2,z,.38,h-.8,7.2)
+            for j in range(1,n):
+                box('Ivory',w/2+.35,j*r,z,.24,.22,7.5)
+        lobby(facade(w/2+.1,0,1,0)[0],12,7.6)
+    elif name=='lib-south-annex':
+        # 图书馆南阅览附楼：大面积通透蓝灰玻璃幕墙 + 竖向石材遮阳肋
+        box('Curtain',0,h/2,d/2+.06,w-3.2,h-1.2,.28)
+        for i in range(-5,6):
+            box('Porcelain',i*(w-4)/10,h/2,d/2+.35,.42,h-.4,.68)
+        lobby(facade(0,d/2+.2,0,1)[0],11,7.4)
+    else:
+        # 新闻与传播学院楼：玻璃楼梯间竖带 + 挑檐雨棚
+        box('Curtain',w*.28,h/2,d/2+.15,5.2,h-.6,.38)
+        lobby(facade(0,d/2+.15,0,1)[0],10.5,7.4)
+
+def east_lab(p):
+    """东区材料/食品/化工 7 层大型现代科研楼群"""
+    name=p['id']
+    w,d,n,r=p['w'],p['d'],p['floors'],p['rise']
+    h=p['height']
+    skin='Granite' if name=='east-chem' else 'Porcelain'
+    accent='Clay' if name=='east-materials' else 'Slate'
+    ribbon(0,0,w,d,n,r,skin,3.6)
+    # 中央通高玻璃中庭 + 双侧竖向遮阳翼
+    box('Curtain',0,h/2,d/2+.22,16.5,h-.8,.52)
+    for s in (-1,1):
+        box(accent,s*9.4,h/2,d/2+.48,2.2,h+.5,1.1)
+    for j in range(1,n):
+        box('Ivory',0,j*r,d/2+.54,17.2,.24,.32)
+    # 屋顶设备间与遮阳格架
+    box('Ivory',0,h+.35,0,w+.8,.5,d+.8)
+    box('Porcelain',0,h+1.6,-d*.18,w*.42,2.6,d*.38)
+    if not low:
+        for i in range(-6,7):
+            box('Reveal',i*2.6,h+1.25,d/2-.8,.18,1.5,.28)
+    lobby(facade(0,d/2+.3,0,1)[0],15,8.4)
+
+def med_south(p):
+    """前湖南院医学部 — 对照 t22_lab4_front.png & bm_sv_south_medical_zhuanhua.png"""
+    name=p['id']
+    w,d,n,r=p['w'],p['d'],p['floors'],p['rise']
+    h=p['height']
+    if name=='med-teaching-1':
+        # 实拍 t22 第四实验大楼：对称 6 层主楼 + 双侧 7 层端塔 + 前凸 3 层半圆白柱玻璃圆厅 + 弧形大台阶
+        ribbon(0,0,w-14,d-4,n,r,'Porcelain',3.5)
+        for s in (-1,1):
+            tx=s*(w/2-6.5)
+            ribbon(tx,1.5,13,d-1,n+1,r,'Granite',3.2)
+            box('Ivory',tx,(n+1)*r+.35,1.5,13.8,.55,d-.2)
+            box('Curtain',tx,(n+1)*r*.52,d/2+1.2,5.6,(n+1)*r*.75,.32)
+        # 前凸 3 层半圆白柱玻璃圆厅
+        rh=r*3.15
+        cylinder('Curtain',0,rh/2,d/2-1.5,11.6,rh,24 if low else 36)
+        for y in [r,r*2,rh]:
+            cylinder('Ivory',0,y,d/2-1.5,12.3,.42,24 if low else 36)
+        for i in range(-5,6):
+            a=i*math.pi/10
+            cylinder('Porcelain',12.05*math.sin(a),rh/2,d/2-1.5+12.05*math.cos(a),.38,rh,10)
+        # 弧形广场大台阶
+        for j in range(6):
+            cylinder('Granite',0,.18*(j+1)/2,d/2-1.5,14.8-j*.45,.18*(j+1),24)
+        lobby(facade(0,d/2+9.8,0,1)[0],11,7.8)
+    else:
+        # 基础医学实验楼：6 层米白+陶红科研翼 + 中央玻璃中庭 + 柱廊雨棚
+        ribbon(0,0,w,d,n,r,'Porcelain',3.5)
+        box('Clay',0,h/2,d/2+.18,18,h+.4,.48)
+        box('Curtain',0,h/2,d/2+.42,14.5,h-.8,.26)
+        for i in range(-4,5):
+            box('Ivory',i*1.8,h/2,d/2+.58,.24,h-.6,.28)
+        box('Ivory',0,h+.32,0,w+.8,.48,d+.8)
+        lobby(facade(0,d/2+.45,0,1)[0],13.5,8.2)
+
+
 if __name__=='__main__':
     selected=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
     for p in plan['blocks']:
         if not p.get('wing') or selected and p['id'] not in selected: continue
-        fn={'office':office,'pool':pool,'zhihua':tech,'arts':arts,'concert':arts}.get(p['id'].split('-')[0],faculty)
+        pid=p['id']
+        if pid in ('humanities-east','humanities-mid','law-building','pubadmin-building'): fn=humanities
+        elif pid in ('lib-west-wing','lib-south-annex','waijing-south','journalism','econ-mgmt','tourism-college'): fn=waijing
+        elif pid.startswith('east-'): fn=east_lab
+        elif pid.startswith('med-'): fn=med_south
+        elif pid=='software': fn=lambda q:(faculty(q),box('Ivory',0,q['height']+.95,0,q['w']+1.8,.32,q['d']+2.4))
+        elif pid=='civil-west': fn=lambda q:(ribbon(0,0,q['w'],q['d'],q['floors'],q['rise'],'Granite',3.4),box('Ivory',0,q['height']+.32,0,q['w']+.6,.44,q['d']+.6),lobby(facade(0,q['d']/2+.15,0,1)[0],11,7.4))
+        else: fn={'office':office,'pool':pool,'zhihua':tech,'arts':arts,'concert':arts}.get(pid.split('-')[0],faculty)
         for low in (True,False):
             export(p['id']+('.lod' if low else ''),lambda:fn(p),low,bevel=False)
