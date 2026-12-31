@@ -16,6 +16,7 @@ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const decks=[];
 teachingCourt(root,{getHeight:()=>3,addFlatDeck:(...args)=>decks.push(args)},{pbr:{granite_paving:{map:null,normalMap:null}}},null);
 assert.equal(decks.length,6);
+physics.terrain={addFlatDeck:(...args)=>decks.push(args)};
 for(const court of courts){
   const b=world.buildings.find(b=>coreBlock(b)?.id===court.id);
   assert.equal(b.w,court.width);assert.equal(b.d,depth);
@@ -25,7 +26,7 @@ for(const court of courts){
   manager.manifest=JSON.parse(fs.readFileSync('public/models/manifest.json')).landmarks;
   const cfg=manager.manifest[court.id],calls=[];
   manager.loader={loadAsync:async url=>{
-    assert(url.endsWith('?v=301'));
+    assert(url.endsWith('?v=312'));
     calls.push(url.split('?')[0]);
     if(calls.length===1)throw Error('模拟断网');
     return loader.parseAsync(Uint8Array.from(fs.readFileSync('public/'+url.split('?')[0])).buffer,'');
@@ -44,10 +45,16 @@ for(const court of courts){
   root.updateMatrixWorld(true);
   for(const g of [s.full,s.preview]){
     const bounds=new Box3().setFromObject(g,true);
-    assert(Math.abs(bounds.max.y-21.25)<.04);
+    const long=court.id==='teaching_1';
+    assert(Math.abs(bounds.max.y-2.65-(long?20.135:19.3))<.04);
+    assert(Math.abs(bounds.max.x-bounds.min.x-court.width)<.75);
     const meshes=[];g.traverse(n=>{if(n.isMesh)meshes.push(n)});
-    assert(meshes.length<=4&&meshes.some(n=>n.material.name==='Room'));
+    const materials=meshes.map(n=>n.material.name);
+    assert(meshes.length<=(long?8:7)&&materials.includes('Room'));
+    assert(materials.includes(long?'Curtain':'Granite'));
+    assert(!materials.includes(long?'Granite':'Curtain'));
   }
   step(court);assert(!s.full.visible&&s.preview.visible);
 }
-console.log('双楼占地、六块台面、树列净空、延迟请求、失败回退、重试、双档切换和材质批次通过');
+assert.equal(decks.length,8);
+console.log('双楼占地、八块台面、树列净空、延迟请求、失败回退、重试、双档切换和材质批次通过');

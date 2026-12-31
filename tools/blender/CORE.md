@@ -7,6 +7,9 @@ blender -b --python-exit-code 1 -P tools/blender/build_library.py
 blender -b --python-exit-code 1 -P tools/blender/build_core.py
 node tools/blender/pack-library.mjs
 node tools/blender/pack-core.mjs
+blender -b --python-exit-code 1 -P tools/blender/build_teaching_courts.py
+node tools/blender/pack-library.mjs teaching_1 teaching_1.lod teaching_2 teaching.lod teaching-north teaching-north.lod
+node tools/verify-v301.mjs
 node tools/verify-v258.mjs
 node tools/verify-v268.mjs
 npm run build
@@ -71,3 +74,7 @@ node tools/ci-screenshots.mjs
 ## v308 院楼
 
 沿用上面的全批命令。仅重建第二批和两处回修时，给 build_wings.py 传入 `-- civil mechanical mech-college science life laboratory rotunda environment materials arts pool-drum`，打包只传入这些名称和对应 .lod 名称。设 QA_WINGS=308 调出二十个复查机位。verify-wings 使用水平地面、实际移动求解器和建筑碰撞检查架空层、墙面、台阶与柱间通道。
+
+## v312 教学区
+
+教学庭院和主教北翼使用上述专用脚本。不要用历史 pack-v300 或 facade-v301 覆写现行资产。固定机位为 teaching_1、teaching_2、teaching_north、wisdom_eye。北区与西区两个机位为位置描述，未核实单体楼名。

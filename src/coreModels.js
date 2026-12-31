@@ -43,7 +43,16 @@ export function coreAnchor(root,physics,b,p,y){
   }else{
     geometry=new THREE.BoxGeometry(b.w,p.height,b.d).translate(0,p.height/2,0);
     const solid=(x,z,w,d,h=p.height)=>physics.addBox(p.x+x,y+h/2,p.z+z,w/2,h/2,d/2,anchor.rotation.y,'exterior');
-    if(p.id==='civil'){
+    if(p.id==='teaching_2'){
+      // 首层退入柱廊，西侧楼梯间和中间门厅仍为实体。
+      solid(0,0,b.w,13.9);
+      solid(-26,0,8,18);
+      solid(0,0,9.2,17.6,3.4);
+      for(const side of [-1,1]){
+        for(const x of [-18,-12,-6,6,12,18,24,30])solid(x,side*8.59,.57,.81);
+        physics.terrain.addFlatDeck(p.x,p.z+side*7.94,b.w/2,1.04,y+.24);
+      }
+    }else if(p.id==='civil'){
       solid(-26,0,21,15,18.5);
       solid(26,0,21,15);
     }else if(p.id==='concert'){
