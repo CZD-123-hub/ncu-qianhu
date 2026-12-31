@@ -40,6 +40,7 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
   addCourts(root,world.sportsZones,terrain,physics,textures);
   _buildLakeBridges(root, world.roads || [], terrain, textures);
   courtAprons(root,terrain,physics,textures,propLib);
+  _buildBuildingApronsAndSpurs(root, world.buildings || [], world.roads || [], terrain, textures, inExclusion);
   const coreSlots=[];
   _buildBuildings(root, world.buildings || [], terrain, textures, env, physics, inExclusion, quality, landmarks, coreSlots);
 
@@ -1698,4 +1699,86 @@ function _buildCampusMidgroundDetails(root, world, terrain, textures, propLib, p
     bpInst.computeBoundingBox(); bpInst.computeBoundingSphere();
     root.add(bpInst);
   }
+}
+
+/**
+ * v332: Gives every non-excluded campus building a crisp stone perimeter apron (散水铺装)
+ * and a direct 4.8m walkable stone walkway spur to its nearest dry campus road,
+ * merged into 1 single Draw Call with world-metric granite paving UVs and full grass exclusion.
+ */
+function _buildBuildingApronsAndSpurs(root, buildings, roads, terrain, textures, inExclusion) {
+  const segs = [];
+  for (const r of roads) {
+    if (['waterway', 'trackline'].includes(r.kind)) continue;
+    const pts = r.pts || r.points || [];
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = pts[i - 1], [u, v] = pts[i];
+      const dx = u - a, dz = v - b, l2 = dx * dx + dz * dz;
+      if (l2 > 1) segs.push([a, b, dx, dz, l2]);
+    }
+  }
+  const geos = [];
+  const addPad = (cx, cz, w, d, rotY, y) => {
+    const g = new THREE.BoxGeometry(w, 0.16, d);
+    if (rotY) g.rotateY(rotY);
+    g.translate(cx, y - 0.08, cz);
+    const pos = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 4.2, pos.getZ(i) / 4.2);
+    geos.push(g);
+    terrain.addFlatDeck(cx, cz, w / 2, d / 2, y, rotY);
+  };
+  for (const b of buildings) {
+    if (!b || b.cx == null || !b.w || !b.d || b.poly) continue;
+    const { cx, cz, w, d } = b;
+    if (cx > 1150 || inExclusion(cx, cz)) continue;
+    // Skip library west wing & rotunda steps to preserve exact stair/facade calibration
+    if (Math.hypot(cx + 177, cz + 264.5) < 18 || Math.hypot(cx + 335.5, cz + 633) < 25) continue;
+    const baseY = terrain.getHeight(cx, cz);
+    if (baseY < 0.85) continue;
+    const rotY = -(b.rot || 0) * Math.PI / 180;
+    const padY = baseY + 0.065;
+    addPad(cx, cz, w + 4.8, d + 4.8, rotY, padY);
+    // Find nearest dry road point within 58m and connect with a 4.8m granite walkway spur
+    let bestD2 = 58 * 58, rx = cx, rz = cz;
+    for (let i = 0; i < segs.length; i++) {
+      const [a, e, dx, dz, l2] = segs[i];
+      const t = Math.max(0, Math.min(1, ((cx - a) * dx + (cz - e) * dz) / l2));
+      const px = a + t * dx, pz = e + t * dz;
+      const d2 = (cx - px) ** 2 + (cz - pz) ** 2;
+      if (d2 < bestD2) { bestD2 = d2; rx = px; rz = pz; }
+    }
+    const dist = Math.sqrt(bestD2);
+    const minHalf = Math.min(w, d) / 2;
+    if (dist > minHalf + 2.2 && dist < 58) {
+      let dry = true;
+      for (let k = 1; k <= 5; k++) {
+        const sx = cx + (rx - cx) * k / 6, sz = cz + (rz - cz) * k / 6;
+        if (terrain.getHeight(sx, sz) < 0.86) { dry = false; break; }
+      }
+      if (dry) {
+        const ux = (rx - cx) / dist, uz = (rz - cz) / dist;
+        const s0 = Math.max(0, minHalf + 1.4);
+        const len = dist - s0 + 2.5;
+        if (len > 1.5) {
+          const mx = cx + ux * (s0 + len / 2 - 1.25), mz = cz + uz * (s0 + len / 2 - 1.25);
+          const my = Math.max(terrain.getHeight(mx, mz), terrain.getHeight(rx, rz)) + 0.068;
+          const yaw = -Math.atan2(uz, ux);
+          addPad(mx, mz, len, 4.8, yaw, my);
+        }
+      }
+    }
+  }
+  if (!geos.length) return;
+  const merged = mergeGeometries(geos, false);
+  for (const g of geos) g.dispose();
+  const map = textures.pbr.granite_paving.map.clone();
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(1, 1);
+  map.needsUpdate = true;
+  const mesh = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({
+    map, color: '#dcd5c7', roughness: 0.78, metalness: 0.02
+  }));
+  mesh.name = 'campus-building-aprons-spurs';
+  mesh.receiveShadow = true;
+  root.add(mesh);
 }

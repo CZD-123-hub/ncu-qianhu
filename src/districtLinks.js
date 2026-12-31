@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {ribbon} from './pavement.js';
 
-import {districtLinks,crossing,facultyWalks,huiyuanLinks} from './districtPaths.js';
+import {districtLinks,crossing,facultyWalks,huiyuanLinks,campusAccessPaths} from './districtPaths.js';
 const [approach,island]=districtLinks[2].pts;
 
 
@@ -69,6 +69,10 @@ export function buildDistrictLinks(root,terrain,physics,textures){
   for(const pts of huiyuanLinks)path(teaching,pts,7,0,true);
   const east=zone(510,-917),west=zone(-355,-620);
   facultyWalks.forEach(({pts,width},i)=>path(pts[0][0]>0?east:west,pts,width,i*.005));
+  // v332 全校主要院楼与体育/生活/南院直连道路与广场引道
+  const accessZone=zone(0,-450);
+  accessZone.userData.cullDist=2600;
+  campusAccessPaths.forEach(({pts,width,road},i)=>path(accessZone,pts,width,(i%4)*.003,!!road));
   for(let i=0;i<=4;i++){
     const x=511.4+i*2.54;
     box(east,white,x,ground(x,-915)+.164,-915,.105,.016,4.3);

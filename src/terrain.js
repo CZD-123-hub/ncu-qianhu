@@ -650,6 +650,13 @@ export class CampusTerrain {
         const z = fz.z + (rand() - 0.5) * 2 * fz.rz;
         const y = this.lawnHeight?.(x,z)??this.getHeight(x,z);
         if (y < 0.72 || bankDistance(x,z)<1.43 || onConnector(x,z) || blocked(x, z)) continue;
+        if (Number.isFinite(this.street.height(x, z, -Infinity))) continue;
+        if (this.flatDecks.some(d => {
+          const dx = x - d.cx, dz = z - d.cz;
+          const lx = d.rotY ? dx * d.cos + dz * d.sin : dx;
+          const lz = d.rotY ? -dx * d.sin + dz * d.cos : dz;
+          return Math.abs(lx) <= d.hw + 0.35 && Math.abs(lz) <= d.hd + 0.35;
+        })) continue;
         // Skip very steep masonry embankments
         const sy = Math.abs(this.getHeight(x + 1.5, z) - this.getHeight(x - 1.5, z)) +
                    Math.abs(this.getHeight(x, z + 1.5) - this.getHeight(x, z - 1.5));

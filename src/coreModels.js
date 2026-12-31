@@ -326,15 +326,20 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
 // 入口铺地与台面使用同一组尺寸。绿植按距道路的位置布置，入口中线保持畅通。
 export function courtAprons(root,terrain,physics,textures,props){
   const paving=textures.pbr.granite_paving;
+  const curbMat=new THREE.MeshStandardMaterial({color:'#8b8984',roughness:.78});
   const trees=[],shrubs=[];
   for(const [x,z,w,d,angle,side] of [
-    [628,-651,50,21,0,0],[-335.5,-601,32,15,0,0],
-    [-398,-525.5,27,13,0,0],[643,-744,26,23,0,0],
-    [290,-266,26,36,0,1],[118,-1052,25,22,0,0],
-    [118,-1100,17,31,0,0],[-132,-123,34,13,0,0],
-    [865.5,-1072.7,19,32,Math.PI/10,1],
-    [503,-917.5,6,40,0,1],[325,-1055.4,44,7,.10472,0],
-    [-318.5,340.5,26,9,0,0],[-421,365,38,6,.391,0],
+    [628,-646,66,34,0,0],[-335.5,-601,42,22,0,0],
+    [-398,-522,42,22,0,0],[643,-744,44,28,0,0],
+    [292,-268,48,68,0,1],[134,-1046,164,48,0,0],
+    [118,-1100,152,36,0,0],[-142,-120,86,42,0,0],
+    [862,-1082,36,64,Math.PI/10,1],[926,-1122,168,56,Math.PI/10,0],
+    [503,-917.5,14,44,0,1],[325,-1055.4,48,11,.10472,0],
+    [-318.5,340.5,36,16,0,0],[-421,365,46,12,.391,0],
+    [-168,-132,54,22,0,0],[-374,-256,64,22,0,0],
+    [-401,-472,62,22,0,0],[-466,-250,36,48,0,1],
+    [796,-1032,52,24,0,0],[628,-1216,42,52,0,1],
+    [-424,992,86,32,-.244,0],[-418,918,86,28,-.244,0],
   ]){
     const y=terrain.getHeight(x,z)+.088;
     const map=paving.map.clone();
@@ -347,10 +352,16 @@ export function courtAprons(root,terrain,physics,textures,props){
     base.position.set(x,y-.11,z);
     base.receiveShadow=true;
     root.add(base);
+    // 广场四周深灰花岗岩路缘镶边
+    const border=new THREE.Mesh(new THREE.BoxGeometry(w+.7,.16,d+.7),curbMat);
+    border.rotation.y=angle;
+    border.position.set(x,y-.12,z);
+    border.receiveShadow=true;
+    root.add(border);
     terrain.addFlatDeck(x,z,w/2,d/2,y,angle);
     const c=Math.cos(angle),s=Math.sin(angle);
     for(const sign of [-1,1]){
-      const u=side?w/2-1:sign*(w/2-2),v=side?sign*(d/2-3):-d/2+1;
+      const u=side?w/2-1.5:sign*(w/2-2.2),v=side?sign*(d/2-3.5):-d/2+1.5;
       const tx=x+c*u+s*v,tz=z-s*u+c*v;
       if(props?.has('tree_tall')){
         trees.push({x:tx,y,z:tz,scale:.71+.04*sign,rotY:tx});

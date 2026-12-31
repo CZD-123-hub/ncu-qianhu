@@ -1,5 +1,5 @@
 import {walks,roadWidth} from './campusAxis.js';
-import {connectors,districtLinks,facultyWalks,huiyuanLinks} from './districtPaths.js';
+import {connectors,districtLinks,facultyWalks,huiyuanLinks,campusAccessPaths} from './districtPaths.js';
 import {coreBlock} from './corePlan.js';
 
 export const ortho=[-1800,-1788,3600,3576];
@@ -33,6 +33,7 @@ export function campusLayers(world){
     .map(r=>({pts:r.pts,width:roadWidth(r),name:r.name,walk:r.kind==='footway'}));
   for(const w of walks)roads.push({pts:[[w.x1,w.z1],[w.x2,w.z2]],width:w.width,walk:true,red:['red','bend'].includes(w.kind)});
   for(const {pts,width} of [...districtLinks,...facultyWalks])roads.push({pts,width,walk:true});
+  for(const {pts,width,road} of campusAccessPaths)roads.push({pts,width,walk:!road});
   roads.push({pts:[[254,-978],[346,-978]],width:12,walk:false});
   for(const pts of huiyuanLinks)roads.push({pts,width:7,walk:false});
   for(const pts of connectors)roads.push({pts,width:4,walk:true});
