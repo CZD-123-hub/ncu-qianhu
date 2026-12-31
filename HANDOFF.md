@@ -1,3 +1,7 @@
+# v312 教学区分楼建模 · 2026-12-31 12:22 北京时间
+
+电脑 Codex，codex/v312-release-notes 基于 main@c463c02c。仅补交接、任务和发布记录。ls-remote 核实 codex/v312-teaching@8bbd10d4 和 main@c463c02c。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52900580463)，Pages 4c843ae0，正式首页和 index-Bi5TPzon.js 均 HTTP 200，脚本和六个模型哈希与本地构建一致。文档提交待核。后续补单栋实拍、复查北翼连接和真机帧率，保留人物修改。
+
 # v312 教学区分楼建模 · 2026-12-31 12:17 北京时间
 
 电脑 Codex，codex/v312-teaching 基于 git fetch 核实的 origin/main@0b22c435。目标是拆分教学楼重复外观。tools/blender/build_teaching_courts.py 分别建长楼、外廊、北翼，更新 public/models 六个 GLB。build_core.py 与 pack-core.mjs 跳过专用楼，复建见 CORE.md。src/config.js、teachingPlan.js、modelLoader.js 调整机位称呼、树列和缓存，coreModels.js 分离外廊柱墙碰撞，landmarks.js 恢复慧源楼雨廊与门柱。catalog/teaching.csv 和 CAMPUS_REFERENCE.md 记录 129 条轮廓与参考边界。tools/ci-screenshots.mjs 增加专项机位，verify-v301、verify-wings 验证档位、走廊和阻挡。npm run build 退出 0，入口 index-Bi5TPzon.js。中档桌面 8 景、竖屏模拟 4 景。消除精模门楣重复楼名后复测慧源楼入口。开发分支、main 及正式站部署 ID 待核。继续按正射轮廓匹配地面照片，缺少 T033、T042 正面和 T087 精确梯位，勿作实测。保留主目录角色改动。
