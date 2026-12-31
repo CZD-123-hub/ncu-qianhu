@@ -180,14 +180,15 @@ export function applyGroundMacroShader(mat, {
         float prGrain=(_prNoise(vPrWPos.xz*49.0)-.5)*
           (1.0-smoothstep(.24,1.0,49.0*max(fwidth(vPrWPos.x),fwidth(vPrWPos.z))));
         float prMineral=_prNoise(vPrWPos.xz*vec2(2.1,6.3)+prBlock*12.);
-        float prSlabVar=1.0+.21*prBlock*prVisible+.15*prGrain+.085*(prMineral-.5)*prVisible;
+        float prSlabVar=1.0+.29*prBlock*prVisible+.15*prGrain+.14*(prMineral-.5)*prVisible;
         prSlabVar*=1.-prRim*prVisible*.12*smoothstep(.41,.72,prMineral);
         // 板边约 2 毫米落差。先滤掉不足一个像素的边，再由视空间导数求斜面法线。
         float prNearJoint=1.-smoothstep(.018,.085,max(prPixel.x,prPixel.y));
         float prBevel=1.-smoothstep(.003,.029+.009*prGrain,min(prInside.x,prInside.y));
         prRelief=prNearJoint*(.00042*prGrain-.0022*prBevel);
         float prJointAO=1.0-prRim*prVisible*(.08+.19*prWet);
-        prWearRough=(.15*prBlock+.12*prRim)*prVisible+.12*prGrain;
+        // 干燥石板整体偏哑光，保留磨损区与雨后水膜的镜面反射。
+        prWearRough=.105+(.18*prBlock+.12*prRim)*prVisible+.12*prGrain;
         // 雨后非积水区也有连续水膜，石缝留水更久。阴天仅保留微弱环境湿度。
         float prFilm=smoothstep(.18,.95,prWet)*(.31+.19*prN3+.12*prBlock*prVisible);
         prDamp=max(prDamp,prFilm+prWet*prRim*prVisible*(.18+.12*prN3));

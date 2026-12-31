@@ -65,7 +65,11 @@ console.log('窗框 66 面、四格净空、收口深度、石材光照与双档
 
 for(const species of ['camphor','ginkgo']){
   const a=buildTreeTemplates(species).crownGeo,b=buildTreeTemplates(species).crownGeo;
-  assert.equal(a.attributes.position.count,96);
+  assert.equal(a.attributes.position.count,29*6); // 与 v310 相同的枝团预算
+  a.computeBoundingBox();
+  const {min,max}=a.boundingBox;
+  const height=max.y-min.y,width=Math.max(max.x-min.x,max.z-min.z);
+  assert.ok(species==='camphor'?width>height:height>width, species+' 冠幅与高度');
   for(const attr of ['position','color','normal']){
     assert.deepEqual(a.attributes[attr].array,b.attributes[attr].array);
     assert.ok(a.attributes[attr].array.every(Number.isFinite));
