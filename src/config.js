@@ -256,6 +256,7 @@ export const CAM_PRESETS = {
   library_front: { id: 'library_front', label: '前湖图书馆全景', x: -24.0, z: -251.0, yaw: 1.45, pitch: 0.22 },
   library_door: { id: 'library_door', label: '图书馆门前台阶', x: -115.6, z: -264.0, yaw: 1.57, pitch: -0.02 },
   zhengqi: { id: 'zhengqi', label: '正气广场', x: 481.5, z: -492.0, yaw: 0.0, pitch: 0.02 },
+  huiyuan_entry: {id:'huiyuan_entry',label:'慧源楼门前',x:295,z:-970,yaw:-.23,pitch:.32},
   wisdom_eye: { id: 'wisdom_eye', label: '智慧之眼主楼', x: 304.0, z: -958.0, yaw: 0.12, pitch: 0.10 },
   runxi_bridge: { id: 'runxi_bridge', label: '润溪湖亭与拱桥', x: 346.5, z: -1218.0, yaw: -1.48, pitch: -0.04 },
   runxi_lake: { id: 'runxi_lake', label: '润溪湖与亲水栈道', x: 346.5, z: -1218.0, yaw: -1.48, pitch: -0.04 },

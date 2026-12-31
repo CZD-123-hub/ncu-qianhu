@@ -1,3 +1,7 @@
+# v319 主教门前实景 · 2026-12-31 18:36 北京时间
+
+电脑 Codex，codex/v319-huiyuan，基线 origin/main@ac36b918（fetch、ls-remote 核实）。继承 v314–318 组团与 PBR 更新，未动主工作区人物改动。目标为按 T17、T2-G19 校准主教入口。build_wisdom_eye.py 与 wisdom_eye.glb 外移折返梯并补退入外廊，landmarks.js 以带隔栏车道替换门前双池，重做柱廊和碰撞，config.js、ci-screenshots.mjs 补机位。modelLoader.js 刷新缓存、省电及节流预览半径限 480 米，中高档不变。v313b 后台三项成功。npm run build 退出 0，index-uNVirwAI.js，verify-wings、v300、v301 通过。Chrome 中档桌面、模拟手机各三图，低档模拟手机实走中心通道 21.8 米，隔栏和门柱阻挡有效。GitHub 功能分支、main 核验和 Pages 部署待执行。未验证真机、外梯登楼、道路两端和东区楼名。接手按 CAMPUS_REFERENCE 补实景，勿将东区共模视为已核实。
+
 # v313b 发布核验 · 2026-12-31 12:44 北京时间
 
 电脑 Codex，codex/v313-release-notes 基于 main@3e9efd54。仅补交接、任务和发布记录。ls-remote 核实 codex/v313-textures@fcb70114 和 main@3e9efd54。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52903264848)，Pages 04f30b2e，正式首页和 index-DKX1pwZo.js 均 HTTP 200，Chrome 桌面和模拟手机主教截图通过，脚本和八个模型哈希与本地构建一致。文档提交待核。后续补单栋实拍、复查材料楼位置和真机帧率，保留人物修改。
