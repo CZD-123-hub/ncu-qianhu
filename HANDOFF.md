@@ -1,3 +1,7 @@
+# v330 发布核验 · 2026-12-31 20:15 北京时间
+
+电脑 Codex，codex/v330-release-notes 基于 main@f7515607e，仅更新交接、任务及发布记录。git ls-remote 核实 codex/v330-axis@82fc5c0d3 与 main@f7515607e。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52962743862)，Pages 58c554ec，正式首页和 index-B9Pt_fDx.js 均 HTTP 200，脚本 SHA256 与本地一致。文档提交待核。下一步检查手机真机与湖岸高差。主工作区保留旧版未提交手臂试验，勿覆盖或叠加。
+
 # v323–v330 中轴实景 · 2026-12-31 20:14 北京时间
 
 电脑 Codex，codex/v330-axis 基于 git fetch 核实的 origin/main@7c90b5318。目标为正门、校训墙、图书馆中轴实景与步行。tools/axis-reference.py 复核正射边缘与无人机西立面，tools/blender 下图书馆、岗亭源与四份 GLB 更新双精度模型。src/libraryFacade、corePlan 修正塔楼与西楼模型优先级，landmarks、foliage、axisGarden、axisSurvey 调整绿化和铺装，config、main、walkGuide 新增 axis_walk。street-audit、axis-photos、axis-route 与立面测试复拍并检查碰撞。构建退出 0，入口 index-B9Pt_fDx.js，过街、立面、步态、v159 检查通过。浏览器自动引导走约 646 米至自动门前，未覆盖穿门、手机真机与长测。旧五层楼保留供回退。GitHub 开发分支与 main、部署待核。下一步复核水岸与西楼南段，勿覆盖主工作区人物试验，禁止公开原片及对照图。
