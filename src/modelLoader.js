@@ -9,7 +9,7 @@ const v316Polished = new Set(['office-atrium','office-north','office-south','poo
 const v317Polished = new Set(['civil','mechanical','mech-college','science','life','laboratory','rotunda','materials']);
 const modelUrl = file => {
   const base = file.replace(/(?:\.lod)?\.glb$/, '');
-  return './models/' + file + (/^library(?:\.lod)?\.glb$/.test(file) ? '?v=309' : file==='wisdom_eye.glb' ? '?v=313b' : v317Polished.has(base) ? '?v=317' : v316Polished.has(base) ? '?v=316' : /^(information|materials|science)(\.lod)?\.glb$/.test(file) ? '?v=313' : updatedModels.has(file) ? '?v=312' : '');
+  return './models/' + file + (/^library(?:\.lod)?\.glb$/.test(file) ? '?v=309' : file==='wisdom_eye.glb' ? '?v=319' : v317Polished.has(base) ? '?v=317' : v316Polished.has(base) ? '?v=316' : /^(information|materials|science)(\.lod)?\.glb$/.test(file) ? '?v=313' : updatedModels.has(file) ? '?v=312' : '');
 };
 
 /**
@@ -195,11 +195,12 @@ export class CustomModelManager {
     // 预览保持可见。相邻分区同帧进入时优先下载最近的一座，避免多份高清包同时解码。
     let candidate,nearest=280,busy=false;
     const allow = quality.id !== 'low' && !navigator.connection?.saveData;
+    const previewLimit=allow?Infinity:480;
     for (const [id, slot] of this.slots) {
       // 远端校区无需阻塞首屏。先请求轻量外壳，细节仍经过全局高清队列。
       if(slot.streamRadius&&!slot.customGroup&&!slot.pending&&performance.now()>=(slot.retryAt||0)){
         const cfg=this.manifest[id];
-        if(cfg?.enabled&&cfg.previewFile&&Math.hypot(pos.x-slot.landmark.x,pos.z-slot.landmark.z)<slot.streamRadius){
+        if(cfg?.enabled&&cfg.previewFile&&Math.hypot(pos.x-slot.landmark.x,pos.z-slot.landmark.z)<Math.min(slot.streamRadius,previewLimit)){
           slot.pending=this.loader.loadAsync(modelUrl(cfg.previewFile)).then(({scene})=>{
             if(slot.customGroup)return;
             this._mountIntoSlot(slot,scene,cfg);

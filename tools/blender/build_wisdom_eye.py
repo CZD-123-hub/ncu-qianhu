@@ -75,15 +75,6 @@ def build():
         roughness=0.52,
         metallic=0.22,
     )
-    mat_sign = make_pbr_material(
-        'HY_HuiyuanSign',
-        base_color=(1.0, 1.0, 1.0, 1.0),
-        roughness=0.28,
-        metallic=0.45,
-        diff_tex='sign_huiyuan.png',
-        alpha_mode='CLIP',
-        bake_ao=False,
-    )
     mat_crest = make_pbr_material(
         'HY_NCUCrest',
         base_color=(1.0, 1.0, 1.0, 1.0),
@@ -101,7 +92,6 @@ def build():
     b_glass = MeshBucket('HY_Glazing', mat_glass, uv_scale=6.5, smooth=False)
     b_blind = MeshBucket('HY_ClassroomBlinds', mat_blind, uv_scale=3.0, smooth=False)
     b_ac = MeshBucket('HY_ACCondensers', mat_ac, uv_scale=2.0, smooth=False)
-    b_sign = MeshBucket('HY_SignHuiyuan', mat_sign, uv_scale=1.0, smooth=False)
     b_crest = MeshBucket('HY_CrestMedallion', mat_crest, uv_scale=1.0, smooth=False)
 
     base_y = 0.26
@@ -125,23 +115,27 @@ def build():
         if j<4:
             b_white.add_box(0,21,-3.45+j*1.9,21.3,.14,.14)
     for side in (-1, 1):
-        b_white.add_box(side*10.44,10.94,-1.57,.38,21.45,3.1)
+        b_white.add_box(side*10.44,10.94,-.68,.43,21.45,6.8)
         if side == 1:
-            # 慧源楼全景右翼，走廊退至双跑梯后，端部保留红砖实墙。
+            # T17 与 T2-G19：靠中庭一侧是逐层外廊，外端为双框折返梯。
             b_red.add_box(23, 9.86, -11.7, 24.8, 19.2, 7.8)
-            b_red.add_box(29.6, 9.86, -4.9, 11.6, 19.2, 5.8)
-            for x in (11, 23.5):
-                b_white.add_box(x, 10.9, -1.95, .53, 21.3, .66)
-            b_white.add_box(17.25, 21.3, -1.95, 13, .46, .66)
+            for z in (-1.78,-6.8):
+                for x in (22.6,35.1):
+                    b_white.add_box(x,10.9,z,.48,21.3,.54)
+                b_white.add_box(28.85,21.3,z,13,.46,.54)
+            for x in (11.4,20.8):
+                b_red.add_box(x,9.87,-3.1,.62,19.2,2.6)
             for fl in range(n_floors):
                 y = base_y + fl * floor_h
-                b_red.add_box(17.2, y + .13, -4.9, 13.2, .26, 5.8)
-                for x in (13, 17, 21):
+                b_red.add_box(23, y + .14, -4.9, 24.8, .28, 5.8)
+                for x in (13, 17, 21, 25, 29, 33):
                     b_glass.add_box(x, y + 1.65, -7.74, 3.18, 2.36, .16)
-                for x in (26.7, 32.3):
-                    b_glass.add_box(x, y + 1.86, -1.96, 4.18, 2.02, .18)
-                    for j in range(-2,3):
-                        b_frame.add_box(x+j*.97, y+1.86, -1.84, .075, 2.06, .1)
+                if fl:
+                    b_red.add_box(16.5,y+.31,-2.05,11.9,.72,.35)
+                    for h in (.87,1.26):
+                        b_frame.add_box(16.5,y+h,-2.05,11.9,.065,.08)
+                    for j in range(15):
+                        b_frame.add_box(11+j*.8,y+.94,-2.05,.05,.69,.06)
                 for j in range(6):
                     b_glass.add_box(13+j*4, y+1.9, -15.66, 3.1, 2.1, .16)
                 if fl == n_floors - 1:
@@ -149,16 +143,16 @@ def build():
                 for sign, z in ((1,-3.12),(-1,-5.38)):
                     start = y + .24 + (1-sign)*floor_h/4
                     for k in range(16):
-                        b_white.add_box(17.25+sign*(k-7.5)*.55, start+(k+1)*floor_h/32, z, .56, .19, 2.16)
+                        b_white.add_box(28.85+sign*(k-7.5)*.55, start+(k+1)*floor_h/32, z, .56, .19, 2.16)
                     for off, size, mat in ((-.11,.26,b_red),(.94,.075,b_frame)):
                         b = z if off < 0 else z+1.04
-                        mat.add_beam((17.25-sign*4.4,start+off,b),(17.25+sign*4.4,start+off+floor_h/2,b),2.16 if off<0 else .075,size)
-                    b_red.add_beam((17.25-sign*4.4,start+.24,z+1.04),(17.25+sign*4.4,start+.24+floor_h/2,z+1.04),.16,.58)
+                        mat.add_beam((28.85-sign*4.4,start+off,b),(28.85+sign*4.4,start+off+floor_h/2,b),2.16 if off<0 else .075,size)
+                    b_red.add_beam((28.85-sign*4.4,start+.24,z+1.04),(28.85+sign*4.4,start+.24+floor_h/2,z+1.04),.16,.58)
                     for k in range(9):
-                        b_frame.add_box(17.25+sign*(k-4)*1.1,start+.48+k*floor_h/16,z+1.04,.06,.94,.06)
-                b_red.add_box(12.04,y+.12,-4.26,1.89,.36,4.5)
-                b_red.add_box(22.61,y+floor_h/2+.14,-4.26,1.96,.32,4.5)
-            b_white.add_box(17.22,19.32,-4.9,13.3,.36,6.1)
+                        b_frame.add_box(28.85+sign*(k-4)*1.1,start+.48+k*floor_h/16,z+1.04,.06,.94,.06)
+                b_red.add_box(23.64,y+.12,-4.26,1.89,.36,4.5)
+                b_red.add_box(34.21,y+floor_h/2+.14,-4.26,1.96,.32,4.5)
+            b_white.add_box(23,19.32,-4.9,24.8,.36,6.1)
             continue
         wx_in = side * 10.6
         wx_out = side * 35.4
@@ -239,20 +233,12 @@ def build():
             b_dark.add_beam((sx + side * 1.65, y0 + floor_h * 0.5 + 0.95, sz - 1.1), (sx + side * 1.65, y0 + floor_h + 0.95, sz + 1.8), 0.07, 0.08)
 
     # 3. Towering Full-Height Recessed 5-Story Glazed Center Atrium + Flanking Pale-Grey Vertical Stair Piers (Video 00:59-01:00!)
-    # Left & right vertical pale-grey concrete stair-tower fins with full-height narrow glass strips!
-    for side in (-1, 1):
-        fx = side * 9.15
-        b_white.add_box(fx - side * 1.25, (base_y + parapet_top) * 0.5, -2.25, 0.55, parapet_top - base_y, 1.95)
-        b_white.add_box(fx + side * 1.25, (base_y + parapet_top) * 0.5, -2.25, 0.55, parapet_top - base_y, 1.95)
-        b_white.add_box(fx, parapet_top - 0.35, -2.25, 3.05, 0.72, 2.05)
-        # Tall recessed vertical gridded glass strip running full 5 stories inside each pale-grey fin!
-        b_glass.add_box(fx, (base_y + wall_top) * 0.5, -2.42, 2.05, wall_top - base_y - 0.3, 0.18)
-        b_frame.add_box(fx, (base_y + wall_top) * 0.5, -2.30, 0.07, wall_top - base_y, 0.14)
-        for ty_idx in range(1, 12):
-            ty = base_y + ty_idx * 1.68
-            if ty < wall_top:
-                b_frame.add_box(fx, ty, -2.30, 2.15, 0.07, 0.14)
-
+    for side in (-1,1):
+        b_red.add_box(side*9,9.86,-5.25,2.75,19.2,4.45)
+        for j in range(5):
+            b_glass.add_box(side*9,2.28+j*floor_h,-2.98,1.94,1.86,.14)
+            for offset in (-.45,0,.45):
+                b_frame.add_box(side*9+offset,2.28+j*floor_h,-2.88,.06,1.86,.1)
     # Center Atrium Roof Slab + Side/Back Enclosure
     b_white.add_box(0.0, wall_top + 0.38, -9.2, 16.0, 0.76, 13.6)
     b_red.add_box(0.0, (base_y + wall_top) * 0.5, -15.6, 16.4, wall_top - base_y, 0.85)
@@ -282,16 +268,8 @@ def build():
     for cx in (-5.2, -3.9, 3.9, 5.2):
         b_white.add_box(cx, 2.24, -0.85, 0.34, 3.96, 0.34)
 
-    # 4. Bold Silver-White '慧 源 楼' Facade Signage & Large Circular Royal-Blue NCU Emblem Medallion (Video 00:59-01:00!)
-    b_sign.add_quad_plate(
-        (-5.6, 12.15, -2.66),
-        (5.6, 12.15, -2.66),
-        (5.6, 14.95, -2.66),
-        (-5.6, 14.95, -2.66),
-    )
-    # 4.5m circular porcelain rim drum + crisp NCU Camphor Tree 1921 crest medallion mounted directly on curtain wall!
-    crest_r = 2.28
-    crest_y = 8.95
+    crest_r = 2.48
+    crest_y = 10.65
     b_white.add_tube((0.0, crest_y, -2.86), (0.0, crest_y, -2.62), crest_r + 0.08, crest_r + 0.08, segs=36)
     b_crest.add_quad_plate(
         (-crest_r, crest_y - crest_r, -2.59),
@@ -319,7 +297,7 @@ def build():
 
     objects = [
         b.build_object(scene)
-        for b in (b_red, b_white, b_frame, b_dark, b_glass, b_blind, b_ac, b_sign, b_crest)
+        for b in (b_red, b_white, b_frame, b_dark, b_glass, b_blind, b_ac, b_crest)
     ]
     bake_ao_and_export(scene, objects, 'wisdom_eye.glb', samples=16, ao_lift=0.52, ao_distance=9.0)
 

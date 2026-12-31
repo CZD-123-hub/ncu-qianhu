@@ -2873,13 +2873,31 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.add(court);
     terrain.addFlatDeck(lm.x, lm.z - 4, 46, 37, gy + 0.26);
 
-    // 慧源楼门前横向车道，置于雨廊外缘与两侧水池之间。
-    const drive=new THREE.MeshStandardMaterial({color:0x585957,roughness:.94});
-    addBuildingBox(g,drive,0,.27,5.51,92,.024,4.04);
-    addLocalDeck(lm,gy,0,0,5.51,92,4.04,.282);
-    for(const z of [3.63,7.39]){
-      for(const x of [-24.75,24.75])addBuildingBox(g,paleGranite,x,.29,z,42.5,.014,.106);
+    // T17 近端为路缘、双向车道和中央蓝白隔栏。过街缺口与门洞对齐。
+    const drive=new THREE.MeshStandardMaterial({color:0x515359,roughness:.94});
+    const paint=new THREE.MeshStandardMaterial({color:0xf0efe2,roughness:.78});
+    const blue=new THREE.MeshStandardMaterial({color:0x2354a6,roughness:.54});
+    addBuildingBox(g,drive,0,.27,12,92,.026,12);
+    addLocalDeck(lm,gy,0,0,12,92,12,.283);
+    for(const side of [-1,1]){
+      for(const z of [6,18]){
+        addBuildingBox(g,paleGranite,side*24.5,.32,z,43,.12,.29);
+        addLocalDeck(lm,gy,0,side*24.5,z,43,.29,.38);
+        addBuildingBox(g,paint,side*24.5,.291,z===6?6.42:17.58,43,.01,.1);
+      }
+      const center=side*24;
+      addLocalBoxCollider(lm,gy,0,center,.84,12,40,1.12,.15);
+      for(const y of [.46,1.33])addBuildingBox(g,paint,center,y,12,40,.062,.062);
+      for(let j=0;j<=20;j++){
+        const x=side*(4+j*2);
+        addBuildingBox(g,paint,x,.84,12,.09,1.13,.09);
+        addBuildingBox(g,blue,x,.57,12,.105,.48,.105);
+        addBuildingBox(g,paint,x,.33,12,.32,.1,.32);
+        if(j<20)for(let k=1;k<8;k++)addBuildingBox(g,paint,x+side*k*.25,.89,12,.025,.86,.025);
+      }
+      for(let i=0;i<8;i++)addBuildingBox(g,paint,side*(6+i*5.2),.292,12.34,2.6,.01,.105);
     }
+    for(let i=0;i<12;i++)addBuildingBox(g,paint,0,.293,6.75+i*.95,4.6,.012,.42);
     const eyeFallback = new THREE.Group();
     g.add(eyeFallback);
 
@@ -2926,18 +2944,6 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     eyeGlass.envMapIntensity = 1.95;
     const eyeLouverMat = new THREE.MeshStandardMaterial({ color: '#3b332d', metalness: 0.62, roughness: 0.36 });
     const eyeRailGlass = new THREE.MeshStandardMaterial({ color: '#b8d8ee', transparent: true, opacity: 0.34, roughness: 0.08, metalness: 0.25 });
-
-    // Waterfront reflecting pools mounted directly on g so they persist seamlessly with Blender wisdom_eye.glb!
-    for (const sx of [-19.5, 19.5]) {
-      const pRim = new THREE.Mesh(new THREE.BoxGeometry(24.5, 0.28, 7.2), paleGranite);
-      pRim.position.set(sx, 0.36, 11.2); pRim.receiveShadow = true;
-      const pWater = createWaterReflector(new THREE.PlaneGeometry(23.3, 6.0), {
-        maxDist: 135, waterTint: '#143c4a', texSize: 256, rippleAmp: 0.0055,
-      });
-      pWater.rotation.x = -Math.PI / 2; pWater.position.set(sx, 0.52, 11.2);
-      g.add(pRim, pWater);
-      addLocalBoxCollider(lm, gy, 0, sx, 0.75, 11.2, 24.5, 1.2, 7.2);
-    }
 
     // 独立教室窗带，立柱放在相邻窗的接缝，避开前方楼梯与门洞。
     function classroomRow(x,y,z,w,h,bays){
@@ -3099,53 +3105,34 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       eyeFallback.add(eyeArchRing, huiBack);
       detail(lm,eyeFallback,'wisdom-oculus',eyeWhite,brushedSteel,eyeArchRing);
     }
-    const porticoBeam = new THREE.Mesh(createBeveledBoxGeometry(15.2, 1.45, 5.0, 0.07, { uTile: 8.0, vTile: 4.0 }), eyeWhite);
-    porticoBeam.position.set(0, 5.05, -0.6); porticoBeam.castShadow = true; porticoBeam.receiveShadow = true;
-    const porticoTrim = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.20, 5.2), eyeWhite);
-    porticoTrim.position.set(0, 5.86, -0.6);
-    for (const cx of [-6.4,6.4]) {
-      const pCol = new THREE.Mesh(createBeveledBoxGeometry(0.85, 4.8, 0.85, 0.04), eyeWhite);
-      pCol.position.set(cx, 2.65, 1.5); pCol.castShadow = true;
-      const pShoe = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.36, 1.04), portalFrameMat);
-      pShoe.position.set(cx, 0.44, 1.5);
-      g.add(pCol,pShoe);
-      addLocalBoxCollider(lm,gy,0,cx,2.65,1.5,1.04,4.8,1.04);
-    }
-    // Pitched dark-steel & tinted-glass pedestrian rain arcade wings with grounded steel columns flanking the entrance portal!
-    const arcadeGlassMat = new THREE.MeshStandardMaterial({ color: '#4b6b78', transparent: true, opacity: 0.56, roughness: 0.12, metalness: 0.32, side: THREE.DoubleSide });
-    {
-      const ax = -11.4;
-      const arcBeam = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.16, 3.3), portalFrameMat);
-      arcBeam.position.set(ax, 3.62, 1.65);
-      const arcRoofL = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.08, 1.78), arcadeGlassMat);
-      arcRoofL.position.set(ax, 3.92, 0.84); arcRoofL.rotation.x = -0.26;
-      const arcRoofR = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.08, 1.78), arcadeGlassMat);
-      arcRoofR.position.set(ax, 3.92, 2.46); arcRoofR.rotation.x = 0.26;
-      g.add(arcBeam, arcRoofL, arcRoofR);
-      for (const postOff of [-3.6, 3.6]) {
-        const postX = ax + postOff;
-        for (const postZ of [0.22, 3.08]) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.38, 0.18), portalFrameMat);
-          post.position.set(postX, 1.95, postZ);
-          post.castShadow = true;
-          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.32), darkGranite);
-          shoe.position.set(postX, 0.38, postZ);
-          g.add(post, shoe);
-          addLocalBoxCollider(lm,gy,0,postX,1.95,postZ,.32,3.38,.32);
-        }
+    // T2-G19 主门挑篷窄而深。两排柱脚均留出中央交互门净空。
+    addBuildingBox(g,eyeWhite,0,5.94,1.4,7.64,1.02,7.9,true);
+    addBuildingBox(g,paleGranite,0,5.81,5.39,7.7,.74,.12);
+    for(const x of [-3.28,3.28]){
+      for(const z of [4.76,-1.75]){
+        addBuildingBox(g,eyeWhite,x,2.86,z,.84,5.2,.87,true);
+        addLocalBoxCollider(lm,gy,0,x,2.86,z,.84,5.2,.87);
       }
     }
-    const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(11.8, 1.35),
-      new THREE.MeshStandardMaterial({
-        map: makeSignTexture('慧 源 楼', { bg: 'transparent', fg: '#4d4e4e', w: 860, h: 112, fontSize: 59, shadow: false }),
-        alphaTest: 0.35,
-        roughness: 0.45,
-      }),
-    );
-    sign.position.set(0, 5.18, 2.04);
-    eyeFallback.add(atriumGlass,sign);
-    g.add(porticoBeam,porticoTrim);
+    // 全景可见的活动标语与年份有关，避免固化为永久校牌。
+    const roof=new THREE.ConeGeometry(2.4,1,4).rotateY(Math.PI/4);
+    const roofMat=new THREE.MeshStandardMaterial({color:0x526560,roughness:.56,metalness:.24});
+    for(let i=0;i<7;i++){
+      const x=-5.44-i*3.39;
+      const cap=new THREE.Mesh(roof,roofMat);
+      cap.position.set(x,3.89,2.33);
+      cap.castShadow=cap.receiveShadow=true;
+      g.add(cap);
+    }
+    for(const z of [.69,3.97]){
+      addBuildingBox(g,portalFrameMat,-15.61,3.33,z,23.8,.14,.12);
+      for(let i=0;i<=7;i++){
+        const x=-3.745-i*3.39;
+        addBuildingBox(g,portalFrameMat,x,1.82,z,.14,3.12,.14,true);
+        addLocalBoxCollider(lm,gy,0,x,1.82,z,.16,3.12,.16);
+      }
+    }
+    eyeFallback.add(atriumGlass);
     // Interactive glass entrance portal persists directly on g cleanly inside Blender wisdom_eye.glb's atrium opening!
     addEntryPortal(g, 0, 0.26, -3.2, 0, { variant: 'teaching', width: 7.4, height: 3.7, bays: 3 });
     addLocalDeck(lm, gy, 0, 0, -2.75, 8.6, 2.2, 0.42);
@@ -3155,7 +3142,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     addLocalBoxCollider(lm, gy, 0, -37.9, 10.0, -8.2, 5.2, 19.6, 7.0);
     addLocalBoxCollider(lm, gy, 0, 37.9, 10.0, -8.2, 5.2, 19.6, 7.0);
     addLocalBoxCollider(lm, gy, 0, 0, 9.5, -10.8, 15.8, 19.0, 11.4);
-    for (const cx of [-5.2, 5.2]) addLocalBoxCollider(lm, gy, 0, cx, 2.24, -0.85, 0.42, 4.1, 0.42);
+    for (const x of [-10.44,10.44]) addLocalBoxCollider(lm,gy,0,x,10.94,-.68,.43,21.45,6.8);
+    for (const cx of [-5.2,-3.9,3.9,5.2]) addLocalBoxCollider(lm, gy, 0, cx, 2.24, -0.85, 0.42, 4.1, 0.42);
 
     modelManager?.registerSlot('wisdom_eye', {
       anchor: g,
