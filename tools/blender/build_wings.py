@@ -585,8 +585,9 @@ if __name__=='__main__':
         elif pid.startswith('med-dorm'): fn=dorm_block
         elif pid.startswith('med-'): fn=med_south
         elif pid.startswith('dorm-'): fn=dorm_block
-        elif pid in ('grad-school','lab-west-1','lab-west-2','lab-west-3'): fn=grad_and_labs
-        elif pid in ('teaching-east','campus-hospital','commercial-mall','canteen-west-main','canteen-west-annex'): fn=civic_and_service
+        elif pid.startswith('sci-wing-') or pid in ('grad-school','lab-west-1','lab-west-2','lab-west-3'): fn=grad_and_labs
+        elif pid in ('west-corridor-wing','west-gate-wing'): fn=waijing
+        elif pid in ('central-hall-w','central-hall-e','teaching-east','campus-hospital','commercial-mall','canteen-west-main','canteen-west-annex'): fn=civic_and_service
         elif pid=='software': fn=lambda q:(faculty(q),box('Ivory',0,q['height']+.95,0,q['w']+1.8,.32,q['d']+2.4))
         elif pid=='civil-west': fn=lambda q:(ribbon(0,0,q['w'],q['d'],q['floors'],q['rise'],'Granite',3.4),box('Ivory',0,q['height']+.32,0,q['w']+.6,.44,q['d']+.6),lobby(facade(0,q['d']/2+.15,0,1)[0],11,7.4))
         else: fn={'office':office,'pool':pool,'zhihua':tech,'arts':arts,'concert':arts}.get(pid.split('-')[0],faculty)
