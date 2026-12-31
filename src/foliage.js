@@ -508,14 +508,15 @@ export function buildTreeTemplates(species = 'camphor') {
   for (let i = 0; i < count; i++) {
     const phi = Math.acos(1 - (2 * (i + 0.5)) / count);
     const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-    const rad = 3.32;
-    const cx = Math.sin(phi) * Math.cos(theta) * rad * (0.56 + (i % 3) * 0.18);
-    const cy = crownCenterY + Math.cos(phi) * 2.12;
-    const cz = Math.sin(phi) * Math.sin(theta) * rad * (0.56 + ((i + 1) % 3) * 0.18);
-
-    // 下层外展，上层收尖。内层枝团保留体积，外围枝叶交错透光。
-    const upper=Math.cos(phi);
-    const cardSize=(3.48+jitter()*1.26)*(1-.12*Math.max(0,upper));
+    // 三条主枝的末端形成错落的枝团，银杏向上收束，香樟沿侧枝铺开。
+    const upper=Math.cos(phi), fan=species==='ginkgo';
+    const branch=Math.cos(3*(theta+.35));
+    const spread=Math.sin(phi)*(fan?2.31-.85*upper:2.75-.23*upper);
+    const rad=spread*(.84+.17*branch+.34*jitter());
+    const cx=Math.cos(theta)*rad+.36*upper;
+    const cy=crownCenterY+upper*(fan?2.63:1.94)+.51*branch+.58*jitter();
+    const cz=Math.sin(theta)*rad;
+    const cardSize=(3.16+jitter()*1.26)*(1-.17*Math.max(0,upper));
     const arch=.24+.18*Math.sin(i*2.37);
     const card = new THREE.PlaneGeometry(cardSize, cardSize*(.97+jitter()*.22), 1, 1);
     const tips=card.attributes.position;
@@ -1314,7 +1315,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
   }
 
   // Soft ground-contact dappled canopy AO shadow discs under curated foreground trees (1 Draw Call!)
-  const aoTrees = [...camphors.filter((t,i)=>i<140||t.axis), ...willows.filter((t,i)=>i<30||t.axis)];
+  const aoTrees = [...camphors.filter((t,i)=>i<140||t.axis), ...willows.filter((t,i)=>i<30||t.axis), ...ginkgos, ...metasequoias];
   if (aoTrees.length) {
     const aoGeo = new THREE.PlaneGeometry(1, 1);
     aoGeo.rotateX(-Math.PI / 2);
@@ -1330,7 +1331,7 @@ export function buildRealisticTrees(world, terrain, targetCount, exclusions, tex
     const dAo = new THREE.Object3D();
     for (let i = 0; i < aoTrees.length; i++) {
       const t = aoTrees[i];
-      const dia = 5.4 * t.scale;
+      const dia = 6.3 * t.scale;
       dAo.position.set(t.x, t.y + 0.06, t.z);
       // 沿岸的根部阴影顺着坡面展开，不让水平贴片插入斜坡。
       const dx=terrain.getHeight(t.x+1,t.z)-terrain.getHeight(t.x-1,t.z);

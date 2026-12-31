@@ -385,41 +385,34 @@ export class EnvironmentSystem {
 
   // 1-DC Curved Hemispherical Dual-Layer Volumetric Sky Cloud Dome + Optical Sun Lens Flare (v25 #1!)
   _initCloudLayer() {
-    const makeCloudTex = (seedInit, puffs, rMin, rMax, ySquash) => {
-      const c = document.createElement('canvas');
-      c.width = 512; c.height = 512;
-      const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, 512, 512);
-      let s = seedInit;
-      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-      for (let i = 0; i < puffs; i++) {
-        const cx = rnd() * 512, cy = rnd() * 512;
-        const rx = rMin + rnd() * (rMax - rMin);
-        const ry = rx * ySquash;
-        for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) {
-          const px = cx + ox, py = cy + oy;
-          if (px + rx < 0 || px - rx > 512 || py + ry < 0 || py - ry > 512) continue;
-          const g = ctx.createRadialGradient(px, py, 2, px, py, rx);
-          g.addColorStop(0, `rgba(255,255,255,${(0.20 + rnd() * 0.14).toFixed(3)})`);
-          g.addColorStop(0.55, `rgba(242,247,255,${(0.09 + rnd() * 0.06).toFixed(3)})`);
-          g.addColorStop(1, 'rgba(255,255,255,0)');
-          ctx.save();
-          ctx.translate(px, py);
-          ctx.scale(1, ySquash);
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
+    // 周期噪声只在启动时生成。两层云共享一张单通道贴图，远处由 mipmap 抑制闪烁。
+    const size=512, field=new Float32Array(size*size);
+    let seed=319421;
+    for(let cells=8,amp=.54;cells<=256;cells*=2,amp*=.59){
+      const grid=Float32Array.from({length:cells*cells},()=>{
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        return seed/4294967296-.5;
+      });
+      const step=size/cells,mask=cells-1;
+      for(let y=0;y<size;y++){
+        const row=Math.floor(y/step),a=row*cells,b=((row+1)&mask)*cells;
+        const v=THREE.MathUtils.smoothstep(y%step,0,step);
+        for(let x=0;x<size;x++){
+          const i=Math.floor(x/step),j=(i+1)&mask;
+          const u=THREE.MathUtils.smoothstep(x%step,0,step);
+          const top=grid[a+i]*(1-u)+grid[a+j]*u;
+          const bottom=grid[b+i]*(1-u)+grid[b+j]*u;
+          field[y*size+x]+=amp*(top*(1-v)+bottom*v);
         }
       }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      return tex;
-    };
-    this.cloudTex = makeCloudTex(319421, 36, 48, 96, 0.56);
-    this.cloudTexHigh = makeCloudTex(781923, 28, 36, 78, 0.34);
+    }
+    const tex=new THREE.DataTexture(Uint8Array.from(field,n=>Math.max(0,Math.min(255,(n+.5)*255))),size,size,THREE.RedFormat);
+    tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+    tex.magFilter=THREE.LinearFilter;
+    tex.minFilter=THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps=tex.needsUpdate=true;
     this.cloudUniforms = {
-      uCloudLow: { value: this.cloudTex },
-      uCloudHigh: { value: this.cloudTexHigh },
+      uCloud: { value: tex },
       uTime: { value: 0 },
       uSunDir: { value: this.sunDir.clone() },
       uSunColor: { value: this.sunColor.clone() },
@@ -443,8 +436,7 @@ export class EnvironmentSystem {
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform sampler2D uCloudLow;
-        uniform sampler2D uCloudHigh;
+        uniform sampler2D uCloud;
         uniform float uTime;
         uniform vec3 uSunDir;
         uniform vec3 uSunColor;
@@ -456,31 +448,26 @@ export class EnvironmentSystem {
           float elev = max(vDir.y, 0.0);
           float horFade = smoothstep(0.0, 0.14, elev);
           if (horFade < 0.005) discard;
-          // Project hemispherical ray onto curved dome sky plane (zero overhead stretching!)
-          vec2 domeUv = vDir.xz / (elev + 0.32);
-          float cLow = texture2D(uCloudLow, domeUv * 0.42 + vec2(uTime * 0.018, uTime * 0.009)).a;
-          float cHigh = texture2D(uCloudHigh, domeUv * 0.68 - vec2(uTime * 0.008, -uTime * 0.013)).a;
-          float dens = clamp(cLow * 0.85 + cHigh * 0.55, 0.0, 1.0);
-          float sunAlign = max(dot(normalize(vDir), normalize(uSunDir)), 0.0);
-          float silver = pow(sunAlign, 8.0) * 0.55 + pow(sunAlign, 36.0) * 0.65;
-          vec3 col = uSkyTint * mix(0.84, 1.05, cLow) + uSunColor * silver * (0.45 + dens * 0.65);
-          // 让摄影天空保留云纹，按视线仰角和太阳高度叠加蓝天、晚霞。
-          float cloudAlpha=dens*horFade*uOpacity;
-          float gradient=smoothstep(.03,.62,elev);
-          vec3 haze=mix(vec3(.62,.78,.92),vec3(.12,.39,.78),gradient);
-          float glow=uAir.y*(1.-smoothstep(.06,.54,elev))*(.45+.55*sunAlign);
-          haze=mix(haze,vec3(1.,.53,.25),glow);
-          float airAlpha=uAir.x*horFade*(.32+.34*glow)*(1.-.63*dens);
-          float alpha=cloudAlpha+airAlpha*(1.-cloudAlpha);
-          col=mix(haze,col,cloudAlpha/max(alpha,.0001));
-          // 地平线暖散射随太阳方位减弱。保留摄影云纹，夜色在近地平线过渡到靛蓝。
-          float veil=horFade*(.28*uAir.x+.68*uAir.z);
-          vec3 air=mix(vec3(.46,.72,1.04),vec3(.035,.18,.56),smoothstep(.04,.48,elev));
-          air=mix(air,vec3(1.24,.44,.14),glow*.89);
-          air=mix(air,mix(vec3(.019,.045,.104),vec3(.001,.006,.027),smoothstep(.0,.46,elev)),uAir.z);
-          float combined=alpha+veil*(1.-alpha);
-          col=mix(air,col,alpha/max(combined,.0001));
-          alpha=combined;
+          // 按仰角压缩远云，沿太阳方位取样云缘。晴天保留蓝天间隙，阴雨由实拍 HDR 主导。
+          vec2 uv=vDir.xz*(.125/(elev+.12))+uTime*vec2(.006,.002);
+          float body=texture2D(uCloud,uv).r;
+          float detail=texture2D(uCloud,uv.yx*3.1+vec2(.37,uTime*.006)).r;
+          float density=body+.24*(detail-.5);
+          float dens=smoothstep(.515,.69,density);
+          float edge=body-texture2D(uCloud,uv+.033*uSunDir.xz).r;
+          float sunAlign=max(dot(normalize(vDir),uSunDir),0.);
+          float glow=pow(sunAlign,8.);
+          float light=clamp(.77+1.7*edge-.35*dens,.0,1.);
+          vec3 cloud=uSkyTint*mix(vec3(.35,.44,.56),vec3(1.52,1.53,1.54),light)
+                     +uSunColor*glow*(1.-.6*dens);
+          vec3 air=mix(vec3(.67,.87,1.08),vec3(.047,.246,.63),smoothstep(.015,.48,elev));
+          air+=uSunColor*glow*.46;
+          air=mix(air,vec3(1.34,.54,.18),uAir.y*(1.-smoothstep(.04,.51,elev))*(.4+.57*sunAlign));
+          air=mix(air,vec3(.006,.016,.054),uAir.z);
+          float veil=horFade*(.69*uAir.x+.56*uAir.z);
+          float cover=dens*horFade*uOpacity;
+          float alpha=cover+veil*(1.-cover);
+          vec3 col=mix(air,cloud,cover/max(alpha,.0001));
           if (alpha < 0.01) discard;
           gl_FragColor = vec4(col, alpha);
           #include <tonemapping_fragment>
@@ -900,8 +887,8 @@ export class EnvironmentSystem {
       this.cloudUniforms.uSunColor.value.copy(this.sunColor);
       this.cloudUniforms.uSkyTint.value.copy(this.sunColor).lerp(new THREE.Color('#f4f8ff'), 0.58).lerp(new THREE.Color('#1c3056'), this.nightFactor * 0.88);
       this.cloudUniforms.uOpacity.value = (this.weather === 'clear' || this.weather === 'after_rain')
-        ? (0.56 * (1 - this.nightFactor * 0.86))
-        : (0.34 * (1 - this.nightFactor * 0.72));
+        ? (0.88 * (1 - this.nightFactor * 0.95))
+        : (0.21 * (1 - this.nightFactor * 0.8));
     }
     if (this.lensFlare) {
       const flareVis = !isInterior && (this.weather === 'clear' || this.weather === 'after_rain') && this.nightFactor < 0.35 && this.sunDir.y > 0.14;
