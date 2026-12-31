@@ -1,3 +1,7 @@
+# v308 开发工具 · 2026-12-31 11:18 北京时间
+
+电脑 Codex，codex/blender-skills-dual，基线 origin/main@3aa71a19。目标为双端 Blender 工具接入。ai/skills 新增 28 项，ai/check_skills.py、来源和摘要同步，AGENTS 与 ai/README 引导至 [验收与限制](ai/BLENDER.md)。桌面新增独立 5.3.1，保留 4.2。两版本帮助加载及立方体 GLB 往返通过。共 49 入口，250 文件。未修改业务代码，跳过网站构建和部署，仍为 v308 / 569d7914。开发分支与 main 推送待核。下一步从远端干净检出复验，真实手机 Work 会话和未覆盖的工具模式待确认。
+
 # v308 发布核验 · 2026-12-30 22:41 北京时间
 
 电脑 Codex，codex/v308-release-notes 基于 main@fb34c671。ls-remote 已核实 codex/v308-faculties@52b0aca7 和 main@fb34c671。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52772218482)，Pages 569d7914，正式首页和 index-C7C5V1MB.js 均 HTTP 200，哈希与验收构建一致。仅补交接、任务和发布记录，文档提交待核。后续查看[截图](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52772218618)和[双端](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52772218580)，核查实体手机、院楼归属及前庭连接。回退可在新分支 revert -m 1 fb34c671。保留本地人物修改。

@@ -11,6 +11,8 @@
 
 ## 按任务选择
 
+Blender 建模、材质、烘焙、动画和验收见 [28 项技能与安全说明](BLENDER.md)。
+
 | 任务 | 首选入口 | 需要时补充 |
 | --- | --- | --- |
 | 照片、道路、地标比例 | [前湖实景还原](skills/ncu-campus-reconstruction/SKILL.md) | [写实画面与材质评估](skills/threejs-aaa-graphics-builder/SKILL.md) |
@@ -32,5 +34,7 @@
 4. MengTo/Skills 仅选性能优化，先固定可重复的测试条件。
 5. CloudAI-X/threejs-skills 收录完整 13 项。涉及 npx 或 CDN 的示例只作参考，不在安装时执行。
 6. OpenAI game-studio 仅选 three-webgl-game，依据插件清单的 MIT 声明保留许可，附八份参考材料，修正相对路径。可选同级技能改为固定提交链接。
+
+7. EL4CTEO/blender-skills 共 28 项，限制外部代码执行，详见 [Blender 审查记录](BLENDER.md)。
 
 除 game-ai 外均为 MIT。保留各自许可。升级时重新审查对应提交与本地差异，确认后更新清单与摘要，重新做格式、引用和案例检查。不要用重写摘要来消除未经调查的校验失败。

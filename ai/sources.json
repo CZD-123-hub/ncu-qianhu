@@ -58,5 +58,40 @@
     "skills": [
       "three-webgl-game"
     ]
+  },
+  {
+    "repo": "EL4CTEO/blender-skills",
+    "ref": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills",
+    "skills": [
+      "blender-addon-development",
+      "blender-animation",
+      "blender-asset-qa",
+      "blender-camera-framing",
+      "blender-character-rigging",
+      "blender-clothing",
+      "blender-compositing",
+      "blender-core",
+      "blender-environment-kits",
+      "blender-export-pipelines",
+      "blender-facial-shapekeys",
+      "blender-game-optimization",
+      "blender-gaussian-splats",
+      "blender-geometry-nodes",
+      "blender-hair-grooming",
+      "blender-hardsurface-modeling",
+      "blender-lighting-lookdev",
+      "blender-pbr-materials",
+      "blender-pipeline-automation",
+      "blender-rendering",
+      "blender-retopology-uv",
+      "blender-scene-setup",
+      "blender-sculpting",
+      "blender-simulation",
+      "blender-stylized-npr",
+      "blender-texture-baking",
+      "blender-video-editing",
+      "blender-weather-fx"
+    ]
   }
 ]

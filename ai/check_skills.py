@@ -29,10 +29,11 @@ def inventory(folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install", action="store_true", help="仅安装缺失项，遇到差异停止")
+    parser.add_argument("--blender-only", action="store_true", help="仅安装 Blender 套件，仍校验全库")
     args = parser.parse_args()
     sources = json.loads((BASE / "sources.json").read_text(encoding="utf8"))
     names = [name for s in sources for name in s["skills"]] + sorted(LOCAL)
-    if len(sources) != 6 or len(set(names)) != 21 or len(names) != 21:
+    if len(sources) != 7 or len(set(names)) != 49 or len(names) != 49:
         raise ValueError("技能清单缺失或重名")
     if any(not re.fullmatch("[0-9a-f]{40}", s["ref"]) for s in sources):
         raise ValueError("来源必须固定到提交")
@@ -56,6 +57,8 @@ def main():
     if not args.install:
         return
     dest = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "skills"
+    if args.blender_only:
+        names = [n for n in names if n.startswith("blender-")]
     missing = []
     for name in names:
         dst = dest / name
