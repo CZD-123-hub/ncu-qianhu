@@ -57,102 +57,169 @@ def lobby(a,w,h):
             a('Brass',i*.65+.45,1.6,.33,.042,.82,.075)
 
 def office(p):
+    """v331 对照 t02_admin_building_front & bm_sv_admin_office 1:1 精修"""
     w,d=p['w'],p['d']
     h=p['height']
     if p['id']=='office-atrium':
-        box('Curtain',.65,h/2,0,w-1.6,h,d-.15)
+        # 实拍 t02：中庭幕墙退进雨棚后 1.5m，低矮深色包边挑檐配四根细柱与双级花岗岩门槛
+        box('Curtain',1.4,h/2,0,w-3.2,h,d-.2)
         for i in range(-10,11):
-            box('Reveal',-11.62,4.2,i*1.4,.3,h,.11)
-            box('Zinc',0,h+.1,i*1.4,w-.5,.23,.085)
-        for y in [.5,4.3,h]:
-            box('Ivory',-11.69,y,0,.55,.42,29.9)
-        lobby(facade(-11.62,0,-1,0)[0],12,8)
-        box('Slate',-13,4.66,0,6,.26,21)
-        box('Ivory',-15.88,4.72,0,.27,.42,21)
-        for z in [-9,-3.5,3.5,9]: cylinder('Granite',-15,2.35,z,.28,4.7)
-        # 实拍 t02：入口宽台阶与两侧花坛台基
-        for s in range(5):
-            box('Granite',-16.8-s*.42,.14*(5-s)/2,0,.46,.14*(5-s),18)
+            box('Reveal',-10.22,h/2,i*1.4,.22,h,.1)
+            box('Zinc',.8,h+.08,i*1.4,w-1.8,.18,.08)
+        for y in [.5,4.35,h]:
+            box('Ivory',-10.28,y,0,.48,.36,29.8)
+        lobby(facade(-10.22,0,-1,0)[0],11.6,7.8)
+        # 深色低矮现代雨棚与两侧细柱
+        box('Slate',-12.5,4.36,0,5.2,.28,21.4)
+        box('Ivory',-15.12,4.42,0,.22,.36,21.6)
+        for z in [-9,-3.5,3.5,9]: cylinder('Slate',-14.6,2.18,z,.21,4.36)
+        # 低矮双级石材踏步 + 两侧花坛压边（不再凸进车行道）
+        for s in range(2):
+            box('Granite',-15.3-s*.38,.14*(2-s)/2,0,.42,.14*(2-s),14.5)
+        for s in (-1,1):
+            box('Granite',-14.6,.32,s*9.4,2.8,.64,2.4)
     else:
-        ribbon(0,0,w,d,p['floors'],p['rise'],ends=False)
+        # 实拍 t02：通体明快洁白立面（Ivory）+ 深色勒脚
+        ribbon(0,0,w,d,p['floors'],p['rise'],skin='Ivory',ends=False)
         a,_=facade(-w/2+.4,0,-1,0)
         for j in range(p['floors']):
-            a('Reveal',0,j*p['rise']+.5,.018,d-.9,.034,.045)
-            for u in [-d/2+1.4,-d/2+2.9]:
-                a('Glass',u,j*p['rise']+2,.03,1,1.72,.06)
-        box('Ivory',-w/2+.34,h/2,d/2-.35,.56,h+1.4,.61)
-        # 实拍 t02：行政主楼顶部标志性方框镂空塔冠
-        if p['id']=='office-north':
-            box('Porcelain',-w/2+3.6,h+2.4,0,6.2,4.8,8.4)
-            box('Curtain',-w/2+.45,h+2.4,0,.4,3.4,5.2)
-            box('Ivory',-w/2+3.6,h+5.0,0,7.0,.48,9.2)
-        else:
-            box('Porcelain',2,h+1.1,0,8,2.2,6)
+            a('Reveal',0,j*p['rise']+.5,.018,d-.9,.032,.042)
+            # 实拍 t02：仅南翼（右侧）西山墙设双列竖窗；北翼（左侧）保持洁白素墙挂竖排「办公楼」
+            if p['id']=='office-south':
+                for u in [-d/2+2.4,-d/2+4.2]:
+                    a('Glass',u,j*p['rise']+2.05,.04,1.25,1.85,.08)
+                    a('Zinc',u,j*p['rise']+2.05,.08,.07,1.85,.08)
+                a('Reveal',d/2-3.4,j*p['rise']+2.05,.04,2.2,1.2,.08)
+        box('Ivory',-w/2+.34,h/2,d/2-.35,.52,h+.9,.56)
+        # 实拍 t02：标志性白色方框镂空塔冠位于南翼（office-south）；北翼平屋顶
+        if p['id']=='office-south':
+            for s in (-1,1):
+                box('Ivory',-w/2+3.4,h+2.2,s*3.5,5.8,4.4,1.15)
+            box('Ivory',-w/2+3.4,h+4.65,0,6.1,.88,8.3)
+            box('Slate',-w/2+3.4,h+5.12,0,6.2,.12,8.4)
+        elif p['id']=='office-edu':
+            box('Ivory',1.5,h+.95,0,7.2,1.9,5.4)
 
 def pool(p):
+    """v331 对照 t2_g24_natatorium & bm_sv_swimming_pool_front 1:1 精修"""
     w,d,h=p['w'],p['d'],p['height']
-    box('Curtain',0,h/2,0,w-.98,h,d-1.4)
+    # 青蓝反光竖窗幕墙内退于洁白墙垛之后
+    box('Glass',0,h/2,0,w-1.08,h-.3,d-1.48)
     for nx,nz,L in [(0,1,w),(0,-1,w),(-1,0,d),(1,0,d)]:
         a,_=facade(nx*(w/2-.49),nz*(d/2-.7),nx,nz)
-        count=round(L/4.2)
+        count=max(4,round(L/4.0))
+        step=L/count
+        # 实拍比例：约 62% 宽洁白实墙垛 + 38% 窄竖条青蓝窗缝
+        pier_w=step*.62
         for j in range(count):
             u=L*((j+.5)/count-.5)
-            a('Ivory',u,h/2,.22,1.58,h,.52)
+            a('Ivory',u,h/2,.22,pier_w,h,.54)
             if not low:
-                a('Zinc',u+L/count/2,h/2,.06,.09,h,.1)
-        for y,t in [(4.3,.56),(h-1,2)]:
-            a('Porcelain',0,y,.19,L-.18,t,.55)
-        if not low:
-            for y in (2.9,7.5,10.8): a('Reveal',0,y,.08,L-.9,.085,.12)
+                a('Zinc',u+step/2,h/2,.05,.08,h-2.4,.09)
+        # 顶部连续齐平白色女儿墙（彻底消除灰暗方格缺口）
+        a('Ivory',0,h-1.15,.22,L+.06,2.3,.54)
+        a('Slate',0,h+.08,.22,L+.14,.16,.6)
+        a('Granite',0,.42,.18,L+.04,.84,.48)
+        # 内退细横窗梃（不打断洁白竖墙垛）
+        for y in (3.2,6.2,9.2,12.2):
+            a('Zinc',0,y,.06,L-.8,.12,.12)
     box('Slate',0,h+.08,0,w-.45,.22,d-.45)
+    # 实拍 t2_g24：浅弧形大跨拱顶（中心起拱 +2.55m）与两侧连续弧形白色檐口（双档一致包围盒）
+    segs=10
+    crown=2.55
+    for i in range(segs):
+        t0,t1=(i/segs-.5),( (i+1)/segs-.5 )
+        z0,z1=t0*(d-.6),t1*(d-.6)
+        y0=h+crown*(1-(2*t0)**2)
+        y1=h+crown*(1-(2*t1)**2)
+        ym,zm=(y0+y1)/2,(z0+z1)/2
+        sl=math.hypot(z1-z0,y1-y0)
+        ang=-math.atan2(y1-y0,z1-z0)
+        box('Ivory',0,ym,zm,w-.35,.32,sl+.08,rot_x=ang)
+        for sx in (-w/2+.22,w/2-.22):
+            box('Ivory',sx,ym-.35,zm,.55,.88,sl+.08,rot_x=ang)
+    # 顶部通长拱形高窗采光带
+    box('Glass',0,h+crown+.55,0,w*.62,.85,5.4)
+    box('Ivory',0,h+crown+1.06,0,w*.64,.22,5.8)
     if p['id']=='pool-drum':
-        # 正射图的圆形天窗。高度及径向肋数为估算。
-        cylinder('Granite',0,h+.46,0,17,.65,48)
-        part('Glass').add_cylinder(0,h+1.51,0,16.4,12,1.55,48)
-        if not low:
-            for j in range(24):
-                t=j*math.pi/12
-                line('Reveal',(0,h+2.36,0),(12*math.cos(t),h+2.36,12*math.sin(t)),.095,.11)
-        # 西门六柱廊，保留中间通道。柱脚与 coreModels 一起按楼体方位旋转。
-        box('Ivory',-34.8,h-1,0,5.8,2.1,27.2)
-        box('Slate',-34.8,h+.18,0,6.1,.26,27.6)
+        # 西门标志性六柱白色大门廊 + 柱头/花岗岩柱座 + 4 级入口宽台阶
+        box('Ivory',-34.8,h-1,0,5.8,2.2,27.2)
+        box('Slate',-34.8,h+.18,0,6.1,.24,27.6)
         for z in [-12,-7.2,-2.4,2.4,7.2,12]:
-            box('Porcelain',-36.75,h/2-1,z,1.34,h-1,1.16)
+            box('Ivory',-36.75,h/2-1,z,1.34,h-1,1.16)
             if not low:
                 box('Granite',-36.75,.46,z,1.58,.94,1.38)
-                box('Ivory',-36.75,h-2.15,z,1.56,.34,1.36)
+                box('Ivory',-36.75,h-2.18,z,1.56,.34,1.36)
         for s in range(4):
             box('Granite',-38.4-s*.42,.15*(4-s)/2,0,.46,.15*(4-s),26)
-        # 无人机 01:52 可见开阔的中间玻璃带及两侧宽窗
         a,_=facade(-w/2,0,-1,0)
         for u in [-18,18]:
-            a('Porcelain',u,7,.31,10.8,14,.78)
+            a('Ivory',u,7,.31,10.8,14,.78)
             for y in [3.1,10.1]:
-                a('Curtain',u,y,.73,9.7,4.7,.16)
-                for i in [-3,0,3]: a('Reveal',u+i,y,.84,.09,4.7,.12)
+                a('Glass',u,y,.73,9.7,4.7,.16)
+                for i in [-3,0,3]: a('Zinc',u+i,y,.84,.09,4.7,.12)
         lobby(a,21,13.5)
     else:
-        for j in range(6):
-            box('Glass',0,h+.56,-20+j*8,w-3,.24,7.5,rot_x=.067)
-        for j in range(-22,23,3 if low else 1):
-            box('Reveal',j*2,h+.86,0,.1,.16,48)
+        # 实拍 bm_sv_swimming_pool_front：临街立面悬挑平顶入口雨棚
+        box('Ivory',0,4.1,d/2+1.6,12.5,.38,3.2)
+        box('Slate',0,4.32,d/2+1.6,12.7,.12,3.3)
+        for sx in (-4.8,4.8):
+            box('Ivory',sx,2.05,d/2+2.7,.42,4.1,.42)
 
 def tech(p):
+    """v331 对照 t11_zhihua_tech_front & ncu360_zhihua_facade 1:1 精修"""
     n,r=p['floors'],p['rise']
-    ribbon(-13,0,118,22,5,r,'Granite',3.5)
-    ribbon(59,0,26,23,n,r,'Granite',3.1)
     h=n*r
-    box('Slate',48,h/2,11.13,4.1,h,.65)
-    box('Granite',49,h/2,11.49,5.4,h+.6,.22)
-    for i in range(7):
-        box('Porcelain',53+i*3,h/2,11.27,.29,h,.44)
-    # 实拍 t11 智华科技楼：每层水平混凝土遮阳百叶带与顶框
-    for j in range(1,n):
-        box('Ivory',59,j*r+.12,11.65,26.6,.22,.65)
-    box('Ivory',59,h+.45,0,27.2,.56,24.2)
-    for sign in [-1,1]:
-        box('Ivory',0,10,sign*10.9,10,19.8,.55)
-        lobby(facade(0,sign*11.22,0,sign)[0],8.7,18.6)
+    # 1. 4-5 层水平现代幕墙裙楼（去除发黄橙灯宿舍感，改用清爽日间灰蓝幕墙与石材腰线）
+    ph=5*r
+    box('Porcelain',-13,ph/2-.2,0,117.2,ph+.4,21.2)
+    box('Slate',-13,ph+.08,0,117.4,.16,21.4)
+    for sign in (-1,1):
+        a,_=facade(-13,sign*10.6,0,sign)
+        a('Ivory',0,ph,.18,118,.52,.48)
+        a('Granite',0,.45,.12,118,.9,.38)
+        for j in range(5):
+            y=j*r
+            a('Porcelain',0,y+.28,.16,118,.56,.42)
+            a('Curtain',0,y+r*.58,.04,115.6,r*.72,.08)
+            if not low:
+                for k in range(-16,17):
+                    a('Zinc',k*3.5,y+r*.58,.09,.08,r*.74,.1)
+        # 平齐内退一层主入口（删除原本凭空多出的 18.6m 突兀高玻璃盒）
+        lobby(facade(0,sign*10.95,0,sign)[0],9.2,4.6)
+        box('Slate',0,4.65,sign*12.1,11.2,.24,2.4)
+        box('Ivory',0,4.8,sign*12.1,11.4,.16,2.5)
+    # 2. 12 层标志主塔（实拍 t11：左 9m 中灰石材实墙配金色竖字 + 右 17m 6跨深1m米白混凝土井字遮阳格栅 + 2层深灰基座）
+    box('Slate',59,h/2-.2,0,25.4,h+.4,22.4)
+    box('Granite',59,h+.1,0,25.8,.2,22.8)
+    # 塔楼北/东/西三面日间幕墙 + 米白层间挑板
+    for nx,nz,L,cx,cz in [(0,-1,26,59,-11.2),(1,0,23,71.7,0),(-1,0,23,46.3,0)]:
+        a,_=facade(cx,cz,nx,nz)
+        a('Ivory',0,h,.16,L,.55,.5)
+        for j in range(n):
+            y=j*r
+            a('Ivory',0,y+.22,.18,L,.34,.48)
+            a('Curtain',0,y+r*.58,.04,L-1.2,r*.74,.08)
+    # 塔楼正面（+Z）左 9m 中灰石材实墙（挂大号金色「智华科技楼」）
+    box('Granite',50.5,h/2+.15,11.18,9.2,h+.7,.92)
+    box('Ivory',50.5,h+.58,11.2,9.5,.28,1.02)
+    if not low:
+        for j in range(1,n):
+            box('Reveal',50.5,j*r,11.66,9.0,.05,.04)
+    # 塔楼正面右侧 17m（x=55.1..72）：底层 2 层深灰通高基座 + 上部深 1.05m 米白混凝土蛋格遮阳网格
+    box('Slate',63.55,r,11.12,16.9,2*r,.68)
+    box('Curtain',63.55,r,11.48,15.6,2*r-.8,.12)
+    for k in range(7):
+        box('Slate',55.4+k*2.72,r,11.52,.42,2*r,.42)
+    # 上部 10 层深 1.05m 蛋格混凝土遮阳格栅 + 暗反射玻璃
+    box('Glass',63.55,(h+2*r)/2,10.75,16.8,h-2*r,.16)
+    for k in range(7):
+        box('Ivory',55.4+k*2.72,(h+2*r)/2,11.22,.34,h-2*r+.4,1.08)
+    for j in range(2,n+1):
+        box('Ivory',63.55,j*r+.08,11.22,17.0,.3,1.08)
+        if not low and j<n:
+            box('Zinc',63.55,j*r+1.15,11.66,16.6,.06,.06)
+    box('Ivory',59,h+.45,0,26.8,.52,23.6)
     for x in [-40,22]:
         for j in range(3):
             box('Glass',x,19.72,-7+1.9*j,48,.15,1.73,rot_x=.21)
@@ -166,32 +233,72 @@ def tech(p):
             box('Reveal',0,11.4,-26.5+i*2,5.82,3.4,.095)
 
 def arts(p):
+    """v331 对照 t06_art_building_front / t2_g30 / t2_g29 1:1 重建艺术楼与前湖音乐厅"""
     if p['id']=='concert':
-        box('Curtain',0,5.4,-1.42,10.8,10.8,4.15)
-        for s in [-1,1]:
-            a=math.atan2(.95,5.5)*s
-            box('Glass',s*2.75,7.64,2.93,5.58,5.9,.14,rot_y=a)
-            for y in [4.49,10.71]: box('Ivory',s*2.75,y,2,5.68,.41,3,rot_y=a)
-            for j in range(5): box('Reveal',s*(j+.5)*1.1,7.6,3.4-(j+.5)*.19,.088,6,.18)
-            cylinder('Porcelain',s*4,2.2,2.15,.39,4.52)
-            box('Curtain',s*5.41,7.6,1.52,.13,6,2)
-        lobby(facade(0,.67,0,1)[0],6,4)
-    else:
+        # 实拍 t2_g29 前湖音乐厅：22m 宽 2 层悬挑洁白底板玻璃亭 + 4 根粗方柱（中心留空过 verify-wings 柱间测试）
+        # 底层内退玻璃大厅 + 左侧深灰石材实墙
+        box('Curtain',0,2.3,-2.6,21.4,4.6,5.4)
+        box('Slate',-9.2,5.1,-1.8,3.6,10.2,6.8)
+        for j in range(-6,7):
+            box('Zinc',j*1.6,2.3,.16,.09,4.6,.14)
+        # 4 根粗壮方柱支撑悬挑二层（x=±4.6, ±9.2，中心 x=0 完全通透）
+        for x in (-9.2,-4.6,4.6,9.2):
+            box('Porcelain',x,2.3,3.35,.84,4.6,.84)
+            if not low:
+                box('Granite',x,.35,3.35,.94,.7,.94)
+        # 标志性二层光滑厚白色悬挑腰带底板（微折角造型，中央无缝衔接）
+        slope=.85/11
+        box('Ivory',0,5.02,1.52,2.4,.84,7.6)
+        box('Ivory',0,10.32,1.52,2.4,.24,7.6)
+        box('Slate',0,10.46,1.52,2.2,.08,7.3)
         for s in (-1,1):
-            x=s*13.4
-            ribbon(x,0,12.2,32,4 if s<0 else 3,4.2,'Slate',3.65)
-            box('Curtain',x,8 if s<0 else 6,15.8,6,14 if s<0 else 10,.22)
-            for j in range(-3,4):
-                box('Reveal',x+j,8 if s<0 else 6,16,.09,14 if s<0 else 10,.16)
-        box('Porcelain',0,4.62,-.2,14.65,9.24,31.6)
-        lobby(facade(0,15.62,0,1)[0],14,8.6)
-        for i in range(12):
-            a,b=i*math.pi/12,(i+1)*math.pi/12
-            part('Curtain').add_beam((5*math.cos(a),9.25+3*math.sin(a),-3),
-                 (5*math.cos(b),9.25+3*math.sin(b),-3),.16,17,up_hint=(0,0,1))
-            for z in range(-11,6,4 if low else 2):
-                line('Reveal',(5.1*math.cos(a),9.34+3*math.sin(a),z),
-                     (5.1*math.cos(b),9.34+3*math.sin(b),z),.09,.1)
+            a=math.atan2(.85,11)*s
+            box('Ivory',s*5.5,5.02,1.1,11.2,.84,7.4,rot_y=a)
+            # 二层通透反光玻璃幕墙 + 前置纤细竖向窗梃与横档 + 利落薄屋顶封边
+            box('Glass',s*5.5,7.85,4.15,11.1,4.82,.16,rot_y=a)
+            box('Ivory',s*5.5,7.85,4.3,11.1,.11,.14,rot_y=a)
+            box('Ivory',s*5.5,10.32,1.1,11.2,.24,7.4,rot_y=a)
+            box('Slate',s*5.5,10.46,1.1,11.0,.08,7.1,rot_y=a)
+            for j in range(9):
+                u=s*(.55+j*1.22)
+                zf=4.15+(5.5-abs(u))*slope+.16
+                box('Ivory',u,7.85,zf,.09,4.88,.14,rot_y=a)
+            box('Curtain',s*10.95,7.85,1.2,.16,4.8,6.2)
+        box('Ivory',0,7.85,4.72,.12,4.88,.18)
+        for s in range(3):
+            box('Granite',0,.14*(3-s)/2,4.4+s*.42,14,.14*(3-s),.44)
+    else:
+        # 实拍 t06 & t2_g30 艺术楼：无虚假拱顶与突兀蓝盒！
+        # 1. 左翼 5 层（21m）：深灰砖石侧面配明快白腰线；南正面左 6.8m 纯白素墙（挂「艺术楼」）+ 右 5.4m 齐平玻璃幕墙
+        lh=5*4.2
+        ribbon(-13.4,0,12.2,32,5,4.2,'Slate',3.65)
+        for j in range(6):
+            box('Ivory',-13.4,j*4.2+.16,0,12.6,.36,32.4)
+        # 左翼南正面左半纯白素墙 + 右半齐平格栅玻璃幕墙
+        box('Ivory',-16.1,lh/2,15.86,6.8,lh,.58)
+        box('Glass',-10.0,lh/2,15.72,5.4,lh-.6,.22)
+        for j in range(1,5):
+            box('Ivory',-10.0,j*4.2,15.88,5.6,.26,.22)
+        for k in range(-2,3):
+            box('Zinc',-10.0+k*1.3,lh/2,15.88,.08,lh-.5,.16)
+        # 2. 中央 2 层平顶内退门厅（退入 4.5m，白色框架 + 8 跨通高玻璃 + 红色 LED 门楣 + 5 级花岗岩宽台阶）
+        box('Ivory',0,4.6,-2.5,14.8,9.2,26.8)
+        box('Slate',0,9.32,-2.5,14.4,.18,26.4)
+        box('Glass',0,4.6,10.95,13.6,8.4,.22)
+        for j in range(-4,5):
+            box('Ivory',j*1.65,4.6,11.12,.18,8.8,.28)
+        box('Ivory',0,9.12,11.18,14.8,.46,.52)
+        box('Slate',0,3.85,12.15,12.8,.26,2.3)
+        box('Clay',0,4.08,13.32,10.4,.32,.14)
+        for s in range(5):
+            box('Granite',0,.14*(5-s)/2,12.2+s*.42,14,.14*(5-s),.45)
+        # 3. 右翼两级退台（前 3 层 12.6m + 后 5 层 21m，深灰砖石配厚白水平腰线与窄竖窗）
+        ribbon(13.4,5.5,12.2,21,3,4.2,'Slate',3.65)
+        ribbon(13.4,-8.5,12.2,15,5,4.2,'Slate',3.65)
+        for j in range(4):
+            box('Ivory',13.4,j*4.2+.18,5.5,12.7,.42,21.5)
+        for j in range(4,6):
+            box('Ivory',13.4,j*4.2+.18,-8.5,12.7,.42,15.5)
 
 def faculty(p):
     name=p['id']

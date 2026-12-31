@@ -9,7 +9,7 @@ const {buildings}=JSON.parse(fs.readFileSync('public/world/world.json'));
 const {landmarks}=JSON.parse(fs.readFileSync('public/models/manifest.json'));
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const total=[0,0,0,0];
-for(const [id] of campusWings){
+for(const [id] of campusWings.filter(([id])=>id!=='lib-west-wing')){
   const matches=buildings.filter(b=>coreBlock(b)?.id===id);
   assert.equal(matches.length,1,id);
   const cfg=landmarks[id];

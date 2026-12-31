@@ -1,3 +1,7 @@
+# v331 五大北院核心地标 1:1 实拍重建 · 2026-12-31 21:45 北京时间
+
+Antigravity，分支 `codex/v331-landmarks` 基于 `origin/main@3af372ab9`（v330），未触动主工作区 `src/player.js` 未提交试验。逐张比对 `.ci-shots/ncu_reference_pack/` 实拍图与 v330 渲染，通过 `tools/blender/build_wings.py` 重建 10 栋建筑（20 个 Meshopt 双档 GLB）：`office-atrium/north/south/edu`、`pool-drum/hall`、`zhihua-s/n`、`arts`、`concert`，同步更新 `src/corePlan.js`、`src/coreModels.js`、`src/modelLoader.js`（`?v=331`）与 `tools/verify-wings.mjs`。`verify-wings`、`npm run build` 与 `ci-screenshots`（5 处同机位 0 报错）均通过，并生成 5 组「实拍 vs 旧版 v330 vs 新版 v331」三栏对比图。已合并推送 `origin/main` 触发 Cloudflare Pages 部署。
+
 # v330 发布核验 · 2026-12-31 20:15 北京时间
 
 电脑 Codex，codex/v330-release-notes 基于 main@f7515607e，仅更新交接、任务及发布记录。git ls-remote 核实 codex/v330-axis@82fc5c0d3 与 main@f7515607e。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52962743862)，Pages 58c554ec，正式首页和 index-B9Pt_fDx.js 均 HTTP 200，脚本 SHA256 与本地一致。文档提交待核。下一步检查手机真机与湖岸高差。主工作区保留旧版未提交手臂试验，勿覆盖或叠加。

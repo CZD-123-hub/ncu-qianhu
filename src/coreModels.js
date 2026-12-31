@@ -3,16 +3,16 @@ import {makeSignTexture} from './textures.js';
 import {coreTrim,campusWings} from './corePlan.js';
 
 const wingLabels={
-  'office-north':['办公楼',-12.68,12,4,-Math.PI/2,true],
-  'zhihua-s':['智华科技楼',49,27,11.64,0,true],
-  'pool-drum':['游泳馆',-37.54,14.5,0,-Math.PI/2],
-  arts:['艺术楼',-18.15,10.2,16.14,0,true],
+  'office-north':['办公楼',-12.66,12.2,3.2,-Math.PI/2,true,1.28,'#2c3035'],
+  'zhihua-s':['智华科技楼',50.5,33.5,11.78,0,true,1.58,'#f5dca0'],
+  'pool-drum':['游泳馆',-37.75,14.5,0,-Math.PI/2,false,1.12,'#26323e'],
+  arts:['艺术楼',-16.8,15.6,16.25,0,true,1.42,'#343940'],
   civil:['建工楼',32,34,7.87,0,true],
   mechanical:['机电楼',-12,19,8.72,0,true],
   'mech-college':['机电工程学院',0,5.3,8.96,0],
   science:['理科生命大楼',-68,28,10.05,0,true],
   materials:['材料科学与工程学院',29.36,4.94,-23.5,Math.PI/2],
-  concert:['前湖音乐厅',0,3.04,1,0],
+  concert:['前湖音乐厅',0,5.02,5.36,0,false,.82,'#262b31'],
   'waijing-south':['外经楼',0,15.6,8.72,0],
   journalism:['新闻与传播学院',0,15.4,12.24,0],
   'humanities-east':['人文楼',-18,12.5,9.38,0,true],
@@ -96,11 +96,11 @@ export function coreAnchor(root,physics,b,p,y){
       solid(-26,0,21,15,18.5);
       solid(26,0,21,15);
     }else if(p.id==='concert'){
-      solid(0,-1.42,10.8,4.15);
-      for(const x of [-4,4])solid(x,2.15,.78,.78,4.5);
+      solid(0,-2.6,22,5.6);
+      for(const x of [-9.2,-4.6,4.6,9.2])solid(x,3.35,.88,.88,4.6);
     }else if(p.id==='office-atrium'){
-      solid(.65,0,24.4,30);
-      for(const z of [-9,9])solid(-15,z,.52,.52,4.7);
+      solid(1.2,0,22.8,30);
+      for(const z of [-9,-3.5,3.5,9])solid(-14.6,z,.48,.48,4.4);
     }else solid(0,0,b.w,b.d);
     if(p.id==='science')solid(-52,11.6,11.4,4.65,19.5);
     if(p.id==='laboratory')solid(6,12.85,13,2,22.6);
@@ -116,18 +116,19 @@ export function coreAnchor(root,physics,b,p,y){
   anchor.add(fallbackGroup);
   const inscription=wingLabels[p.id];
   if(inscription&&typeof document!=='undefined'){
-    const [title,x,h,z,yaw,vertical]=inscription;
+    const [title,x,h,z,yaw,vertical,scale,ink]=inscription;
     const canvas=document.createElement('canvas');
     canvas.width=vertical?96:512;
     canvas.height=vertical?96*title.length:96;
     const c=canvas.getContext('2d');
     c.font='bold 76px STKaiti,KaiTi,serif';
     c.textAlign='center'; c.textBaseline='middle';
-    c.fillStyle=['office-north','science'].includes(p.id)?'#323436':'#f5dca0';
+    c.fillStyle=ink||(['office-north','science'].includes(p.id)?'#323436':'#f5dca0');
     [...title].forEach((char,i)=>c.fillText(char,vertical?48:(i+.5)*512/title.length,vertical?48+96*i:48));
     const map=new THREE.CanvasTexture(canvas);
     map.colorSpace=THREE.SRGBColorSpace;
-    const plate=new THREE.Mesh(new THREE.PlaneGeometry(vertical?1.1:5.1,vertical?title.length*1.1:.96),
+    const ch=scale||1.1;
+    const plate=new THREE.Mesh(new THREE.PlaneGeometry(vertical?ch:5.1*(scale||1),vertical?title.length*ch:.96*(scale||1)),
       new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
     plate.rotation.y=yaw;
     plate.position.set(x,h,z);
