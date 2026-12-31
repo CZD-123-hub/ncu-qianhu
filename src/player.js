@@ -1,7 +1,8 @@
+import {dressPlayer} from './playerStyle.js';
 import {packAllowance} from './rainGear.js';
 import { fitFeet } from './footing.js';
 import {studyDesk} from './study.js';
-import { activityPose, shuttleStepPose, vehiclePose } from './motion.js';
+import { playerArms, activityPose, shuttleStepPose, vehiclePose } from './motion.js';
 import * as THREE from 'three';
 
 /**
@@ -77,6 +78,7 @@ export class PlayerController {
   attachAvatar(avatarInstance) {
     if (!avatarInstance) return;
     this.avatar = avatarInstance;
+    dressPlayer(this.avatar);
     this.avatar.root.position.copy(this.pos);
     this.avatar.root.rotation.y = this.avatarYaw;
     this.scene.add(this.avatar.root);
@@ -941,12 +943,15 @@ export class PlayerController {
         if (diff < -Math.PI) diff += Math.PI * 2;
         yawDelta = diff;
         const turnRate = this.grounded ? 12 : 4.5;
-        this.avatarYaw += diff * (1 - Math.exp(-turnRate * clampedDt));
+        const step=diff*(1-Math.exp(-turnRate*clampedDt));
+        const limit=(this.grounded?7.8:4.2)*clampedDt;
+        this.avatarYaw+=THREE.MathUtils.clamp(step,-limit,limit);
       } else if (this.grounded && !this.photoMode) {
         // Smooth GTA-style idle turn-in-place when orbiting camera past 62° away from torso facing!
         if (Math.abs(camLookDiff) > 1.08) this.idleTurning = true;
         if (this.idleTurning) {
-          this.avatarYaw += camLookDiff * (1 - Math.exp(-6.2 * clampedDt));
+          const limit=4.4*clampedDt;
+          this.avatarYaw+=THREE.MathUtils.clamp(camLookDiff*(1-Math.exp(-6.2*clampedDt)),-limit,limit);
           if (Math.abs(camLookDiff) < 0.08) this.idleTurning = false;
         }
       } else {
@@ -956,7 +961,7 @@ export class PlayerController {
       // Subtle athletic forward sprint lean & turn banking for natural physical weight!
       const targetLean = this.grounded && horizSpeed > 2.8 ? THREE.MathUtils.clamp((horizSpeed - 2.6) * 0.025, 0, 0.09) : 0;
       const targetBank = this.grounded && horizSpeed > 1.8 ? THREE.MathUtils.clamp(-yawDelta * 0.16, -0.11, 0.11) : 0;
-      this.avatarLean = THREE.MathUtils.damp(this.avatarLean,-targetLean,8,clampedDt);
+      this.avatarLean = THREE.MathUtils.damp(this.avatarLean,-targetLean*.54,8,clampedDt);
       this.avatarBank = THREE.MathUtils.damp(this.avatarBank,targetBank,9,clampedDt);
 
       this.avatar.root.position.set(this.pos.x, footY, this.pos.z);
@@ -1003,7 +1008,9 @@ export class PlayerController {
         this.avatar.setState('Idle', 0.22, 1.0);
       }
       this.avatar.advance(clampedDt);
-      this.avatar.express(this.avatar.mixer.time, horizSpeed > 3.1 ? 'Run' : 'Idle', camLookDiff);
+      const running=this.avatar.actions.Run?.getEffectiveWeight()>.5&&this.avatar.actions.Run.isRunning();
+      this.avatar.express(this.avatar.mixer.time,running?'Run':'Idle',camLookDiff);
+      playerArms(this.avatar);
       this._applyProceduralPosePostProcess(clampedDt, horizSpeed, camLookDiff);
       this.avatar.armGuard=THREE.MathUtils.damp(this.avatar.armGuard||0,nearbyArm,10,clampedDt);
       if(this.grounded)this.avatar.poseWalk();
