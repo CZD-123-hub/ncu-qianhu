@@ -1,3 +1,7 @@
+# v310 默认中档 · 2026-12-31 11:49 北京时间
+
+电脑 Codex，codex/v310-medium 基于 git fetch 核对的 origin/main@7e839495。src/config.js 移除移动端硬件猜测，src/main.js 默认均衡，取消核显强制省电。保留显式档位、兼容启动与 WebGL 失败回退。npm run build 退出 0，入口 index-Cp4c-BBM.js。Chrome 桌面和竖屏模拟不指定画质启动，检查均衡、切省电再切回和正门、湖岸画面。GitHub 分支与 main 推送及 Pages 部署 ID 待核。后续在低内存手机实测发热和帧率，保留主目录人物改动。
+
 # v309 图书馆 · 2026-12-31 11:44 北京时间
 
 电脑 Codex，codex/v309-release-notes 基于 main@684e6836。仅补交接、任务和发布记录。ls-remote 已核实 codex/v309-library@db548b05 和 main@684e6836。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52895881384)，Pages f1749a18，正式首页和 index-fKgUucP8.js 均 HTTP 200，脚本哈希与验收构建一致。文档提交待核。后续查 CI 截图、实体手机持续帧率和窗距。回退可在新分支 revert -m 1 684e6836。保留本地主目录人物修改。
