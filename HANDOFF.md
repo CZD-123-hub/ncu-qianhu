@@ -1,6 +1,6 @@
 # v308 开发工具 · 2026-12-31 11:18 北京时间
 
-电脑 Codex，codex/blender-skills-dual，基线 origin/main@3aa71a19。目标为双端 Blender 工具接入。ai/skills 新增 28 项，ai/check_skills.py、来源和摘要同步，AGENTS 与 ai/README 引导至 [验收与限制](ai/BLENDER.md)。桌面新增独立 5.3.1，保留 4.2。两版本帮助加载及立方体 GLB 往返通过。共 49 入口，250 文件。未修改业务代码，跳过网站构建和部署，仍为 v308 / 569d7914。开发分支与 main 推送待核。下一步从远端干净检出复验，真实手机 Work 会话和未覆盖的工具模式待确认。
+电脑 Codex，codex/blender-skills-dual，基线 origin/main@3aa71a19。目标为双端 Blender 工具接入。ai/skills 新增 28 项，ai/check_skills.py、来源和摘要同步，AGENTS 与 ai/README 引导至 [验收与限制](ai/BLENDER.md)。桌面新增独立 5.3.1，保留 4.2。两版本帮助加载及立方体 GLB 往返通过。共 49 入口，250 文件。未修改业务代码，跳过网站构建和部署，仍为 v308 / 569d7914。ls-remote 确认开发分支 cf714824，GitHub 干净检出与临时用户目录安装 28 项、枚举 45 工具、GLB 回读、批处理报告和重复安装通过。同步 main 的记录提交待核。真实手机 Work 会话和未覆盖的工具模式待确认。
 
 # v308 发布核验 · 2026-12-30 22:41 北京时间
 
@@ -2007,4 +2007,3 @@ npx vite preview --port 4173 --host                                         # �
 - 烘焙脚本 tools/bake-v36-motto.mjs -> public/pbr/v36/ + v31/motto_*（青花瓷樟树校徽、行楷贴金八字、红花岗岩、绿篱、红花、浅米石矮墙）。
 - src/landmarks.js 校训墙：54.5m 山峦折线红花岗岩长墙 + 校徽 + 四层椭圆花坛 + 汀步草坪 + 前侧双车道与 T 型路灯 + 背山柏树/树林。
 - 预设 ?cam=motto_wall / motto_close。Nano Banana 当时 503，贴图由已有 Nano Banana 底图本地合成；容量恢复后可用 AI 图替换。
-
