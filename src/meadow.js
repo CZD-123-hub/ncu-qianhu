@@ -34,7 +34,7 @@ export function createMeadow(terrain,world,loader,low){
   const mat=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.88});
   mat.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{uGrassTime:time,uFoot:feet});
-    s.vertexShader='uniform float uGrassTime; uniform vec2 uFoot;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+    s.vertexShader='attribute float aReach; uniform float uGrassTime; uniform vec2 uFoot;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       vec2 root=instanceMatrix[3].xz;
       vec2 d=root-uFoot;
@@ -44,7 +44,8 @@ export function createMeadow(terrain,world,loader,low){
       float press=1.-smoothstep(.07,.61,dist);
       vec2 push=wind+d*(.26*press);
       transformed.xz+=vec2(dot(push,instanceMatrix[0].xz),dot(push,instanceMatrix[2].xz))*tip;
-      transformed.y*= (1.-.67*press)*(1.-smoothstep(${low?'28.,44.':'70.,100.'},dist));
+      transformed.y*=1.-.67*press;
+      transformed*=1.-smoothstep(.48*aReach,aReach,dist);
     `);
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
@@ -53,9 +54,11 @@ export function createMeadow(terrain,world,loader,low){
   };
   const types=['sedge','clover','straw','turf','tuft'];
   const layers=[], cache=new Map();
-  let pending=[],cx,cz,slow=0,thin=false;
-  const limits=low?[9,22,44]:[12,40,100];
-  const size=6;
+  let pending=[],cx,cz,dirty=0;
+  // 三层始终叠加。预取范围覆盖半个网格对角线和两次调度之间的位移。
+  const limits=low?[9,32,50]:[14,54,100];
+  const size=6, step=2, margin=step*Math.SQRT1_2+.35;
+  const preload=size*Math.SQRT1_2+margin+step*2;
   const buildings=[...world.buildings,...world.fields].filter(b=>b.cx!=null&&b.w&&b.d).map(b=>{
     const a=(b.rot||0)*Math.PI/180;
     return {...b,c:Math.cos(a),s:Math.sin(a),radius:Math.hypot(b.w,b.d)/2+6};
@@ -68,10 +71,10 @@ export function createMeadow(terrain,world,loader,low){
     const beds=terrain.lawnBeds?.filter(b=>Math.abs(b.x-x0-3)+Math.abs(b.z-z0-3)<
       (b.ring?42:b.w+b.d+8));
     const blocks=buildings.filter(b=>(b.cx-x0-3)**2+(b.cz-z0-3)**2<b.radius*b.radius);
-    let seed=(Math.imul(i,73856093)^Math.imul(j,19349663)^278)>>>0;
+    let seed=(Math.imul(i,73856093)^Math.imul(j,19349663)^278^Math.imul(lod,83492791))>>>0;
     const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
     const plants=[];
-    const fine=low?54:128;
+    const fine=low?38:86;
     const n=lod?(low?[0,6,1]:[0,10,1])[lod]:fine*(low?3:4);
     for(let k=0;k<n;k++){
       const x=x0+size*random(),z=z0+size*random(),r=random(),angle=random()*6.283;
@@ -105,38 +108,49 @@ export function createMeadow(terrain,world,loader,low){
     return plants;
   }
   // 固定五次绘制上限，缓存与世界网格绑定。移动只生成新进入视野的格子。
-  function upload(){
+  function upload(x,z){
     const m=new T.Object3D();
     for(const layer of layers)layer.count=0;
-    for(const plants of cache.values())for(const p of plants){
+    for(const {plants,lod} of cache.values())for(const p of plants){
+      // 每株的消隐终点略有差异，避免出现一圈同步缩放的草叶。
+      const reach=limits[lod]*(.78+.22*p.angle/6.283);
+      if((p.x-x)**2+(p.z-z)**2>(reach+margin)**2)continue;
       const mesh=layers[p.type];
       if(mesh.count>=mesh.instanceMatrix.count)continue;
-      const w=p.scale*(p.type===4?1.32:p.type===3?1.5:1);
+      mesh.geometry.attributes.aReach.setX(mesh.count,reach);
+      const w=p.scale*(lod===2?2.65:lod===1?2.1:p.type===4?1.55:1);
       m.position.set(p.x,p.y-.006,p.z);m.rotation.y=p.angle;m.scale.set(w,p.scale,w);
       m.updateMatrix();mesh.setMatrixAt(mesh.count++,m.matrix);
     }
     for(const layer of layers){
-      layer.instanceMatrix.clearUpdateRanges();
-      if(layer.count)layer.instanceMatrix.addUpdateRange(0,layer.count*16);
-      layer.instanceMatrix.needsUpdate=true;
+      for(const attr of [layer.instanceMatrix,layer.geometry.attributes.aReach]){
+        if(!layer.count)continue;
+        attr.clearUpdateRanges();
+        attr.addUpdateRange(0,layer.count*attr.itemSize);
+        attr.needsUpdate=true;
+      }
     }
   }
   function schedule(x,z){
     const keys=new Set(), queue=[];
-    const range=thin?limits[1]:limits[2],n=Math.ceil(range/size);
-    for(let i=cx-n;i<=cx+n;i++)for(let j=cz-n;j<=cz+n;j++){
-      const d=Math.hypot((i+.5)*size-x,(j+.5)*size-z);
-      if(d>range)continue;
-      const lod=d<limits[0]?0:d<limits[1]?1:2,key=i+','+j+','+lod;
-      keys.add(key);
-      if(!cache.has(key))queue.push({i,j,lod,key,d});
+    const a=Math.floor(x/size),b=Math.floor(z/size);
+    for(let lod=0;lod<limits.length;lod++){
+      const range=limits[lod]+preload,n=Math.ceil(range/size);
+      for(let i=a-n;i<=a+n;i++)for(let j=b-n;j<=b+n;j++){
+        const d=(i+.5)*size-x,h=(j+.5)*size-z,r2=d*d+h*h;
+        if(r2>range*range)continue;
+        const key=i+','+j+','+lod;
+        keys.add(key);
+        if(!cache.has(key))queue.push({i,j,lod,key,d:r2});
+      }
     }
     for(const k of cache.keys())if(!keys.has(k))cache.delete(k);
     pending=queue.sort((a,b)=>b.d-a.d);
   }
   Promise.all(types.map(name=>loader.loadAsync('./models/'+name+'.glb'))).then(models=>{
     models.forEach(({scene},i)=>{
-      const mesh=new T.InstancedMesh(meadowGeometry(scene),mat,(low?[380,280,180,380,1250]:[1750,1050,700,1650,6500])[i]);
+      const mesh=new T.InstancedMesh(meadowGeometry(scene),mat,(low?[560,350,210,720,1350]:[1750,1050,700,3250,6500])[i]);
+      mesh.geometry.setAttribute('aReach',new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count),1).setUsage(T.DynamicDrawUsage));
       mesh.name='meadow-'+types[i];mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       group.add(mesh);layers.push(mesh);
@@ -145,18 +159,16 @@ export function createMeadow(terrain,world,loader,low){
   return {group,update(t,p,dt){
     time.value=t;feet.value.set(p.x,p.z);
     if(layers.length!==5)return;
-    slow=Math.max(0,Math.min(100,slow+(dt>.045?2:-1)));
-    if(!thin&&slow===100||thin&&slow===0){thin=!thin;cx=undefined}
-    const i=Math.floor(p.x/size),j=Math.floor(p.z/size);
+    const i=Math.floor(p.x/step),j=Math.floor(p.z/step);
     const changed=cx!==i||cz!==j;
-    if(changed){cx=i;cz=j;schedule(p.x,p.z)}
+    if(changed){cx=i;cz=j;schedule((i+.5)*step,(j+.5)*step)}
     if(!pending.length&&!changed)return;
-    const end=performance.now()+(low?.55:1.1);
+    const end=performance.now()+(low ? .55 : dt>.045 ? .8 : 1.1);
     while(pending.length){
       const cell=pending.pop();
-      cache.set(cell.key,sample(cell.i,cell.j,cell.lod));
+      cache.set(cell.key,{lod:cell.lod,plants:sample(cell.i,cell.j,cell.lod)});
       if(performance.now()>end)break;
     }
-    if(changed||pending.length===0||pending.length%8===0||!layers[0].count)upload();
+    if(changed||!pending.length||++dirty>=3){upload((i+.5)*step,(j+.5)*step);dirty=0}
   },season(s){mat.color.copy(terrain.seasonTintUniform.value)}};
 }
