@@ -38,7 +38,10 @@ const conditions=['gate_guard','motto_front','red_bend','library_corner','librar
   .flatMap(cam=>[[6.4,'clear'],[12,'clear'],[17.6,'clear'],[21,'clear'],[13,'rain'],[15,'after_rain']]
     .map(([time,weather],i)=>({cam,time,weather,file:'light_'+cam+'_'+i})));
 // 新楼逐批验收，不增加每次发布的默认截图开销。
-const wingViews=(process.env.QA_WINGS==='308'?[
+const wingViews=(process.env.QA_WINGS==='312'?[
+  ['long_side',-182,8,-850,-222,9,-880],['gallery_side',-390,5,-405,-368,8,-432],
+  ['north_stair',289,4,-1072,305,10,-1051],['eye_entry',309,3,-970,300,5,-990],
+]:process.env.QA_WINGS==='308'?[
   ['civil',628,4,-604,633,18,-669],['civil_arch',628,3,-643,628,9,-669],
   ['civil_air',607,102,-586,645,8,-711],['mechanical',696,5,-681,652,10,-684],
   ['mech_college',645,4,-804,644,10,-764],['mech_air',681,57,-812,652,8,-748],
@@ -114,6 +117,7 @@ const SHOTS = [
   { file:'library_west',cam:'library_front',aerial:[-226,36,-268,-134,42,-265],time:15 },
   { file:'library_return',cam:'library_front',aerial:[-198,33,-328,-133,42,-264],time:15 },
   { file:'library_north',cam:'library_crossing',aerial:[-130,20,-351,-133,36,-264],time:12 },
+  ...(process.env.QA_WINGS==='312'?['teaching_1','teaching_2'].map(cam=>({file:cam,cam})):[]),
   ...['exchange_west','exchange_hall','information','teaching_north'].map(cam=>({file:cam,cam})),
   { file: 'library_front', cam: 'library_front' },
   { file: 'library_door', cam: 'library_door' },

@@ -371,7 +371,7 @@ if __name__=='__main__':
     only_portal='--portal-only' in sys.argv
     gate_only='--gate-finish' in sys.argv
     island_only='--island-only' in sys.argv
-    for p in ([] if only_portal or gate_only or island_only else [b for b in plan["blocks"] if not b.get("wing")]):
+    for p in ([] if only_portal or gate_only or island_only else [b for b in plan["blocks"] if not b.get("wing") and not b["id"].startswith("teaching")]):
         for low in (True,False):
             export(p['id']+('.lod' if low else ''),lambda:envelope(p,low),low)
     for name in (['gate-island'] if island_only else ['arcade','gate-verge'] if gate_only else ['portal'] if only_portal else plan['trim']):

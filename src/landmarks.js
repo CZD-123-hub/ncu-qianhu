@@ -3094,23 +3094,15 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     const porticoBeam = new THREE.Mesh(createBeveledBoxGeometry(15.2, 1.45, 5.0, 0.07, { uTile: 8.0, vTile: 4.0 }), eyeWhite);
     porticoBeam.position.set(0, 5.05, -0.6); porticoBeam.castShadow = true; porticoBeam.receiveShadow = true;
-    const porticoTrim = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.20, 5.2), orangeWall);
+    const porticoTrim = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.20, 5.2), eyeWhite);
     porticoTrim.position.set(0, 5.86, -0.6);
-    for (const [cx, slogan] of [[-6.4, '格物致新'], [6.4, '厚德泽人']]) {
+    for (const cx of [-6.4,6.4]) {
       const pCol = new THREE.Mesh(createBeveledBoxGeometry(0.85, 4.8, 0.85, 0.04), eyeWhite);
       pCol.position.set(cx, 2.65, 1.5); pCol.castShadow = true;
       const pShoe = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.36, 1.04), portalFrameMat);
       pShoe.position.set(cx, 0.44, 1.5);
-      // Vertical crimson column motto plaque seen on real Huiyuan Building entrance columns!
-      const colBanner = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.50, 2.55),
-        new THREE.MeshStandardMaterial({
-          map: makeSignTexture(slogan, { bg: '#991b1b', fg: '#fde68a', border: '#f59e0b', w: 128, h: 640, fontSize: 78, vertical: true, shadow: false }),
-          roughness: 0.52,
-        }),
-      );
-      colBanner.position.set(cx, 2.92, 1.94);
-      eyeFallback.add(pCol, pShoe, colBanner);
+      g.add(pCol,pShoe);
+      addLocalBoxCollider(lm,gy,0,cx,2.65,1.5,1.04,4.8,1.04);
     }
     // Pitched dark-steel & tinted-glass pedestrian rain arcade wings with grounded steel columns flanking the entrance portal!
     const arcadeGlassMat = new THREE.MeshStandardMaterial({ color: '#4b6b78', transparent: true, opacity: 0.56, roughness: 0.12, metalness: 0.32, side: THREE.DoubleSide });
@@ -3122,7 +3114,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       arcRoofL.position.set(ax, 3.92, 0.84); arcRoofL.rotation.x = -0.26;
       const arcRoofR = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.08, 1.78), arcadeGlassMat);
       arcRoofR.position.set(ax, 3.92, 2.46); arcRoofR.rotation.x = 0.26;
-      eyeFallback.add(arcBeam, arcRoofL, arcRoofR);
+      g.add(arcBeam, arcRoofL, arcRoofR);
       for (const postOff of [-3.6, 3.6]) {
         const postX = ax + postOff;
         for (const postZ of [0.22, 3.08]) {
@@ -3131,20 +3123,22 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
           post.castShadow = true;
           const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.32), darkGranite);
           shoe.position.set(postX, 0.38, postZ);
-          eyeFallback.add(post, shoe);
+          g.add(post, shoe);
+          addLocalBoxCollider(lm,gy,0,postX,1.95,postZ,.32,3.38,.32);
         }
       }
     }
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(11.8, 1.35),
       new THREE.MeshStandardMaterial({
-        map: makeSignTexture('主 教 学 楼', { bg: 'transparent', fg: '#4d4e4e', w: 860, h: 112, fontSize: 59, shadow: false }),
+        map: makeSignTexture('慧 源 楼', { bg: 'transparent', fg: '#4d4e4e', w: 860, h: 112, fontSize: 59, shadow: false }),
         alphaTest: 0.35,
         roughness: 0.45,
       }),
     );
     sign.position.set(0, 5.18, 2.04);
-    eyeFallback.add(atriumGlass, porticoBeam, porticoTrim, sign);
+    eyeFallback.add(atriumGlass,sign);
+    g.add(porticoBeam,porticoTrim);
     // Interactive glass entrance portal persists directly on g cleanly inside Blender wisdom_eye.glb's atrium opening!
     addEntryPortal(g, 0, 0.26, -3.2, 0, { variant: 'teaching', width: 7.4, height: 3.7, bays: 3 });
     addLocalDeck(lm, gy, 0, 0, -2.75, 8.6, 2.2, 0.42);
