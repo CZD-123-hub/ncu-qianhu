@@ -42,7 +42,7 @@ export function coreAnchor(root,physics,b,p,y){
   anchor.name='core-'+p.id;
   anchor.userData.noBatch=true;
   anchor.userData.cullCenter=[p.x,p.z];
-  anchor.userData.cullDist=p.height>30?820:470;
+  anchor.userData.cullDist=p.height>30?1200:950;
   root.add(anchor);
   if(p.id==='rotunda'){
     for(let i=0;i<22;i++){
@@ -143,7 +143,7 @@ export function coreAnchor(root,physics,b,p,y){
       anchor.add(sign);
     }
   }
-  return {anchor,fallbackGroup,landmark:p,streamRadius:campusWings.some(([id])=>id===p.id)||p.id==='teaching_1'||p.id==='teaching_2'?480:0};
+  return {anchor,fallbackGroup,landmark:p,streamRadius:campusWings.some(([id])=>id===p.id)||p.id==='teaching_1'||p.id==='teaching_2'?950:0};
 }
 
 // 小构件只随附近地标请求。进入与离开采用不同距离，避免来回跳变。

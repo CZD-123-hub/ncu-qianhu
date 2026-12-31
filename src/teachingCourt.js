@@ -4,17 +4,35 @@ import {courts} from './teachingPlan.js';
 
 // 水平坐标按教学楼原点，草面为零。铺地和地面查询共用同一套矩形。
 export function teachingFinishes(textures){
-  function metric(source){
-    if(!source)return null;
-    const map=source.map.clone(),normalMap=source.normalMap.clone();
-    for(const tex of [map,normalMap]){
-      tex.repeat.set(32,32);
+  function metric(source,repeat=32,ns=.48){
+    if(!source||!source.map)return null;
+    const map=source.map.clone();
+    const normalMap=source.normalMap?source.normalMap.clone():null;
+    const roughnessMap=source.roughnessMap?source.roughnessMap.clone():null;
+    for(const tex of [map,normalMap,roughnessMap]){
+      if(!tex)continue;
+      tex.repeat.set(repeat,repeat);
       tex.wrapS=tex.wrapT=T.RepeatWrapping;
       tex.needsUpdate=true;
     }
-    return {map,normalMap};
+    return {map,normalMap,roughnessMap,normalScale:new T.Vector2(ns,ns)};
   }
-  return {Masonry:metric(textures.v31?.stadiumBrick),CastStone:metric(textures.v31?.castConcrete)};
+  const stone=metric(textures.archStone||textures.v31?.gateLimestone,1,.42);
+  const concrete=metric(textures.v31?.castConcrete,1,.36);
+  const clay=metric(textures.v31?.terracottaTile||textures.v31?.stadiumBrick,1.25,.55);
+  const granite=metric(textures.graniteWall||textures.v31?.plazaGranite,1,.5);
+  const zinc=metric(textures.v31?.gymZincRib,1.5,.38);
+  return {
+    Masonry:metric(textures.v31?.stadiumBrick,32,.52),
+    CastStone:metric(textures.v31?.castConcrete,32,.42),
+    Porcelain:stone,
+    Ivory:concrete,
+    Clay:clay,
+    Granite:granite,
+    Slate:concrete,
+    Ash:concrete,
+    Zinc:zinc,
+  };
 }
 
 export function teachingCourt(root,terrain,textures,leafTexture){

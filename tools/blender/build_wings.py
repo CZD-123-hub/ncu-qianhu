@@ -69,7 +69,10 @@ def office(p):
         lobby(facade(-11.62,0,-1,0)[0],12,8)
         box('Slate',-13,4.66,0,6,.26,21)
         box('Ivory',-15.88,4.72,0,.27,.42,21)
-        for z in [-9,9]: cylinder('Granite',-15,2.35,z,.26,4.7)
+        for z in [-9,-3.5,3.5,9]: cylinder('Granite',-15,2.35,z,.28,4.7)
+        # 实拍 t02：入口宽台阶与两侧花坛台基
+        for s in range(5):
+            box('Granite',-16.8-s*.42,.14*(5-s)/2,0,.46,.14*(5-s),18)
     else:
         ribbon(0,0,w,d,p['floors'],p['rise'],ends=False)
         a,_=facade(-w/2+.4,0,-1,0)
@@ -78,7 +81,13 @@ def office(p):
             for u in [-d/2+1.4,-d/2+2.9]:
                 a('Glass',u,j*p['rise']+2,.03,1,1.72,.06)
         box('Ivory',-w/2+.34,h/2,d/2-.35,.56,h+1.4,.61)
-        box('Porcelain',2,h+1.1,0,8,2.2,6)
+        # 实拍 t02：行政主楼顶部标志性方框镂空塔冠
+        if p['id']=='office-north':
+            box('Porcelain',-w/2+3.6,h+2.4,0,6.2,4.8,8.4)
+            box('Curtain',-w/2+.45,h+2.4,0,.4,3.4,5.2)
+            box('Ivory',-w/2+3.6,h+5.0,0,7.0,.48,9.2)
+        else:
+            box('Porcelain',2,h+1.1,0,8,2.2,6)
 
 def pool(p):
     w,d,h=p['w'],p['d'],p['height']
@@ -105,11 +114,15 @@ def pool(p):
                 t=j*math.pi/12
                 line('Reveal',(0,h+2.36,0),(12*math.cos(t),h+2.36,12*math.sin(t)),.095,.11)
         # 西门六柱廊，保留中间通道。柱脚与 coreModels 一起按楼体方位旋转。
-        box('Ivory',-34.8,h-1,0,5.4,2,26)
+        box('Ivory',-34.8,h-1,0,5.8,2.1,27.2)
+        box('Slate',-34.8,h+.18,0,6.1,.26,27.6)
         for z in [-12,-7.2,-2.4,2.4,7.2,12]:
             box('Porcelain',-36.75,h/2-1,z,1.34,h-1,1.16)
             if not low:
-                box('Granite',-36.75,.46,z,1.51,.94,1.32)
+                box('Granite',-36.75,.46,z,1.58,.94,1.38)
+                box('Ivory',-36.75,h-2.15,z,1.56,.34,1.36)
+        for s in range(4):
+            box('Granite',-38.4-s*.42,.15*(4-s)/2,0,.46,.15*(4-s),26)
         # 无人机 01:52 可见开阔的中间玻璃带及两侧宽窗
         a,_=facade(-w/2,0,-1,0)
         for u in [-18,18]:
@@ -133,6 +146,10 @@ def tech(p):
     box('Granite',49,h/2,11.49,5.4,h+.6,.22)
     for i in range(7):
         box('Porcelain',53+i*3,h/2,11.27,.29,h,.44)
+    # 实拍 t11 智华科技楼：每层水平混凝土遮阳百叶带与顶框
+    for j in range(1,n):
+        box('Ivory',59,j*r+.12,11.65,26.6,.22,.65)
+    box('Ivory',59,h+.45,0,27.2,.56,24.2)
     for sign in [-1,1]:
         box('Ivory',0,10,sign*10.9,10,19.8,.55)
         lobby(facade(0,sign*11.22,0,sign)[0],8.7,18.6)
@@ -270,6 +287,7 @@ def faculty(p):
         box('Clay',0,4.94,9.56,24.2,2.16,1.24)
         box('Ivory',0,h+.21,0,57,.48,22)
     elif name=='environment':
+        # 实拍 t12 环境楼：暖陶红竖向百叶立面 + 中央室外大台阶 + 弧形挑檐门厅与镂空屋顶
         ribbon(0,0,w,d,n,r)
         x=w/2-10
         box('Clay',x,9.4,d/2,18,18.7,.53)
@@ -277,6 +295,12 @@ def faculty(p):
         for j in range(1,5): box('Reveal',x,j*r,d/2+.5,12,.17,.16)
         for u in [-6,-2,2,6]: box('Ash',x+u,9.42,d/2+.58,.52,18.3,.3)
         box('Ivory',x,h,d/2+.25,19,.81,2.4)
+        for i in range(-8,9):
+            box('Clay',i*(w/18),h/2,d/2+.26,.34,h-.4,.56)
+        box('Ivory',0,4.8,d/2+2.2,16,.42,4.2)
+        for s in range(6):
+            box('Granite',0,.18*(6-s)/2,d/2+4.2-s*.42,14,.18*(6-s),.46)
+        lobby(facade(0,d/2+.2,0,1)[0],13,8.2)
     else:
         ribbon(0,0,w,d,n,r)
         box('Porcelain',0,h+.55,0,w+.73,.51,d+2.25)

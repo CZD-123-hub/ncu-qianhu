@@ -5,7 +5,11 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 // 模型目录允许缓存七天。教学楼沿用旧文件名，精模和预览必须同步换版。
 const updatedModels = new Set(['teaching_1.glb','teaching_1.lod.glb','teaching_2.glb','teaching.lod.glb','teaching-north.glb','teaching-north.lod.glb']);
-const modelUrl = file => './models/' + file + (/^library(?:\.lod)?\.glb$/.test(file) ? '?v=309' : file==='wisdom_eye.glb' ? '?v=313b' : /^(information|materials|science)(\.lod)?\.glb$/.test(file) ? '?v=313' : updatedModels.has(file) ? '?v=312' : '');
+const v316Polished = new Set(['office-atrium','office-north','office-south','pool-drum','pool-hall','zhihua-s','zhihua-n','arts','concert','environment']);
+const modelUrl = file => {
+  const base = file.replace(/(?:\.lod)?\.glb$/, '');
+  return './models/' + file + (/^library(?:\.lod)?\.glb$/.test(file) ? '?v=309' : file==='wisdom_eye.glb' ? '?v=313b' : v316Polished.has(base) ? '?v=316' : /^(information|materials|science)(\.lod)?\.glb$/.test(file) ? '?v=313' : updatedModels.has(file) ? '?v=312' : '');
+};
 
 /**
  * Plug-and-play Custom AI / Blender 3D Landmark (.glb) Loader:
@@ -51,17 +55,23 @@ export class CustomModelManager {
   }
 
   _applyFinishes(slot,scene){
-    if(slot.finishes)scene.traverse(node=>{
-      if(!node.isMesh)return;
-      const finish=slot.finishes[node.material.name];
+    if(!slot.finishes)return;
+    scene.traverse(node=>{
+      if(!node.isMesh||!node.material)return;
+      const name=node.material.name;
+      if(name==='Curtain'||name==='Glass'){
+        node.material.roughness=Math.min(node.material.roughness??.2,.11);
+        node.material.metalness=Math.max(node.material.metalness??.5,.68);
+        node.material.envMapIntensity=2.15;
+        node.material.needsUpdate=true;
+      }
+      const finish=slot.finishes[name];
       if(!finish)return;
-      if(['Ivory','Granite','Masonry','CastStone'].includes(node.material.name)){
-        node.material.map=finish.map;
-        node.material.normalMap=finish.normalMap;
-        if(slot.landmark?.id==='library'){
-          node.material.roughnessMap=finish.roughnessMap;
-          node.material.normalScale.copy(finish.normalScale);
-        }
+      if(['Porcelain','Ivory','Clay','Granite','Slate','Ash','Zinc','Masonry','CastStone'].includes(name)){
+        if(finish.map)node.material.map=finish.map;
+        if(finish.normalMap)node.material.normalMap=finish.normalMap;
+        if(finish.roughnessMap)node.material.roughnessMap=finish.roughnessMap;
+        if(finish.normalScale&&node.material.normalScale)node.material.normalScale.copy(finish.normalScale);
         node.material.needsUpdate=true;
       }else node.material=finish;
     });
@@ -182,7 +192,7 @@ export class CustomModelManager {
    */
   updateDetail(pos, quality, renderer) {
     // 预览保持可见。相邻分区同帧进入时优先下载最近的一座，避免多份高清包同时解码。
-    let candidate,nearest=175,busy=false;
+    let candidate,nearest=280,busy=false;
     const allow = quality.id !== 'low' && !navigator.connection?.saveData;
     for (const [id, slot] of this.slots) {
       // 远端校区无需阻塞首屏。先请求轻量外壳，细节仍经过全局高清队列。
@@ -203,7 +213,7 @@ export class CustomModelManager {
       const d = Math.hypot(pos.x - slot.landmark.x, pos.z - slot.landmark.z);
       if(slot.pending)busy=true;
       if (slot.full) {
-        const near = allow && d < (slot.full.visible ? 145 : 115);
+        const near = allow && d < (slot.full.visible ? 240 : 195);
         if (near !== slot.full.visible) renderer.shadowMap.needsUpdate = true;
         slot.preview.visible = !near;
         slot.full.visible = near;

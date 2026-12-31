@@ -1,5 +1,12 @@
 # 前湖实景核对记录
 
+## v316 全校 60+ 栋 Blender 建筑接入真实 PBR 贴图与北院核心精修 · 2026-12-31
+
+解决此前分翼模型纯色塑料感及远景 480m 退化灰方块问题：
+- **全校真实 PBR 材质映射**（`src/teachingCourt.js` + `src/modelLoader.js`）：为 `Porcelain`（石材挂板 `archStone`）、`Ivory/Slate/Ash`（建筑混凝土 `castConcrete`）、`Clay`（陶红面砖 `terracottaTile`）、`Granite`（花岗岩 `graniteWall`）、`Zinc`（金属压条 `gymZincRib`）统一绑定 4m 真实尺度法线/粗糙度/反照率 PBR 贴图，同时将 `Curtain/Glass` 调校为高反射建筑幕墙玻璃（`roughness <= 0.11`, `envMapIntensity = 2.15`）。
+- **消除远景灰方块**：`streamRadius` 扩至 950m，`cullDist` 扩至 950–1200m，精细模型切换半径扩至 195–240m。
+- **北院核心地标几何精修**（`tools/blender/build_wings.py`）：重烘 `office-atrium/north/south`（行政主楼方框镂空塔冠与入口宽台阶）、`pool-drum/hall`（游泳馆六柱廊柱头/基座与入口台阶）、`zhihua-s/n`（智华科技楼逐层水平混凝土遮阳百叶带）、`environment`（环境楼暖陶红竖向百叶与室外大台阶）。
+
 ## v315 补建 24 栋生活区宿舍、食堂、研究生院、校医院及南院医学群 · 2026-12-31
 
 继续对照 `.ci-shots/ncu_reference_pack/` 实拍（`t08_grad_school_front.png`、`ncu360_xiuxian_dorm.png`、`bm_sv_tianjian_dorms.png`、`ncu360_canteen.png`、`bm_sv_hospital.png`、`t2_g21_commercial_st.png`、`bm_sv_south_medical_zhuanhua.png`、`t25_new_century_plaza_front.png`），在 `tools/blender/build_wings.py` 补建 24 栋核心建筑（48 个双档 `.glb`/`.lod.glb`）：
