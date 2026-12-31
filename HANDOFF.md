@@ -1,3 +1,7 @@
+# v320 院楼与道路发布核验 · 2026-12-31 18:51 北京时间
+
+电脑 Codex，codex/v320-release-notes 基于 main@d41243768。仅补交接、任务和发布记录。ls-remote 核实 codex/v320-campus@45a3aa173 和 main@d41243768。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52951099802)，Pages 1f8aa510，正式首页和 index-DVR0cmkv.js 均 HTTP 200，Chrome 桌面和模拟手机五机位与连续通行通过，脚本和十个模型哈希与本地构建一致。文档提交待核。后续补单栋实拍、核对食品学院前湖独立教学点、道路实测线位和真机帧率，保留人物修改。
+
 # v320 院楼辨址与主教接路 · 2026-12-31 18:49 北京时间
 
 电脑 Codex，codex/v320-campus，基线 fetch 核对 origin/main@92b3cb851。目标为三院辨址及主教接路。核对依据和推定见 CAMPUS_REFERENCE。build_wings.py 与十个 GLB 分别重建材料学院东门、理生长廊和三处校外光伏楼，coreModels、modelLoader、config 同步碰撞、标牌、机位及缓存。districtPaths、districtLinks、worldBuilder、cartography 打通主教两端和材料院内支路。ci-screenshots、verify-wings 增加实走与碰撞回归。npm run build 退出 0，index-DVR0cmkv.js。v300、v301、verify-wings 及地图与岸线抽样通过。桌面及模拟手机中档各五图通过，西线 126.7 米、东线 219.3 米及材料门洞 66 米实走通过，随后仅补地图数据并重新构建、验证三档地图。功能分支、main 和正式站待核。后续先核实食品学院是否有前湖独立楼及主教道路准确轴线，真机性能待测。主工作区人物改动未动，校外模型文件名仍为兼容旧资源的历史编号。
