@@ -381,9 +381,9 @@ export class CampusTerrain {
           float wear=smoothstep(.56,.92,organicPatch)*(.24+.36*(1.-microSpeckle));
           photoGrass=mix(photoGrass,earth,max(.73*soil,wear*(1.-smoothstep(.10,.39,groundCover))));
           // 从原始草地反照率保留叶片与枯草明暗，减轻大块草皮被平均成纯色的现象。
-          float fineScale=1.-smoothstep(7.,39.,distance(cameraPosition,vGroundWorld));
+          float fineScale=1.-smoothstep(12.,72.,distance(cameraPosition,vGroundWorld));
           float bladeContrast=clamp(.73+1.76*dot(diffuseColor.rgb,vec3(.24,.62,.14)),.62,1.28);
-          photoGrass*=mix(vec3(.95,1.,.9),vec3(.76,.91,.61)*bladeContrast,fineScale);
+          photoGrass*=mix(vec3(.85,.96,.76),vec3(.76,.91,.61)*bladeContrast,fineScale);
           photoGrass*=mix(.78,1.08,smoothstep(.07,.28,groundCover));
           photoGrass*=1.-uSoilWet*(.105+.25*soil+.074*dampMargin);
           // Sample satellite orthophoto ONLY for subtle macro regional color variation (never blurry closeup pixels!)
@@ -678,11 +678,12 @@ export class CampusTerrain {
           float wx = instanceMatrix[3][0], wz = instanceMatrix[3][2];
           float gust = sin(uTime * 1.9 + wx * 0.16 + wz * 0.12) + 0.45 * cos(uTime * 3.1 + wx * 0.35);
           transformed.x += gust * 0.048 * tip;
-          transformed.z += gust * 0.032 * tip;`,
+          transformed.z += gust * 0.032 * tip;
+          transformed *= 1. - smoothstep(44., 88., length(cameraPosition.xz - vec2(wx,wz)));`,
         );
     };
 
-    // Phase 4 (v20): 2-LOD distance-adaptive grass density (near dense 54m fine carpet + mid-distance 118m wide blend!)
+    // 以草丛包围盒的最近边裁剪，整块退出前每株草已消隐。
     const group = new THREE.Group();
     group.name = 'campus-3d-grass';
     const nearPts = [];
@@ -693,7 +694,7 @@ export class CampusTerrain {
     }
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
-    const buildGrassLayer = (list, cellSize, cullDist, scaleBoost) => {
+    const buildGrassLayer = (list, cellSize, scaleBoost) => {
       if (!list.length) return;
       const cells = new Map();
       for (const p of list) {
@@ -703,9 +704,6 @@ export class CampusTerrain {
         arr.push(p);
       }
       for (const chunk of cells.values()) {
-        let cx = 0, cz = 0;
-        for (let i = 0; i < chunk.length; i++) { cx += chunk[i].x; cz += chunk[i].z; }
-        cx /= chunk.length; cz /= chunk.length;
         const inst = new THREE.InstancedMesh(tuftGeo, mat, chunk.length);
         inst.receiveShadow = true;
         for (let i = 0; i < chunk.length; i++) {
@@ -727,13 +725,13 @@ export class CampusTerrain {
         if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
         inst.computeBoundingBox();
         inst.computeBoundingSphere();
-        inst.userData.cullDist = cullDist;
-        inst.userData.cullCenter = [cx, cz];
+        inst.userData.cullDist = 100;
+        inst.userData.cullBounds = inst.boundingBox;
         group.add(inst);
       }
     };
-    buildGrassLayer(nearPts, 80, 56, 0.96);
-    buildGrassLayer(midPts, 145, 118, 1.24);
+    buildGrassLayer(nearPts, 80, 0.96);
+    buildGrassLayer(midPts, 145, 1.24);
     return {
       group,
       setSeason(season) {

@@ -1,3 +1,7 @@
+# v321 草地连续显示 · 2026-12-31 19:30 北京时间
+
+电脑 Codex，codex/v321-grass 基于 git fetch 核实的 origin/main@2a4acbba6。目标为路旁草坪连续显示。src/meadow.js 将三档草层独立预取、固定落点，按草根距离渐变，慢帧只缩短生成时间预算。src/terrain.js 用整块最近边裁剪基础草丛，延长地表细节过渡。tools/verify-meadow.mjs 检查跨格、折返、慢帧和容量。npm run build 退出 0，index-eJeD4uqi.js，verify-meadow、verify-shore、verify-v300 通过。Chrome 核显 1440×810 中档与 390×844 省电模拟视口检查校门、道路和湖岸。短测步行 FPS 湖边 45.5→46.3，道路 20.8→20.7，正门 19.8→14.4，首站掉帧原因待复测，不能推断整体性能改善。开发分支、main 推送和正式部署待核。后续复测真机、长距离奔跑与传送，保留主工作区人物改动。
+
 # v320 院楼与道路发布核验 · 2026-12-31 18:51 北京时间
 
 电脑 Codex，codex/v320-release-notes 基于 main@d41243768。仅补交接、任务和发布记录。ls-remote 核实 codex/v320-campus@45a3aa173 和 main@d41243768。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52951099802)，Pages 1f8aa510，正式首页和 index-DVR0cmkv.js 均 HTTP 200，Chrome 桌面和模拟手机五机位与连续通行通过，脚本和十个模型哈希与本地构建一致。文档提交待核。后续补单栋实拍、核对食品学院前湖独立教学点、道路实测线位和真机帧率，保留人物修改。
