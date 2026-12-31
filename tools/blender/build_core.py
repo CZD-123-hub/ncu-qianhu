@@ -129,6 +129,24 @@ def envelope(p,low):
                 panel('Curtain',u+sign*2.95,h/2+.54,.22,2.64,h+1.08,.65)
                 for j in range(1,12):
                     panel('Zinc',u+sign*2.95,j*2,-.126,2.6,.068,.08)
+                # 信工楼两侧白色实墙嵌入橙色窗间墙，蓝色竖窗朝向内院。
+                panel('Porcelain',u,h/2,-.22,12.9,h,.53)
+                panel('Curtain',mid+sign*10.1,h/2,-.53,1.45,h,.18)
+                for j in range(6):
+                    for k in (-1,1):
+                        a=u+sign*(-1.62+k*1.04)
+                        panel('Clay',a,j*dh+.89,-.55,1.94,1.72,.16)
+                        panel('Glass',a,j*dh+2.66,-.56,1.94,1.73,.16)
+                    panel('Reveal',u+sign*3.16,j*dh+1.82,-.52,1.42,2.9,.15)
+                    panel('Ivory',mid,(j+1)*dh,-.8,18.1,.38,2.1)
+                    if j and not low:
+                        for y in (.48,.97):
+                            panel('Zinc',mid,j*dh+y,-1.61,18,.058,.06)
+                for t in (3.1,8.8):
+                    panel('Ivory',mid+sign*t,h/2,-1.56,.46,h,.48)
+            for j in range(-16,17):
+                panel('Ivory',mid+j*1.42,h+1.58,-1.37,.22,.41,6.42)
+            panel('Clay',mid,h+1.59,-4.54,46,.52,.26)
             panel('Blue',mid,4.58,.03,10.2,1.39,.58)
             panel('Ivory',mid,5.38,0,10.54,.21,1.58)
             panel('Brass',mid,4.02,-.286,10.12,.053,.076)
@@ -260,7 +278,7 @@ def accents(name):
             box('Slate',x,.483,0,.016,.009,11.42)
     if name=='teaching':
         for s in (-1,1):
-            for j in range(5):
+            for j in range(5 if s<0 else 0):
                 y=.26+j*3.72
                 for i in range(5):
                     x=s*(11.4+(i+.5)*4.64)

@@ -41,7 +41,22 @@ export const districtLinks=[
   {pts:[[-566,1027],[-546,1060],[-526,1094]],width:3.4},
 ];
 
+// 按实景入口特征接到现有路网，线位及宽度为估算。铺装和植被退让共用。
+export const facultyWalks=[
+  {pts:[[500,-917.5],[511,-917.5]],width:21},
+  {pts:[[511,-918],[542.3,-917.1]],width:10},
+  {pts:[[509,-925],[533,-925],[542.3,-917.1]],width:3.6},
+  {pts:[[-278,-617],[-278,-572]],width:10},
+  {pts:[[-305,-595],[-251,-595]],width:10},
+  {pts:[[-335.5,-606],[-335.5,-584],[-278,-584]],width:4},
+  {pts:[[-455,-618.8],[-403,-618.8],[-403,-646.8]],width:4},
+  {pts:[[-398,-646.8],[-398,-621]],width:6},
+  {pts:[[-414,-639],[-392,-639]],width:10},
+  {pts:[[-395,-632],[-378,-632]],width:5},
+];
 export function onConnector(x,z,clearance=3.25){
+  if(((x>480&&x<545&&z>-946&&z< -890)||(x> -475&&x< -230&&z> -665&&z< -550))
+      &&facultyWalks.some(({pts,width})=>nearLine(pts,x,z,width/2+clearance)))return true;
   if((x< -445&&x> -750&&z>675&&z<1200)||(Math.abs(x-607)<32&&Math.abs(z+1282)<36)){
     if(Math.abs(x+501)<29&&Math.abs(z-697)<10)return true;
     if(Math.hypot(x+605,z-1106)<17)return true;

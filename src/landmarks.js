@@ -2873,6 +2873,13 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.add(court);
     terrain.addFlatDeck(lm.x, lm.z - 4, 46, 37, gy + 0.26);
 
+    // 慧源楼门前横向车道，置于雨廊外缘与两侧水池之间。
+    const drive=new THREE.MeshStandardMaterial({color:0x585957,roughness:.94});
+    addBuildingBox(g,drive,0,.27,5.51,92,.024,4.04);
+    addLocalDeck(lm,gy,0,0,5.51,92,4.04,.282);
+    for(const z of [3.63,7.39]){
+      for(const x of [-24.75,24.75])addBuildingBox(g,paleGranite,x,.29,z,42.5,.014,.106);
+    }
     const eyeFallback = new THREE.Group();
     g.add(eyeFallback);
 
@@ -3106,8 +3113,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     // Pitched dark-steel & tinted-glass pedestrian rain arcade wings with grounded steel columns flanking the entrance portal!
     const arcadeGlassMat = new THREE.MeshStandardMaterial({ color: '#4b6b78', transparent: true, opacity: 0.56, roughness: 0.12, metalness: 0.32, side: THREE.DoubleSide });
-    for (const side of [-1, 1]) {
-      const ax = side * 11.4;
+    {
+      const ax = -11.4;
       const arcBeam = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.16, 3.3), portalFrameMat);
       arcBeam.position.set(ax, 3.62, 1.65);
       const arcRoofL = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.08, 1.78), arcadeGlassMat);
@@ -3144,7 +3151,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     addLocalDeck(lm, gy, 0, 0, -2.75, 8.6, 2.2, 0.42);
     // Split facade colliders matched cleanly to Blender Huiyuan Building wings, atrium & open entrance canopy!
     addLocalBoxCollider(lm, gy, 0, -23.0, 10.0, -8.9, 24.8, 19.6, 13.8);
-    addLocalBoxCollider(lm, gy, 0, 23.0, 10.0, -8.9, 24.8, 19.6, 13.8);
+    addLocalBoxCollider(lm, gy, 0, 23.0, 10.0, -8.7, 24.8, 19.6, 14.2);
     addLocalBoxCollider(lm, gy, 0, -37.9, 10.0, -8.2, 5.2, 19.6, 7.0);
     addLocalBoxCollider(lm, gy, 0, 37.9, 10.0, -8.2, 5.2, 19.6, 7.0);
     addLocalBoxCollider(lm, gy, 0, 0, 9.5, -10.8, 15.8, 19.0, 11.4);

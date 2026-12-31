@@ -49,7 +49,7 @@ await physics.init(terrain);
 const root=new Group();
 for(const b of buildings){
   const p=coreBlock(b);
-  if(p&&(p.id.startsWith("teaching")||campusWings.some(([id])=>p.id===id)))coreAnchor(root,physics,b,p,2.65);
+  if(p&&(p.id==='information'||p.id.startsWith("teaching")||campusWings.some(([id])=>p.id===id)))coreAnchor(root,physics,b,p,2.65);
 }
 physics.syncWorld();
 function walk(x,z,dx,dz,count){
@@ -62,6 +62,9 @@ function walk(x,z,dx,dz,count){
   }
   return q;
 }
+assert(walk(-278,-596,0,-.1,240).z< -618,'材料楼首层贯通');
+assert(walk(-286,-596,0,-.1,90).z> -600,'材料楼两翼');
+assert(walk(506,-914.4,-.1,0,80).x>501.5,'信工楼入口立柱');
 // 西区外廊：从前庭进入柱间，能走到内墙，不能穿柱或穿门。
 const aisle=walk(-364,-419,0,-.1,80);
 assert(aisle.z<-424&&aisle.z>-425,'外廊通行与内墙');

@@ -10,7 +10,8 @@ const wingLabels={
   civil:['建工楼',32,34,7.87,0,true],
   mechanical:['机电楼',-12,19,8.72,0,true],
   'mech-college':['机电工程学院',0,5.3,8.96,0],
-  science:['理科生命大楼',-70.5,28,9.62,0,true],
+  science:['理科生命大楼',-68,28,10.05,0,true],
+  materials:['材料科学与工程学院',0,4.94,10.22,0],
   concert:['前湖音乐厅',0,3.04,1,0]
 };
 // 原楼只保留为加载回退，碰撞不随显示精度变化。
@@ -43,7 +44,13 @@ export function coreAnchor(root,physics,b,p,y){
   }else{
     geometry=new THREE.BoxGeometry(b.w,p.height,b.d).translate(0,p.height/2,0);
     const solid=(x,z,w,d,h=p.height)=>physics.addBox(p.x+x,y+h/2,p.z+z,w/2,h/2,d/2,anchor.rotation.y,'exterior');
-    if(p.id==='teaching_2'){
+    if(p.id==='materials'){
+      for(const side of [-1,1])solid(side*17,0,22,17);
+      physics.addBox(p.x,y+(p.height+3.9)/2,p.z,6,(p.height-3.9)/2,9,0,'exterior');
+    }else if(p.id==='information'){
+      solid(.32,0,b.w+.64,b.d);
+      for(const z of [-8.8,-3.1,3.1,8.8])solid(11.56,z,.48,.46);
+    }else if(p.id==='teaching_2'){
       // 首层退入柱廊，西侧楼梯间和中间门厅仍为实体。
       solid(0,0,b.w,13.9);
       solid(-26,0,8,18);
@@ -83,7 +90,7 @@ export function coreAnchor(root,physics,b,p,y){
     const c=canvas.getContext('2d');
     c.font='bold 76px STKaiti,KaiTi,serif';
     c.textAlign='center'; c.textBaseline='middle';
-    c.fillStyle=p.id==='office-north'?'#323436':'#f5dca0';
+    c.fillStyle=['office-north','science'].includes(p.id)?'#323436':'#f5dca0';
     [...title].forEach((char,i)=>c.fillText(char,vertical?48:(i+.5)*512/title.length,vertical?48+96*i:48));
     const map=new THREE.CanvasTexture(canvas);
     map.colorSpace=THREE.SRGBColorSpace;
@@ -100,8 +107,8 @@ export function coreAnchor(root,physics,b,p,y){
     plaque.position.set(10.28,4.58,0);
     anchor.add(plaque);
     // 面向东侧道路，题字单独绘制，不把文字烘进远景贴图。
-    for(const side of [-1,1]){
-      const label=side<0?'信工楼':'信息工程学院';
+    {
+      const label='信工楼';
       const canvas=document.createElement('canvas');
       canvas.width=128;canvas.height=768;
       const ctx=canvas.getContext('2d');
@@ -112,7 +119,7 @@ export function coreAnchor(root,physics,b,p,y){
       const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.04,12.24),
         new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
       sign.rotation.y=Math.PI/2;
-      sign.position.set(10.185,12.15,side*15.4);
+      sign.position.set(10.58,12.15,20.55);
       anchor.add(sign);
     }
   }
@@ -204,7 +211,7 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
     const offsets={portal:-82,arcade:-82,checkpoint:-156,'gate-verge':-126,'gate-island':-10,'guard-kit':-140};
     const offset=offsets[file]??0;
     const landscape=island||booth||file==='arcade'||file==='gate-verge';
-    const version=booth?'?v=290':landscape?'?v=284':'';
+    const version=file==='teaching'?'?v=313':booth?'?v=290':landscape?'?v=284':'';
     const url=name=>'./models/'+name+'.glb'+version;
     let radius=(low?65:113)+(file==='grandstand'?80:file==='arena'?47:0);
     if(landscape)radius=low?48:92;

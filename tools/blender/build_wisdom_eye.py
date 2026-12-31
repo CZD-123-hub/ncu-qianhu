@@ -1,6 +1,6 @@
 """Blender 4.2 architectural builder for Nanchang University Huiyuan Building / Wisdom Eye (慧源楼 / 智慧之眼).
 Faithfully modeled after the reference Blender video (00:58-01:01) & official NCU 360° VR:
-- Symmetrical 5-story warm terracotta-red masonry left & right academic wings with deeply recessed multi-pane white windows
+- Asymmetric classroom wing and recessed east stair gallery
 - Neat wall-mounted white AC outdoor condenser boxes seated on concrete brackets between alternating piers
 - Sculptural recessed open-frame terracotta stairwell end-towers housing cantilevered white zigzag staircases (Video 00:58)
 - Towering full-height 5-story recessed steel-blue gridded glass center atrium flanked by pale-grey vertical stair piers
@@ -110,9 +110,56 @@ def build():
     wall_top = base_y + n_floors * floor_h  # 18.86m
     parapet_top = wall_top + 0.92           # 19.78m
 
-    # 1. Symmetrical 5-Story Warm Terracotta-Brick Left & Right Academic Wings (Video 00:59-01:00!)
+    # 1. Classroom wing and open stair gallery (Video 00:59-01:00!)
     # Each wing spans x = ±10.6..±35.4 (width = 24.8m), z = -15.6..-1.8 (depth = 13.8m)
+    # 中庭透空三角桁架
+    for i in range(13):
+        x = (i-6)*1.76
+        b_white.add_box(x,20.1,-.62,.115,.16,7.6)
+        for j in range(4):
+            z = -4.4+j*1.9
+            b_frame.add_beam((x,20.1,z),(x,21,z+.95),.085,.085)
+            b_frame.add_beam((x,21,z+.95),(x,20.1,z+1.9),.085,.085)
+    for j in range(5):
+        b_white.add_box(0,20.1,-4.4+j*1.9,21.3,.16,.16)
+        if j<4:
+            b_white.add_box(0,21,-3.45+j*1.9,21.3,.14,.14)
     for side in (-1, 1):
+        b_white.add_box(side*10.44,10.94,-1.57,.38,21.45,3.1)
+        if side == 1:
+            # 慧源楼全景右翼，走廊退至双跑梯后，端部保留红砖实墙。
+            b_red.add_box(23, 9.86, -11.7, 24.8, 19.2, 7.8)
+            b_red.add_box(29.6, 9.86, -4.9, 11.6, 19.2, 5.8)
+            for x in (11, 23.5):
+                b_white.add_box(x, 10.9, -1.95, .53, 21.3, .66)
+            b_white.add_box(17.25, 21.3, -1.95, 13, .46, .66)
+            for fl in range(n_floors):
+                y = base_y + fl * floor_h
+                b_red.add_box(17.2, y + .13, -4.9, 13.2, .26, 5.8)
+                for x in (13, 17, 21):
+                    b_glass.add_box(x, y + 1.65, -7.74, 3.18, 2.36, .16)
+                for x in (26.7, 32.3):
+                    b_glass.add_box(x, y + 1.86, -1.96, 4.18, 2.02, .18)
+                    for j in range(-2,3):
+                        b_frame.add_box(x+j*.97, y+1.86, -1.84, .075, 2.06, .1)
+                for j in range(6):
+                    b_glass.add_box(13+j*4, y+1.9, -15.66, 3.1, 2.1, .16)
+                if fl == n_floors - 1:
+                    break
+                for sign, z in ((1,-3.12),(-1,-5.38)):
+                    start = y + .24 + (1-sign)*floor_h/4
+                    for k in range(16):
+                        b_white.add_box(17.25+sign*(k-7.5)*.55, start+(k+1)*floor_h/32, z, .56, .19, 2.16)
+                    for off, size, mat in ((-.11,.26,b_red),(.94,.075,b_frame)):
+                        b = z if off < 0 else z+1.04
+                        mat.add_beam((17.25-sign*4.4,start+off,b),(17.25+sign*4.4,start+off+floor_h/2,b),2.16 if off<0 else .075,size)
+                    b_red.add_beam((17.25-sign*4.4,start+.24,z+1.04),(17.25+sign*4.4,start+.24+floor_h/2,z+1.04),.16,.58)
+                    for k in range(9):
+                        b_frame.add_box(17.25+sign*(k-4)*1.1,start+.48+k*floor_h/16,z+1.04,.06,.94,.06)
+                b_red.add_box(12.04,y+.12,-4.26,1.89,.36,4.5)
+                b_red.add_box(22.61,y+floor_h/2+.14,-4.26,1.96,.32,4.5)
+            b_white.add_box(17.22,19.32,-4.9,13.3,.36,6.1)
+            continue
         wx_in = side * 10.6
         wx_out = side * 35.4
         w_cx = (wx_in + wx_out) * 0.5  # ±23.0m
@@ -274,7 +321,7 @@ def build():
         b.build_object(scene)
         for b in (b_red, b_white, b_frame, b_dark, b_glass, b_blind, b_ac, b_sign, b_crest)
     ]
-    bake_ao_and_export(scene, objects, 'wisdom_eye.raw.glb', samples=16, ao_lift=0.52, ao_distance=9.0)
+    bake_ao_and_export(scene, objects, 'wisdom_eye.glb', samples=16, ao_lift=0.52, ao_distance=9.0)
 
 
 if __name__ == '__main__':
