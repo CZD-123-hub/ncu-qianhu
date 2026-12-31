@@ -1,3 +1,7 @@
+# v313b 发布核验 · 2026-12-31 12:44 北京时间
+
+电脑 Codex，codex/v313-release-notes 基于 main@3e9efd54。仅补交接、任务和发布记录。ls-remote 核实 codex/v313-textures@fcb70114 和 main@3e9efd54。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52903264848)，Pages 04f30b2e，正式首页和 index-DKX1pwZo.js 均 HTTP 200，Chrome 桌面和模拟手机主教截图通过，脚本和八个模型哈希与本地构建一致。文档提交待核。后续补单栋实拍、复查材料楼位置和真机帧率，保留人物修改。
+
 # v313b 主教贴图 · 2026-12-31 12:41 北京时间
 
 电脑 Codex，codex/v313-textures 基于 origin/main@21c699c1。上一版 codex/v313-faculty@0d1014be 与 main 经 ls-remote 核实，[部署 52902884998](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52902884998) 成功，Pages 9c831087，正式站 index-CH7XhzC4.js 返回 200。此轮仅将 wisdom_eye.glb 中八张 PNG 换回解码像素一致的 v312 WebP，modelLoader.js 仅更新该文件缓存键。模型 3237420 → 669836 字节，41 组几何数据一致。npm run build 退出 0，index-DKX1pwZo.js。双端浏览器检查见发布记录。分支、main 和新部署待核。再次导出时注意复用同名 WebP。后续接上条未核楼位、道路与真机性能，保留主工作区人物修改。
