@@ -39,7 +39,7 @@ export function buildCampusWorld({ world, terrain, textures, env, physics, quali
   buildDistrictLinks(root,terrain,physics,textures);
   addCourts(root,world.sportsZones,terrain,physics,textures);
   _buildLakeBridges(root, world.roads || [], terrain, textures);
-  courtAprons(root,terrain,physics,textures,propLib);
+  courtAprons(root,terrain,physics,textures,propLib,env,world.buildings||[],quality,world.roads||[]);
   _buildBuildingApronsAndSpurs(root, world.buildings || [], world.roads || [], terrain, textures, inExclusion);
   const coreSlots=[];
   _buildBuildings(root, world.buildings || [], terrain, textures, env, physics, inExclusion, quality, landmarks, coreSlots);

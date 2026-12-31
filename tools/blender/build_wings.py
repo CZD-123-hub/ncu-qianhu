@@ -2,6 +2,27 @@
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_core import box, part, cylinder, line, export, plan, t2b
+from facadekit_ncu import add_3d_sign, glass_curtain_grid, ribbon_blinds
+
+# v333: True 3D extruded bevelled Chinese architectural signage baked directly into hero GLBs
+# (matches exact Three.js local coordinates of wingLabels; 0 extra Draw Calls!)
+SIGN_3D_SPEC = {
+    'office-north': ('办公楼', -12.60, 12.2, 3.2, -math.pi/2, 1.24, True, 'Slate', 'modern'),
+    'office-edu': ('教务处', -7.42, 12.5, 0.0, -math.pi/2, 1.05, True, 'Slate', 'modern'),
+    'zhihua-s': ('智华科技楼', 50.5, 33.5, 11.66, 0.0, 1.52, True, 'Brass', 'modern'),
+    'pool-drum': ('游泳馆', -37.65, 14.5, 0.0, -math.pi/2, 1.12, False, 'Slate', 'modern'),
+    'arts': ('艺术楼', -16.1, 15.6, 16.17, 0.0, 1.38, True, 'Slate', 'modern'),
+    'concert': ('前湖音乐厅', 0.0, 5.02, 5.34, 0.0, 0.72, False, 'Slate', 'modern'),
+    'civil': ('建工楼', 32.0, 34.0, 7.82, 0.0, 1.48, True, 'Brass', 'modern'),
+    'mechanical': ('机电楼', -12.0, 21.1, 8.68, 0.0, 1.24, True, 'Brass', 'modern'),
+    'mech-college': ('机电工程学院', 0.0, 5.3, 8.92, 0.0, 0.90, False, 'Brass', 'modern'),
+    'science': ('理科生命大楼', -68.0, 28.0, 10.02, 0.0, 1.28, True, 'Slate', 'modern'),
+    'materials': ('材料科学与工程学院', 29.34, 4.94, -23.5, math.pi/2, 0.88, False, 'Brass', 'modern'),
+    'waijing-south': ('外经楼', 0.0, 8.84, 10.02, 0.0, 0.84, False, 'Slate', 'modern'),
+    'humanities-east': ('人文楼', -18.0, 12.5, 9.36, 0.0, 1.12, True, 'Brass', 'modern'),
+    'grad-school': ('研究生院', -18.0, 10.2, 12.84, 0.0, 1.08, True, 'Brass', 'modern'),
+    'canteen-west-main': ('学生食堂', 0.0, 10.4, 25.28, 0.0, 1.08, False, 'Brass', 'modern'),
+}
 
 def facade(x,z,nx,nz):
     def xyz(u,y,v):
@@ -38,6 +59,7 @@ def ribbon(x,z,w,d,n,r,skin='Porcelain',grid=3.45,ends=True):
                 for i in range(bays):
                     u=-span/2+i*step
                     pane(u,y+.84,step,r-1.34,i*7+j*11+nx+3*nz)
+                    ribbon_blinds(a,u,y+.84,step,r-1.34,seed=i*31+j*17+nx*5+nz*9)
                     a('Zinc',u+step/2,y+r*.53,.055,.065,r-1.28,.09)
                 a('Reveal',0,y+.82,.14,span,.095,.31)
                 a('Zinc',0,y+r-.98,.06,span,.055,.085)
@@ -45,7 +67,7 @@ def ribbon(x,z,w,d,n,r,skin='Porcelain',grid=3.45,ends=True):
             a(skin,-span/2+i*step,h/2,.155,.34 if i%3==0 else .15,h,.32)
 
 def lobby(a,w,h):
-    a('Curtain',0,h/2,.08,w,h,.12)
+    glass_curtain_grid(a,0,0,.08,w,h,bay_w=max(1.8,w/6),bay_h=min(3.4,h/2),mat_key='Curtain',mullion_key='Reveal',seed=41,low=low,blinds=True,tilted_vents=False,warm_lights=True,mullions=False)
     for j in range(-4,5):
         a('Reveal',w*j/8,h/2,.19,.1,h,.16)
     for y in [3.2,h-.25]:
@@ -62,7 +84,9 @@ def office(p):
     h=p['height']
     if p['id']=='office-atrium':
         # 实拍 t02：中庭幕墙退进雨棚后 1.5m，低矮深色包边挑檐配四根细柱与双级花岗岩门槛
-        box('Curtain',1.4,h/2,0,w-3.2,h,d-.2)
+        box('Slate',1.55,h/2,0,w-3.5,h,d-.3)
+        a_atr,_=facade(-10.20,0,-1,0)
+        glass_curtain_grid(a_atr,0,0.4,0.0,d-.4,h-.6,bay_w=2.4,bay_h=3.6,mat_key='Curtain',mullion_key='Reveal',seed=17,low=low,blinds=True,tilted_vents=True,warm_lights=True,mullions=False)
         for i in range(-10,11):
             box('Reveal',-10.22,h/2,i*1.4,.22,h,.1)
             box('Zinc',.8,h+.08,i*1.4,w-1.8,.18,.08)
@@ -103,18 +127,25 @@ def office(p):
 def pool(p):
     """v331 对照 t2_g24_natatorium & bm_sv_swimming_pool_front 1:1 精修"""
     w,d,h=p['w'],p['d'],p['height']
-    # 青蓝反光竖窗幕墙内退于洁白墙垛之后
-    box('Glass',0,h/2,0,w-1.08,h-.3,d-1.48)
+    # 青蓝反光竖窗幕墙内退于洁白墙垛之后（v333：分格幕墙 + 16阶玻璃反光微色差）
+    box('Slate',0,h/2,0,w-1.4,h-.4,d-1.8)
     for nx,nz,L in [(0,1,w),(0,-1,w),(-1,0,d),(1,0,d)]:
         a,_=facade(nx*(w/2-.49),nz*(d/2-.7),nx,nz)
+        glass_curtain_grid(a,0,.85,-.04,L-1.2,h-3.1,bay_w=2.0,bay_h=3.0,mat_key='Glass',mullion_key='Zinc',seed=73+nx*13+nz*7,low=low,blinds=False,tilted_vents=False,warm_lights=True,mullions=False)
         count=max(4,round(L/4.0))
         step=L/count
         # 实拍比例：约 62% 宽洁白实墙垛 + 38% 窄竖条青蓝窗缝
         pier_w=step*.62
         for j in range(count):
             u=L*((j+.5)/count-.5)
-            a('Ivory',u,h/2,.22,pier_w,h,.54)
-            if not low:
+            # 按层拆分墙垛以便每段获得 DUT 风格微色差与分格缝
+            if low:
+                a('Ivory',u,h/2,.22,pier_w,h,.54)
+            else:
+                segs_h=4
+                sh=h/segs_h
+                for sj in range(segs_h):
+                    a('Ivory',u,(sj+.5)*sh,.22,pier_w,sh-.04,.54)
                 a('Zinc',u+step/2,h/2,.05,.08,h-2.4,.09)
         # 顶部连续齐平白色女儿墙（彻底消除灰暗方格缺口）
         a('Ivory',0,h-1.15,.22,L+.06,2.3,.54)
@@ -181,7 +212,7 @@ def tech(p):
         for j in range(5):
             y=j*r
             a('Porcelain',0,y+.28,.16,118,.56,.42)
-            a('Curtain',0,y+r*.58,.04,115.6,r*.72,.08)
+            glass_curtain_grid(a,0,y+r*.22,.04,115.6,r*.72,bay_w=3.5,bay_h=r*.72,mat_key='Curtain',mullion_key='Zinc',seed=211+j*19+sign*7,low=low,blinds=True,tilted_vents=True,warm_lights=True,mullions=False)
             if not low:
                 for k in range(-16,17):
                     a('Zinc',k*3.5,y+r*.58,.09,.08,r*.74,.1)
@@ -211,8 +242,12 @@ def tech(p):
     box('Curtain',63.55,r,11.48,15.6,2*r-.8,.12)
     for k in range(7):
         box('Slate',55.4+k*2.72,r,11.52,.42,2*r,.42)
-    # 上部 10 层深 1.05m 蛋格混凝土遮阳格栅 + 暗反射玻璃
-    box('Glass',63.55,(h+2*r)/2,10.75,16.8,h-2*r,.16)
+    # 上部 10 层深 1.05m 蛋格混凝土遮阳格栅 + 分格微色差反射玻璃 + 室内百叶/暖灯
+    if low:
+        box('Glass',63.55,(h+2*r)/2,10.75,16.8,h-2*r,.16)
+    else:
+        a_tower,_=facade(63.55,10.75,0,1)
+        glass_curtain_grid(a_tower,0,2*r,0.0,16.8,h-2*r,bay_w=2.72,bay_h=r,mat_key='Glass',mullion_key='Zinc',seed=313,low=False,blinds=True,tilted_vents=True,warm_lights=True,mullions=False)
     for k in range(7):
         box('Ivory',55.4+k*2.72,(h+2*r)/2,11.22,.34,h-2*r+.4,1.08)
     for j in range(2,n+1):
@@ -246,16 +281,24 @@ def arts(p):
             box('Porcelain',x,2.3,3.35,.84,4.6,.84)
             if not low:
                 box('Granite',x,.35,3.35,.94,.7,.94)
-        # 标志性二层光滑厚白色悬挑腰带底板（微折角造型，中央无缝衔接）
+        # 标志性二层光滑厚白色悬挑腰带底板（中央 4.8m 宽平整招牌面承载全部 5 字无断层，两侧平滑折角衔接）
         slope=.85/11
-        box('Ivory',0,5.02,1.52,2.4,.84,7.6)
-        box('Ivory',0,10.32,1.52,2.4,.24,7.6)
-        box('Slate',0,10.46,1.52,2.2,.08,7.3)
+        box('Ivory',0,5.02,1.52,4.8,.84,7.6)
+        box('Ivory',0,10.32,1.52,4.8,.24,7.6)
+        box('Slate',0,10.46,1.52,4.6,.08,7.3)
         for s in (-1,1):
             a=math.atan2(.85,11)*s
             box('Ivory',s*5.5,5.02,1.1,11.2,.84,7.4,rot_y=a)
-            # 二层通透反光玻璃幕墙 + 前置纤细竖向窗梃与横档 + 利落薄屋顶封边
-            box('Glass',s*5.5,7.85,4.15,11.1,4.82,.16,rot_y=a)
+            # 二层通透反光玻璃幕墙（v333 分格微色差反射 + 室内微暖光）+ 前置纤细竖向窗梃与横档 + 利落薄屋顶封边
+            if low:
+                box('Glass',s*5.5,7.85,4.15,11.1,4.82,.16,rot_y=a)
+            else:
+                for j in range(9):
+                    u_pan=s*(.61+j*1.22)
+                    zf_pan=4.15+(5.5-abs(u_pan))*slope
+                    box('Glass',u_pan,7.85,zf_pan,1.15,4.82,.14,rot_y=a)
+                    if j in (1,4,7):
+                        box('Light',u_pan,9.85,zf_pan-.25,.85,.14,.08,rot_y=a)
             box('Ivory',s*5.5,7.85,4.3,11.1,.11,.14,rot_y=a)
             box('Ivory',s*5.5,10.32,1.1,11.2,.24,7.4,rot_y=a)
             box('Slate',s*5.5,10.46,1.1,11.0,.08,7.1,rot_y=a)
@@ -274,17 +317,24 @@ def arts(p):
         ribbon(-13.4,0,12.2,32,5,4.2,'Slate',3.65)
         for j in range(6):
             box('Ivory',-13.4,j*4.2+.16,0,12.6,.36,32.4)
-        # 左翼南正面左半纯白素墙 + 右半齐平格栅玻璃幕墙
-        box('Ivory',-16.1,lh/2,15.86,6.8,lh,.58)
-        box('Glass',-10.0,lh/2,15.72,5.4,lh-.6,.22)
+        # 左翼南正面左半纯白素墙（按层分格微色差）+ 右半齐平格栅分格玻璃幕墙
+        if low:
+            box('Ivory',-16.1,lh/2,15.86,6.8,lh,.58)
+            box('Glass',-10.0,lh/2,15.72,5.4,lh-.6,.22)
+        else:
+            for j in range(5):
+                box('Ivory',-16.1,(j+.5)*4.2,15.86,6.8,4.14,.58)
+            a_art_l,_=facade(-10.0,15.72,0,1)
+            glass_curtain_grid(a_art_l,0,.3,0.0,5.4,lh-.6,bay_w=1.35,bay_h=4.2,mat_key='Glass',mullion_key='Zinc',seed=409,low=False,blinds=True,tilted_vents=True,warm_lights=True,mullions=False)
         for j in range(1,5):
             box('Ivory',-10.0,j*4.2,15.88,5.6,.26,.22)
         for k in range(-2,3):
             box('Zinc',-10.0+k*1.3,lh/2,15.88,.08,lh-.5,.16)
-        # 2. 中央 2 层平顶内退门厅（退入 4.5m，白色框架 + 8 跨通高玻璃 + 红色 LED 门楣 + 5 级花岗岩宽台阶）
+        # 2. 中央 2 层平顶内退门厅（退入 4.5m，白色框架 + 8 跨通高分格玻璃 + 红色 LED 门楣 + 5 级花岗岩宽台阶）
         box('Ivory',0,4.6,-2.5,14.8,9.2,26.8)
         box('Slate',0,9.32,-2.5,14.4,.18,26.4)
-        box('Glass',0,4.6,10.95,13.6,8.4,.22)
+        a_art_c,_=facade(0,10.95,0,1)
+        glass_curtain_grid(a_art_c,0,.4,0.0,13.6,8.4,bay_w=1.7,bay_h=4.2,mat_key='Glass',mullion_key='Ivory',seed=419,low=low,blinds=True,tilted_vents=False,warm_lights=True,mullions=False)
         for j in range(-4,5):
             box('Ivory',j*1.65,4.6,11.12,.18,8.8,.28)
         box('Ivory',0,9.12,11.18,14.8,.46,.52)
@@ -758,4 +808,9 @@ if __name__=='__main__':
         elif pid=='civil-west': fn=lambda q:(ribbon(0,0,q['w'],q['d'],q['floors'],q['rise'],'Granite',3.4),box('Ivory',0,q['height']+.32,0,q['w']+.6,.44,q['d']+.6),lobby(facade(0,q['d']/2+.15,0,1)[0],11,7.4))
         else: fn={'office':office,'pool':pool,'zhihua':tech,'arts':arts,'concert':arts}.get(pid.split('-')[0],faculty)
         for low in (True,False):
-            export(p['id']+('.lod' if low else ''),lambda:fn(p),low,bevel=False)
+            def _build_wing():
+                fn(p)
+                if not low and pid in SIGN_3D_SPEC:
+                    txt,sx,sy,sz,syaw,ssize,svert,smat,sstyle=SIGN_3D_SPEC[pid]
+                    add_3d_sign(part,txt,sx,sy,sz,yaw=syaw,size=ssize,vertical=svert,material_key=smat,depth=0.11,bevel=0.005,style=sstyle)
+            export(p['id']+('.lod' if low else ''),_build_wing,low,bevel=False)

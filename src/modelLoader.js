@@ -5,13 +5,17 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 // 模型目录允许缓存七天。教学楼沿用旧文件名，精模和预览必须同步换版。
 const updatedModels = new Set(['teaching_1.glb','teaching_1.lod.glb','teaching_2.glb','teaching.lod.glb','teaching-north.glb','teaching-north.lod.glb']);
-const v331Polished = new Set(['office-atrium','office-north','office-south','office-edu','pool-drum','pool-hall','zhihua-s','zhihua-n','arts','concert']);
+const v333Polished = new Set([
+  'office-atrium','office-north','office-south','office-edu','pool-drum','pool-hall',
+  'zhihua-s','zhihua-n','arts','concert','civil','mechanical','mech-college',
+  'science','materials','waijing-south','humanities-east','grad-school','canteen-west-main',
+]);
 const v316Polished = new Set(['environment']);
-const v320Models=new Set(['science','materials','east-materials','east-food','east-chem']);
-const v317Polished = new Set(['civil','mechanical','mech-college','life','laboratory','rotunda']);
+const v320Models=new Set(['east-materials','east-food','east-chem']);
+const v317Polished = new Set(['life','laboratory','rotunda']);
 const modelUrl = file => {
   const base = file.replace(/(?:\.lod)?\.glb$/, '');
-  return './models/' + file + (/^library(?:\.lod)?\.glb$/.test(file) ? '?v=309' : file==='wisdom_eye.glb' ? '?v=319' : v331Polished.has(base) ? '?v=331' : v320Models.has(base) ? '?v=320' : v317Polished.has(base) ? '?v=317' : v316Polished.has(base) ? '?v=316' : /^information(\.lod)?\.glb$/.test(file) ? '?v=313' : updatedModels.has(file) ? '?v=312' : '');
+  return './models/' + file + (/^library(?:\.lod)?\.glb$/.test(file) ? '?v=309' : file==='wisdom_eye.glb' ? '?v=319' : v333Polished.has(base) ? '?v=333' : v320Models.has(base) ? '?v=320' : v317Polished.has(base) ? '?v=317' : v316Polished.has(base) ? '?v=316' : /^information(\.lod)?\.glb$/.test(file) ? '?v=313' : updatedModels.has(file) ? '?v=312' : '');
 };
 
 /**
@@ -24,7 +28,8 @@ const modelUrl = file => {
  *   plazas, reflecting pools, camphor avenues, and enterable doorway portals!
  */
 export class CustomModelManager {
-  constructor() {
+  constructor(env = null) {
+    this.env = env;
     this.loader = new GLTFLoader();
     const draco = new DRACOLoader();
     draco.setDecoderPath('./draco/');
@@ -65,7 +70,17 @@ export class CustomModelManager {
       if(name==='Curtain'||name==='Glass'){
         node.material.roughness=Math.min(node.material.roughness??.2,.11);
         node.material.metalness=Math.max(node.material.metalness??.5,.68);
-        node.material.envMapIntensity=2.15;
+        node.material.envMapIntensity=2.25;
+        node.material.needsUpdate=true;
+      }else if(name==='Light'){
+        // v333 DUT-style warmstrip: quiet architectural louver by day, warm inhabited ceiling glow at dusk/night!
+        node.material.emissive=new THREE.Color('#ffdca0');
+        node.material.emissiveIntensity=0;
+        node.material.roughness=.45;
+        this.env?.registerBuildingMaterial?.(node.material);
+        node.material.needsUpdate=true;
+      }else if(name==='Brass'||name==='Bronze'){
+        node.material.envMapIntensity=1.65;
         node.material.needsUpdate=true;
       }
       const finish=slot.finishes[name];

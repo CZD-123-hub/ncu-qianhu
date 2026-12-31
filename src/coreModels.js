@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import {makeSignTexture} from './textures.js';
 import {coreTrim,campusWings} from './corePlan.js';
+import {buildCourtyardEnsembles} from './courtyardEnsembles.js';
+import {campusAccessPaths,onConnector} from './districtPaths.js';
+
+// v333: Hero wings that now carry true 3D extruded bevelled Chinese lettering baked directly inside their .glb
+const SIGN_3D_WINGS=new Set([
+  'office-north','office-edu','zhihua-s','pool-drum','arts','concert',
+  'civil','mechanical','mech-college','science','materials',
+  'waijing-south','humanities-east','grad-school','canteen-west-main',
+]);
 
 const wingLabels={
   'office-north':['办公楼',-12.66,12.2,3.2,-Math.PI/2,true,1.28,'#2c3035'],
@@ -114,7 +123,7 @@ export function coreAnchor(root,physics,b,p,y){
   const fallbackGroup=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:b.wall||'#d3d1ca'}));
   fallbackGroup.castShadow=fallbackGroup.receiveShadow=true;
   anchor.add(fallbackGroup);
-  const inscription=wingLabels[p.id];
+  const inscription=SIGN_3D_WINGS.has(p.id)?null:wingLabels[p.id];
   if(inscription&&typeof document!=='undefined'){
     const [title,x,h,z,yaw,vertical,scale,ink]=inscription;
     const canvas=document.createElement('canvas');
@@ -324,23 +333,68 @@ export function registerTrim(lm,parent,loader,low,inserts,loads,limestone){
 }
 
 // 入口铺地与台面使用同一组尺寸。绿植按距道路的位置布置，入口中线保持畅通。
-export function courtAprons(root,terrain,physics,textures,props){
+export function courtAprons(root,terrain,physics,textures,props,env=null,buildings=[],quality=null,roads=[]){
   const paving=textures.pbr.granite_paving;
   const curbMat=new THREE.MeshStandardMaterial({color:'#8b8984',roughness:.78});
-  const trees=[],shrubs=[];
-  for(const [x,z,w,d,angle,side] of [
+  const trees=[],shrubs=[],treeMeta=[];
+  const aprons=[
     [628,-646,66,34,0,0],[-335.5,-601,42,22,0,0],
     [-398,-522,42,22,0,0],[643,-744,44,28,0,0],
     [292,-268,48,68,0,1],[134,-1046,164,48,0,0],
-    [118,-1100,152,36,0,0],[-142,-120,86,42,0,0],
-    [862,-1082,36,64,Math.PI/10,1],[926,-1122,168,56,Math.PI/10,0],
+    [118,-1100,152,36,0,0],[-136,-120,62,36,0,0],
+    [862,-1082,36,64,Math.PI/10,1],[948,-1128,128,50,Math.PI/10,0],
     [503,-917.5,14,44,0,1],[325,-1055.4,48,11,.10472,0],
     [-318.5,340.5,36,16,0,0],[-421,365,46,12,.391,0],
     [-168,-132,54,22,0,0],[-374,-256,64,22,0,0],
     [-401,-472,62,22,0,0],[-466,-250,36,48,0,1],
     [796,-1032,52,24,0,0],[628,-1216,42,52,0,1],
     [-424,992,86,32,-.244,0],[-418,918,86,28,-.244,0],
-  ]){
+  ];
+  // Build OBB building + road/driveway + other-apron overlap clearance (spatial.py pattern)
+  const hitsBldg=(px,pz,pad=1.3)=>{
+    for(const b of buildings){
+      if(!b||!Number.isFinite(b.cx))continue;
+      const rad=((b.rot||0)*Math.PI)/180,dx=px-b.cx,dz=pz-b.cz;
+      const lx=dx*Math.cos(rad)-dz*Math.sin(rad),lz=dx*Math.sin(rad)+dz*Math.cos(rad);
+      if(Math.abs(lx)<(b.w||16)*.5+pad&&Math.abs(lz)<(b.d||16)*.5+pad)return true;
+    }
+    return false;
+  };
+  const ptSeg=(px,pz,ax,az,bx,bz)=>{
+    const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz;
+    if(l2<1e-6)return Math.hypot(px-ax,pz-az);
+    const t=Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/l2));
+    return Math.hypot(px-(ax+t*dx),pz-(az+t*dz));
+  };
+  const roadSegs=[];
+  for(const r of roads){
+    const pts=r.pts||[],hw=(r.width||8)*.5+1.8;
+    for(let i=0;i<pts.length-1;i++)roadSegs.push([pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],hw]);
+  }
+  for(const p of campusAccessPaths){
+    if(!p.road)continue;
+    const pts=p.pts||[],hw=(p.width||8)*.5+1.6;
+    for(let i=0;i<pts.length-1;i++)roadSegs.push([pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],hw]);
+  }
+  const hitsRoad=(px,pz,pad=0)=>{
+    if(Number.isFinite(terrain.street?.height?.(px,pz,-Infinity)))return true;
+    for(const [ax,az,bx,bz,hw] of roadSegs){
+      if(ptSeg(px,pz,ax,az,bx,bz)<hw+pad)return true;
+    }
+    return false;
+  };
+  const hitsOtherApron=(px,pz,selfIdx)=>{
+    for(let j=0;j<aprons.length;j++){
+      if(j===selfIdx)continue;
+      const [ox,oz,ow,od,oa]=aprons[j];
+      const dx=px-ox,dz=pz-oz,oc=Math.cos(oa),os=Math.sin(oa);
+      const lx=dx*oc-dz*os,lz=dx*os+dz*oc;
+      if(Math.abs(lx)<ow*.5+1.5&&Math.abs(lz)<od*.5+1.5)return true;
+    }
+    return false;
+  };
+  for(let idx=0;idx<aprons.length;idx++){
+    const [x,z,w,d,angle,side]=aprons[idx];
     const y=terrain.getHeight(x,z)+.088;
     const map=paving.map.clone();
     map.repeat.set(w/4,d/4);
@@ -361,21 +415,34 @@ export function courtAprons(root,terrain,physics,textures,props){
     terrain.addFlatDeck(x,z,w/2,d/2,y,angle);
     const c=Math.cos(angle),s=Math.sin(angle);
     for(const sign of [-1,1]){
-      const u=side?w/2-1.5:sign*(w/2-2.2),v=side?sign*(d/2-3.5):-d/2+1.5;
-      const tx=x+c*u+s*v,tz=z-s*u+c*v;
+      // Place trees strictly clear of buildings, driving roads, overlapping entrance aprons, and pool portico axis
+      const cands=side
+        ?[[-(w/2-2.0),sign*(d/2-3.5)],[w/2-2.0,sign*(d/2-3.5)]]
+        :[[sign*(w/2-2.4),d/2-2.0],[sign*(w/2-2.4),-(d/2-2.0)]];
+      let picked=null;
+      for(const [u,v] of cands){
+        const tx=x+c*u+s*v,tz=z-s*u+c*v;
+        if(!hitsBldg(tx,tz,1.4)&&!hitsRoad(tx,tz,0.6)&&!hitsOtherApron(tx,tz,idx)){picked=[tx,tz];break;}
+      }
+      if(!picked)continue;
+      const [tx,tz]=picked;
+      const ty=Math.max(y,terrain.getHeight(tx,tz)+.088);
       if(props?.has('tree_tall')){
-        trees.push({x:tx,y,z:tz,scale:.71+.04*sign,rotY:tx});
-        physics.addBox(tx,y+1.5,tz,.17,1.5,.17,0,'exterior');
-        for(const t of [-1,0,1])shrubs.push({x:tx+t*c,y,z:tz-t*s,scale:.72,rotY:tz+t});
+        trees.push({x:tx,y:ty,z:tz,scale:.71+.04*sign,rotY:tx});
+        treeMeta.push({x:tx,y:ty,z:tz,angle});
+        physics.addBox(tx,ty+1.5,tz,.17,1.5,.17,0,'exterior');
+        for(const t of [-1,0,1])shrubs.push({x:tx+t*c,y:ty,z:tz-t*s,scale:.72,rotY:tz+t});
       }else if(props?.has('planter_stone')){
-        const pot=props.cloneProp('planter_stone',{x:tx,y,z:tz,scale:.83});
+        const pot=props.cloneProp('planter_stone',{x:tx,y:ty,z:tz,scale:.83});
         if(pot){
           root.add(pot);
-          physics.addBox(tx,y+.31,tz,.58,.31,.58,0,'exterior');
+          physics.addBox(tx,ty+.31,tz,.58,.31,.58,0,'exterior');
         }
       }
     }
   }
   if(trees.length)root.add(props.createInstanced('tree_tall',trees,{maxDist:178}),
     props.createInstanced('shrub',shrubs,{maxDist:95}));
+  // v333 DUT-style micro-landscape ensembles: tree pits, granite planters, CC0 shrubs, bollards, courtyard lamps, benches & fallen leaves
+  buildCourtyardEnsembles({root,aprons,buildings,roads,treeCoords:treeMeta,terrain,physics,textures,props,env,quality});
 }

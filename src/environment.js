@@ -845,8 +845,9 @@ export class EnvironmentSystem {
     const targetCloud = (this.weather === 'clear' || this.weather === 'after_rain') ? 0.17 * dayFactor : this.weather === 'overcast' ? 0.07 * dayFactor : 0.0;
     updateGroundEnvUniforms({ wetness: targetWet, cloudStrength: targetCloud });
 
-    const lampStrength=THREE.MathUtils.smoothstep(night+dusk*.45,.14,.58)*
-      THREE.MathUtils.clamp((night+dusk*.55)*1.35,0,1.5);
+    // v333 DUT-style dusk warm glow: lamps & interior office lights awaken smoothly at golden dusk, staying 0 in bright midday!
+    const lampStrength=THREE.MathUtils.smoothstep(night+dusk*.62,.14,.56)*
+      THREE.MathUtils.clamp((night+dusk*.68)*1.42,0,1.55);
     for (const m of this.emissiveMaterials) m.emissiveIntensity = lampStrength * 1.48;
     for (const m of this.lampLightMeshes) m.emissiveIntensity = lampStrength * 3.35;
     // 白天完全透明的灯晕不提交绘制，黄昏随原曲线恢复。

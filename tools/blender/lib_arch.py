@@ -412,7 +412,9 @@ def bake_ao_and_export(scene, objects, out_name, samples=16, ao_lift=0.52, ao_di
                 v = min(1.0, max(ao_lift, ao_lift + span * (raw ** 0.82)))
                 item.color = (v, v, v, 1.0)
 
-            if finish_colors:
+    if finish_colors:
+        for obj in objects:
+            if obj.type == 'MESH' and len(obj.data.polygons) > 0:
                 finish_colors(obj)
 
     # Export clean glTF 2.0 binary (.glb) in Y-up Three.js coordinates!

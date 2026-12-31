@@ -326,7 +326,7 @@ async function boot() {
   exteriorRoot.add(grassField.group);
 
   setProgress(84, '精雕核心中轴地标与 AI 真模型 (.glb) 槽位…');
-  const modelManager = new CustomModelManager();
+  const modelManager = new CustomModelManager(env);
   await modelManager.loadManifest();
   const landmarkGroup = buildCampusLandmarks({ landmarks, terrain, textures, env, physics, modelManager, propLib, quality });
   setWaterReflectorsEnabled(quality.id !== 'low');

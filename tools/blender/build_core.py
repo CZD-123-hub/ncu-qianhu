@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_arch import MeshBucket, make_pbr_material, reset_scene, bake_ao_and_export, RAW_OUT_DIR, bpy, t2b
 from core_palette import palette
 from build_gym import roof_y
+from facadekit_ncu import finish_architectural_colors
 
 palette['Pearl']=((.711,.687,.633),.61,.065)
 palette['Room']=palette['Glass']
@@ -381,8 +382,13 @@ def export(name,build,low=False,bevel=True):
     elif name=='arcade.lod':
         for obj in objects:
             dress_portal(obj)
+    def _finish(obj):
+        if name in ('portal','arcade'):
+            shade_joints(obj)
+        else:
+            finish_architectural_colors(obj)
     bake_ao_and_export(scene,objects,name+'.glb',samples=5,ao_lift=.63,ao_distance=2.4,
-                       finish_colors=shade_joints if name in ('portal','arcade') else None)
+                       finish_colors=_finish)
 
 if __name__=='__main__':
     # 单独重建门楼，避免改写其他地标。
