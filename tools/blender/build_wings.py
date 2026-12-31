@@ -213,6 +213,11 @@ def faculty(p):
         for z in [-4,4]: box('Ivory',25.5,h+4,z,13,.76,1)
         box('Slate',32,h/2,7.56,3,h,.46)
         for x in [-31,-26,-21]: box('Reveal',x,9.75,7.49,.32,19.5,.31)
+        # 实拍 t16 建工楼：连桥门洞下入口台阶与双翼竖向石材壁柱
+        for s in range(4):
+            box('Granite',0,.14*(4-s)/2,8.4+s*.42,16,.14*(4-s),.45)
+        for x in [-35,-17,17,35]:
+            box('Porcelain',x,9.5,d/2+.18,.78,19,.56)
     elif name=='rotunda':
         # 贴合描图十六边形，玻璃圆厅退进，前半弧分段遮阳
         cylinder('Granite',0,2,0,15.86,4,16)
@@ -256,6 +261,10 @@ def faculty(p):
                 for k in range(12):
                     box('Granite',-52+s*(k-5.5)*7.6/12,y+(k+1)*r/24,z,.64,.18,2.17)
         for x in [-57,-47]: box('Porcelain',x,9.65,13.44,.45,19.3,.45)
+        # 实拍 t10 理科·生命大楼：10层主塔顶框与合院广场入口台阶
+        box('Ivory',-78,h+.48,0,24.8,.58,d+.9)
+        for s in range(4):
+            box('Granite',-24,.15*(4-s)/2,d/2+1.2+s*.42,22,.15*(4-s),.46)
     elif name=='laboratory':
         ribbon(0,0,w,d,n,r)
         for y in [h+.6,h+1.1]: box('Ivory',0,y,11.9,w+.75,.35,.82)
@@ -265,6 +274,9 @@ def faculty(p):
             box('Ivory',x,h+.68,0,.44,.48,24.6)
         box('Porcelain',6,11.3,11.5,13,22.6,2.3)
         lobby(facade(6,12.68,0,1)[0],11,21)
+        # 实拍 t07 基础实验大楼：宽幅花岗岩入口台阶
+        for s in range(5):
+            box('Granite',6,.15*(5-s)/2,13.2+s*.44,16,.15*(5-s),.48)
     elif name=='materials':
         # 材料学院图 T2-G10，首层通道贯通，棕色横匾上方为白色实验室。
         for side in (-1,1):
@@ -313,6 +325,10 @@ def faculty(p):
             box('Ivory',-12,13.4,7.6,7,26.8,1.48)
             box('Glass',-12,13.4,8.49,4,25,.33)
             for i in [-2,0,2]: cylinder('Reveal',-12+i,27.7,7.65,.17,3.7,8)
+            # 实拍 t15 机电楼：右翼陶红立面框与前庭台阶
+            box('Clay',18,h/2,d/2+.16,28,h-.6,.32)
+            for s in range(4):
+                box('Granite',0,.14*(4-s)/2,d/2+1.2+s*.42,15,.14*(4-s),.46)
         elif name=='life':
             for x in [-58,58]: box('Curtain',x,h/2,9,12,h,.33)
         else:
