@@ -46,17 +46,6 @@ export const QUALITY_PRESETS = {
   },
 };
 
-export function detectQuality() {
-  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 820;
-  const cores = navigator.hardwareConcurrency || 4;
-  const mem = navigator.deviceMemory || 4;
-  if (isMobile) {
-    if (cores >= 6 && mem >= 6) return QUALITY_PRESETS.medium;
-    return QUALITY_PRESETS.low;
-  }
-  return QUALITY_PRESETS.medium;
-}
-
 /**
  * Core campus landmarks & teleport points (local meters, x = east, z = south).
  * Coordinates match real Qianhu Campus satellite geometry; spawns place the visitor

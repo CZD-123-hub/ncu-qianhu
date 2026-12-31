@@ -21,7 +21,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import './style.css';
-import { detectQuality, QUALITY_PRESETS, LANDMARKS, INTERIORS_META, CAM_PRESETS } from './config.js';
+import { QUALITY_PRESETS, LANDMARKS, INTERIORS_META, CAM_PRESETS } from './config.js';
 import { createTextureLibrary } from './textures.js';
 import { prepareSports } from './outdoorCourts.js';
 import { CampusTerrain } from './terrain.js';
@@ -110,14 +110,14 @@ async function boot() {
   }
   installPhotorealAtmosphereShader();
   const qParam = params.get('quality');
-  let quality = (qParam && QUALITY_PRESETS[qParam]) ? QUALITY_PRESETS[qParam] : detectQuality();
+  const auto = !Object.hasOwn(QUALITY_PRESETS, qParam);
+  let quality = auto ? QUALITY_PRESETS.medium : QUALITY_PRESETS[qParam];
   const cleanMode = params.get('clean') === '1' || params.get('hideui') === '1' || params.get('noui') === '1';
   const aoParam = params.get('ao');
   let aoEnabled = aoParam === '1' ? true : aoParam === '0' ? false : quality.id === 'high';
 
   setProgress(8, '初始化 AgX 电影级渲染管线…');
   // MSAA 在取得显卡信息前就必须决定。大窗口自动模式避免额外多采样，手动档位不变。
-  const auto=!Object.hasOwn(QUALITY_PRESETS,qParam);
   const bootQuality=auto&&window.innerWidth*window.innerHeight>2000000?
     {...quality,antialias:false}:quality;
   const {canvas,renderer,fallback}=await startGraphics(document.getElementById('game-canvas'),bootQuality,
@@ -126,9 +126,9 @@ async function boot() {
   // 核显优先保留原生像素、日影和水面反射，完整后处理可用 post=1 或手动打开 AO。
   const direct=params.get('post')==='0'||(integrated&&params.get('post')!=='1');
   if(direct&&aoParam!=='1')aoEnabled=false;
-  if(fallback||(auto&&integrated)){
+  if(fallback){
     quality=QUALITY_PRESETS.low;
-    aoEnabled=!fallback&&aoParam==='1';
+    aoEnabled=false;
   }
   // 一张静态日照深度图。移动端、兼容启动及显式关闭保留原有无阴影路径。
   const cachedSun=!fallback&&params.get('sun')!=='0'&&window.innerWidth>=900&&
