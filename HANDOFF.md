@@ -1,3 +1,7 @@
+# v313b 主教贴图 · 2026-12-31 12:41 北京时间
+
+电脑 Codex，codex/v313-textures 基于 origin/main@21c699c1。上一版 codex/v313-faculty@0d1014be 与 main 经 ls-remote 核实，[部署 52902884998](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52902884998) 成功，Pages 9c831087，正式站 index-CH7XhzC4.js 返回 200。此轮仅将 wisdom_eye.glb 中八张 PNG 换回解码像素一致的 v312 WebP，modelLoader.js 仅更新该文件缓存键。模型 3237420 → 669836 字节，41 组几何数据一致。npm run build 退出 0，index-DKX1pwZo.js。双端浏览器检查见发布记录。分支、main 和新部署待核。再次导出时注意复用同名 WebP。后续接上条未核楼位、道路与真机性能，保留主工作区人物修改。
+
 # v313 学院楼与门前道路 · 2026-12-31 12:37 北京时间
 
 电脑 Codex，codex/v313-faculty 基于 fetch 核实的 origin/main@94e0cb74。目标为逐栋还原学院入口与楼下通行。Blender 的 build_core、build_wings、build_wisdom_eye 与八个 GLB 重做信工、理生、材料和慧源楼局部结构。coreModels、landmarks 同步碰撞、标牌与主教门前车道，districtPaths、districtLinks 共用接路和植被退让数据，config、modelLoader 补机位与缓存版本。核对依据见 CAMPUS_REFERENCE。npm run build 退出 0，index-CH7XhzC4.js。verify-wings、verify-v300、verify-v301 通过，Chrome 中档桌面和模拟手机截图通过。推送开发分支、合并 main 与 Pages 均待核。接手先复核材料楼坐标和食品楼身份，补背面和支路测绘，真机帧率待测。主工作区人物改动及备份未纳入。
