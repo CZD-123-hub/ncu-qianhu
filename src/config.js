@@ -249,6 +249,7 @@ export const CAM_PRESETS = {
   library_axis: {id:'library_axis',label:'图书馆前广场',x:-31,z:-264,yaw:1.57,pitch:0.19},
   century: { id: 'century', label: '世纪广场步道', x:123, z:-258, yaw:1.54, pitch:0.08 },
   gate_detail: { id:'gate_detail', label:'校名与门柱', x:191, z:-76, yaw:0, pitch:0.21, minAspect:0.70 },
+  axis_walk:{id:'axis_walk',label:'正门至图书馆 · 步行导览',x:193,z:-64,yaw:0,pitch:.01},
   gate_front: { id: 'gate_front', label: '正校门', x: 191, z: -64, yaw: 0, pitch: -0.04 },
   peace_plaza: { id: 'peace_plaza', label: '树人广场', x: 205.0, z: -237.0, yaw: 0.48, pitch: 0.08 },
   motto_wall: { id: 'motto_wall', label: '校训文化墙', x: 197.5, z: -318.0, yaw: 0.25, pitch: 0.02 },

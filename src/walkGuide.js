@@ -134,7 +134,18 @@ export function walkGuide(ui){
   let choosing=false,task=null,goal=null,name='',step=3,hideAt=0;
   const player=ui.player;
   let tour=null;
-  const guide={points:[],select,update,cancel,startLake(){
+  const guide={points:[],select,update,cancel,startAxis(){
+    const gate=ui.entrances?.find(p=>p.id==='library');
+    if(!gate||ui.isInterior)return;
+    cancel();
+    tour={phase:'axis',gate,stops:[
+      [193,-109,'穿过正门'],[197.7,-151,'棕榈步道'],[191,-198,'经过岗亭'],
+      [150,-258,'中心广场'],[150,-318.2,'沿斑马线过街'],[188,-318,'校训墙'],
+      [150,-318.2,'沿红道返回路口'],[150,-278,'沿斑马线回广场'],
+      [131,-278,'广场北步道'],[14,-278,'穿过三排花坛'],[-22,-264,'图书馆圆庭']
+    ]};
+    nextAxisStop();
+  },startLake(){
     const gate=ui.entrances?.find(p=>p.id==='library');
     if(!gate||ui.isInterior)return;
     cancel();
@@ -144,6 +155,12 @@ export function walkGuide(ui){
     name='沿湖步道';
     step=6;
   }};
+  function nextAxisStop(){
+    const stop=tour.stops.shift();
+    if(stop){goal=stop.slice(0,2);name=stop[2];}
+    else{tour.phase='approach';goal=[tour.gate.x+3,tour.gate.z];name='前湖图书馆';}
+    begin();
+  }
   function choose(mode){
     choosing=mode;
     document.querySelector('.big-map-tip').textContent=mode?'点选地标或道路开始导航':'点选地点传送 · 拖动浏览';
@@ -203,6 +220,7 @@ export function walkGuide(ui){
     if(ui.isInterior||player.autoTour){cancel();return;}
     const dist=p=>Math.hypot(p[0]-player.pos.x,p[1]-player.pos.z);
     if(dist(goal)<2.1){
+      if(tour?.phase==='axis'){nextAxisStop();return;}
       if(tour?.phase==='shore'){
         tour.phase='approach';
         goal=[tour.gate.x+3,tour.gate.z];name='前湖图书馆';begin();return;

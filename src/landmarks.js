@@ -15,7 +15,7 @@ import {buildRedBend} from './redBend.js';
 import {courtArc,wallGrove,bendGrove} from './axisSurvey.js';
 import { redEdge, shoreGrove, roadCentre, walks, beds, court, axisBedTrees, northVerge, plazaTrees } from './campusAxis.js';
 import * as THREE from 'three';
-import { libraryEntrance, readingSlabs, readingWindows, galleryOffset, plaqueX, buildTowerReturn, buildLibraryEnvelope } from './libraryFacade.js';
+import { eastReturn, libraryEntrance, readingSlabs, readingWindows, galleryOffset, plaqueX, buildTowerReturn, buildLibraryEnvelope } from './libraryFacade.js';
 import { plantLibraryCourt } from './libraryCourt.js';
 import { buildEastEntrance, libraryInscription } from './libraryEntrance.js';
 import { palmFactory, plantBeds, clippedCrown } from './gateGarden.js';
@@ -160,6 +160,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       metalness: 0,
       envMapIntensity: 1.05,
     });
+    // 00:17 阴面接近冷白，保留接缝和表面法线。
+    mat.color.setRGB(1.19,1.23,1.29);
     return applyArchitectureWeatheringShader(mat, { limestone:true, baseY: 2.5, aoHeight: 2.2, aoDarken: 0.22, weatherStrength: 0.11 });
   };
 
@@ -361,8 +363,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
 
     // GTA 5 NaturalVision sunlit post-rain granite plaza: organic damp borders + mirror sky-reflecting puddles!
     const gatePlazaMat = applyGroundMacroShader(
-      makeStoneMat(plazaPbr, 42, 42, '#efe4dc', 0.75, 0.55),
-      { pavingCells:6, macroScale: 0.042, colorStrength: 0.18, roughMin: 0.36, roughMax: 0.84, puddleStrength: 0.84, puddleScale: 0.062 },
+      makeStoneMat(plazaPbr, 42, 42, '#e2dfdc', 0.75, 0.55),
+      { pavingCells:6, cutStone:true, macroScale: 0.056, colorStrength: 0.28, roughMin: 0.36, roughMax: 0.84, puddleStrength: 0.84, puddleScale: 0.062 },
     );
     const apron = new THREE.Mesh(new THREE.CylinderGeometry(92, 93, 0.34, 56), gatePlazaMat);
     apron.position.y = -0.02; apron.receiveShadow = true;
@@ -1302,7 +1304,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     g.userData.cullCenter = [30, -267];
 
     const ppMat = applyGroundMacroShader(
-      makeStoneMat(plazaPbr, 22, 22, '#f3efea', 0.75, 0.55),
+      makeStoneMat(plazaPbr, 22, 22, '#e2dbd2', 0.75, 0.55),
       { pavingCells:6, cutStone:true, macroScale: 0.048, colorStrength: 0.16, roughMin: 0.40, roughMax: 0.84, puddleStrength: 0.72, puddleScale: 0.056 },
     );
     const ppFloor = new THREE.Mesh(new THREE.BoxGeometry(70, 1.2, 70), ppMat);
@@ -1316,7 +1318,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       { pavingCells:6, cutStone:true,macroScale:0.048, colorStrength:0.15, roughMin:0.48, roughMax:0.91, puddleStrength:0.48},
     );
     // 04:46–04:52 图书馆东侧的圆形前庭、三排绿岛和双通道。
-    const redTrack = applyGroundMacroShader(new THREE.MeshStandardMaterial({color:'#a72e29',roughness:0.94}), {
+    const redTrack = applyGroundMacroShader(new THREE.MeshStandardMaterial({color:'#be3b33',roughness:0.94}), {
       track:true, finish:'rubber', puddleStrength:.17, colorStrength:.12, roughMin:.74, roughMax:.96,
     });
     // 与 worldBuilder 的沥青和其他过街线使用同一深度偏移顺序。
@@ -1442,13 +1444,21 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
       floor(149.85,z,11.1,6,0.185,promenade);
     }
+    // 红道剪篱边缘错落，上缘较平，避免一串相同球体。
     const bush = new THREE.IcosahedronGeometry(1,1);
+    const bp=bush.attributes.position;
+    for(let i=0;i<bp.count;i++){
+      const x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i);
+      const r=1+.09*Math.sin(7*x+4*y)*Math.cos(8*z-y);
+      bp.setXYZ(i,x*r,Math.min(y,.68)+.58*(r-1),z*r);
+    }
+    bush.computeVertexNormals();
     const groundCover=hedge.clone();
     groundCover.color.set('#65913d');
     const rootBark = new THREE.MeshStandardMaterial({map:textures.barkPbr.map,normalMap:textures.barkPbr.normalMap,color:'#473a30',roughness:.95});
     // 04:49 三排花坛有红褐色地被和浅绿内圈。土面高于压顶，避免两面共面闪烁。
     const plantedSurface=new THREE.MeshStandardMaterial({
-      map:textures.grassPbr.map,vertexColors:true,roughness:.94
+      map:textures.grassPbr.map,vertexColors:true,roughness:.94,color:new THREE.Color(2.9,2.16,2.28)
     });
     function raisedBed(x,z,w,d,angle,tree=false) {
       const curb=addBuildingBox(g,paleGranite,x-lm.x,0.36,z-lm.z,w,0.44,d,true);
@@ -1479,7 +1489,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       }
       const topiary=new THREE.Mesh(bush,hedge);
       topiary.position.set(x-lm.x,.85,z-lm.z);
-      topiary.scale.set(1.15,.55,1.13);
+      topiary.rotation.y=x*.37+z;
+      topiary.scale.set(1.48+.28*Math.sin(x),.68+.13*Math.cos(z+x),1.19);
       topiary.castShadow=topiary.receiveShadow=true;
       g.add(topiary);
     }
@@ -1764,7 +1775,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     // The eight characters share a single horizontal cornice.
     const redGraniteMat = applyArchitecturalGIShader(
       makeStoneMat(v31.mottoGranite || withSurface(textures.archStone, surfaces.mottoSandstone), 1, 1,
-        v31.mottoGranite ? '#e8dcd6' : '#943f2c', 0.68, 0.92),
+        v31.mottoGranite ? new THREE.Color(1.68,1.03,.87) : '#943f2c', 0.68, 0.92),
       { baseY: gy, aoHeight: 1.15, aoDarken: 0.20, underDarken: 0.24, fresnelBoost: 0.05 },
     );
 
@@ -1936,6 +1947,16 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     });
 
     const parterreZ = 1.05;
+    // 04:56–58 草坪外圈分格从半环向外延伸，随地形分段，避开红道。
+    for(let i=-10;i<=10;i++){
+      const a=i*.143,dx=Math.sin(a),dz=Math.cos(a);
+      for(let r=10;r<19;r+=1.5){
+        const x=r*dx,z=parterreZ+r*.68*dz;
+        const y=terrain.getWalkHeight(lm.x+x,lm.z+z)-gy;
+        const line=addBuildingBox(g,rusticCurbMat,x,y+.009,z,.115,.014,1.49*Math.hypot(dx,.68*dz));
+        line.rotation.y=Math.atan2(dx,.68*dz);
+      }
+    }
     // Tier 0: Pale warm-beige rusticated split-face stone retaining curb wall (elliptical rx=7.85m, rz=4.35m)
     const curbTier = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.02, 0.44, 44), rusticCurbMat);
     curbTier.scale.set(7.85, 1, 4.35);
@@ -2259,7 +2280,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
         normalMap: libCladSrc.normalMap,
         normalScale: new THREE.Vector2(0.72, 0.72),
         roughnessMap: libCladSrc.roughnessMap,
-        color: '#fcfbf8',
+        color: new THREE.Color(1.32,1.35,1.38),
         roughness: 0.76,
         metalness: 0.03,
         envMapIntensity: 1.12,
@@ -2293,7 +2314,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       return tex;
     }
     const towerGlass = new THREE.MeshStandardMaterial({
-      map:lakeWindows().map,color:'#99a4aa',roughness:.22,metalness:.18,envMapIntensity:.54
+      map:lakeWindows().map,color:'#737e88',roughness:.26,metalness:.18,envMapIntensity:.42
     });
     architecturalGlass(towerGlass,env,false,true);
     towerGlass.emissive.set('#ffd282');
@@ -2362,8 +2383,8 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
 
     // Towering 21-story asymmetric main tower: sleek full-height sapphire curtain glass on left + pure snow-white architectural slab on right!
-    const towerGlassHalf = new THREE.Mesh(new THREE.BoxGeometry(19, 68, 30), towerGlass);
-    towerGlassHalf.position.set(-7.5, 34.5, -2); towerGlassHalf.castShadow = true; towerGlassHalf.receiveShadow = true;
+    const towerGlassHalf = new THREE.Mesh(new THREE.BoxGeometry(19, 68, 25.8), towerGlass);
+    towerGlassHalf.position.set(-7.5, 34.5, -4.1); towerGlassHalf.castShadow = true; towerGlassHalf.receiveShadow = true;
     // Four volumes frame the open crown aperture.
     for (const [width, height, x, y] of [
       [16, 52.4, 8.5, 26.2], [16, 8.8, 8.5, 67.6],
@@ -2378,9 +2399,9 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     const ribbonGlass=new THREE.MeshStandardMaterial({
       color:'#213c53',metalness:.49,roughness:.22,envMapIntensity:1.32,
     });
-    const vertSlot = new THREE.Mesh(new THREE.BoxGeometry(2.34,56.45,.46),ribbonGlass);
+    const vertSlot = new THREE.Mesh(new THREE.BoxGeometry(3.42,59.55,.46),ribbonGlass);
     vertSlot.receiveShadow=true;
-    vertSlot.position.set(12.32,42.21,14.61);
+    vertSlot.position.set(12.32,43.8,14.61);
     {
       const punchFrameGeos = [];
       const punchGlassGeos = [];
@@ -2424,12 +2445,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     towerFrameSide.position.set(-17.4, 34.5, -2); towerFrameSide.castShadow = true;
     // Sleek dark-bronze vertical curtain-wall mullions on the glass tower + white rooftop crown & red aviation beacon!
     const libMullionMat = new THREE.MeshStandardMaterial({ color: '#26303d', metalness: 0.65, roughness: 0.32 });
-    for (let mx = -15.5; mx <= 0.5; mx += 3.2) {
-      const finF = new THREE.Mesh(new THREE.BoxGeometry(0.24, 68, 0.42), libMullionMat);
-      finF.position.set(mx, 34.5, 13.1);
-      const finB = finF.clone(); finB.position.z = -17.1;
-      libFallback.add(finF, finB);
-    }
+    eastReturn((...args)=>addBuildingBox(shell,...args),pureWhiteLib,libMullionMat);
     // 从广场斜看时保持顶框、外侧白柱和暗窗之间的层次。压顶和窗洞收边尺寸估算。
     for(const side of [-1,1]){
       const z=side>0?14.14:-18.14;
@@ -2577,7 +2593,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
     }
     shell.add(canopy,canopySoffit);
     libFallback.add(trapGlass);
-    const lakeGlass=new THREE.MeshStandardMaterial({...lakeWindows(),color:0x969797,metalness:.19,roughness:.21,
+    const lakeGlass=new THREE.MeshStandardMaterial({...lakeWindows(),color:0x727882,metalness:.19,roughness:.24,
       envMapIntensity:.54,emissive:0xffffff});
     architecturalGlass(lakeGlass,env,false,true);
     architecturalGlass(ribbonGlass,env);

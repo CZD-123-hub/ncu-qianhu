@@ -89,7 +89,8 @@ export const campusWings=[
   ['med-south-lab',-550,1144,6,3.85],
 ];
 export const coreBlocks=[
-  ...campusWings,
+  // 04:42 西楼四层横窗由 readingWingBatch 构建，保留旧五层资产供离线对照。
+  ...campusWings.filter(([id])=>id!=='lib-west-wing'),
   ['exchange-west',-416,382,17,3.45],
   ['exchange-east',-316,381,9,3.65],
   ['exchange-west-base',-420,402,2,4.2],

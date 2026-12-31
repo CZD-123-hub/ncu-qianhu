@@ -23,6 +23,19 @@ export const readingWindows=Array.from({length:42},(_,i)=>({
 }));
 
 // 04:42 西面：按白墙左右边缘归一化。西侧观察者画面向右为局部 -X。
+export function eastReturn(box,stone,metal){
+  // 侧廊柱间阴影只在转角窄槽内出现，保留上部楼梯洞和小窗控制点。
+  box(stone,-4.28,45.32,13.6,9.56,54.36,.8,true);
+  box(stone,-15.67,45.32,13.6,1.08,54.36,.8,true);
+  for(const y of [18.5,32.1,45.7,59.3,71.96]){
+    box(stone,-12.1,y,11.45,6.08,.58,5.1,true);
+    box(metal,-12.1,y-.32,13.87,6.04,.065,.14);
+  }
+  for(const x of [-15.06,-9.13])box(stone,x,45.32,11.36,.19,54.36,5.28,true);
+  for(let row=1;row<16;row++){
+    box(metal,-4.28,18.2+row*3.4,14.003,9.54,.026,.016);
+  }
+}
 export function westWindows(){
   const panes=[];
   for(let row=0;row<14;row++){
@@ -156,15 +169,8 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
     box(steel,-18.77,41.64,-16.25+i*5.7,.13,54.95,.16);
   }
   for(const z of [-17.16,13.16])box(stone,-18.67,41.64,z,.4,55.1,1.55,true);
-  // 湖岸斜视时，东面白色竖板遮住一部分玻璃。分层留缝，保留原有窗格和夜间透光。
+  // T03 与湖岸照均显示白色转角实墙，临湖幕墙只在侧面。平台退到立柱后。
   for(let bay=0;bay<5;bay++){
-    const x=-15.5+bay*3.2;
-    box(stone,x,41.4,14.78,.65,54.2,3.12,true);
-    // 湖岸斜视能看见浅色折边，退后面仍给正向视线留窗。折边在上方挑板以内。
-    box(stone,x+.49,41.4,16.18,1.16,54.2,.32,true);
-    for(const y of [18.7,32.3,45.9,59.5]){
-      box(stone,x+1.6,y,14.53,2.56,.42,2.62,true);
-    }
     // P18-15 湖侧逆光下可辨五跨透空顶架，取消原来堵住空隙的深色整板。
     for(let rib=0;rib<5;rib++){
       const z=left+bay*5.7+rib*1.14;
@@ -174,12 +180,6 @@ export function buildLibraryEnvelope(group,addBox,stone,metal,glass,steel,glow,c
   for(const z of [-17.16,13.16])box(stone,-17.72,71.04,z,2.5,4,1.55,true);
   box(stone,-18.52,71.8,-2,1.04,2.6,33.6,true);
   box(metal,-18.57,73.16,-2,.94,.12,33.68);
-  // 塔顶透空层及正面玻璃竖梃。背后的实际楼板仍可见。
-  for(let i=0;i<6;i++){
-    const x=-15.5+i*3.2;
-    box(stone,x,69.51,12.85,.3,2.02,2.04,true);
-    box(steel,x,41.4,13.36,.09,54.2,.14);
-  }
   for(const {x,y} of readingWindows){
     for(const side of [-1,1])box(stone,x+side*.54,y,14.29,.11,1.82,.44,true);
     // 窗楣、外挑窗台与凹槽在斜光下保留沿口阴影。

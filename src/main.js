@@ -797,6 +797,7 @@ async function boot() {
       !navigator.connection?.saveData&&!/2g|3g/.test(navigator.connection?.effectiveType||'')});
   ui.entrances=passages.portals;
   if(camParam==='library_walk')ui.guide.startLake();
+  if(camParam==='axis_walk')ui.guide.startAxis();
   const journeys=commute(characters,physics,passages.portals,quality.id==='low');
   characters.commuters=journeys.actors;
   interiors.journeys=journeys;

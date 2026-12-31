@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const dir='.ci-shots/'+process.argv[2];
 fs.mkdirSync(dir,{recursive:true});
 const mobile=!!process.env.MOBILE;
-const srv=await preview({preview:{host:'127.0.0.1',port:0}});
+const srv=await preview({build:{outDir:process.env.AUDIT_DIST||'dist'},preview:{host:'127.0.0.1',port:0}});
 let browser;
 try{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,headless:true});
@@ -40,6 +40,8 @@ try{
     await (await import('./library-route.mjs')).libraryRoute(page,dir);
     assert.deepEqual(errors,[]);
   }
+  if(process.env.AXIS_PHOTOS)await (await import('./axis-photos.mjs')).axisPhotos(page,dir);
+  if(process.env.AXIS_ROUTE)await (await import('./axis-route.mjs')).axisRoute(page);
   const rows=[];
   const stops=(process.env.STOPS||'teaching_1,angle,corner,garden,teaching_2,gate_front,gate_verge,library_front,library_lakeside,motto_wall').split(',');
   if(process.env.CHECK_POST)stops.push('library_lakeside_post');

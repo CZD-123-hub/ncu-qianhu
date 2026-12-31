@@ -28,7 +28,7 @@ export function wallGrove(terrain){
     const y=terrain.getHeight(x,z);
     if(y<.8||onWalk(x,z,1)||terrain.street.height(x,z,-Infinity)>-Infinity||
        Math.abs(terrain.getHeight(x,z+1)-y)>.6)continue;
-    trees.push({x,y,z,scale:1.27+.19*Math.sin(i*2.2)+.08*Math.cos(i*.63),rot:i*1.73,noPit:true});
+    trees.push({x,y,z,scale:(i%2?1.61:1.03)+.23*Math.sin(i*2.2)+.14*Math.cos(i*.63),rot:i*1.73,noPit:true});
   }
   return trees;
 }

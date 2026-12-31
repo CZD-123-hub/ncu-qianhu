@@ -74,6 +74,18 @@ def finish(name, plan, box, part, cylinder, compact):
     for side in (-1,1):
         # 岗亭侧窗防雨檐、铝框和防溅勒脚，保持行人通道。
         for x,w,d in ((side*8,5.8,5),(side*23,4.3,7)):
+            # 沿递件口两侧设滑窗与窗下清水分缝，中心净宽保持 0.86 米。
+            for face in (-1,1):
+                z=guard+face*(d/2+.025)
+                for sign in (-1,1):
+                    for offset in (.46,w*.33):
+                        box('Zinc',x+sign*offset,2.17,z,.048,1.11,.084)
+                    box('Blue',x+sign*(w/2-.18),.8,z,.21,.66,.052)
+                box('Blue',x,.54,z,w-.12,.13,.054)
+                box('Zinc',x,2.43,z,w-.18,.052,.074)
+                if not compact:
+                    for i in range(3):
+                        box('Reveal',x,2.54+i*.076,z,w-.19,.024,.092)
             for face in (-1,1):
                 edge=x+face*(w/2+.018)
                 box('Zinc',edge,2.695,guard,.113,.06,d-.14)
