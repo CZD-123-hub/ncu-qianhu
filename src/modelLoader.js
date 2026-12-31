@@ -6,10 +6,11 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 // 模型目录允许缓存七天。教学楼沿用旧文件名，精模和预览必须同步换版。
 const updatedModels = new Set(['teaching_1.glb','teaching_1.lod.glb','teaching_2.glb','teaching.lod.glb','teaching-north.glb','teaching-north.lod.glb']);
 const v316Polished = new Set(['office-atrium','office-north','office-south','pool-drum','pool-hall','zhihua-s','zhihua-n','arts','concert','environment']);
-const v317Polished = new Set(['civil','mechanical','mech-college','science','life','laboratory','rotunda','materials']);
+const v320Models=new Set(['science','materials','east-materials','east-food','east-chem']);
+const v317Polished = new Set(['civil','mechanical','mech-college','life','laboratory','rotunda']);
 const modelUrl = file => {
   const base = file.replace(/(?:\.lod)?\.glb$/, '');
-  return './models/' + file + (/^library(?:\.lod)?\.glb$/.test(file) ? '?v=309' : file==='wisdom_eye.glb' ? '?v=319' : v317Polished.has(base) ? '?v=317' : v316Polished.has(base) ? '?v=316' : /^(information|materials|science)(\.lod)?\.glb$/.test(file) ? '?v=313' : updatedModels.has(file) ? '?v=312' : '');
+  return './models/' + file + (/^library(?:\.lod)?\.glb$/.test(file) ? '?v=309' : file==='wisdom_eye.glb' ? '?v=319' : v320Models.has(base) ? '?v=320' : v317Polished.has(base) ? '?v=317' : v316Polished.has(base) ? '?v=316' : /^information(\.lod)?\.glb$/.test(file) ? '?v=313' : updatedModels.has(file) ? '?v=312' : '');
 };
 
 /**

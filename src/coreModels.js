@@ -11,7 +11,7 @@ const wingLabels={
   mechanical:['机电楼',-12,19,8.72,0,true],
   'mech-college':['机电工程学院',0,5.3,8.96,0],
   science:['理科生命大楼',-68,28,10.05,0,true],
-  materials:['材料科学与工程学院',0,4.94,10.22,0],
+  materials:['材料科学与工程学院',29.36,4.94,-23.5,Math.PI/2],
   concert:['前湖音乐厅',0,3.04,1,0],
   'waijing-south':['外经楼',0,15.6,8.72,0],
   journalism:['新闻与传播学院',0,15.4,12.24,0],
@@ -22,9 +22,6 @@ const wingLabels={
   'tourism-college':['旅游学院',0,15.4,8.72,0],
   'office-edu':['教务处',-7.82,12.5,0,-Math.PI/2,true],
   software:['软件学院',0,15.2,7.32,0],
-  'east-materials':['材料大楼',0,22.8,20.82,0],
-  'east-food':['食品大楼',0,22.8,20.82,0],
-  'east-chem':['化学化工大楼',0,22.8,20.82,0],
   'med-teaching-1':['第四实验大楼',0,20.2,17.35,0],
   'med-basic-lab':['基础医学实验楼',0,19.8,14.35,0],
   'grad-school':['研究生院',-18,10.2,12.88,0,true],
@@ -64,9 +61,25 @@ export function coreAnchor(root,physics,b,p,y){
   }else{
     geometry=new THREE.BoxGeometry(b.w,p.height,b.d).translate(0,p.height/2,0);
     const solid=(x,z,w,d,h=p.height)=>physics.addBox(p.x+x,y+h/2,p.z+z,w/2,h/2,d/2,anchor.rotation.y,'exterior');
-    if(p.id==='materials'){
-      for(const side of [-1,1])solid(side*17,0,22,17);
-      physics.addBox(p.x,y+(p.height+3.9)/2,p.z,6,(p.height-3.9)/2,9,0,'exterior');
+    // 三个历史文件名对应校界外不同的光伏楼，按原正射轮廓分块碰撞。
+    const roofBlocks={
+      'east-materials':[[0,7,66,27],[-5,-13.5,54,14]],
+      'east-food':[[0,4,66,33],[-21,-16.5,15,8],[17,-16.5,15,8]],
+      'east-chem':[[-4,0,58,41],[29,-3,8,31]]
+    }[p.id];
+    if(roofBlocks){
+      for(const [x,z,w,d] of roofBlocks){
+        const center=new THREE.Vector3(x,0,z).applyEuler(anchor.rotation);
+        solid(center.x,center.z,w,d);
+      }
+    }else if(p.id==='materials'){
+      solid(0,0,56,17);
+      for(const x of [-22,-6,10])solid(x,9.68,.92,.92);
+      for(const sign of [-1,1]){
+        solid(22.5,-23.5+sign*10.5,13,9);
+        for(const x of [18,26])solid(x,-23.5+sign*5.4,.64,.64,3.9);
+      }
+      physics.addBox(p.x+22,y+(p.height+3.9)/2,p.z-23.5,6,(p.height-3.9)/2,6,0,'exterior');
     }else if(p.id==='information'){
       solid(.32,0,b.w+.64,b.d);
       for(const z of [-8.8,-3.1,3.1,8.8])solid(11.56,z,.48,.46);

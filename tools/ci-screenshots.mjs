@@ -1,3 +1,4 @@
+import {huiyuanLinks} from '../src/districtPaths.js';
 import { axisViews } from '../src/axisSurvey.js';
 import { preview } from 'vite';
 import fs from 'node:fs';
@@ -50,7 +51,8 @@ const wingViews=(process.env.QA_WINGS==='312'?[
   ['lab',-393,3,-515,-400,11,-544],['lab_air',-445,45,-500,-405,9,-544],
   ['atrium',-335,3,-585,-335,7,-633],['atrium_door',-335,3,-606,-335,5,-616],
   ['huiyuan_walk',295,3,-970,300,7,-991],['huiyuan_side',274,3,-967,304,9,-992],
-  ['mat_entry',-278,3,-571,-278,9,-607],['info_entry',533,3,-917,500,10,-917],
+  ['huiyuan_west',252,3,-978,213,4,-978],['huiyuan_east',350,3,-977,353,3,-998],
+  ['solar_air',1130,141,-685,1289,12,-698],['mat_entry',-214,3,-632,-254,9,-632],['info_entry',533,3,-917,500,10,-917],
   ['env',-365,5,-570,-370,9,-607],['mat',-297,5,-575,-297,9,-607],
   ['arts_roof',-157,38,-109,-130,8,-152],['arts_front',-151,4,-116,-144,8,-151],
   ['pool_front',847,5,-1068,905,8,-1086],['pool_gate',854,3,-1072,875,4,-1076]
@@ -248,6 +250,27 @@ try {
   await page.evaluate(() => window.__setPaused(true));
   await page.waitForTimeout(300);
 
+  if(process.env.QA_HUIYUAN==='1'){
+    const walks=await page.evaluate(paths=>paths.map(points=>{
+      const {physics}=window.__gta;
+      physics.teleport(points[0][0],undefined,points[0][1]);
+      let length=0,fall=0,y=physics.terrain.getWalkHeight(...points[0]);
+      for(let i=1;i<points.length;i++){
+        const [x,z]=points[i-1],dx=points[i][0]-x,dz=points[i][1]-z;
+        const span=Math.hypot(dx,dz),steps=Math.ceil(span/.09);
+        for(let j=1;j<=steps;j++){
+          const q=physics.movePlayer(dx/steps,-.22,dz/steps);
+          fall=Math.max(fall,Math.abs(y-q.y));y=q.y;
+          if(!q.grounded||Math.hypot(q.x-x-j*dx/steps,q.z-z-j*dz/steps)>.3||fall>.28)
+            return {failed:true,x:q.x,z:q.z,y,fall};
+        }
+        length+=span;
+      }
+      return {length,fall};
+    }),[...huiyuanLinks.map(p=>[[300,-980.6],[p[0][0]+Math.sign(300-p[0][0])*2,-980.6],...p]),[[-226,-632],[-292,-632]]]);
+    console.log('主教西、东、材料门洞',JSON.stringify(walks));
+    if(walks.some(w=>w.failed))errors.push('连续步行回归失败');
+  }
   const requested = (process.env.QA_VIEWS || undefined)?.split(',') || (process.env.QA_WINGS ? wingViews.map(s=>s.file) : null);
   const views = requested ? SHOTS.filter(shot=>requested.includes(shot.file))
     : mobile && process.env.QA_ALL !== '1' ? SHOTS.filter(shot=>!shot.file.endsWith('_side')) : SHOTS;

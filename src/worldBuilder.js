@@ -562,7 +562,12 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
 
   for (const b of buildings) {
     let cx = b.cx, cz = b.cz, w = b.w, d = b.d, rot = b.rot || 0;
-    const poly = b.poly;
+    // 材料学院东门已经包含在复合模型中，原连接体会封死首层。
+    if(b.src==='traced'&&cx===-256&&cz===-632)continue;
+    let poly = b.poly;
+    const eastLink=b.src==='traced'&&cx===352&&cz===-996;
+    const westLink=b.src==='traced'&&cx===243&&cz===-981;
+    if(eastLink)poly=[[342,-1005],[362,-1005],[362,-987],[342,-987]];
 
     if (b.src === 'osm' && poly && poly.length >= 3) {
       cx = 0; cz = 0;
@@ -587,11 +592,12 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
 
     if (poly && poly.length >= 3) {
       try {
+        const clearance=westLink||eastLink?5.4:0;
         const sh = new THREE.Shape();
         poly.forEach(([x, z], i) => (i ? sh.lineTo(x - cx, -(z - cz)) : sh.moveTo(x - cx, -(z - cz))));
-        const ext = new THREE.ExtrudeGeometry(sh, { depth: H, bevelEnabled: false });
+        const ext = new THREE.ExtrudeGeometry(sh, { depth: H-clearance, bevelEnabled: false });
         ext.rotateX(-Math.PI / 2);
-        ext.translate(cx, baseY, cz);
+        ext.translate(cx, baseY+clearance, cz);
         const pos = ext.attributes.position;
         const uv = ext.attributes.uv;
         const normal = ext.attributes.normal;
@@ -609,7 +615,21 @@ function _buildBuildings(root, buildings, terrain, textures, env, physics, inExc
           if (x < minX) minX = x; if (x > maxX) maxX = x;
           if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
         }
-        physics.addBox((minX + maxX) / 2, baseY + H / 2, (minZ + maxZ) / 2, (maxX - minX) / 2, H / 2, (maxZ - minZ) / 2, 0, 'exterior');
+        physics.addBox((minX+maxX)/2,baseY+(H+clearance)/2,(minZ+maxZ)/2,(maxX-minX)/2,(H-clearance)/2,(maxZ-minZ)/2,0,'exterior');
+        if(clearance){
+          // 连廊下架空，承重柱与碰撞使用相同的地面位置。
+          const piers=eastLink?[[344,-1003],[344,-989],[360,-989],[351,-1003]]
+            :[[220,-945],[229,-949],[223,-959],[234,-962],[222,-972],[238,-972],[224,-984],[242,-984],[232,-996],[247,-996],[240,-1008],[257,-1008],[253,-1021],[269,-1021],[273,-1031]];
+          for(const [x,z] of piers){
+            const y=baseY+clearance/2;
+            const post=new THREE.BoxGeometry(1.12,clearance,1.12).translate(x,y,z).toNonIndexed();
+            const stone=stoneWallBuckets[ck] ||= [];
+            stone.push(paintVertexColor(post,spec.wallColor));
+            const cap=new THREE.BoxGeometry(1.7,.4,1.7).translate(x,baseY+clearance-.2,z).toNonIndexed();
+            stone.push(paintVertexColor(cap,spec.wallColor));
+            physics.addBox(x,y,z,.56,clearance/2,.56,0,'exterior');
+          }
+        }
       } catch {}
     } else if (w > 2 && d > 2) {
       const rotY = -(rot * Math.PI) / 180;
