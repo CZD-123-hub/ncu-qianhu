@@ -1,3 +1,7 @@
+# v309 图书馆 · 2026-12-31 11:44 北京时间
+
+电脑 Codex，codex/v309-release-notes 基于 main@684e6836。仅补交接、任务和发布记录。ls-remote 已核实 codex/v309-library@db548b05 和 main@684e6836。[部署成功](https://github.com/CZD-123-hub/ncu-qianhu/actions/runs/52895881384)，Pages f1749a18，正式首页和 index-fKgUucP8.js 均 HTTP 200，脚本哈希与验收构建一致。文档提交待核。后续查 CI 截图、实体手机持续帧率和窗距。回退可在新分支 revert -m 1 684e6836。保留本地主目录人物修改。
+
 # v309 图书馆 · 2026-12-31 11:40 北京时间
 
 电脑 Codex，codex/v309-library 基于 origin/main@a9a2202d，git fetch 核实。目标为恢复临水视线与裙楼进深。tools/blender/build_library.py 重建两端开间和屋面，替换 public/models/library 两档 GLB。src/landmarks.js、modelLoader.js 复用昼夜图集、法线与粗糙度并刷新缓存，lakeFacade.js 调整分层玻璃，foliage.js 调整湖岸树群。Blender 4.2 烘焙，mesh_stats、verify-v258、verify-v303 通过。npm run build 退出 0，入口 index-fKgUucP8.js，Chrome 桌面高画质、竖屏省电模拟各 11 景。开发分支和 main 推送、Pages 部署 ID 待核。下一步现场核实窗距、真机长测。主工作区人物改动独立保留，未纳入。回退基线 a9a2202d。
