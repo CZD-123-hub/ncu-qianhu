@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {ribbon} from './pavement.js';
 
-import {districtLinks,crossing,facultyWalks} from './districtPaths.js';
+import {districtLinks,crossing,facultyWalks,huiyuanLinks} from './districtPaths.js';
 const [approach,island]=districtLinks[2].pts;
 
 
@@ -40,18 +40,33 @@ export function buildDistrictLinks(root,terrain,physics,textures){
       inner=outer;
     }
   }
-  function path(g,pts,width,lift=0){
+  function path(g,pts,width,lift=0,road=false){
     const line=[];
     for(let i=1;i<pts.length;i++){
       const [x,z]=pts[i-1],[u,v]=pts[i],n=Math.ceil(Math.hypot(u-x,v-z)/1.5);
       for(let j=i===1?0:1;j<=n;j++){
         const a=x+(u-x)*j/n,b=z+(v-z)*j/n;
         const nx=(v-z)/Math.hypot(u-x,v-z)*width/2,nz=(x-u)/Math.hypot(u-x,v-z)*width/2;
-        line.push([a,b,Math.max(ground(a,b),ground(a+nx,b+nz),ground(a-nx,b-nz))+.125+lift]);
+        let y=Math.max(ground(a,b),ground(a+nx,b+nz),ground(a-nx,b-nz))+.125+lift;
+        if(road){
+          const t=Math.max(0,1-Math.hypot(a-pts[0][0],b-pts[0][1])/10);
+          y=Math.max(y,terrain.getWalkHeight(a,b)+.016);
+          y+=(terrain.getHeight(300,-990)+.283-y)*t;
+        }
+        line.push([a,b,y]);
       }
     }
-    ribbon(g,g.position,0,terrain,line,stone,width/2,-width/2,true);
+    ribbon(g,g.position,0,terrain,line,road?dark:stone,width/2,-width/2,true);
+    if(road){
+      const stripe=line.map(([x,z,y])=>[x,z,y+.016]);
+      for(const side of [-1,1]){
+        const edge=side*(width/2-.24);
+        ribbon(g,g.position,0,terrain,stripe,white,edge+.052,edge-.052,false);
+      }
+    }
   }
+  const teaching=zone(300,-995);
+  for(const pts of huiyuanLinks)path(teaching,pts,7,0,true);
   const east=zone(510,-917),west=zone(-355,-620);
   facultyWalks.forEach(({pts,width},i)=>path(pts[0][0]>0?east:west,pts,width,i*.005));
   for(let i=0;i<=4;i++){

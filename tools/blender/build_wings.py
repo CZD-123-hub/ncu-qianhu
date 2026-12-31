@@ -238,7 +238,17 @@ def faculty(p):
             for j in range(0,22,7 if low else 3): cylinder('Zinc',x,.85+4*j/22,24.6-j*.45,.055,1,8)
     elif name=='science':
         ribbon(-78,0,24,d,10,r,'Porcelain')
-        ribbon(12,0,156,d,6,r,'Granite',3.2)
+        # 理生楼院内长翼：开放式层板、细柱和内退窗墙（T10、街景）。
+        ribbon(12,-1.62,156,d-3.24,6,r,'Porcelain',3.2)
+        for j in range(7):
+            box('Porcelain',12,j*r+.16,7.62,156,.32,3.76)
+            if j<6:
+                box('Ivory',12,j*r+.6,9.36,156,.58,.22)
+                if not low:
+                    box('Zinc',12,j*r+1.32,9.36,156,.065,.07)
+                    for i in range(97): box('Ash',-65+i*1.6,j*r+1.08,9.36,.05,.54,.05)
+        for i in range(25):
+            box('Porcelain',-65+i*6.4,11.32,9.04,.46,22.64,.58)
         box('Porcelain',-78,h/2,9.68,24,h,.58)
         for j in range(n):
             for x in (-73.8,-71.55):
@@ -278,26 +288,36 @@ def faculty(p):
         for s in range(5):
             box('Granite',6,.15*(5-s)/2,13.2+s*.44,16,.15*(5-s),.48)
     elif name=='materials':
-        # 材料学院图 T2-G10，首层通道贯通，棕色横匾上方为白色实验室。
-        for side in (-1,1):
-            ribbon(side*17,0,22,d,n,r)
-            for i in range(5):
-                x=side*(13+i*3.25)
-                box('Curtain',x,h/2,8.64,3.2,h,.32)
-                box('Clay',x-side*1.17,h/2,8.89,.82,h,.27)
-        box('Porcelain',0,(h+r)/2,0,23,h-r,d+.96)
+        # 航拍 199–207 秒，面向东侧路口的门洞连通内院，南翼为独立长廊。
+        ribbon(0,0,w,d,n,r,'Porcelain',4.2)
+        for x in (-22,-6,10):
+            cylinder('Ash',x,h/2,9.68,.46,h,14)
+        box('Ivory',0,h+.18,0,w+.8,.45,22)
         for j in range(1,n):
-            for side in (-1,1):
-                box('Glass',0,j*r+2.32,side*9.06,19.6,1.98,.18)
-                box('Ivory',0,j*r+1.19,side*9.19,20,.21,.74)
-                if not low:
-                    for k in range(-9,10):
-                        box('Ash',k,j*r+2.32,side*9.19,.062,2,.11)
-                    for k in (-8,-6,2,7):
-                        box('Ivory',k,j*r+1.67,side*9.46,1.08,.68,.49)
-                        box('Slate',k,j*r+1.67,side*9.72,.61,.49,.04)
-        box('Clay',0,4.94,9.56,24.2,2.16,1.24)
-        box('Ivory',0,h+.21,0,57,.48,22)
+            box('Porcelain',0,j*r+.29,9.18,55,.68,1.64)
+        # 正面局部坐标沿 -Z 展开。中心与原连接体 (-256,-632) 一致。
+        for side in (-1,1):
+            box('Ivory',22,h/2,-23.5+side*10.5,12,h,9)
+            box('Porcelain',28.42,h/2,-23.5+side*10.38,1.1,h,1.68)
+            box('Curtain',28.3,h/2,-23.5+side*13.23,.38,h,3.52)
+            for k in range(3):
+                box('Clay',28.66,h/2,-23.5+side*(11.8+k*1.3),.4,h,.38)
+            for j in range(1,n):
+                box('Ash',28.82,j*r,-23.5+side*13.2,.32,.18,3.63)
+        box('Porcelain',22,(h+r)/2,-23.5,12,h-r,19.6)
+        for j in range(1,n):
+            box('Glass',28.14,j*r+2.33,-23.5,.23,1.82,18.8)
+            box('Ivory',28.41,j*r+1.27,-23.5,.92,.21,19.36)
+            if not low:
+                for k in range(-9,10):
+                    box('Ash',28.31,j*r+2.33,-23.5+k,.16,1.9,.062)
+                for k in (-8,-6,2,7):
+                    box('Ivory',28.54,j*r+1.69,-23.5+k,.57,.7,1.08)
+                    box('Slate',28.85,j*r+1.69,-23.5+k,.04,.53,.62)
+        box('Clay',28.65,4.94,-23.5,1.36,2.16,22)
+        box('Ivory',23,h+.27,-23.5,15.6,.54,30.1)
+        for z in (-28.9,-18.1):
+            for x in (18,26): box('Porcelain',x,1.95,z,.64,3.9,.64)
     elif name=='environment':
         # 实拍 t12 环境楼：暖陶红竖向百叶立面 + 中央室外大台阶 + 弧形挑檐门厅与镂空屋顶
         ribbon(0,0,w,d,n,r)
@@ -407,12 +427,11 @@ def waijing(p):
         lobby(facade(0,d/2+.15,0,1)[0],10.5,7.4)
 
 def east_lab(p):
-    """东区材料/食品/化工 7 层大型现代科研楼群"""
-    name=p['id']
+    # 保留其余东区工科、体育楼生成入口。
     w,d,n,r=p['w'],p['d'],p['floors'],p['rise']
     h=p['height']
-    skin='Granite' if name=='east-chem' else 'Porcelain'
-    accent='Clay' if name=='east-materials' else 'Slate'
+    skin='Porcelain'
+    accent='Slate'
     ribbon(0,0,w,d,n,r,skin,3.6)
     # 中央通高玻璃中庭 + 双侧竖向遮阳翼
     box('Curtain',0,h/2,d/2+.22,16.5,h-.8,.52)
@@ -427,6 +446,45 @@ def east_lab(p):
         for i in range(-6,7):
             box('Reveal',i*2.6,h+1.25,d/2-.8,.18,1.5,.28)
     lobby(facade(0,d/2+.3,0,1)[0],15,8.4)
+
+def solar_roof(x,z,y,width,depth,rows):
+    # 正射图仅能证实屋顶形状与采光、光伏带，立面开间为估计。
+    box('Slate',x,y,z,width,.21,depth)
+    for j in range(rows):
+        v=z+(j+.5-rows/2)*depth/rows
+        box('Curtain',x,y+.16,v,width-.4,.11,depth/rows-.32)
+    if not low:
+        for i in range(1,int(width/2)):
+            box('Zinc',x-width/2+i*2,y+.24,z,.045,.06,depth)
+
+def solar_north(p):
+    h=p['height']
+    ribbon(0,7,66,27,7,p['rise'],'Granite',4.8)
+    ribbon(-5,-13.5,54,14,6,p['rise'],'Ivory',3.3)
+    solar_roof(-1,8,h+.46,61,18,7)
+    for x in (-20,3,19):
+        box('Ivory',x,h-2.8,-13,7,1.6,11)
+    for x in (-30,30):
+        box('Ash',x,h/2,20.25,3,h,.74)
+
+def solar_middle(p):
+    h=p['height']
+    ribbon(0,4,66,33,7,p['rise'],'Porcelain',3.85)
+    for x in (-21,17):
+        box('Granite',x,h/2,-16.5,15,h,8)
+        for j in range(7): box('Glass',x,j*p['rise']+2,-20.55,11,2,.13)
+    solar_roof(1,8.8,h+.46,58,16,6)
+    for i in range(4): box('Zinc',-4,h+.62,-10+i*2.5,33,.95,1.42)
+    box('Ivory',0,4.4,21.65,26,.4,3.8)
+
+def solar_south(p):
+    h=p['height']
+    ribbon(-4,0,58,41,7,p['rise'],'Ash',4.25)
+    ribbon(29,-3,8,31,6,p['rise'],'Porcelain',3.1)
+    solar_roof(-4,8,h+.45,56,19,8)
+    box('Ivory',-8,h+.8,-13,40,1.1,9)
+    for i in range(5): box('Slate',-24+8*i,h+1.58,-13,5,.62,5.3)
+    for j in range(7): box('Ivory',-4,j*p['rise']+.26,20.52,58,.46,1.48)
 
 def med_south(p):
     """前湖南院医学部 — 对照 t22_lab4_front.png & bm_sv_south_medical_zhuanhua.png"""
@@ -581,6 +639,7 @@ if __name__=='__main__':
         pid=p['id']
         if pid in ('humanities-east','humanities-mid','law-building','pubadmin-building'): fn=humanities
         elif pid in ('lib-west-wing','lib-south-annex','waijing-south','journalism','econ-mgmt','tourism-college'): fn=waijing
+        elif pid in ('east-materials','east-food','east-chem'): fn={'east-materials':solar_north,'east-food':solar_middle,'east-chem':solar_south}[pid]
         elif pid.startswith('east-'): fn=east_lab
         elif pid.startswith('med-dorm'): fn=dorm_block
         elif pid.startswith('med-'): fn=med_south
