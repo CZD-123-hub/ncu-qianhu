@@ -64,19 +64,12 @@ def exterior():
                     (4.1+off,10.8,2.55+off/2,57.8),(5.7-off,10.8,13.65+off/2,57.8)]:
         box('Ivory',x,y,-2,w,h,32)
     # 东面架空层。塔身退到柱后，南北端由连续梁承托，不改变入口净空。
-    box('TowerPane',-7.5,43.35,-2,19,50.3,30)
+    box('TowerPane',-7.5,43.35,-4.1,19,50.3,25.8)
     box('PodiumPane',0,16.16,-2,31,4.04,25)
     box('Ivory',0,18.32,-2,33,.52,32)
     for x in (-15.6,-10.1,-4.6,.9,6.4,11.9,16.1):
         box('Ivory',x,16.1,13.34,.76,4,1.12)
         box('Zinc',x,17.97,13.34,.82,.13,1.18)
-    # 东幕墙前的整层遮阳肋与细分框独立于玻璃，保留不同视角的视差。
-    for i in range(1,15):
-        x=-16.1+i*1.12
-        box('Zinc',x,43.38,13.105,.065,49.93,.19)
-        if name=='library':
-            for j in range(14):
-                box('Reveal',x+.48,20.55+j*3.4,13.08,.93,.048,.14)
     box('Ivory',.5,71.8,-2,37,2.6,33.6)
     box('Ivory',-17.4,34.5,-2,2.4,69.2,33.6)
     box('Ivory',2,74.8,-2,18,4.5,16)
@@ -86,11 +79,6 @@ def exterior():
         for i in range(10):
             box('Zinc',2,73.75+i*.224,-2+side*8.04,14,.108,.12)
         box('Ivory',2,77.14,-2+side*7.89,18.22,.18,.43)
-    for i in range(15):
-        y=19.4+i*3.4
-        box('Zinc',-7.56,y,13.043,17.2,.083,.105)
-        for x in (-12.3,-5.9):
-            box('Reveal',x,y+.19,13.018,6.1,.21,.046)
     for key,*dims in plan['west']:
         if name=='library.lod' and min(dims[3:])<.095 and key!='Glass':
             continue
@@ -120,6 +108,26 @@ def exterior():
         x=-55.25+i*2.5
         box('Ivory',x,14.11,-2,2.477,.27,36.44)
         box('Reveal',x,12.71,16.21,2.47,.041,.05)
+    # 04:42 西侧裙楼南段为实墙窄带窗，北段为两层深窗廊，非通长玻璃。
+    for left,right in [(-55,-38),(-33,-14)]:
+        mid=(left+right)/2
+        for floor in range(3):
+            y=.84+floor*4.4
+            box('Ivory',mid,y+.86,-20.19,right-left,1.72,.42)
+            box('Ivory',mid,y+3.38,-20.19,right-left,1.48,.42)
+            for col in range(4):
+                x=left+.48+col*(right-left-.96)/3
+                box('Ivory',x,y+2.18,-20.19,.96,.96,.42)
+            box('Reveal',mid,y+1.72,-20.24,right-left,.065,.44)
+    # 北翼白柱后暗色窗带，层间横梁下退入一层窗框。
+    for level in (1,2):
+        for i in range(4):
+            x=-9+10*i
+            box('Zinc',x,level*4.4+2.67,-18.42,8.52,.082,.13)
+            if name=='library':
+                for k in range(-3,4):
+                    box('Zinc',x+k*1.12,level*4.4+2.19,-18.41,.061,3.35,.15)
+    # 前廊窗框由 buildLibraryEnvelope 共用，避免与 Blender 窗框重叠。
     # 东门挑檐，板缝、滴水边、不锈钢雨水口与灯槽
     box('Ivory',0,10.6,19.5,25,1.35,8.8)
     box('Zinc',0,9.88,19.5,24.4,.14,8.2)

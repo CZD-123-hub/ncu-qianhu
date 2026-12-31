@@ -24,7 +24,7 @@ export function bedSurface(w,d,innerWidth,lime,low,phase){
   const geo=new THREE.PlaneGeometry(w-.34,d-.34,low?20:32,low?10:16);
   geo.rotateX(-Math.PI/2);
   const {position,uv}=geo.attributes,values=[];
-  const outer=new THREE.Color('#a44535'),inner=new THREE.Color(lime?'#9fb94a':'#629047');
+  const outer=new THREE.Color('#bb403e'),inner=new THREE.Color(lime?'#9fb94a':'#629047');
   const tint=new THREE.Color();
   for(let i=0;i<position.count;i++){
     const x=position.getX(i),z=position.getZ(i);
@@ -33,7 +33,7 @@ export function bedSurface(w,d,innerWidth,lime,low,phase){
     const mix=THREE.MathUtils.smoothstep(edge+.17*patch,-.29,.29);
     const rim=Math.min((w-.34)/2-Math.abs(x),(d-.34)/2-Math.abs(z));
     const lift=THREE.MathUtils.smoothstep(rim,0,.35);
-    position.setY(i,lift*(.014+.008*patch+.009*mix));
+    position.setY(i,lift*(.097+.039*patch+.042*mix));
     uv.setXY(i,x/1.45,z/1.45);
     tint.copy(outer).lerp(inner,mix).multiplyScalar(.91+.19*patch+.12*lift);
     values.push(tint.r,tint.g,tint.b);
@@ -176,7 +176,8 @@ export function buildAxisGarden(group, origin, plantingBeds, lawns, terrain, low
     return zones.get(key);
   };
 
-  for (const {x,z,w,d,y,angle,tree,innerWidth=0,tone = 0} of plantingBeds) {
+  for (const {x,z,w,d,y:base,angle,tree,innerWidth=0,tone = 0} of plantingBeds) {
+    const y=base+(innerWidth?.088:0);
     const c = Math.cos(angle), sine = Math.sin(angle);
     const flowerCount = Math.round((low ? 78 : 124) * Math.min(1,w*d/40));
     const area = zone(x,z);

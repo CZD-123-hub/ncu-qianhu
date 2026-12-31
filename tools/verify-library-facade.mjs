@@ -1,6 +1,8 @@
+import {readFileSync} from 'node:fs';
+import {coreBlock} from '../src/corePlan.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {readingWingBatch,libraryEntrance,readingSlabs,readingWindows,buildLibraryEnvelope} from '../src/libraryFacade.js';
+import {isWestBlock,readingWingBatch,libraryEntrance,readingSlabs,readingWindows,buildLibraryEnvelope} from '../src/libraryFacade.js';
 
 for(const level of [1,2]){
   const slabs=readingSlabs(level);
@@ -63,3 +65,7 @@ const field=canopyField([[tree,{...tree,scale:.5},{...tree,x:2000}]]).image.data
 assert.equal(field[143*256+100],92);
 assert.equal(field[0],0);
 console.log('湖侧窗格共用纹理、树冠高度与越界通过，亮窗',lit,'/',columns*rows);
+
+const westLot=JSON.parse(readFileSync(new URL('../public/world/world.json',import.meta.url),'utf8')).buildings.filter(isWestBlock);
+assert.equal(westLot.length,1);
+assert.ok(!coreBlock(westLot[0]),'西楼四层横窗不能被旧五层模型截走');
