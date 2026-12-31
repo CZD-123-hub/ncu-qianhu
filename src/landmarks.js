@@ -2722,7 +2722,7 @@ export function buildCampusLandmarks({ landmarks, terrain, textures, env, physic
       anchor: g,
       fallbackGroup: shell,
       overlay: libFallback,
-      finishes: {TowerPane:towerGlass,PodiumPane:podiumGlass,Curtain:lakeGlass,Glass:ribbonGlass,
+      finishes: {Room:rooms,TowerPane:towerGlass,PodiumPane:podiumGlass,Curtain:lakeGlass,Glass:ribbonGlass,
         Ivory:pureWhiteLib,Granite:paleGranite},
       landmark: lm,
       defaultTarget: { targetHeight: 78, offsetZ: -1 },
